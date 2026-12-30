@@ -16,3 +16,8 @@ The previous execution host had no Android SDK/export templates/debug signing co
 - Play all four contracts and three trucks, verify no missing roads, grades, parking, pickup, coin/XP and no reward duplication.
 - Test Quick Drive and disabling simulation; no career coin reward. Verify resume after backgrounding, corrupted saves and deliberate deletion confirmations.
 - Record APK bytes, supported ABIs, model/OS/RAM, graphics settings, 20+ minute peak and steady memory, average and p95/p99 frame times, thermal/battery observations and crashes. Do not claim 30 FPS until measured.
+
+## GitHub Actions milestone build
+The repository contains `.github/workflows/android-trial.yml` to run the regression suite, install the official matching Godot templates and Android SDK build components, then export and verify a signed debug APK. It triggers on workflow-file changes and supports manual dispatch from [Actions](https://github.com/ajay34230/truck-simulation-game/actions). The resulting artifact contains the APK, package metadata and SHA-256 report. This workflow is newly added; the first successful run must be verified before marking Android export complete.
+
+The workflow uses a fresh temporary debug key per run; future differently signed APKs may require uninstalling the previous trial build (which can remove local game progress). For repeat upgrade testing use a securely maintained dedicated debug key; never commit the keystore. Standard GitHub-hosted runners on this public repository are intended to avoid paid build services.
