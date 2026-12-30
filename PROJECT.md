@@ -23,7 +23,7 @@
 | English localization | English implemented; future translation scaffolding | Add languages only after translation is complete |
 | Audio | Original engine/horn loops | Further audio only as needed; no expensive assets |
 | Headless automated tests | 18 driving + 98 menu/settings assertions passed previously | Run on fresh checkout and prior to builds |
-| Android APK | Not produced at this checkpoint | Configure matching export templates, SDK and debug signing; build once |
+| Android APK | Built and signature-verified (~54 MiB, ARM64 + ARMv7) | Install and test on a real Android phone |
 | Real phone benchmarks | Not measured | Record device, package size, peak RAM, frame time, thermals, 20+ min stability |
 | Remaining nine regions | Not started | Explicit user approval after Mountain test |
 | Realistic graphics | Not started | Explicit user approval after trial is functional |
@@ -43,7 +43,7 @@
 | Build tooling and licenses | `tools/build_android.sh`, `export_presets.cfg` | [build](docs/ANDROID_BUILD.md), [licenses](docs/ASSET_LICENSES.md) |
 
 ### Release gates
-**Next deliverable: signed debug APK only, unchanged Mountain gameplay.** User wants to test on Android. Verify APK signature/manifest/ABI, then test installation and playability on phone. Do not report the 30 FPS, 30–80 MB or 400–600 MB RAM targets as achieved without measurements.
+**Next milestone: phone testing of the signed debug APK.** GitHub Actions built and signature/manifest/ABI-verified the Mountain trial without changing gameplay. [Successful build run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52708896412). Test installation and playability on phone. Do not report the 30 FPS, 30–80 MB or 400–600 MB RAM targets as achieved without measurements.
 
 After trial approval: add remaining 9 regions, totaling approximately 73 km across all ten. Preserve the streaming route API. Planned regions: Himalayan mountain 10 km (current), desert 8, city 5, forest 7, snow mountains 8, villages 6, coast 8, rocky canyon 7, industrial 5, tropical hills 9. Only subsequently introduce optional realistic exterior/interior models, materials, lighting, optimized weather, LOD, atlas and billboard layers. Keep the low-poly mode available.
 
