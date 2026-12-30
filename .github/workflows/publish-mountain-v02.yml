@@ -1,0 +1,37 @@
+name: Publish verified Mountain APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-mountain-v02.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ajay34230/truck-simulation-game
+    steps:
+      - name: Retrieve existing verified APK (no rebuild)
+        run: |
+          set -euo pipefail
+          mkdir release-files
+          gh run download 52708896412 --name TruckSimulationGame-Mountain-v0.2 --dir release-files
+          cd release-files
+          echo '4f9ee05d8e7b93b33614a8c95206464d01285fe481a94e2a520602ab781baaff  TruckSimulationGame-Mountain.apk' | sha256sum -c -
+          mv TruckSimulationGame-Mountain.apk Truck_Simulation_Game_Mountain_v0.2.apk
+          sha256sum Truck_Simulation_Game_Mountain_v0.2.apk > SHA256SUMS.txt
+      - name: Create public trial pre-release
+        run: |
+          set -euo pipefail
+          gh release create v0.2-mountain \
+            release-files/Truck_Simulation_Game_Mountain_v0.2.apk \
+            release-files/SHA256SUMS.txt \
+            --target 2d0e416a958bebeab6127e813c6d7b45c00b4a9a \
+            --title "Mountain Edition v0.2 - Android Trial" \
+            --notes "Verified debug-signed Android trial; ARM64 and ARMv7; Android 7.0+. 116 automated tests passed. Real-device installation, performance and gameplay testing are still pending. Existing APK reused without rebuilding." \
+            --prerelease
