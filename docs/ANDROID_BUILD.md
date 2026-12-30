@@ -8,7 +8,7 @@
 - For a signed test APK, verify using SDK `apksigner verify --verbose --print-certs` and inspect its manifest with `aapt dump badging`; verify both requested ABI libraries in the archive.
 
 ## Status
-The previous execution host had no Android SDK/export templates/debug signing configuration. No APK or real-device performance data was produced at the v0.2 source checkpoint. The project passes headless tests only. Do not replace the APK with a mislabeled ZIP.
+The previous execution host had no Android SDK/export templates/debug signing configuration. A subsequent GitHub Actions build succeeded: [run #2](https://github.com/ajay34230/truck-simulation-game/actions/runs/52708896412). APK signature v2/v3, package ID, minimum Android API 24, and ARM64/ARMv7 ABIs were verified. The runner reported a 54 MiB APK. Real-device performance remains unmeasured. The project passes headless tests; device testing is still pending. Do not replace the APK with a mislabeled ZIP.
 
 ## On-device test checklist
 - Install APK onto an Android phone, start offline, confirm launch/crash-free operation, orientation and safe area.
@@ -18,6 +18,6 @@ The previous execution host had no Android SDK/export templates/debug signing co
 - Record APK bytes, supported ABIs, model/OS/RAM, graphics settings, 20+ minute peak and steady memory, average and p95/p99 frame times, thermal/battery observations and crashes. Do not claim 30 FPS until measured.
 
 ## GitHub Actions milestone build
-The repository contains `.github/workflows/android-trial.yml` to run the regression suite, install the official matching Godot templates and Android SDK build components, then export and verify a signed debug APK. It triggers on workflow-file changes and supports manual dispatch from [Actions](https://github.com/ajay34230/truck-simulation-game/actions). The resulting artifact contains the APK, package metadata and SHA-256 report. This workflow is newly added; the first successful run must be verified before marking Android export complete.
+The repository contains `.github/workflows/android-trial.yml` to run the regression suite, install the official matching Godot templates and Android SDK build components, then export and verify a signed debug APK. It triggers on workflow-file changes and supports manual dispatch from [Actions](https://github.com/ajay34230/truck-simulation-game/actions). The resulting artifact contains the APK, package metadata and SHA-256 report. Build #2 completed successfully and was verified. Artifact retention is seven days.
 
 The workflow uses a fresh temporary debug key per run; future differently signed APKs may require uninstalling the previous trial build (which can remove local game progress). For repeat upgrade testing use a securely maintained dedicated debug key; never commit the keystore. Standard GitHub-hosted runners on this public repository are intended to avoid paid build services.
