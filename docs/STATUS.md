@@ -10,5 +10,5 @@ One lightweight mountain environment only. Realistic graphics, other regions, an
 | Quick Drive, three save slots, resumable journeys | Implemented, validated, headless tests passed |
 | Mobile layout and safe-area logic | Implemented; actual phone testing pending |
 | Android export / performance | Blocked by absent SDK/templates; no APK or phone benchmark |
-| GitHub remote | Dedicated repository designated; substantive source and documentation checkpoint prepared |
+| GitHub remote | Published on main; all 58 original tracked files verified by blob SHA; Android CI workflow added |
 | Realistic graphics / other regions | NOT STARTED |
