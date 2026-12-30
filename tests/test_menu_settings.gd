@@ -1,0 +1,108 @@
+extends SceneTree
+const M = preload("res://scenes/main.tscn")
+const S = preload("res://scripts/settings_manager.gd")
+const J = preload("res://scripts/journey_store.gd")
+var failures: int = 0
+var main
+func _initialize() -> void: call_deferred("_run")
+func check(ok: bool,label: String) -> void:
+	print(("PASS " if ok else "FAIL ")+label)
+	if not ok: failures += 1
+func buttons(node: Node, label: String) -> Array:
+	var found: Array = []
+	if node is Button and str(node.text).strip_edges().to_lower() == label.to_lower(): found.append(node)
+	for child in node.get_children(): found.append_array(buttons(child,label))
+	return found
+func click(label: String) -> bool:
+	var list: Array = buttons(main.front,label)
+	for b in list:
+		if not b.disabled and b.is_visible_in_tree():
+			b.pressed.emit(); return true
+	return false
+func _run() -> void:
+	main = M.instantiate(); root.add_child(main); await process_frame
+	main.set_process(false); main.set_physics_process(false)
+	var initial_continue: Array = buttons(main.front,"Continue  ·  No Save")
+	if initial_continue.is_empty(): initial_continue=buttons(main.front,"Continue Journey")
+	check(not initial_continue.is_empty() and initial_continue[0].disabled,"Continue disabled without valid snapshot")
+	for page: String in ["career","contracts","map","garage","quick_drive","achievements","profile","help","credits","privacy"]:
+		main._menu_request("navigate",{"page":page}); await process_frame
+		check(main.menu_page == page,"page navigation: "+page)
+	main._open_page("home")
+	check(click("Settings"),"Settings navigation button emits")
+	await process_frame
+	check(main.is_settings_open and main.settings_ui.is_open(),"categorized settings overlay opens")
+	for category in main.settings.schema:
+		main.settings_ui._select_category(str(category.id)); await process_frame
+		check(main.settings_ui.is_open() and main.settings_ui._category==str(category.id),"settings category: "+str(category.id))
+	var old: Dictionary = main.settings.values.duplicate(true)
+	var schema_check = S.new()
+	var total_settings: int = 0
+	for category in schema_check.schema:
+		for spec in category.options:
+			total_settings += 1
+			check(schema_check.is_valid(str(spec.key),spec.default),"valid default: "+str(spec.key))
+	print("Settings validated: %d" % total_settings)
+	check(main.settings_ui.set_draft_value("fps_limit",45),"FPS draft accepts valid supported value")
+	check(main.settings_ui.apply_draft() and main.settings_ui.is_preview_pending(),"risky graphics Apply launches preview")
+	check(Engine.max_fps == 45 and main.settings.values.fps_limit==old.fps_limit,"preview changes runtime but not persisted setting")
+	main.settings_ui._process(13.0)
+	check(not main.settings_ui.is_preview_pending() and Engine.max_fps == old.fps_limit,"preview timeout automatically restores runtime")
+	main.settings_ui.set_draft_value("fps_limit",45)
+	main.settings_ui.apply_draft(); main.settings_ui.confirm_preview()
+	var reload = S.new(); reload.load_settings()
+	check(reload.values.fps_limit==45 and Engine.max_fps==45,"confirmed FPS persists across manager reload")
+	check(not main.settings.set_values({"fps_limit":1234}),"reject invalid setting")
+	main._settings_request("apply",{"values":{"button_size":2,"left_handed":true,"button_opacity":0,"speed_units":1,"distance_units":1,"hud_opacity":0.7,"minimap_visible":false,"fps_counter":true,"fuel_visible":false,"text_size":2,"fov":75.0,"master_volume":0.0,"difficulty":2,"fuel_sim":false,"vehicle_damage":false,"cargo_damage":false,"traffic_density":0,"steering_assist":false}})
+	check(absf(main.camera.fov-75.0)<0.01 and main.engine_audio.volume_db < -80.0,"camera and audio runtime bindings")
+	main._settings_request("back",{})
+	main._menu_request("navigate",{"page":"contracts"})
+	main._menu_request("start_contract",{"index":0})
+	check(main.delivery_phase=="pickup" and main.run_rules.fuel_sim==false and main.run_rules.reward_multiplier<1.0,"career settings frozen with reduced reward multiplier")
+	main._action()
+	check(main.delivery_phase=="drive" and main.journeys.has_valid(main.journey_slot),"pickup auto-saved journey")
+	main.truck.reset_at(1000.0); main.truck.fuel=77.0; main.elapsed=63.0
+	var identifier: String = main.journey_id
+	check(main._save_journey(1,false),"manual save second slot")
+	main._toggle_pause()
+	check(main.paused,"pause active")
+	main._menu_request("navigate",{"page":"truck_status"}); main._menu_request("navigate",{"page":"pause"}); main._menu_request("resume",{})
+	check(not main.paused,"pause submenu and resume")
+	main._menu_request("main_menu",{})
+	var continue_buttons: Array = buttons(main.front,"Continue Journey")
+	check(not continue_buttons.is_empty() and not continue_buttons[0].disabled,"Continue enabled with valid snapshot")
+	main._load_journey(1)
+	check(main.delivery_phase=="drive" and absf(main.truck.distance_m-1000.0)<0.01 and absf(main.elapsed-63.0)<0.01 and main.journey_id==identifier,"load restores saved route distance, elapsed and ID")
+	check(main.ui._hud["speed_unit"].text=="mph" and not main.ui._hud["minimap"].visible and not main.ui._hud["fuel_row"].visible,"HUD live settings applied")
+	main._settings_request("apply",{"values":{"difficulty":0,"fuel_sim":true}})
+	check(main.run_rules.difficulty==2 and main.run_rules.fuel_sim==false,"mid-run gameplay setting cannot alter locked reward rules")
+	main.truck.reset_at(main.destination); main.truck.fuel=100.0; main.truck.damage=0.0; main.truck.cargo_condition=100.0
+	var prior: int = main.economy.coins
+	main._action()
+	check(main.delivery_phase=="complete" and main.economy.coins>prior and main.economy.xp>0 and main.economy.has_completed_journey(identifier),"delivery completion rewards XP/coins and records ID")
+	check(not main.journeys.has_valid(0) and not main.journeys.has_valid(1),"completion removes duplicate slot copies")
+	var duplicate: Dictionary = main.economy.complete_detailed(0,100,0,100,63,1.0,2500,identifier)
+	check(not duplicate.ok and duplicate.reward==0,"duplicate reward blocked")
+	main._menu_request("garage",{})
+	main.economy.coins=4000
+	main._menu_request("upgrade_component",{"index":0,"component":"engine"})
+	check(main.economy.component_level(0,"engine")==1 and main.economy.component_level(0,"brakes")==0,"independent garage component upgrade")
+	var color: String = main.economy.COLORS[2]
+	main._menu_request("color_truck",{"index":0,"color":color})
+	check(main.economy.truck_catalog()[0].color==color,"garage color persistence")
+	main.economy.record_condition(0,25.0); main._menu_request("repair_truck",{"index":0})
+	check(main.economy.truck_catalog()[0].damage==0.0,"garage repair")
+	prior=main.economy.coins
+	main._menu_request("quick_start",{"truck":0,"start":2500.0,"cargo_kg":200,"traffic":0,"fuel":false,"damage":false})
+	check(main.delivery_phase=="quick" and main.truck.distance_m==2500.0 and main.truck.cargo_kg==200.0 and main.traffic.density==0,"Quick Drive configuration applied")
+	main._physics_process(1.0/30.0)
+	check(main.economy.coins==prior and main.truck.fuel==100.0 and main.truck.damage==0.0,"Quick Drive cannot earn career coins")
+	main._menu_request("abandon",{})
+	check(main.delivery_phase=="menu","abandon returns to main menu")
+	main._open_page("home")
+	var before_reset: int = main.economy.coins
+	check(click("New Game") and main.economy.coins==before_reset,"new-game confirmation prevents immediate deletion")
+	check(click("Reset career"),"confirm reset button")
+	check(main.economy.coins==400 and main.economy.xp==0 and main.economy.completed==0,"confirmed career reset resets progress")
+	print("RESULT failures=%d" % failures)
+	main.free(); quit(1 if failures else 0)

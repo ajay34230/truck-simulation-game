@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Free, incremental source knowledge graph. Tracks hashes and API symbols, not raw source."""
+import hashlib,json,re
+from pathlib import Path
+root=Path(__file__).resolve().parent.parent
+out=root/'docs/knowledge_graph.json'
+try: old=json.loads(out.read_text()).get('files',{})
+except (OSError, ValueError): old={}
+files={}
+for p in sorted((root/'scripts').glob('*.gd')):
+    name=p.relative_to(root).as_posix(); data=p.read_bytes(); digest=hashlib.sha256(data).hexdigest()
+    if name in old and old[name].get('sha256')==digest:
+        files[name]=old[name]; continue
+    source=data.decode()
+    files[name]={'sha256':digest,'class':next(iter(re.findall(r'^class_name\s+(\w+)',source,re.M)),None),'functions':re.findall(r'^func\s+(\w+)\s*\(',source,re.M),'signals':re.findall(r'^signal\s+(\w+)',source,re.M),'preloads':re.findall(r'preload\("res://([^"\n]+)"\)',source),'public_state':[v for v in re.findall(r'^var\s+(\w+)',source,re.M) if not v.startswith('_')]}
+relations=[{'source':'scripts/main.gd','target':t,'kind':'integrates'} for t in ['scripts/mountain_world.gd','scripts/truck.gd','scripts/traffic.gd','scripts/economy.gd','scripts/game_ui.gd','scripts/front_menu.gd','scripts/settings_manager.gd','scripts/settings_ui.gd','scripts/journey_store.gd']]+[{'source':'scripts/truck.gd','target':'scripts/mountain_world.gd','kind':'pose API'},{'source':'scripts/traffic.gd','target':'scripts/mountain_world.gd','kind':'pose API'},{'source':'scripts/traffic.gd','target':'scripts/truck.gd','kind':'contact state'},{'source':'scripts/game_ui.gd','target':'scripts/economy.gd','kind':'catalog and settings via main'}]
+relations.extend([{'source':'scripts/settings_ui.gd','target':'scripts/settings_manager.gd','kind':'schema and draft settings'},{'source':'scripts/journey_store.gd','target':'scripts/economy.gd','kind':'validated catalog'},{'source':'scripts/front_menu.gd','target':'scripts/safe_area.gd','kind':'mobile layout'},{'source':'scripts/game_ui.gd','target':'scripts/safe_area.gd','kind':'mobile layout'},{'source':'scripts/settings_ui.gd','target':'scripts/safe_area.gd','kind':'mobile layout'}])
+out.write_text(json.dumps({'schema':1,'update':'Rehash scripts; parse symbols only when hash changes.','files':files,'relations':relations},indent=2)+'\n')
+print(f'Indexed {len(files)} scripts; {sum(old.get(k,{}).get("sha256")!=v["sha256"] for k,v in files.items())} changed')

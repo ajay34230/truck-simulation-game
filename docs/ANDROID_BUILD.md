@@ -1,0 +1,18 @@
+# Android trial export and acceptance
+
+## Build prerequisites
+- Godot 4.8 stable (same tested editor version) and matching official export templates.
+- OpenJDK 17 (recommended), Android SDK and platform-tools/build-tools suitable for the Godot version. See [official Godot Android export instructions](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html) and [Godot 4.8 release](https://github.com/godotengine/godot/releases/tag/4.8-stable).
+- In Editor > Manage Export Templates install the matching templates; configure Java SDK path and Android SDK path in Editor Settings > Export > Android. Create/configure a debug keystore for test builds. Never commit signing keys.
+- Run `bash tools/test.sh` then `bash tools/build_android.sh` at the project root. The expected output is `build/TruckSimulationGame-Mountain.apk`. The existing Android Trial preset supports ARM64 and ARMv7, landscape, no Internet permission.
+- For a signed test APK, verify using SDK `apksigner verify --verbose --print-certs` and inspect its manifest with `aapt dump badging`; verify both requested ABI libraries in the archive.
+
+## Status
+The previous execution host had no Android SDK/export templates/debug signing configuration. No APK or real-device performance data was produced at the v0.2 source checkpoint. The project passes headless tests only. Do not replace the APK with a mislabeled ZIP.
+
+## On-device test checklist
+- Install APK onto an Android phone, start offline, confirm launch/crash-free operation, orientation and safe area.
+- Test all menu actions, touch steering/accelerate/brake together, headlight/horn/camera, restart and recovery.
+- Play all four contracts and three trucks, verify no missing roads, grades, parking, pickup, coin/XP and no reward duplication.
+- Test Quick Drive and disabling simulation; no career coin reward. Verify resume after backgrounding, corrupted saves and deliberate deletion confirmations.
+- Record APK bytes, supported ABIs, model/OS/RAM, graphics settings, 20+ minute peak and steady memory, average and p95/p99 frame times, thermal/battery observations and crashes. Do not claim 30 FPS until measured.

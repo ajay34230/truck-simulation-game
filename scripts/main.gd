@@ -1,0 +1,828 @@
+extends Node3D
+
+const WorldScript = preload("res://scripts/mountain_world.gd")
+const TruckScript = preload("res://scripts/truck.gd")
+const UIScript = preload("res://scripts/game_ui.gd")
+const EconomyScript = preload("res://scripts/economy.gd")
+const TrafficScript = preload("res://scripts/traffic.gd")
+const FrontMenuScript = preload("res://scripts/front_menu.gd")
+const SettingsManagerScript = preload("res://scripts/settings_manager.gd")
+const SettingsUIScript = preload("res://scripts/settings_ui.gd")
+const JourneyStoreScript = preload("res://scripts/journey_store.gd")
+const ENGINE_SOUND = preload("res://assets/audio/engine.wav")
+const HORN_SOUND = preload("res://assets/audio/horn.wav")
+
+var economy = EconomyScript.new()
+var settings = SettingsManagerScript.new()
+var journeys = JourneyStoreScript.new()
+var settings_values: Dictionary = {}
+var run_rules: Dictionary = {}
+var front
+var settings_ui
+var menu_page: String = "home"
+var settings_return_page: String = "home"
+var journey_id: String = ""
+var journey_slot: int = 0
+var quick_config: Dictionary = {}
+var autosave_timer: float = 0.0
+var route_full: PackedVector2Array = PackedVector2Array()
+var last_completion: Dictionary = {}
+var failure_reason: String = ""
+var is_settings_open: bool = false
+var brightness_base: float = 1.0
+var world
+var truck
+var traffic
+var ui
+var camera: Camera3D
+var sun: DirectionalLight3D
+var engine_audio: AudioStreamPlayer
+var horn_audio: AudioStreamPlayer
+var checkpoint: Node3D
+var delivery_phase: String = "menu"
+var destination: float = 2500.0
+var elapsed: float = 0.0
+var active_time: float = 0.0
+var camera_mode: int = 0
+var headlights: bool = false
+var paused: bool = false
+var quality: int = 1
+var quality_timer: float = 0.0
+var update_timer: float = 0.0
+var message: String = ""
+var message_timer: float = 0.0
+var last_reward: int = 0
+var free_orbit: float = 0.0
+var last_recovery_distance: float = 0.0
+var headless: bool = false
+var minimap_points: PackedVector2Array = PackedVector2Array()
+
+func _ready() -> void:
+	Engine.max_fps = 30
+	headless = DisplayServer.get_name() == "headless"
+	economy.load_progress()
+	settings.load_settings()
+	settings_values = settings.values.duplicate(true)
+	_build_environment()
+	world = WorldScript.new()
+	world.name = "MountainWorld"
+	add_child(world)
+	world.update_stream(0.0)
+	for route_s in range(0,10001,80):
+		var route_pos: Vector3 = world.pose(float(route_s)).position
+		route_full.append(Vector2(route_pos.x,route_pos.z))
+	traffic = TrafficScript.new()
+	add_child(traffic)
+	traffic.setup(world)
+	truck = TruckScript.new()
+	truck.name = "Truck"
+	add_child(truck)
+	truck.setup(world, economy.selected_truck, economy.upgrade_stats(economy.selected_truck), 0.0)
+	camera = Camera3D.new()
+	camera.name = "DrivingCamera"
+	camera.current = true
+	camera.fov = 67.0
+	camera.near = 0.15
+	camera.far = 900.0
+	add_child(camera)
+	ui = UIScript.new()
+	ui.name = "Interface"
+	add_child(ui)
+	ui.camera_requested.connect(_switch_camera)
+	ui.headlights_requested.connect(_toggle_headlights)
+	ui.pause_requested.connect(_toggle_pause)
+	ui.recover_requested.connect(_recover)
+	ui.horn_requested.connect(_horn)
+	ui.truck_selected.connect(_select_truck)
+	ui.contract_selected.connect(_select_contract)
+	ui.start_requested.connect(_start_contract)
+	ui.truck_buy_requested.connect(_buy_truck)
+	ui.upgrade_requested.connect(_upgrade_truck)
+	ui.action_requested.connect(_action)
+	ui.menu_requested.connect(_return_to_menu)
+	if ui.has_signal("quality_requested"):
+		ui.connect("quality_requested", _set_quality)
+	ui.controls_requested.connect(_set_controls)
+	front = FrontMenuScript.new()
+	front.layer = 5
+	add_child(front)
+	front.request.connect(_menu_request)
+	settings_ui = SettingsUIScript.new()
+	settings_ui.layer = 8
+	add_child(settings_ui)
+	settings_ui.request.connect(_settings_request)
+	_build_audio()
+	_apply_settings(settings_values)
+	_update_camera(1.0, true)
+	_show_menu()
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color("789fac")
+	sm.sky_horizon_color = Color("d3ddd0")
+	sm.ground_horizon_color = Color("a9b3aa")
+	sm.ground_bottom_color = Color("596b66")
+	sky.sky_material = sm
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("cadbd9")
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	# One cheap directional source; low-end presets omit realtime shadows.
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.light_color = Color("ffe2b5")
+	sun.light_energy = 1.0
+	sun.rotation_degrees = Vector3(-47, -32, 0)
+	sun.shadow_enabled = false
+	add_child(sun)
+
+func _build_audio() -> void:
+	engine_audio = AudioStreamPlayer.new()
+	engine_audio.stream = ENGINE_SOUND.duplicate()
+	if engine_audio.stream is AudioStreamWAV:
+		engine_audio.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		engine_audio.stream.loop_begin = 0
+		engine_audio.stream.loop_end = 22050
+	engine_audio.volume_db = -22
+	add_child(engine_audio)
+	horn_audio = AudioStreamPlayer.new()
+	horn_audio.stream = HORN_SOUND
+	horn_audio.volume_db = -12
+	add_child(horn_audio)
+
+func _show_menu(page: String = "home") -> void:
+	delivery_phase = "menu"
+	paused = false
+	is_settings_open = false
+	settings_ui.hide_settings()
+	ui.hide_hud()
+	_set_checkpoint(-1.0, false)
+	if is_instance_valid(engine_audio): engine_audio.stop()
+	_open_page(page)
+
+func _open_page(page: String) -> void:
+	menu_page = page
+	if front.has_method("set_text_size"):
+		front.call("set_text_size",int(settings_values.get("text_size",1)))
+	var data: Dictionary = _menu_data()
+	if page == "home" and delivery_phase == "menu":
+		front.show_home(data)
+	elif page == "pause" and paused:
+		front.show_pause(data)
+	else:
+		front.show_page(page,data)
+	if delivery_phase == "menu" and page in ["garage","truck_garage"]:
+		if int(truck.model_id) != economy.selected_truck: _preview_truck(economy.selected_truck)
+		_garage_camera()
+	elif delivery_phase == "menu":
+		_update_camera(1.0,true)
+
+func _menu_data() -> Dictionary:
+	var data: Dictionary = economy.career_data()
+	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].name,"cargo":"Free drive cargo" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
+	return data
+
+func _garage_camera() -> void:
+	var origin: Vector3 = truck.global_position
+	var basis: Basis = truck.global_transform.basis
+	var forward: Vector3 = -basis.z.normalized()
+	var right: Vector3 = basis.x.normalized()
+	camera.global_position = origin + forward*7.0 + right*9.0 + Vector3.UP*4.7
+	camera.look_at(origin+Vector3.UP*1.6,Vector3.UP)
+
+func _preview_truck(index: int) -> void:
+	truck.setup(world,index,economy.upgrade_stats(index),0.0)
+	truck.reset_at(0.0)
+	truck.damage = float(economy.truck_catalog()[index].get("damage",0.0))
+	world.update_stream(0.0)
+	truck.set_realtime_shadows(bool(settings_values.get("shadows",false)))
+	if menu_page in ["garage","truck_garage"]: _garage_camera()
+	else: _update_camera(1.0,true)
+
+func _select_truck(index: int) -> void:
+	if delivery_phase != "menu" or index < 0 or index >= 3 or not economy.owned[index]: return
+	economy.selected_truck = index
+	economy.save_progress()
+	_preview_truck(index)
+	_open_page(menu_page)
+
+func _select_contract(index: int) -> void:
+	if delivery_phase != "menu" or index < 0 or index >= EconomyScript.CONTRACTS.size(): return
+	economy.selected_contract = index
+	economy.save_progress()
+	_open_page(menu_page)
+
+func _buy_truck(index: int) -> void:
+	if economy.buy(index): _preview_truck(index)
+	_open_page(menu_page)
+
+func _upgrade_truck(index: int) -> void:
+	economy.upgrade(index)
+	if economy.selected_truck == index: _preview_truck(index)
+	_open_page(menu_page)
+
+func _make_rules(overrides: Dictionary = {}) -> Dictionary:
+	var difficulty := clampi(int(settings_values.get("difficulty",1)),0,3)
+	var rules: Dictionary = {"difficulty":difficulty,"fuel_sim":bool(settings_values.get("fuel_sim",true)),"vehicle_damage":bool(settings_values.get("vehicle_damage",true)),"cargo_damage":bool(settings_values.get("cargo_damage",true)),"traffic_density":clampi(int(settings_values.get("traffic_density",2)),0,3),"steering_assist":bool(settings_values.get("steering_assist",true)),"reward_multiplier":1.0}
+	rules.merge(overrides,true)
+	if difficulty == 3 and overrides.is_empty():
+		rules.fuel_sim = true; rules.vehicle_damage = true; rules.cargo_damage = true; rules.traffic_density = 3; rules.steering_assist = false
+	elif difficulty == 0 and overrides.is_empty(): rules.traffic_density = mini(int(rules.traffic_density),1)
+	var mult: float = [0.82,1.0,1.17,1.35][difficulty]
+	if not rules.fuel_sim: mult *= 0.83
+	if not rules.vehicle_damage: mult *= 0.72
+	if not rules.cargo_damage: mult *= 0.79
+	if int(rules.traffic_density) == 0: mult *= 0.85
+	if bool(rules.steering_assist) and difficulty >= 2: mult *= 0.9
+	rules.reward_multiplier = clampf(mult,0.25,1.5)
+	return rules
+
+func _new_id() -> String:
+	return "%d-%d-%d" % [int(Time.get_unix_time_from_system()),Time.get_ticks_msec(),randi()]
+
+func _free_slot() -> int:
+	for i in range(3):
+		var snapshot: Dictionary = journeys.load_snapshot(i)
+		if snapshot.is_empty() or economy.has_completed_journey(str(snapshot.get("journey_id",""))): return i
+	return -1
+
+func _valid_slot() -> int:
+	var selected: int = -1
+	var latest: float = -1.0
+	for i in range(3):
+		var snapshot: Dictionary = journeys.load_snapshot(i)
+		if snapshot.is_empty() or economy.has_completed_journey(str(snapshot.get("journey_id",""))): continue
+		var vehicle_id: int = int(snapshot.get("truck_id",-1))
+		if vehicle_id < 0 or vehicle_id >= 3 or not economy.owned[vehicle_id]: continue
+		var stamp: float = float(snapshot.get("saved_at",0))
+		if stamp >= latest: selected = i; latest = stamp
+	return selected
+
+func _build_minimap() -> void:
+	minimap_points.clear()
+	for route_s in range(0,int(destination)+1,100):
+		var route_pos: Vector3 = world.pose(float(route_s)).position
+		minimap_points.append(Vector2(route_pos.x,route_pos.z))
+	var end_pos: Vector3 = world.pose(destination).position
+	minimap_points.append(Vector2(end_pos.x,end_pos.z))
+
+func _start_contract() -> void:
+	if delivery_phase != "menu" or not economy.can_start():
+		front.show_feedback("Select an owned truck with enough cargo capacity.")
+		return
+	journey_slot = _free_slot()
+	if journey_slot < 0:
+		front.show_feedback("All save slots are occupied. Delete a saved journey in Settings first.")
+		return
+	journey_id = _new_id()
+	quick_config.clear()
+	run_rules = _make_rules()
+	var c: Dictionary = EconomyScript.CONTRACTS[economy.selected_contract]
+	destination = float(c.distance)
+	_build_minimap()
+	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
+	truck.damage = float(economy.truck_catalog()[economy.selected_truck].get("damage",0.0))
+	if not bool(run_rules.vehicle_damage): truck.damage = 0.0
+	_begin_drive("pickup",0.0)
+	_set_checkpoint(0.0,true)
+	_update_dashboard()
+	_autosave_now()
+
+func _start_quick(payload: Dictionary) -> void:
+	if delivery_phase != "menu": return
+	var ti := clampi(int(payload.get("truck",economy.selected_truck)),0,2)
+	if not economy.owned[ti]: front.show_feedback("Choose an owned truck."); return
+	var cargo := clampf(float(payload.get("cargo_kg",0)),0.0,float(economy.capacity(ti)))
+	var start := clampf(float(payload.get("start",0)),0.0,9980.0)
+	journey_slot = _free_slot()
+	if journey_slot < 0: front.show_feedback("All save slots occupied. Delete a saved journey first."); return
+	journey_id = _new_id()
+	quick_config = {"truck":ti,"start":start,"cargo_kg":cargo,"traffic":clampi(int(payload.get("traffic",2)),0,3),"fuel":bool(payload.get("fuel",true)),"damage":bool(payload.get("damage",true))}
+	run_rules = _make_rules({"traffic_density":quick_config.traffic,"fuel_sim":quick_config.fuel,"vehicle_damage":quick_config.damage,"cargo_damage":quick_config.damage})
+	destination = float(world.total_length)
+	_build_minimap()
+	truck.setup(world,ti,economy.upgrade_stats(ti),cargo)
+	_begin_drive("quick",start)
+	_set_checkpoint(-1.0,false)
+	_update_dashboard()
+	_autosave_now()
+
+func _begin_drive(phase: String, start: float) -> void:
+	truck.reset_at(start)
+	traffic.reset(start)
+	traffic.density = int(run_rules.get("traffic_density",2))
+	truck.steering_assist = bool(run_rules.get("steering_assist",true))
+	truck.set_realtime_shadows(bool(settings_values.get("shadows",false)))
+	world.update_stream(start)
+	camera_mode = int(settings_values.get("default_camera",0))
+	headlights = false
+	truck.set_headlights(false)
+	delivery_phase = phase
+	elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
+	paused = false; message = ""; last_completion = {}; failure_reason = ""
+	menu_page = "driving"
+	front.hide_menu(); settings_ui.hide_settings(); is_settings_open = false
+	ui.configure_settings(settings_values); ui.show_hud()
+	_update_camera(1.0,true)
+	engine_audio.stream_paused = false
+	if not headless: engine_audio.play()
+
+func _snapshot() -> Dictionary:
+	if not delivery_phase in ["pickup","drive","quick"]: return {}
+	return {"journey_id":journey_id,"phase":delivery_phase,"truck_id":truck.model_id,"contract_idx":-1 if delivery_phase=="quick" else economy.selected_contract,"distance_m":truck.distance_m,"lateral_m":truck.lateral_m,"speed_mps":truck.speed_mps,"fuel":truck.fuel,"damage":truck.damage,"cargo_condition":truck.cargo_condition,"cargo_kg":truck.cargo_kg,"elapsed":elapsed,"destination":destination,"active_time":active_time,"heading_error":truck.heading_error,"rolled_over":truck.rolled_over,"headlights":headlights,"camera_mode":camera_mode,"difficulty":int(run_rules.get("difficulty",1)),"simulation_multiplier":float(run_rules.get("reward_multiplier",1)),"last_recovery_distance":last_recovery_distance,"run_rules":run_rules,"quick_config":quick_config}
+
+func _save_journey(slot: int = -1, notify: bool = true, overwrite: bool = false) -> bool:
+	var snap: Dictionary = _snapshot()
+	if snap.is_empty():
+		if notify: _feedback("No active journey to save.")
+		return false
+	if slot < 0: slot = journey_slot
+	var existing: Dictionary = journeys.load_snapshot(slot)
+	# A manual save must not silently overwrite another active journey.
+	if not overwrite and not existing.is_empty() and str(existing.get("journey_id","")) != journey_id and not economy.has_completed_journey(str(existing.get("journey_id",""))):
+		if notify: _feedback("Slot occupied by another journey. Delete it first.")
+		return false
+	var ok: bool = journeys.save_snapshot(snap,slot) == OK
+	if ok: journey_slot = slot; autosave_timer = 0.0
+	if notify:
+		if is_settings_open and settings_ui.has_method("update_context"):
+			settings_ui.update_context({"in_game":true,"slots":journeys.slot_info(),"current_slot":journey_slot,"storage_bytes":_storage_bytes()})
+		_feedback("Journey saved in slot %d." % (slot+1) if ok else "Could not save journey.")
+	return ok
+
+func _autosave_now() -> void:
+	if bool(settings_values.get("autosave",true)): _save_journey(journey_slot,false)
+
+func _load_journey(slot: int = -1) -> void:
+	if slot < 0: slot = _valid_slot()
+	if slot < 0: _feedback("No valid saved journey."); return
+	var snap: Dictionary = journeys.load_snapshot(slot)
+	if snap.is_empty() or economy.has_completed_journey(str(snap.get("journey_id",""))): _feedback("Invalid or completed journey."); return
+	var ti := int(snap.truck_id)
+	if ti < 0 or ti >= 3 or not economy.owned[ti] or float(snap.cargo_kg)>float(economy.capacity(ti)): _feedback("Saved truck or cargo is no longer available."); return
+	journey_slot = slot; journey_id = str(snap.journey_id)
+	run_rules = snap.run_rules.duplicate(true)
+	quick_config = snap.get("quick_config",{}).duplicate(true)
+	var phase: String = str(snap.phase)
+	if phase == "quick_drive": phase = "quick"
+	if phase != "quick": economy.selected_truck = ti; economy.selected_contract = int(snap.contract_idx)
+	destination = float(snap.get("destination",world.total_length))
+	_build_minimap()
+	truck.setup(world,ti,economy.upgrade_stats(ti),float(snap.cargo_kg))
+	_begin_drive(phase,float(snap.distance_m))
+	truck.fuel = float(snap.fuel); truck.damage = float(snap.damage); truck.cargo_condition = float(snap.cargo_condition)
+	if phase != "quick" and bool(run_rules.get("vehicle_damage",true)): truck.damage = maxf(truck.damage,float(economy.truck_catalog()[ti].get("damage",0.0)))
+	last_recovery_distance = float(snap.get("last_recovery_distance",0.0))
+	# Resume stationary at the saved station: avoids spawning with stale motion/contact state.
+	truck.lateral_m = clampf(float(snap.get("lateral_m",0)),-2.5,2.5)
+	truck.rolled_over = bool(snap.get("rolled_over",false))
+	elapsed = float(snap.elapsed); active_time = float(snap.get("active_time",elapsed))
+	camera_mode = clampi(int(snap.get("camera_mode",0)),0,4)
+	headlights = bool(snap.get("headlights",false)); truck.set_headlights(headlights)
+	if phase == "pickup": _set_checkpoint(0.0,true)
+	elif phase == "drive": _set_checkpoint(destination,false)
+	else: _set_checkpoint(-1.0,false)
+	_update_camera(1.0,true); _update_dashboard()
+
+func _remove_journey_copies(id: String) -> void:
+	if id.is_empty(): return
+	for slot in range(3):
+		var snap: Dictionary = journeys.load_snapshot(slot)
+		if str(snap.get("journey_id","")) == id: journeys.delete_slot(slot)
+
+func _feedback(value: String) -> void:
+	if is_settings_open and settings_ui.has_method("show_feedback"): settings_ui.call("show_feedback",value)
+	elif front.has_method("show_feedback"): front.show_feedback(value)
+	else: _notify(value)
+
+func _menu_request(action: String, payload: Dictionary) -> void:
+	var index := int(payload.get("index",economy.selected_truck))
+	match action:
+		"navigate": _open_page(str(payload.get("page","home")))
+		"continue": _load_journey(int(payload.get("slot",-1)))
+		"new_game":
+			if bool(payload.get("confirmed",false)): _reset_career()
+		"quick_start": _start_quick(payload)
+		"start_contract":
+			economy.selected_contract = clampi(int(payload.get("index",economy.selected_contract)),0,EconomyScript.CONTRACTS.size()-1)
+			_start_contract()
+		"select_contract": _select_contract(index)
+		"difficulty":
+			if delivery_phase == "menu":
+				settings.set_values({"difficulty":clampi(int(payload.get("index",1)),0,3)}); settings.save_settings(); _apply_settings(settings.values); _open_page(menu_page)
+		"select_truck": _select_truck(index)
+		"preview_truck":
+			if delivery_phase == "menu" and index>=0 and index<3: _preview_truck(index)
+		"buy_truck": _buy_truck(index)
+		"sell_truck":
+			if _truck_has_saved_journey(index): _feedback("Delete saved journeys for this truck before selling.")
+			elif economy.sell(index): _preview_truck(economy.selected_truck); _open_page(menu_page)
+			else: _feedback("This truck cannot be sold.")
+		"upgrade_component":
+			if economy.upgrade_component(index,str(payload.get("component","engine"))): _preview_truck(index); _open_page(menu_page)
+			else: _feedback("Upgrade unavailable or insufficient coins.")
+		"color_truck":
+			if economy.set_color(index,str(payload.get("color",""))): _preview_truck(index); _open_page(menu_page)
+		"repair_truck":
+			if economy.repair(index): _preview_truck(index); _open_page(menu_page)
+			else: _feedback("Repair unavailable or insufficient coins.")
+		"settings": _open_settings()
+		"resume": _resume()
+		"restart_delivery": _restart()
+		"save_journey": _save_journey(int(payload.get("slot",-1)))
+		"recover": _recover(); _resume()
+		"abandon": _record_abandoned_condition(); _remove_journey_copies(journey_id); _return_to_menu()
+		"main_menu":
+			if delivery_phase in ["pickup","drive","quick"]: _save_journey(journey_slot,false)
+			_return_to_menu()
+		"next_contract": _return_to_menu("contracts")
+		"garage": _return_to_menu("garage")
+		"exit":
+			_autosave_now()
+			get_tree().quit()
+		_: _feedback("Unsupported action: "+action)
+
+func _truck_has_saved_journey(index: int) -> bool:
+	for slot in range(3):
+		var snap: Dictionary = journeys.load_snapshot(slot)
+		if int(snap.get("truck_id",-1))==index and not economy.has_completed_journey(str(snap.get("journey_id",""))): return true
+	return false
+
+func _reset_career() -> void:
+	for slot in range(3): journeys.delete_slot(slot)
+	economy.reset_career()
+	_return_to_menu("contracts")
+
+func _record_abandoned_condition() -> void:
+	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("vehicle_damage",true)):
+		economy.record_condition(truck.model_id,truck.damage)
+
+func _restart() -> void:
+	_record_abandoned_condition()
+	var was_quick: bool = delivery_phase == "quick"
+	var config: Dictionary = quick_config.duplicate(true)
+	_remove_journey_copies(journey_id)
+	_return_to_menu()
+	if was_quick: _start_quick(config)
+	else: _start_contract()
+
+func _open_settings() -> void:
+	settings_return_page = menu_page
+	is_settings_open = true
+	ui.suspend_input()
+	front.hide_menu()
+	_show_settings_screen()
+
+func _show_settings_screen() -> void:
+	settings_ui.show_settings(settings,{"in_game":delivery_phase in ["pickup","drive","quick"],"slots":journeys.slot_info(),"current_slot":journey_slot,"storage_bytes":_storage_bytes()})
+
+func _storage_bytes() -> int:
+	var total: int = 0
+	var dir := DirAccess.open("user://")
+	if dir:
+		for filename in dir.get_files():
+			if filename.begins_with("mountain_"):
+				var f := FileAccess.open("user://"+filename,FileAccess.READ)
+				if f: total += f.get_length()
+	return total
+
+func _settings_request(action: String,payload: Dictionary) -> void:
+	var slot: int = clampi(int(payload.get("slot",journey_slot)),0,2)
+	match action:
+		"preview","rollback": _apply_settings(payload.get("values",settings.values))
+		"apply":
+			if settings.set_values(payload.get("values",{})):
+				settings.save_settings(); _apply_settings(settings.values)
+			else: _feedback("Invalid settings; previous settings kept.")
+		"back":
+			settings_ui.hide_settings(); is_settings_open = false
+			_apply_settings(settings.values)
+			_open_page(settings_return_page)
+		"save_journey": _save_journey(slot,true,bool(payload.get("overwrite",false)))
+		"load_journey": _load_journey(slot)
+		"delete_journey": journeys.delete_slot(slot); _show_settings_screen(); _feedback("Save slot deleted.")
+		"export_slot": _feedback("Exported to local journey exchange file." if journeys.export_slot(slot)==OK else "Export failed: no valid saved journey.")
+		"import_slot":
+			if journeys.has_valid(slot) and not bool(payload.get("overwrite",false)): _feedback("Confirm replacing the existing slot first.")
+			else:
+				var imported: bool = journeys.import_slot(slot)==OK
+				_show_settings_screen(); _feedback("Imported local journey file." if imported else "No valid local exchange file.")
+		"reset_career": _reset_career()
+		"credits","privacy":
+			settings_ui.hide_settings(); is_settings_open=false; _open_page(action)
+		_: _feedback("This feature is unavailable in Mountain Edition.")
+
+func _set_checkpoint(s: float, pickup: bool) -> void:
+	if is_instance_valid(checkpoint):
+		checkpoint.queue_free()
+		checkpoint = null
+	if s < 0.0: return
+	checkpoint = Node3D.new()
+	checkpoint.name = "DeliveryCheckpoint"
+	add_child(checkpoint)
+	var p: Dictionary = world.pose(clampf(s,0.0,float(world.total_length)))
+	var pos: Vector3 = p.position
+	var forward: Vector3 = p.forward
+	var right: Vector3 = p.right
+	checkpoint.position = pos + Vector3.UP * 0.1
+	var flat := Vector3(forward.x,0.0,forward.z).normalized()
+	if flat.length() > 0.1: checkpoint.look_at(checkpoint.position+forward,Vector3.UP)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.20,0.86,0.53,0.62) if pickup else Color(0.97,0.69,0.20,0.70)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var pad := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(float(p.width)*0.85,11.0)
+	pad.mesh = plane
+	pad.material_override = material
+	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pad.position.y = 0.04
+	checkpoint.add_child(pad)
+	var label := Label3D.new()
+	label.text = "CARGO PICKUP" if pickup else "DELIVERY ZONE"
+	label.position = Vector3(0,4,0)
+	label.pixel_size = 0.02
+	label.font_size = 42
+	label.outline_size = 8
+	label.modulate = Color("b2ffcf") if pickup else Color("ffdf8d")
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	checkpoint.add_child(label)
+
+func _action() -> void:
+	if paused: return
+	if delivery_phase == "pickup":
+		if absf(truck.distance_m) > 15.0 or absf(truck.speed_mps) > 1.2:
+			_notify("Stop at the green pickup zone.")
+			return
+		var c: Dictionary = EconomyScript.CONTRACTS[economy.selected_contract]
+		if truck.has_method("set_cargo"):
+			truck.set_cargo(float(c.cargo_kg))
+		else:
+			truck.cargo_kg = float(c.cargo_kg)
+		delivery_phase = "drive"
+		_set_checkpoint(destination,false)
+		_notify("Cargo loaded. Follow the mountain road.")
+		_autosave_now()
+	elif delivery_phase == "drive":
+		if absf(truck.distance_m - destination) > 16.0:
+			_notify("Reach the delivery zone first.")
+		elif absf(truck.speed_mps) > 1.0 or absf(truck.lateral_m) > 2.0:
+			_notify("Park fully in the zone and stop the truck.")
+		else:
+			last_completion = economy.complete_detailed(economy.selected_contract,truck.cargo_condition,truck.damage,truck.fuel,elapsed,float(run_rules.get("reward_multiplier",1.0)),float(truck.distance_m),journey_id)
+			last_reward = int(last_completion.get("reward",0))
+			if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage)
+			_finish_delivery(bool(last_completion.get("ok",true)))
+	elif delivery_phase == "quick":
+		_toggle_pause()
+	elif delivery_phase == "complete":
+		_return_to_menu()
+	_update_dashboard()
+
+func _notify(text: String, duration: float = 3.5) -> void:
+	message = text
+	message_timer = duration
+
+func _finish_delivery(success: bool, reason: String = "") -> void:
+	delivery_phase = "complete"; paused = false
+	failure_reason = reason
+	_remove_journey_copies(journey_id)
+	_set_checkpoint(-1.0,false)
+	if is_instance_valid(engine_audio): engine_audio.stop()
+	ui.suspend_input()
+	var result: Dictionary = last_completion.duplicate(true)
+	var career_info: Dictionary = economy.career_data()
+	for key in ["xp_progress","next_level_xp","current_level_xp"]:
+		if career_info.has(key): result[key] = career_info[key]
+	result.merge({"success":success,"reason":reason,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"time":elapsed,"elapsed":elapsed,"cargo_condition":float(truck.cargo_condition),"fuel_used":100.0-float(truck.fuel),"fuel_consumed":100.0-float(truck.fuel),"damage":float(truck.damage),"coins":economy.coins,"total_coins":economy.coins,"level":economy.level(),"xp":economy.xp,"contract":EconomyScript.CONTRACTS[economy.selected_contract].name,"contract_name":EconomyScript.CONTRACTS[economy.selected_contract].name,"fuel":float(truck.fuel),"reward":last_reward},true)
+	front.show_completion(result)
+
+func _return_to_menu(page: String = "home") -> void:
+	paused = false
+	journey_id = ""
+	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
+	truck.reset_at(0.0)
+	traffic.reset(0.0)
+	world.update_stream(0.0)
+	camera_mode = 0
+	_show_menu(page)
+
+func _toggle_pause() -> void:
+	if delivery_phase in ["menu","complete"]: return
+	if paused: _resume(); return
+	paused = true
+	ui.suspend_input()
+	engine_audio.stream_paused = true
+	_open_page("pause")
+
+func _resume() -> void:
+	if not delivery_phase in ["pickup","drive","quick"]: return
+	paused = false; is_settings_open = false; menu_page = "driving"
+	front.hide_menu(); settings_ui.hide_settings()
+	ui.configure_settings(settings_values); ui.show_hud()
+	engine_audio.stream_paused = false
+	_update_dashboard()
+
+func _switch_camera() -> void:
+	var modes := 5 if absf(float(truck.speed_mps)) < 0.2 else 4
+	camera_mode = (camera_mode + 1) % modes
+	_notify(["Chase camera","Cabin camera","Bumper camera","Wide camera","Parked orbit camera"][camera_mode],1.5)
+
+func _toggle_headlights() -> void:
+	headlights = not headlights
+	truck.set_headlights(headlights)
+	_notify("Headlights ON" if headlights else "Headlights OFF",1.5)
+
+func _recover() -> void:
+	if not delivery_phase in ["drive","pickup","quick"]: return
+	var safe := clampf(truck.distance_m - 12.0,0.0,destination)
+	var dmg := float(truck.damage)
+	var cargo := float(truck.cargo_condition)
+	var fuel := float(truck.fuel)
+	truck.reset_at(safe)
+	truck.damage = clampf(maxf(float(truck.damage),dmg) + (3.0 if run_rules.get("vehicle_damage",true) else 0.0),0.0,100.0)
+	truck.cargo_condition = clampf(minf(float(truck.cargo_condition),cargo) - (2.0 if run_rules.get("cargo_damage",true) else 0.0),0.0,100.0)
+	truck.fuel = clampf(minf(float(truck.fuel),fuel),0.0,100.0)
+	world.update_stream(truck.distance_m)
+	_update_camera(1.0,true)
+	_notify("Recovered. Cargo penalty applied.")
+
+func _horn() -> void:
+	if not headless: horn_audio.play()
+
+func _set_controls(size_index: int, opacity_index: int, sensitivity_index: int) -> void:
+	# Legacy v0.1 integration API; preferences are now managed centrally.
+	economy.control_size=size_index; economy.control_opacity=opacity_index; economy.steering_sensitivity=sensitivity_index
+	settings.set_values({"button_size":size_index,"button_opacity":2-opacity_index,"steering_sensitivity":float([0.62,1.0,1.35][sensitivity_index])})
+	settings.save_settings(); _apply_settings(settings.values)
+
+func _set_quality(index: int) -> void:
+	if index<0 or index>3: return
+	settings.set_values(settings.preset_values(index)); settings.save_settings(); _apply_settings(settings.values)
+
+func _apply_quality(index: int) -> void:
+	quality = clampi(index,0,3)
+	camera.far = [560.0,800.0,1000.0,1500.0][quality]
+	get_viewport().scaling_3d_scale = [0.67,0.85,1.0,1.0][quality]
+	world.set_quality(quality)
+	world.set_vegetation_density(clampi(quality,0,2))
+	sun.shadow_enabled = quality>=3
+	truck.set_realtime_shadows(quality>=3)
+
+func _apply_settings(values: Dictionary) -> void:
+	settings_values = values.duplicate(true)
+	quality = clampi(int(values.get("preset",1)),0,3)
+	var fps: int = int(values.get("fps_limit",30))
+	if bool(values.get("battery_saver",false)): fps = mini(fps,20)
+	Engine.max_fps = fps
+	camera.far = minf(650.0,float(values.get("view_distance",800))) if bool(values.get("battery_saver",false)) else float(values.get("view_distance",800))
+	camera.fov = float(values.get("fov",67.0))
+	get_viewport().scaling_3d_scale = minf(0.70,float(values.get("render_scale",0.85))) if bool(values.get("battery_saver",false)) else float(values.get("render_scale",0.85))
+	sun.shadow_enabled = bool(values.get("shadows",false)) and not bool(values.get("battery_saver",false))
+	sun.light_energy = float(values.get("brightness",1.0))
+	world.set_quality(quality); world.set_vegetation_density(mini(1,int(values.get("vegetation_density",1))) if bool(values.get("battery_saver",false)) else int(values.get("vegetation_density",1)))
+	truck.set_realtime_shadows(sun.shadow_enabled)
+	ui.configure_settings(settings_values)
+	_apply_audio()
+
+func _apply_audio() -> void:
+	if not is_instance_valid(engine_audio): return
+	var master: float = float(settings_values.get("master_volume",1.0))
+	if bool(settings_values.get("mute",false)): master=0.0
+	var engine: float = master*float(settings_values.get("engine_volume",1.0))
+	var horn: float = master*float(settings_values.get("horn_volume",1.0))
+	engine_audio.volume_db = -26.0 + linear_to_db(maxf(engine,0.00001))
+	horn_audio.volume_db = -12.0 + linear_to_db(maxf(horn,0.00001))
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo: return
+	if event.physical_keycode == KEY_ESCAPE:
+		if is_settings_open: _settings_request("back",{})
+		elif delivery_phase == "menu": _open_page("home")
+		else: _toggle_pause()
+	elif event.physical_keycode == KEY_C and not paused and delivery_phase != "menu": _switch_camera()
+	elif event.physical_keycode == KEY_L and not paused and delivery_phase != "menu": _toggle_headlights()
+	elif event.physical_keycode == KEY_R and not paused and delivery_phase != "menu": _recover()
+	elif event.physical_keycode == KEY_H and not paused and delivery_phase != "menu": _horn()
+	elif event.physical_keycode == KEY_E: _action()
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(truck) or paused or delivery_phase == "menu" or delivery_phase == "complete": return
+	var throttle := maxf(float(ui.throttle),1.0 if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP) else 0.0)
+	var brake := maxf(float(ui.brake),1.0 if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) else 0.0)
+	var steer := clampf(float(ui.steering) + (-1.0 if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT) else 0.0) + (1.0 if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT) else 0.0),-1.0,1.0)
+	var hb := bool(ui.handbrake) or Input.is_physical_key_pressed(KEY_SPACE)
+	steer = clampf(steer * float(settings_values.get("steering_sensitivity",1.0)) * (-1.0 if settings_values.get("invert_steering",false) else 1.0),-1.0,1.0)
+	throttle = clampf(throttle*float(settings_values.get("accelerator_sensitivity",1.0)),0.0,1.0)
+	brake = clampf(brake*float(settings_values.get("brake_sensitivity",1.0)),0.0,1.0)
+	var previous_fuel: float = float(truck.fuel)
+	var previous_damage: float = float(truck.damage)
+	var previous_cargo: float = float(truck.cargo_condition)
+	truck.step(delta,throttle,brake,steer,hb)
+	traffic.step(delta,truck,quality)
+	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
+	var impact_factor: float = [0.72,1.0,1.25,1.5][d]
+	var fuel_factor: float = [0.85,1.0,1.12,1.25][d]
+	truck.damage = clampf(previous_damage + maxf(0.0,float(truck.damage)-previous_damage)*impact_factor,0.0,100.0)
+	truck.cargo_condition = clampf(previous_cargo-maxf(0.0,previous_cargo-float(truck.cargo_condition))*impact_factor,0.0,100.0)
+	truck.fuel = clampf(previous_fuel-maxf(0.0,previous_fuel-float(truck.fuel))*fuel_factor,0.0,100.0)
+	if not bool(run_rules.get("fuel_sim",true)): truck.fuel=100.0
+	if not bool(run_rules.get("vehicle_damage",true)): truck.damage=0.0
+	if not bool(run_rules.get("cargo_damage",true)): truck.cargo_condition=100.0
+	if delivery_phase in ["drive","quick"]: elapsed += delta
+	active_time += delta
+	world.update_stream(truck.distance_m)
+	if truck.rolled_over and message_timer <= 0.0:
+		_notify("Truck overturned! Tap RECOVER or R.", 4.0)
+	if delivery_phase == "drive" and (truck.fuel<=0.0 or truck.damage>=100.0 or truck.cargo_condition<=0.0):
+		last_reward=0
+		last_completion={"reward":0,"xp_earned":0,"breakdown":{"base_reward":0,"bonus":0,"penalties":0,"total":0}}
+		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage)
+		_finish_delivery(false,"Truck disabled, fuel exhausted, or cargo destroyed.")
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(camera): return
+	if not paused and delivery_phase not in ["menu","complete"]:
+		_update_camera(delta,false)
+		if is_instance_valid(engine_audio):
+			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.throttle) * 0.24,0.7,2.0)
+			var master: float = float(settings_values.get("master_volume",1.0)) if not bool(settings_values.get("mute",false)) else 0.0
+			engine_audio.volume_db = -26.0 + float(ui.throttle)*6.0 + linear_to_db(maxf(0.00001,master*float(settings_values.get("engine_volume",1.0))))
+	if delivery_phase in ["pickup","drive","quick"] and not paused:
+		autosave_timer += delta
+		if bool(settings_values.get("autosave",true)) and autosave_timer >= float(settings_values.get("autosave_interval",60)): _save_journey(journey_slot,false)
+	if message_timer > 0.0: message_timer -= delta
+	update_timer += delta
+	if update_timer >= 0.12:
+		update_timer = 0.0
+		if delivery_phase != "menu": _update_dashboard()
+	quality_timer += delta
+	if quality_timer >= 6.0:
+		quality_timer = 0.0
+		if bool(settings_values.get("auto_optimize",true)) and not headless and delivery_phase in ["drive","quick"] and not paused and active_time > 12.0 and Engine.get_frames_per_second() < float(Engine.max_fps)*0.8 and quality > 0:
+			_apply_quality(quality - 1)
+			_notify("Graphics adjusted to protect 30 FPS.")
+
+func _update_camera(delta: float, snap: bool) -> void:
+	var xform: Transform3D = truck.global_transform
+	var ahead := -xform.basis.z.normalized()
+	var side := xform.basis.x.normalized()
+	var center: Vector3 = xform.origin
+	var wanted: Vector3
+	var target: Vector3
+	if camera_mode == 4 and absf(float(truck.speed_mps)) > 0.5: camera_mode = 0
+	match camera_mode:
+		4:
+			if not bool(settings_values.get("reduced_motion",false)): free_orbit += delta * 0.35
+			wanted = center + Vector3(sin(free_orbit)*9.0,4.8,cos(free_orbit)*9.0)
+			target = center + Vector3.UP * 1.2
+		1:
+			wanted = xform * truck.get_cab_camera_offset()
+			target = wanted + ahead * 22.0 + Vector3.UP * 0.03
+		2:
+			wanted = center + Vector3.UP * 1.0 + ahead * (2.5 + float(truck.model_id) * 0.9)
+			target = wanted + ahead * 30.0 + Vector3.UP * 0.2
+		3:
+			wanted = center + Vector3.UP * 8.5 - ahead * 16.0 + side * 5.0
+			target = center + ahead * 5.0 + Vector3.UP * 0.7
+		_:
+			wanted = center + Vector3.UP * 5.0 - ahead * 10.0
+			target = center + ahead * 6.0 + Vector3.UP * 0.8
+	if camera_mode in [0,3,4]:
+		var offset: Vector3 = wanted-center
+		offset.y *= float(settings_values.get("height",1.0))
+		offset.x *= float(settings_values.get("distance",1.0)); offset.z *= float(settings_values.get("distance",1.0))
+		wanted = center+offset
+	var smooth: float = float(settings_values.get("smoothing",0.55))
+	var blend := 1.0 if snap or camera_mode in [1,2] or smooth<=0.01 or bool(settings_values.get("reduced_motion",false)) else 1.0 - exp(-(16.0-13.0*smooth)*delta)
+	camera.global_position = camera.global_position.lerp(wanted,blend)
+	if camera.global_position.distance_to(target) > 0.1:
+		camera.look_at(target,Vector3.UP)
+
+func _update_dashboard() -> void:
+	var hints: bool = bool(settings_values.get("tutorial_hints",true))
+	var objective := "Collect cargo: stop in green zone, then ACTION." if hints else "Cargo pickup"
+	var status_text := "PICKUP"
+	if delivery_phase == "drive":
+		var remaining := maxf(0.0,destination-float(truck.distance_m))
+		var miles: bool = int(settings_values.get("distance_units",0)) == 1
+		objective = "%.2f %s to %s" % [remaining/(1609.344 if miles else 1000.0),"mi" if miles else "km",EconomyScript.CONTRACTS[economy.selected_contract].name]
+		if absf(float(truck.distance_m)-destination) < 45.0:
+			objective = "Stop inside delivery zone and press ACTION." if hints else "Delivery zone"
+		status_text = "DELIVERY"
+	elif delivery_phase == "quick":
+		objective = "Explore the mountain route. No career rewards."
+		status_text = "QUICK DRIVE"
+	elif delivery_phase == "complete":
+		objective = "Delivery complete · +%d coins · ACTION: garage" % last_reward
+		status_text = "SUCCESS"
+	if message_timer > 0.0 and bool(settings_values.get("notifications",true)): objective = message
+	ui.update_hud({"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":"COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("PAUSE" if delivery_phase=="quick" else "DELIVER CARGO")),"cargo":EconomyScript.CONTRACTS[economy.selected_contract].cargo})

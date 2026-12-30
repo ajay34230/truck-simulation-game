@@ -1,0 +1,235 @@
+extends RefCounted
+class_name JourneyStore
+## Three offline journey slots with validated, checksummed snapshots.
+## The exported JSON envelope is portable between local installs. The checksum
+## detects corruption; it is not authentication or protection from save editing.
+
+const Economy = preload("res://scripts/economy.gd")
+const SLOT_COUNT: int = 3
+const VERSION: int = 1
+const FORMAT: String = "beyond-roads-mountain-journey"
+const MAX_BYTES: int = 65536
+const PREFIX: String = "user://mountain_journey_slot_"
+const EXCHANGE_PREFIX: String = "user://mountain_journey_exchange_"
+const VALID_PHASES: Array[String] = ["pickup","drive","quick","quick_drive"]
+
+func _valid_slot(slot: int) -> bool:
+	return slot >= 0 and slot < SLOT_COUNT
+
+func slot_path(slot: int = 0) -> String:
+	return PREFIX+str(slot+1)+".json" if _valid_slot(slot) else ""
+
+func export_path(slot: int = 0) -> String:
+	return EXCHANGE_PREFIX+str(slot+1)+".json" if _valid_slot(slot) else ""
+
+func has_valid(slot: int = 0) -> bool:
+	return not load_snapshot(slot).is_empty()
+
+func save_snapshot(data: Dictionary, slot: int = 0) -> Error:
+	if not _valid_slot(slot): return ERR_INVALID_PARAMETER
+	var snapshot: Dictionary = validate_snapshot(data)
+	if snapshot.is_empty(): return ERR_INVALID_DATA
+	var saved_at: int = int(Time.get_unix_time_from_system())
+	var payload: String = JSON.stringify(snapshot)
+	var envelope: Dictionary = {"format":FORMAT,"version":VERSION,"saved_at":saved_at,"payload":payload,"checksum":_digest(payload,saved_at)}
+	return _write_atomic(slot_path(slot),JSON.stringify(envelope))
+
+func load_snapshot(slot: int = 0) -> Dictionary:
+	if not _valid_slot(slot): return {}
+	var read: Dictionary = _read_envelope(slot_path(slot))
+	if read.is_empty(): return {}
+	var data: Dictionary = read.snapshot.duplicate(true)
+	data["saved_at"] = int(read.saved_at)
+	data["slot"] = slot
+	return data
+
+func delete_slot(slot: int = 0) -> Error:
+	if not _valid_slot(slot): return ERR_INVALID_PARAMETER
+	var path: String = slot_path(slot)
+	if not FileAccess.file_exists(path): return OK
+	return DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func slot_info() -> Array:
+	var result: Array = []
+	for i in range(SLOT_COUNT):
+		var exists: bool = FileAccess.file_exists(slot_path(i))
+		var data: Dictionary = load_snapshot(i) if exists else {}
+		var valid: bool = not data.is_empty()
+		var item: Dictionary = {
+			"slot":i,"slot_number":i+1,"valid":valid,"exists":exists,
+			"status":"ready" if valid else ("corrupt" if exists else "empty"),
+			"phase":"","truck_id":-1,"contract_idx":-1,"distance_m":0.0,"elapsed":0.0,"saved_at":0,
+			"journey_id":"","name":"Empty slot"
+		}
+		if valid:
+			for key in ["phase","truck_id","contract_idx","distance_m","elapsed","saved_at","journey_id","destination"]:
+				item[key] = data[key]
+			item["name"] = "Quick Drive" if str(data.phase) in ["quick","quick_drive"] else str(Economy.CONTRACTS[int(data.contract_idx)].name)
+			item["truck_name"] = str(Economy.TRUCKS[int(data.truck_id)].name)
+		elif exists:
+			item["name"] = "Invalid snapshot"
+		result.append(item)
+	return result
+
+func export_slot(slot: int = 0) -> Error:
+	if not _valid_slot(slot): return ERR_INVALID_PARAMETER
+	var path: String = slot_path(slot)
+	if not FileAccess.file_exists(path): return ERR_FILE_NOT_FOUND
+	var envelope: Dictionary = _read_envelope(path)
+	if envelope.is_empty(): return ERR_FILE_CORRUPT
+	return _write_atomic(export_path(slot),str(envelope.raw))
+
+func import_slot(slot: int = 0) -> Error:
+	if not _valid_slot(slot): return ERR_INVALID_PARAMETER
+	var path: String = export_path(slot)
+	if not FileAccess.file_exists(path): return ERR_FILE_NOT_FOUND
+	var envelope: Dictionary = _read_envelope(path)
+	if envelope.is_empty(): return ERR_FILE_CORRUPT
+	return _write_atomic(slot_path(slot),str(envelope.raw))
+
+func _digest(payload: String, saved_at: int) -> String:
+	return (FORMAT+"|"+str(VERSION)+"|"+str(saved_at)+"|"+payload).sha256_text()
+
+func _write_atomic(path: String, content: String) -> Error:
+	if content.to_utf8_buffer().size() > MAX_BYTES: return ERR_INVALID_DATA
+	var temp: String = path+".tmp"
+	var f: FileAccess = FileAccess.open(temp,FileAccess.WRITE)
+	if f == null: return FileAccess.get_open_error()
+	f.store_string(content)
+	f.flush()
+	var write_error: Error = f.get_error()
+	f.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
+		return write_error
+	var result: Error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(path))
+	if result != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
+	return result
+
+func _read_envelope(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path): return {}
+	var f: FileAccess = FileAccess.open(path,FileAccess.READ)
+	if f == null: return {}
+	if f.get_length() <= 0 or f.get_length() > MAX_BYTES:
+		f.close()
+		return {}
+	var raw: String = f.get_as_text()
+	f.close()
+	var parser := JSON.new()
+	if parser.parse(raw) != OK: return {}
+	var obj: Variant = parser.data
+	if not obj is Dictionary: return {}
+	if obj.get("format","") != FORMAT or not _is_integer(obj.get("version",null),VERSION,VERSION): return {}
+	if not _is_integer(obj.get("saved_at",null),1,1000000000000): return {}
+	var saved_at: int = int(obj.saved_at)
+	if not obj.get("payload",null) is String or not obj.get("checksum",null) is String: return {}
+	var payload: String = str(obj.payload)
+	if _digest(payload,saved_at) != str(obj.checksum): return {}
+	if parser.parse(payload) != OK: return {}
+	var decoded: Variant = parser.data
+	if not decoded is Dictionary: return {}
+	var normalized: Dictionary = validate_snapshot(decoded)
+	if normalized.is_empty(): return {}
+	return {"snapshot":normalized,"saved_at":saved_at,"raw":raw}
+
+static func _is_number(v: Variant, lo: float, hi: float) -> bool:
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT: return false
+	var n: float = float(v)
+	return is_finite(n) and n >= lo and n <= hi
+
+static func _is_integer(v: Variant, lo: int, hi: int) -> bool:
+	return _is_number(v,float(lo),float(hi)) and floor(float(v)) == float(v)
+
+static func _read_field(data: Dictionary, key: String, aliases: Array, fallback: Variant) -> Variant:
+	if data.has(key): return data[key]
+	for alias in aliases:
+		if data.has(alias): return data[alias]
+	return fallback
+
+static func _safe_primitive(value: Variant, depth: int = 0) -> bool:
+	# Permit small JSON-native quick-drive config extensions but never Objects,
+	# packed resources, arbitrary file paths/long values or deeply nested data.
+	if depth > 3: return false
+	if value == null or value is bool: return true
+	if value is int or value is float: return _is_number(value,-1.0e9,1.0e9)
+	if value is String: return value.length() <= 120
+	if value is Array:
+		if value.size() > 24: return false
+		for child in value:
+			if not _safe_primitive(child,depth+1): return false
+		return true
+	if value is Dictionary:
+		if value.size() > 32: return false
+		for key in value:
+			if not key is String or key.length() > 48 or not _safe_primitive(value[key],depth+1): return false
+		return true
+	return false
+
+static func validate_snapshot(data: Dictionary) -> Dictionary:
+	var phase: Variant = _read_field(data,"phase",["delivery_phase"],null)
+	if not phase is String or not VALID_PHASES.has(phase): return {}
+	var quick: bool = phase in ["quick","quick_drive"]
+	var truck: Variant = _read_field(data,"truck_id",["selected_truck","model_id","truck"],null)
+	var contract: Variant = _read_field(data,"contract_idx",["contract_id","selected_contract","contract"],-1 if quick else null)
+	var id: Variant = _read_field(data,"journey_id",["id"],null)
+	if not _is_integer(truck,0,Economy.TRUCKS.size()-1): return {}
+	if not _is_integer(contract,-1 if quick else 0,Economy.CONTRACTS.size()-1): return {}
+	if not id is String or not Economy.valid_journey_id(id): return {}
+	var rules: Variant = data.get("run_rules",null)
+	if not rules is Dictionary or not _safe_primitive(rules): return {}
+	for key in ["difficulty","fuel_sim","vehicle_damage","cargo_damage","traffic_density","steering_assist","reward_multiplier"]:
+		if not rules.has(key): return {}
+	var difficulty_value: Variant = rules.difficulty
+	if not _is_integer(difficulty_value,0,4) and not (difficulty_value is String and not difficulty_value.is_empty() and difficulty_value.length() <= 35): return {}
+	for key in ["fuel_sim","vehicle_damage","cargo_damage"]:
+		if not rules[key] is bool: return {}
+	if not _is_integer(rules.traffic_density,0,4): return {}
+	if not rules.steering_assist is bool and not _is_number(rules.steering_assist,0,2): return {}
+	if not _is_number(rules.reward_multiplier,0.25,1.5): return {}
+	var distance: Variant = _read_field(data,"distance_m",["distance","route_distance"],null)
+	if not _is_number(distance,0,10000): return {}
+	var destination_default: float = 10000.0 if quick else float(Economy.CONTRACTS[int(contract)].distance)
+	var destination: Variant = data.get("destination",destination_default)
+	if not _is_number(destination,0,10000): return {}
+	if not quick and absf(float(destination)-destination_default)>0.01: return {}
+	var quick_config: Variant = data.get("quick_config",{})
+	if not quick_config is Dictionary or not _safe_primitive(quick_config): return {}
+	var cargo_default: float = 0.0
+	if phase == "drive": cargo_default = float(Economy.CONTRACTS[int(contract)].cargo_kg)
+	var numeric_fields: Dictionary = {
+		"lateral_m":[["lateral"],0.0,-14.0,14.0],
+		"speed_mps":[["speed"],0.0,-60.0,60.0],
+		"fuel":[["fuel_pct"],100.0,0.0,100.0],
+		"damage":[["vehicle_condition_damage"],0.0,0.0,100.0],
+		"cargo_condition":[["condition"],100.0,0.0,100.0],
+		"cargo_kg":[["cargo_weight","cargo_weight_kg"],cargo_default,0.0,15000.0],
+		"elapsed":[["elapsed_s"],0.0,0.0,604800.0],
+		"active_time":[["active_time_s"],0.0,0.0,604800.0],
+		"heading_error":[["heading"],0.0,-PI,PI],
+		"last_recovery_distance":[["recovery_distance"],0.0,0.0,10000.0],
+		"free_orbit":[[],0.0,-100000.0,100000.0],
+		"simulation_multiplier":[["reward_multiplier"],rules.reward_multiplier,0.25,1.5]
+	}
+	var output: Dictionary = {
+		"phase":str(phase),"truck_id":int(truck),"contract_idx":-1 if quick else int(contract),
+		"journey_id":str(id),"run_rules":rules.duplicate(true),"quick_config":quick_config.duplicate(true),
+		"distance_m":float(distance),"destination":float(destination)
+	}
+	for key in numeric_fields:
+		var field: Array = numeric_fields[key]
+		var value: Variant = _read_field(data,key,field[0],field[1])
+		if not _is_number(value,float(field[2]),float(field[3])): return {}
+		output[key] = float(value)
+	if phase == "pickup" and float(output.cargo_kg) > 0.01: return {}
+	if phase == "drive" and absf(float(output.cargo_kg)-cargo_default)>0.1: return {}
+	if absf(float(output.simulation_multiplier)-float(rules.reward_multiplier)) > 0.001: return {}
+	for key in ["rolled_over","headlights","paused"]:
+		var value: Variant = data.get(key,false)
+		if not value is bool: return {}
+		output[key] = value
+	var camera: Variant = data.get("camera_mode",0)
+	if not _is_integer(camera,0,4): return {}
+	output["camera_mode"] = int(camera)
+	output["difficulty"] = difficulty_value
+	return output

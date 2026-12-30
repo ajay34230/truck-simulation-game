@@ -1,0 +1,2 @@
+# Localization preparation
+English is the only available language; no incomplete language is selectable. Menu, settings, HUD label/button helpers pass strings through Godot's `tr()` entry point, and the Language & region category exposes the current English status. For each later translation, extract static strings into a Godot translation catalog, refactor dynamic formatted labels to translate format strings before substitution, test text expansion, and validate fonts/RTL layouts before adding actual language selection. Do not display incomplete translations as supported.
