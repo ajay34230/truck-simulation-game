@@ -1,6 +1,6 @@
 # Known limitations — Mountain Edition v0.2
 
-- Android export remains blocked by missing matching export templates, SDK configuration and debug keystore. Actual FPS, APK size and phone RAM are unverified.
+- Android export was completed by GitHub Actions; APK signature and ABIs were verified, runner reports ~54 MiB. Actual FPS, phone RAM and installation/playability are not yet measured. A new debug key per CI run may require uninstalling the prior trial APK.
 - Road-coordinate assisted physics is an approximation, not full free-driving rigid-body physics. Arbitrary off-road exploration, full cabin interior, manual transmission and true free camera are not implemented.
 - Graphics features such as realistic textures, shadows beyond simple directional truck shadows, mirror renders, water, reflections, bloom, motion blur, weather and expensive effects are not exposed as working settings. Renderer-specific scale/shadow behavior requires device validation.
 - Touch buttons, left-handed layout and input preview are present; steering wheel, gyro, controller remapping, haptics, arbitrary button positioning and full accessibility suite are not implemented.
