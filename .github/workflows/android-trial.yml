@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android-trial.yml'
+      - 'project.godot'
 permissions:
   contents: read
 concurrency:
