@@ -1,5 +1,7 @@
 # Truck Delivery Simulator – Beyond Roads
-## Current developer handoff: v0.3 ten-region trial
+## Current developer handoff: v0.4 realism foundation
+
+**Current checkpoint:** [PROJECT_STATUS.md](PROJECT_STATUS.md) · [RESEARCH_NOTES.md](RESEARCH_NOTES.md) · [PHYSICS_SPEC.md](PHYSICS_SPEC.md) · [ASSET_REGISTRY.md](ASSET_REGISTRY.md) · [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [TEST_RESULTS.md](TEST_RESULTS.md) · [KNOWN_ISSUES.md](KNOWN_ISSUES.md) · [HANDOFF.md](HANDOFF.md). The v0.3 baseline below remains historical and useful for regression.
 
 The user confirmed the v0.2 Android game worked and approved expanding all ten regions, improved truck controls, physically motivated handling/collisions, traffic and bridge rules, swipable cameras and first-person cockpit. Remain very low poly and fully offline; realistic graphics require separate approval.
 

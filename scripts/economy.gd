@@ -8,6 +8,7 @@ const SAVE_VERSION := 2
 const MAX_LEVEL := 5
 const HISTORY_LIMIT := 80
 const MAX_COINS := 1000000000
+const WearTruck=preload("res://scripts/truck.gd")
 const COMPONENTS: Array[String] = ["engine", "brakes", "suspension", "tyres", "fuel", "cargo_capacity", "durability"]
 const COMPONENT_NAMES := {"engine":"Engine", "brakes":"Brakes", "suspension":"Suspension", "tyres":"Tyres", "fuel":"Fuel capacity", "cargo_capacity":"Cargo capacity", "durability":"Durability"}
 const COMPONENT_BASE_PRICE := {"engine":180,"brakes":130,"suspension":140,"tyres":120,"fuel":100,"cargo_capacity":160,"durability":140}
@@ -52,6 +53,7 @@ var upgrades: Array = [0, 0, 0] # legacy all-component baseline
 var component_upgrades: Array = [{}, {}, {}] # bonus levels atop each baseline
 var truck_colors: Array = ["#e6ab53", "#5289af", "#b86c51"]
 var truck_damage: Array = [0.0, 0.0, 0.0]
+var truck_wear: Array = [{},{},{}]
 var upgrade_investments: Array = [0, 0, 0]
 var completed: int = 0
 var selected_truck: int = 0
@@ -140,6 +142,12 @@ func load_progress() -> void:
 					component_upgrades[i][c] = int(_num(extras[i].get(c,0),0,0,MAX_LEVEL-int(upgrades[i])))
 	var colors: Variant = f.get_value("career","truck_colors",truck_colors)
 	var damages: Variant = f.get_value("career","truck_damage",truck_damage)
+	var wear_saved: Variant=f.get_value("career","truck_wear",[{},{},{}])
+	truck_wear=[{},{},{}]
+	if wear_saved is Array and wear_saved.size()==3:
+		for i in range(3):
+			if wear_saved[i] is Dictionary:
+				for k in WearTruck.WEAR_COMPONENTS: truck_wear[i][k]=_num(wear_saved[i].get(k,0.0),0,0,100)
 	var investments: Variant = f.get_value("career","upgrade_investments",upgrade_investments)
 	for i in range(3):
 		if colors is Array and colors.size() == 3:
@@ -153,6 +161,7 @@ func load_progress() -> void:
 			upgrades[i] = 0
 			component_upgrades[i] = {}
 			truck_damage[i] = 0.0
+			truck_wear[i]={}
 			upgrade_investments[i] = 0
 			truck_colors[i] = TRUCKS[i].color
 	completed = int(_num(f.get_value("progress","completed",0),0,0,MAX_COINS))
@@ -204,7 +213,7 @@ func save_progress() -> Error:
 	f.set_value("meta","version",SAVE_VERSION)
 	for key in ["coins","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
 		f.set_value("progress",key,get(key))
-	for key in ["component_upgrades","truck_colors","truck_damage","upgrade_investments","xp","stats","history","achievements","completed_journeys"]:
+	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys"]:
 		f.set_value("career",key,get(key))
 	for key in ["quality","control_size","control_opacity","steering_sensitivity","difficulty","traffic_density","fuel_sim","vehicle_damage","cargo_damage","steering_assist"]:
 		f.set_value("settings",key,get(key))
@@ -223,6 +232,7 @@ func reset_career() -> Error:
 	component_upgrades = [{},{},{}]
 	truck_colors = ["#e6ab53","#5289af","#b86c51"]
 	truck_damage = [0.0,0.0,0.0]
+	truck_wear=[{},{},{}]
 	upgrade_investments = [0,0,0]
 	completed = 0
 	selected_truck = 0
@@ -262,6 +272,11 @@ func truck_catalog() -> Array:
 		t.colors = COLORS.duplicate()
 		t.damage = float(truck_damage[i])
 		t.condition = 100.0 - float(truck_damage[i])
+		t.wear={}
+		t.repair_costs={}
+		for key in WearTruck.WEAR_COMPONENTS:
+			t.wear[key]=float(truck_wear[i].get(key,0.0))
+			t.repair_costs[key]=component_repair_price(i,key)
 		t.repair_price = repair_price(i)
 		t.resale_price = resale_price(i)
 		t.can_sell = i != 0 and bool(owned[i])
@@ -305,6 +320,7 @@ func sell(i: int) -> bool:
 	upgrades[i] = 0
 	component_upgrades[i] = {}
 	truck_damage[i] = 0.0
+	truck_wear[i]={}
 	upgrade_investments[i] = 0
 	truck_colors[i] = TRUCKS[i].color
 	if selected_truck == i: selected_truck = 0
@@ -357,6 +373,31 @@ func set_color(i: int, color: Variant) -> bool:
 	save_progress()
 	return true
 
+func record_component_wear(i: int, state: Dictionary) -> bool:
+	if not _valid_truck(i) or not owned[i]:return false
+	var changed:=false
+	for key in WearTruck.WEAR_COMPONENTS:
+		var before: float=float(truck_wear[i].get(key,0.0))
+		var after: float=maxf(before,_num(state.get(key,0.0),0,0,100))
+		truck_wear[i][key]=after
+		if after>before:changed=true
+	if changed:save_progress()
+	return true
+
+func component_repair_price(i: int,key: String) -> int:
+	if not _valid_truck(i) or not WearTruck.WEAR_COMPONENTS.has(key):return 0
+	var wear: float=float(truck_wear[i].get(key,0.0))
+	return maxi(5,ceili(wear*maxf(900,float(TRUCKS[i].price))*0.00042)) if wear>0.01 else 0
+
+func repair_component(i: int,key: String) -> bool:
+	if not _valid_truck(i) or not owned[i]:return false
+	var price:=component_repair_price(i,key)
+	if price<=0 or coins<price:return false
+	_spend(price);truck_wear[i][key]=0.0
+	stats["total_repairs"]=int(stats["total_repairs"])+1
+	save_progress()
+	return true
+
 func record_condition(i: int, damage: float) -> bool:
 	if not _valid_truck(i) or not owned[i] or not is_finite(damage): return false
 	var new_damage: float = maxf(float(truck_damage[i]),clampf(damage,0.0,100.0))
@@ -366,9 +407,12 @@ func record_condition(i: int, damage: float) -> bool:
 	return true
 
 func repair_price(i: int) -> int:
-	if not _valid_truck(i) or float(truck_damage[i]) <= 0.01: return 0
+	if not _valid_truck(i): return 0
+	var wear_cost:=0
+	for key in WearTruck.WEAR_COMPONENTS: wear_cost+=component_repair_price(i,key)
+	if float(truck_damage[i])<=0.01:return wear_cost
 	var body_value: float = maxf(900.0,float(TRUCKS[i].price))
-	return maxi(10,ceili(body_value*0.28*clampf(float(truck_damage[i]),0.0,100.0)/100.0))
+	return maxi(10,ceili(body_value*0.28*clampf(float(truck_damage[i]),0.0,100.0)/100.0))+wear_cost
 
 func repair(i: int) -> bool:
 	if not _valid_truck(i) or not owned[i]: return false
@@ -376,6 +420,7 @@ func repair(i: int) -> bool:
 	if price <= 0 or coins < price: return false
 	_spend(price)
 	truck_damage[i] = 0.0
+	truck_wear[i]={}
 	stats["total_repairs"] = int(stats["total_repairs"])+1
 	save_progress()
 	return true
@@ -390,7 +435,7 @@ func _threshold(l: int) -> int:
 func has_completed_journey(id: String) -> bool:
 	return not id.is_empty() and completed_journeys.has(id)
 
-func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0) -> Dictionary:
+func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, manifest: Dictionary = {}) -> Dictionary:
 	if not _valid_contract(contract_idx): return {"total":0}
 	var c: Dictionary = CONTRACTS[contract_idx]
 	var base: float = float(c.reward)
@@ -400,8 +445,16 @@ func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: 
 	var expected: float = float(c.distance)/7.5
 	var safe_elapsed: float = _num(elapsed,expected,0,604800)
 	var time_rate: float = 0.04 if safe_elapsed < expected else 0.0
-	var clean_rate: float = 0.10 if damage < 2.0 and condition > 98.0 else 0.0
-	var adjusted: float = base*cargo_factor*damage_factor
+	var transport_fee: float=0.0
+	var cargo_base: float=base
+	var cargo_paid: float=base*cargo_factor
+	if not manifest.is_empty():
+		transport_fee=base*0.20
+		cargo_base=base-transport_fee
+		cargo_factor=clampf(float(manifest.get("value_factor",0.0)),0.0,1.0)
+		cargo_paid=cargo_base*cargo_factor
+	var clean_rate: float = 0.10 if damage < 2.0 and condition > 98.0 and cargo_factor>0.98 else 0.0
+	var adjusted: float = (transport_fee+cargo_paid)*damage_factor
 	var factor: float = _num(multiplier,1.0,0.25,1.5)
 	var raw: float = adjusted*(1.0+fuel_rate+time_rate+clean_rate)
 	var base_after_penalty: int = roundi(adjusted)
@@ -410,12 +463,14 @@ func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: 
 	return {"base_reward":int(base),"penalties":int(base)-base_after_penalty,"bonus":raw_int-base_after_penalty,
 		"fuel_bonus":roundi(adjusted*fuel_rate),"time_bonus":roundi(adjusted*time_rate),"clean_bonus":roundi(adjusted*clean_rate),
 		"cargo_factor":cargo_factor,"damage_factor":damage_factor,"driving_performance":roundi((cargo_factor*0.60+damage_factor*0.25+_num(fuel,0,0,100)/100.0*0.15)*100),
-		"multiplier":factor,"multiplier_adjustment":total-raw_int,"pre_multiplier":raw_int,"total":total}
+		"multiplier":factor,"multiplier_adjustment":total-raw_int,"pre_multiplier":raw_int,"total":total,
+		"manifest":manifest.duplicate(true),"transport_fee":roundi(transport_fee),"cargo_base":roundi(cargo_base),"cargo_paid":roundi(cargo_paid),
+		"cargo_deduction":roundi(cargo_base)-roundi(cargo_paid),"vehicle_deduction":roundi(transport_fee+cargo_paid)-base_after_penalty}
 
 func calculate_reward(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float) -> int:
 	return int(reward_breakdown(contract_idx,condition,damage,fuel,elapsed).get("total",0))
 
-func complete_detailed(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, distance: float = 0.0, journey_id: String = "") -> Dictionary:
+func complete_detailed(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, distance: float = 0.0, journey_id: String = "", manifest: Dictionary = {}) -> Dictionary:
 	if not _valid_contract(contract_idx):
 		return {"ok":false,"reward":0,"reason":"invalid_contract"}
 	if not journey_id.is_empty() and not valid_journey_id(journey_id):
@@ -429,7 +484,7 @@ func complete_detailed(contract_idx: int, condition: float, damage: float, fuel:
 	if (not journey_id.is_empty() or distance > 0.0) and distance < planned - 35.0:
 		return {"ok":false,"reward":0,"reason":"route_incomplete"}
 	var driven: float = planned if distance <= 0.0 else minf(distance,planned)
-	var breakdown: Dictionary = reward_breakdown(contract_idx,condition,damage,fuel,elapsed,multiplier)
+	var breakdown: Dictionary = reward_breakdown(contract_idx,condition,damage,fuel,elapsed,multiplier,manifest)
 	var reward: int = int(breakdown.total)
 	var xp_earned: int = maxi(10,roundi((35.0+driven/70.0+float(c.difficulty)*20.0) * float(breakdown.multiplier) * float(breakdown.cargo_factor)))
 	var previous_level: int = level()
@@ -439,7 +494,7 @@ func complete_detailed(contract_idx: int, condition: float, damage: float, fuel:
 	best_distance = maxf(best_distance,driven)
 	stats["deliveries_completed"] = completed
 	stats["total_distance_m"] = float(stats["total_distance_m"])+driven
-	stats["total_cargo_kg"] = float(stats["total_cargo_kg"])+float(c.cargo_kg)
+	stats["total_cargo_kg"] = float(stats["total_cargo_kg"])+float(manifest.get("delivered_kg",c.cargo_kg))
 	stats["total_earned"] = int(stats["total_earned"])+reward
 	stats["total_time_s"] = float(stats["total_time_s"])+_num(elapsed,0,0,604800)
 	stats["max_reward"] = maxi(int(stats["max_reward"]),reward)
@@ -450,7 +505,7 @@ func complete_detailed(contract_idx: int, condition: float, damage: float, fuel:
 		truck_damage[selected_truck] = maxf(float(truck_damage[selected_truck]),_num(damage,0,0,100))
 	var result: Dictionary = {
 		"contract_idx":contract_idx,"contract":str(c.name),"truck_id":selected_truck,"truck":str(TRUCKS[clampi(selected_truck,0,2)].name),
-		"distance_m":driven,"cargo_kg":float(c.cargo_kg),"cargo_condition":_num(condition,0,0,100),"damage":_num(damage,100,0,100),
+		"distance_m":driven,"cargo_kg":float(manifest.get("delivered_kg",c.cargo_kg)),"cargo_condition":_num(condition,0,0,100),"damage":_num(damage,100,0,100),
 		"fuel":_num(fuel,0,0,100),"elapsed":_num(elapsed,0,0,604800),"reward":reward,"xp_earned":xp_earned,
 		"completed_at":int(Time.get_unix_time_from_system()),"journey_id":journey_id,"breakdown":breakdown.duplicate(true)
 	}
@@ -479,7 +534,7 @@ func _validate_history(item: Dictionary) -> Dictionary:
 	var truck_idx: int = int(_num(item.get("truck_id",0),0,0,2))
 	return {
 		"contract_idx":idx,"contract":str(c.name),"truck_id":truck_idx,"truck":str(TRUCKS[truck_idx].name),
-		"distance_m":_num(item.get("distance_m",0),0,0,10000),"cargo_kg":float(c.cargo_kg),
+		"distance_m":_num(item.get("distance_m",0),0,0,10000),"cargo_kg":_num(item.get("cargo_kg",c.cargo_kg),float(c.cargo_kg),0,float(c.cargo_kg)),
 		"cargo_condition":_num(item.get("cargo_condition",0),0,0,100),"damage":_num(item.get("damage",0),0,0,100),
 		"fuel":_num(item.get("fuel",0),0,0,100),"elapsed":_num(item.get("elapsed",0),0,0,604800),
 		"reward":int(_num(item.get("reward",0),0,0,100000)),"xp_earned":int(_num(item.get("xp_earned",0),0,0,100000)),

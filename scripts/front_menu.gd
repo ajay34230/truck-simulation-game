@@ -593,7 +593,7 @@ func _show_garage(data: Dictionary) -> void:
 	var maintenance := _box(service_v,false,5)
 	var repair_cost := int(specs.get("repair_price",0))
 	var repair := _button("Repair %d" % repair_cost,_send.bind("repair_truck",{"index":selected}),false,Vector2(0,34))
-	repair.disabled = not _owned(selected) or health >= 99.9 or repair_cost > _coins()
+	repair.disabled = not _owned(selected) or repair_cost <= 0 or repair_cost > _coins()
 	_grow(repair)
 	maintenance.add_child(repair)
 	var resale := int(specs.get("resale_price",0))
@@ -623,6 +623,21 @@ func _show_garage(data: Dictionary) -> void:
 		upgrade.add_theme_font_size_override("font_size",_scaled(12))
 		upgrade.disabled = not _owned(selected) or level_n >= 5 or (price > 0 and _coins() < price)
 		line.add_child(upgrade)
+	var wear:Dictionary=specs.get("wear",{})
+	var repair_costs:Dictionary=specs.get("repair_costs",{})
+	if not wear.is_empty():
+		_divider(rows)
+		rows.add_child(_label("Component condition",15,AMBER))
+		for component in wear:
+			var key:String=str(component)
+			var condition_value:float=100.0-clampf(float(wear[component]),0.0,100.0)
+			var repair_line:=_box(rows,false,4)
+			var condition_label:=_label("%s %.0f%%"%[key.capitalize(),condition_value],11,GREEN if condition_value>=70 else RED)
+			_grow(condition_label); repair_line.add_child(condition_label)
+			var cost:int=int(repair_costs.get(key,0))
+			var fix:=_button("Repair %d"%cost,_send.bind("repair_component",{"index":selected,"component":key}),false,Vector2(84,30))
+			fix.disabled=not _owned(selected) or condition_value>=99.95 or cost<=0 or cost>_coins()
+			fix.add_theme_font_size_override("font_size",_scaled(11)); repair_line.add_child(fix)
 	_divider(rows)
 	rows.add_child(_label("Truck paint",15,AMBER))
 	var palette := GridContainer.new()
@@ -715,7 +730,7 @@ func _fill_cargo() -> void:
 
 func _quick_page(body: BoxContainer) -> void:
 	_heading(body,"Quick Drive","Choose a region and practice without changing career progression.")
-	_quick = {"truck":int(_data.get("selected_truck",0)), "region":int(_data.get("region_id",0)), "start":0, "cargo_kg":0, "traffic":1, "fuel":true, "damage":true}
+	_quick = {"truck":int(_data.get("selected_truck",0)), "region":int(_data.get("region_id",0)), "start":0, "cargo_kg":0, "traffic":1, "weather":0, "time_of_day":0, "fuel":true, "damage":true}
 	var box := _panel(body,PANEL,10)
 	_grow(box,true,true)
 	var contents := _scroll(box,7)
@@ -764,10 +779,13 @@ func _quick_page(body: BoxContainer) -> void:
 	traffic.select(1)
 	traffic.item_selected.connect(func(i: int): _quick["traffic"] = traffic.get_item_id(i))
 	_field(contents,"Traffic",traffic)
+	var weather := OptionButton.new()
+	for i in range(12): weather.add_item(["Clear","Light rain","Heavy rain","Thunderstorm","Fog","Snowfall","Dust storm","Snowstorm","Cloudy","Strong wind","Mountain mist","Desert haze"][i],i)
+	weather.item_selected.connect(func(i: int): _quick["weather"] = weather.get_item_id(i))
+	_field(contents,"Weather",weather)
 	var daylight := OptionButton.new()
-	daylight.add_item("Daylight")
-	daylight.add_item("Night · future update")
-	daylight.set_item_disabled(1,true)
+	for i in range(4): daylight.add_item(["Daylight","Sunrise","Sunset","Night"][i],i)
+	daylight.item_selected.connect(func(i:int): _quick["time_of_day"]=daylight.get_item_id(i))
 	_field(contents,"Time of day",daylight)
 	var toggle := _box(contents,false,10)
 	var fuel := CheckButton.new()
@@ -868,7 +886,7 @@ func _credits(body: BoxContainer) -> void:
 	var version := _panel(rows,PANEL_ALT,9)
 	var version_v := _box(version,true,5)
 	version_v.add_child(_label("Beyond Roads Trial",17,INK))
-	version_v.add_child(_label("Version 0.3.0 · Build 3 · Godot 4.8 Compatibility renderer",14,MUTED,true))
+	version_v.add_child(_label("Version 0.4.0 · Build 4 · Godot 4.8 Compatibility renderer",14,MUTED,true))
 	version_v.add_child(_label("Ten low-poly regions are available. Realistic graphics remain a future update. Android compatibility requires device testing.",14,MUTED,true))
 	version_v.add_child(_label("Bug reports: include the version, device/OS, steps to reproduce, and a screenshot or log. No automated personal data collection.",13,MUTED,true))
 
@@ -883,6 +901,24 @@ func _delivery_details(body: BoxContainer) -> void:
 	v.add_child(_label("Cargo: %s" % str(_data.get("cargo",_entry(job,["cargo"],"None"))),15,MUTED,true))
 	v.add_child(_label("Distance: %.1f / %.1f km" % [_number("distance")/1000.0,_number("destination",10000.0)/1000.0],15,AMBER))
 	v.add_child(_label("Cargo condition: %.0f%%" % _number("cargo_condition",100.0),15,INK))
+	var manifest: Dictionary = _data.get("cargo_manifest",{})
+	if int(manifest.get("original",0))>0:
+		_divider(v)
+		v.add_child(_label("Delivery manifest",17,AMBER))
+		_stat_line(v,"Original items",str(manifest.original))
+		_stat_line(v,"Undamaged / partial","%d / %d" % [manifest.good,manifest.partial])
+		_stat_line(v,"Ruined / lost","%d / %d" % [manifest.ruined,manifest.lost],RED)
+		_stat_line(v,"Recovered",str(manifest.recovered))
+		_stat_line(v,"Current payload","%.1f kg" % float(manifest.delivered_kg))
+		v.add_child(_label("Securing: "+str(manifest.get("securement","straps")).capitalize(),14,MUTED))
+		if bool(_data.get("can_secure",false)):
+			var securing:=OptionButton.new()
+			var methods:Array[String]=["rope","straps","chains","net","container"]
+			for method in methods: securing.add_item(method.capitalize())
+			securing.select(maxi(0,methods.find(str(manifest.get("securement","straps")))))
+			securing.item_selected.connect(func(i:int): _send("secure_cargo",{"method":methods[i]}))
+			_field(v,"Cargo restraint",securing)
+			v.add_child(_label("Change restraint while stopped at the pickup zone.",12,MUTED,true))
 
 func _truck_status(body: BoxContainer) -> void:
 	_heading(body,"Truck status","Current vehicle")
@@ -891,6 +927,12 @@ func _truck_status(body: BoxContainer) -> void:
 	_metric(metrics,"HEALTH","%.0f%%" % (100.0-_number("damage",0.0)))
 	_metric(metrics,"CARGO","%.0f%%" % _number("cargo_condition",100.0))
 	body.add_child(_label(_truck_name(int(_data.get("selected_truck",0))),18,INK))
+	var wear: Dictionary = _data.get("component_wear",{})
+	if not wear.is_empty():
+		var parts:=_scroll(body,4)
+		for component in wear:
+			var health:float=100.0-clampf(float(wear[component]),0.0,100.0)
+			_stat_line(parts,str(component).capitalize(),"%.1f%%" % health,GREEN if health>=70 else RED)
 	body.add_child(_button("Recover truck",_send.bind("recover",{}),false,Vector2(0,42)))
 
 func show_pause(data: Dictionary) -> void:
@@ -966,6 +1008,8 @@ func show_completion(data: Dictionary) -> void:
 	title_row.add_child(result_title)
 	title_row.add_child(_label("COINS %d" % _coins(),16,AMBER))
 	stack.add_child(_label(str(data.get("contract_name",data.get("contract","Delivery contract"))),15,MUTED,true))
+	var agent_line:String=str(data.get("agent_dialogue",""))
+	if not agent_line.is_empty(): stack.add_child(_label(agent_line,12,INK,true))
 	if not successful:
 		var reason := str(data.get("reason",""))
 		stack.add_child(_label(reason if not reason.is_empty() else "The delivery was not completed.",14,RED,true))
@@ -973,7 +1017,8 @@ func show_completion(data: Dictionary) -> void:
 	_metric(metrics,"COIN REWARD","+%d" % int(data.get("reward",data.get("last_reward",0))),AMBER if successful else MUTED)
 	_metric(metrics,"EXPERIENCE","+%d XP" % int(data.get("xp_earned",0)),GREEN if successful else MUTED)
 	_metric(metrics,"DISTANCE","%.1f km" % (float(data.get("distance",data.get("distance_m",0.0)))/1000.0))
-	var columns := _box(stack,false,7)
+	var detail_scroll := _scroll(stack,4)
+	var columns := _box(detail_scroll,false,7)
 	var payout := _panel(columns,PANEL_ALT,8)
 	_grow(payout)
 	var payout_stack := _box(payout,true,3)
@@ -982,6 +1027,11 @@ func show_completion(data: Dictionary) -> void:
 	_stat_line(payout_stack,"Base reward",str(int(data.get("base_reward",_entry(breakdown,["base_reward"],0)))))
 	_stat_line(payout_stack,"Bonuses","+%d" % int(data.get("bonus",_entry(breakdown,["bonus"],0))),GREEN)
 	_stat_line(payout_stack,"Penalties","−%d" % int(data.get("penalties",_entry(breakdown,["penalties"],0))),RED)
+	var manifest:Variant=_entry(breakdown,["manifest"],{})
+	if manifest is Dictionary and int(manifest.get("original",0))>0:
+		_stat_line(payout_stack,"Transport fee",str(int(_entry(breakdown,["transport_fee"],0))))
+		_stat_line(payout_stack,"Cargo payment",str(int(_entry(breakdown,["cargo_paid"],0))),GREEN)
+		_stat_line(payout_stack,"Cargo deduction","−%d" % int(_entry(breakdown,["cargo_deduction"],0)),RED)
 	var multiplier_adjustment := int(_entry(breakdown,["multiplier_adjustment"],0))
 	if multiplier_adjustment != 0:
 		_stat_line(payout_stack,"Difficulty adjustment","%+d" % multiplier_adjustment,AMBER)
@@ -995,6 +1045,11 @@ func show_completion(data: Dictionary) -> void:
 	_stat_line(journey_stack,"Cargo condition","%.1f%%" % float(data.get("cargo_condition",100.0)),GREEN)
 	_stat_line(journey_stack,"Truck health","%.1f%%" % (100.0-float(data.get("damage",0.0))))
 	_stat_line(journey_stack,"Driving score","%d%%" % int(data.get("driving_performance",_entry(breakdown,["driving_performance"],0))),AMBER)
+	if manifest is Dictionary and int(manifest.get("original",0))>0:
+		_stat_line(journey_stack,"Original / delivered","%d / %d" % [manifest.original,int(manifest.good)+int(manifest.partial)+int(manifest.ruined)])
+		_stat_line(journey_stack,"Good / partial","%d / %d" % [manifest.good,manifest.partial],GREEN)
+		_stat_line(journey_stack,"Lost / ruined","%d / %d" % [manifest.lost,manifest.ruined],RED)
+		_stat_line(journey_stack,"Recovered",str(manifest.recovered))
 	_xp_progress(stack,data)
 	var buttons := _box(stack,false,8)
 	var next := _button("Next contract",_send.bind("next_contract",{}),true,Vector2(0,44))

@@ -66,7 +66,10 @@ func _run() -> void:
 		if traffic.upcoming_bridge_status.begins_with("Yield"):
 			yielded=true
 			if t.distance_m<3320 and t.speed_mps<0.1: stopped=true
-	check(yielded and stopped and t.distance_m>3420.0 and t.damage<0.1,"opposing traffic yields, clears, truck resumes without impact, %.1fm"%t.distance_m)
+		# Stop this bridge-specific check immediately after clearing the deck;
+		# the v0.4 pothole at 3550m deliberately causes separate road damage.
+		if t.distance_m>3425.0: break
+	check(yielded and stopped and t.distance_m>3420.0 and t.damage<0.1,"opposing traffic yields, clears, truck resumes without impact, %.1fm damage %.2f"%[t.distance_m,t.damage])
 	traffic.setup(w); traffic.setup(w)
 	check(traffic.actors.size()==6 and traffic.get_child_count()==6,"region setup reuses bounded pool")
 	print("RESULT failures=",failures)

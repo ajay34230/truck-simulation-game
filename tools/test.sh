@@ -16,3 +16,10 @@ mkdir -p "$TEMP_DATA/world_geometry"
 XDG_DATA_HOME="$TEMP_DATA/world_geometry" "$GODOT_BIN" --headless --path . --script res://tests/test_world_geometry.gd
 mkdir -p "$TEMP_DATA/vehicle_dynamics"
 XDG_DATA_HOME="$TEMP_DATA/vehicle_dynamics" "$GODOT_BIN" --headless --path . --script res://tests/test_vehicle_dynamics.gd
+mkdir -p "$TEMP_DATA/realism" "$TEMP_DATA/weather"
+XDG_DATA_HOME="$TEMP_DATA/realism" "$GODOT_BIN" --headless --path . --script res://tests/test_realism_foundation.gd
+XDG_DATA_HOME="$TEMP_DATA/weather" "$GODOT_BIN" --headless --path . --script res://tests/test_weather.gd
+mkdir -p "$TEMP_DATA/realism_integration"
+XDG_DATA_HOME="$TEMP_DATA/realism_integration" "$GODOT_BIN" --headless --path . --script res://tests/test_realism_integration.gd
+mkdir -p "$TEMP_DATA/careful"
+XDG_DATA_HOME="$TEMP_DATA/careful" "$GODOT_BIN" --headless --path . --script res://tests/test_careful_mountain.gd

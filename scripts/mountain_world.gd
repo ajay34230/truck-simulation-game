@@ -4,6 +4,7 @@ class_name MountainWorld
 ## costly collision meshes: the road visual and vehicle model share this path.
 
 const Catalog = preload("res://scripts/region_catalog.gd")
+const SurfaceProfile = preload("res://scripts/road_surface.gd")
 const TOTAL_LENGTH: float = 10000.0
 const SAMPLE_STEP: float = 5.0
 const CHUNK_LENGTH: float = 250.0
@@ -46,11 +47,14 @@ var _stream_center: int = -100
 var _quality_index: int = 1
 var _density_override: int = -1
 var _geometry_material: StandardMaterial3D
+var _road_material: StandardMaterial3D
+var _pine_impostor: ArrayMesh
 var _foliage_mesh: CylinderMesh
 var _trunk_mesh: CylinderMesh
 var _rock_mesh: SphereMesh
 var _post_mesh: BoxMesh
 var _peak_mesh: ArrayMesh
+var _horizon_peak_mesh: ArrayMesh
 var _wood_material: StandardMaterial3D
 var _leaf_material: StandardMaterial3D
 var _rock_material: StandardMaterial3D
@@ -303,7 +307,7 @@ func _apply_chunk_quality(chunk: Node3D) -> void:
 	var density: float = [0.38,0.68,1.0,1.0][_quality_index]
 	if _density_override >= 0: density = float([0.0,0.45,1.0][_density_override])
 	for node in chunk.get_children():
-		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances"]:
+		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors"]:
 			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density)
 
 func _material(color_value: Color) -> StandardMaterial3D:
@@ -319,6 +323,7 @@ func _ensure_resources() -> void:
 	_geometry_material.vertex_color_use_as_albedo = true
 	_geometry_material.vertex_color_is_srgb = true
 	_geometry_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_road_material = _geometry_material.duplicate() as StandardMaterial3D
 	_wood_material = _material(Color(0.23, 0.16, 0.10))
 	_leaf_material = _material(Color(_region.leaf))
 	_rock_material = _material(Color(_region.rock))
@@ -334,6 +339,7 @@ func _ensure_resources() -> void:
 	_foliage_mesh.radial_segments = 5
 	_foliage_mesh.rings = 1
 	_foliage_mesh.material = _leaf_material
+	if region_id==0: _pine_impostor=_make_pine_impostor()
 	_trunk_mesh = CylinderMesh.new()
 	_trunk_mesh.top_radius = 0.10
 	_trunk_mesh.bottom_radius = 0.16
@@ -351,11 +357,38 @@ func _ensure_resources() -> void:
 	_post_mesh.size = Vector3(0.11, 0.91, 0.12)
 	_post_mesh.material = _post_material
 	_peak_mesh = _make_peak_mesh()
+	if region_id==0: _horizon_peak_mesh=_make_peak_mesh(Color("8299a5"))
 	_prop_mesh = BoxMesh.new(); _prop_mesh.size=Vector3.ONE; _prop_mesh.material=_building_material
 	_roof_mesh = BoxMesh.new(); _roof_mesh.size=Vector3.ONE; _roof_mesh.material=_roof_material
 	_water_material = _material(Color("#387b8d"))
 
-func _make_peak_mesh() -> ArrayMesh:
+func set_wetness(wet: float) -> void:
+	if not is_instance_valid(_road_material): return
+	var value:float=clampf(wet,0.0,1.0)
+	_road_material.roughness=lerpf(1.0,0.48,value)
+	_road_material.albedo_color=Color.WHITE.lerp(Color(0.66,0.72,0.78),value)
+
+func _make_pine_impostor() -> ArrayMesh:
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_texture=preload("res://assets/environment/pine_cutout.png")
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold=0.48
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.roughness=1.0
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Crossed quads face two axes and preserve silhouette during camera rotation.
+	for angle in [0.0,PI*0.5]:
+		var axis:=Vector3(cos(angle),0,sin(angle))*1.55
+		var corners:Array[Vector3]=[-axis+Vector3.DOWN*2.45,axis+Vector3.DOWN*2.45,-axis+Vector3.UP*2.65,axis+Vector3.UP*2.65]
+		var uv:Array[Vector2]=[Vector2(0,1),Vector2(1,1),Vector2(0,0),Vector2(1,0)]
+		for k in [0,1,2,2,1,3]:
+			st.set_uv(uv[k]); st.add_vertex(corners[k])
+	st.generate_normals()
+	st.set_material(mat)
+	return st.commit()
+
+func _make_peak_mesh(tint:Color=Color.TRANSPARENT) -> ArrayMesh:
 	# One reusable faceted mountain silhouette for all far scenery.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -368,13 +401,14 @@ func _make_peak_mesh() -> ArrayMesh:
 		Vector3(0.42, 0.58, 0.28), Vector3(-0.1, 0.40, 0.45), Vector3(-0.52, 0.65, 0.13)
 	]
 	var tip := Vector3(-0.17, 1.0, 0.08)
+	var ridge_color:Color=Color(_region.peak) if tint.a==0.0 else tint
 	for i in range(boundary.size()):
 		var j: int = (i + 1) % boundary.size()
 		var shade_value: float = 0.83 + (float(i % 3) * 0.09)
-		var base_color: Color = Color(_region.peak) * shade_value
+		var base_color: Color = ridge_color * shade_value
 		base_color.a = 1.0
 		_quad(st, boundary[i], boundary[j], mid[i], mid[j], base_color)
-		_triangle(st, mid[i], mid[j], tip, Color(_region.peak).lightened(0.12) * shade_value)
+		_triangle(st, mid[i], mid[j], tip, ridge_color.lightened(0.12) * shade_value)
 	st.generate_normals()
 	st.set_material(_geometry_material)
 	return st.commit()
@@ -496,11 +530,14 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	rng.seed = SEED_VALUE + chunk_index * 1931 + region_id * 105563
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var road_top:=SurfaceTool.new()
+	road_top.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var posts: Array[Transform3D] = []
 	var trees: Array[Transform3D] = []
 	var trunks: Array[Transform3D] = []
 	var rocks: Array[Transform3D] = []
 	var peaks: Array[Transform3D] = []
+	var horizon_peaks: Array[Transform3D] = []
 	var structures: Array[Transform3D] = []
 	var roofs: Array[Transform3D] = []
 	var sections: int = int(round((end - start) / SAMPLE_STEP))
@@ -512,8 +549,20 @@ func _build_chunk(chunk_index: int) -> Node3D:
 		var p1: Dictionary = pose(s1)
 		var w0: float = float(p0["width"]) * 0.5
 		var w1: float = float(p1["width"]) * 0.5
-		var road_shade: float = 0.98 + 0.025 * sin(mid / 20.0)
-		_quad(geometry, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), _road_color(mid))
+		_quad(road_top, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), _road_color(mid))
+		var hazard:Dictionary=SurfaceProfile.hazard(mid,region_id)
+		if not hazard.is_empty() and float(hazard.center)>=s0 and float(hazard.center)<s1 and not _is_bridge(float(hazard.center)):
+			var hs:float=float(hazard.center)
+			var half:float=float(hazard.width)*0.5
+			var hw:float=float(pose(hs).width)*0.5-0.3
+			if str(hazard.kind)=="speed breaker":
+				_offset_range_quad(geometry,hs-half,hs+half,-hw,hw,0.029,Color("554b42"))
+				for stripe in range(6):
+					var left:float=lerpf(-hw,hw,float(stripe)/6.0)
+					_offset_range_quad(geometry,hs-half,hs+half,left,left+hw/7.0,0.033,Color("dbbd62"))
+			else:
+				_offset_range_quad(geometry,hs-half,hs+half,-hw,hw,0.027,Color("373b3b"))
+				_offset_range_quad(geometry,hs-half*0.48,hs+half*0.48,-hw*0.75,hw*0.75,0.032,Color("252a2d"))
 		# Compact dashed centreline (one dash for every two samples).
 		if int(s0 / SAMPLE_STEP) % 2 == 0:
 			_offset_range_quad(geometry, s0 + 0.6, s1 - 1.0, -0.07, 0.07, 0.023, Color(0.91, 0.80, 0.40))
@@ -552,7 +601,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 			if int(s0)%20==0:
 				_add_box(chunk,Vector3(float(bridge.width)+1.0,17.0,1.3),_point(s0,0,-8.7),_wood_material if region_id==3 else _rock_material,float(atan2(Vector3(p0.forward).x,-Vector3(p0.forward).z)))
 		var branch: Dictionary = _branch_at(mid)
-		if not branch.is_empty(): _add_bypass_section(geometry,s0,s1,branch)
+		if not branch.is_empty(): _add_bypass_section(road_top,s0,s1,branch)
 		if region_id==6: _add_coast_section(geometry,s0,s1)
 		# Urban lane mouths and crosswalks provide visual context without extra
 		# physics nodes. Main route and true bypasses remain the driveable graph.
@@ -596,6 +645,13 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	road.mesh = geometry.commit()
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(road)
+	road_top.generate_normals()
+	road_top.set_material(_road_material)
+	var surface_mesh:=MeshInstance3D.new()
+	surface_mesh.name="WeatherReactiveRoad"
+	surface_mesh.mesh=road_top.commit()
+	surface_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chunk.add_child(surface_mesh)
 	# Distant low-poly peaks are shared geometry, not heavy terrain meshes.
 	for i in range(0 if region_id in [2,8] else (2 if region_id in [5,6] else 4)):
 		var s: float = rng.randf_range(start, end)
@@ -622,9 +678,32 @@ func _build_chunk(chunk_index: int) -> Node3D:
 				if not clear: break
 		if clear:
 			peaks.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(sc), location))
+	if region_id==0:
+		for side in [-1.0,1.0]:
+			var hs:float=(start+end)*0.5
+			var far_loc:Vector3=_point(hs,side*510.0,-72.0)
+			var radius:float=170.0
+			var clear_horizon:bool=true
+			for j in range(0,_positions.size(),20):
+				var near:Vector3=_positions[j]
+				if Vector2(far_loc.x-near.x,far_loc.z-near.z).length_squared()<pow(radius+100.0,2.0):
+					clear_horizon=false;break
+			if clear_horizon:
+				horizon_peaks.append(Transform3D(Basis(Vector3.UP,float(chunk_index)*0.37).scaled(Vector3(radius,210.0,radius)),far_loc))
+		_add_multimesh(chunk,"HorizonRidges",_horizon_peak_mesh,horizon_peaks)
 	_add_multimesh(chunk, "GuardPosts", _post_mesh, posts)
 	_add_multimesh(chunk, "Trees", _foliage_mesh, trees)
 	_add_multimesh(chunk, "TreeTrunks", _trunk_mesh, trunks)
+	if region_id==0 and not trees.is_empty():
+		_add_multimesh(chunk,"PineImpostors",_pine_impostor,trees)
+		# Chunk-local visibility ranges avoid per-tree processing.
+		for name_value in ["Trees","TreeTrunks"]:
+			var near_batch:GeometryInstance3D=chunk.get_node_or_null(name_value)
+			if near_batch: near_batch.visibility_range_end=145.0
+		var medium_batch:GeometryInstance3D=chunk.get_node_or_null("PineImpostors")
+		if medium_batch:
+			medium_batch.visibility_range_begin=145.0
+			medium_batch.visibility_range_end=490.0
 	_add_multimesh(chunk, "RockInstances", _rock_mesh, rocks)
 	_add_multimesh(chunk, "MountainSilhouettes", _peak_mesh, peaks)
 	_add_multimesh(chunk,"RegionalStructures",_prop_mesh,structures)

@@ -1,0 +1,21 @@
+# AI developer handoff — v0.4
+Read PROJECT_STATUS.md first, then AGENTS.md and docs/knowledge_graph.json. Read RESEARCH_NOTES.md and PHYSICS_SPEC.md only for current module. Avoid repository-wide rereads.
+
+## Module boundaries
+- scripts/truck.gd + road_surface.gd: vehicle, grip, impact and wear.
+- scripts/cargo_manifest.gd: durable quantity ledger; main.gd binds weight, loss, recovery, payment.
+- scripts/cargo_visuals.gd: bounded packet view, no reward logic.
+- scripts/economy.gd / journey_store.gd: payment, repairs and save validation; maintain old schema support.
+- weather_manager.gd: environmental state, lighting, local particles, clear/wet grip and wind. Graphics settings must be uncoupled from physical simulation.
+- mountain_world.gd: ten deterministic routes, hazards, low-poly scenery; mountain-only PNG cutout pass.
+- front_menu.gd / game_ui.gd / settings_manager.gd: existing menus and supported settings.
+- tools/generate_environment.py: optional HD procedural source generation; do not add source PNGs to runtime.
+- tools/test.sh: headless suites; update docs and graph incrementally. Android milestone workflow should run only on meaningful version changes.
+
+## Next sequence
+1. Fix any device-reported handling or weather problems.
+2. Calibrate forces, axle weight transfer and suspension against vehicle data; test loaded/empty, curves, slopes, impacts, reverse/parking.
+3. Improve cargo-specific behaviour, secured loading, actual NPC receiving/loading staging, liquid/slosh/cover and weather damage.
+4. After mountain visual approval, individually improve desert, city, forest, snow, villages, coast, canyon, industrial and tropical roads with verified assets.
+5. Measure physical Android performance before any high-detail graphics.
+6. Preserve existing features/saves; no paid services or realistic phase without approval.

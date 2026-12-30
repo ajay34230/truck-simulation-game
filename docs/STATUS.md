@@ -1,3 +1,5 @@
+> Current milestone: [v0.4 PROJECT_STATUS.md](../PROJECT_STATUS.md). This file preserves the v0.3 baseline.
+
 # Status — Beyond Roads v0.3 (ten-region low-poly trial)
 
 User approved the remaining nine regions and driving upgrades after testing the working v0.2 APK. Realistic graphics are still approval-gated.

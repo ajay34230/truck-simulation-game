@@ -4,6 +4,7 @@ class_name JourneyStore
 ## The exported JSON envelope is portable between local installs. The checksum
 ## detects corruption; it is not authentication or protection from save editing.
 
+const CargoLedger=preload("res://scripts/cargo_manifest.gd")
 const Economy = preload("res://scripts/economy.gd")
 const Regions = preload("res://scripts/region_catalog.gd")
 const SLOT_COUNT: int = 3
@@ -185,6 +186,8 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	if not _is_integer(difficulty_value,0,4) and not (difficulty_value is String and not difficulty_value.is_empty() and difficulty_value.length() <= 35): return {}
 	for key in ["fuel_sim","vehicle_damage","cargo_damage"]:
 		if not rules[key] is bool: return {}
+	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim"]:
+		if rules.has(key) and not rules[key] is bool:return {}
 	if not _is_integer(rules.traffic_density,0,4): return {}
 	if not rules.steering_assist is bool and not _is_number(rules.steering_assist,0,2): return {}
 	if not _is_number(rules.reward_multiplier,0.25,1.5): return {}
@@ -230,7 +233,26 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 		if not _is_number(value,float(field[2]),float(field[3])): return {}
 		output[key] = float(value)
 	if phase == "pickup" and float(output.cargo_kg) > 0.01: return {}
-	if phase == "drive" and absf(float(output.cargo_kg)-cargo_default)>0.1: return {}
+	var manifest: Variant=data.get("cargo_manifest",{})
+	if not manifest is Dictionary:return {}
+	if not manifest.is_empty():
+		if phase=="pickup":return {}
+		var cargo_name: String="Food supplies" if quick else str(Economy.CONTRACTS[int(contract)].cargo)
+		var mass: float=float(quick_config.get("cargo_kg",cargo_default)) if quick else cargo_default
+		if not _is_number(mass,0.01,15000.0):return {}
+		var validated: Dictionary=CargoLedger.validate(manifest,cargo_name,mass,region_length)
+		if validated.is_empty():return {}
+		var remaining: int=int(validated.good)+int(validated.partial)+int(validated.ruined)
+		if absf(float(remaining)*float(validated.unit_mass)-float(output.cargo_kg))>0.1:return {}
+		output.cargo_manifest=validated
+	elif phase == "drive" and absf(float(output.cargo_kg)-cargo_default)>0.1: return {}
+	var wear: Variant=data.get("component_wear",{})
+	if not wear is Dictionary or not _safe_primitive(wear):return {}
+	output.component_wear={}
+	for k in ["engine","transmission","suspension","tyres","brakes","chassis","steering","bodywork","fuel_system","cargo_platform"]:
+		var v: Variant=wear.get(k,0.0)
+		if not _is_number(v,0.0,100.0):return {}
+		output.component_wear[k]=float(v)
 	if absf(float(output.simulation_multiplier)-float(rules.reward_multiplier)) > 0.001: return {}
 	for key in ["rolled_over","headlights","paused"]:
 		var value: Variant = data.get(key,false)

@@ -80,7 +80,7 @@ jobs:
           ls -lh "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: TruckSimulationGame-BeyondRoads-v0.3
+          name: TruckSimulationGame-BeyondRoads-v0.4
           path: |
             build/TruckSimulationGame-BeyondRoads.apk
             build/apk-metadata.txt
@@ -88,18 +88,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Publish verified v0.3 trial APK
+      - name: Publish verified v0.4 trial APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          if gh release view v0.3-beyond-roads >/dev/null 2>&1; then
+          if gh release view v0.4-beyond-roads >/dev/null 2>&1; then
             echo "Trial release already exists; preserve its signed APK."
             exit 0
           fi
-          cp build/TruckSimulationGame-BeyondRoads.apk build/Truck_Simulation_Game_Beyond_Roads_v0.3.apk
-          (cd build && sha256sum Truck_Simulation_Game_Beyond_Roads_v0.3.apk > SHA256SUMS.txt)
-          gh release create v0.3-beyond-roads build/Truck_Simulation_Game_Beyond_Roads_v0.3.apk build/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "Beyond Roads v0.3 - Ten Regions Trial" --notes "Low-poly Android trial. Signed and verified by CI; real-device handling, mirrors, performance and stability require testing. Separate application ID allows installation alongside v0.2." --prerelease
+          cp build/TruckSimulationGame-BeyondRoads.apk build/Truck_Simulation_Game_Beyond_Roads_v0.4.apk
+          (cd build && sha256sum Truck_Simulation_Game_Beyond_Roads_v0.4.apk > SHA256SUMS.txt)
+          gh release create v0.4-beyond-roads build/Truck_Simulation_Game_Beyond_Roads_v0.4.apk build/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Beyond Roads v0.4 - Realism Foundation Trial" --notes "Low-poly Android trial. Signed and verified by CI; real-device handling, mirrors, performance and stability require testing. Separate application ID allows installation alongside v0.2 and v0.3." --prerelease

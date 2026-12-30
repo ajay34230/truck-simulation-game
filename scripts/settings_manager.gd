@@ -33,6 +33,8 @@ func _choices(labels: Array) -> Array:
 func _build_schema() -> void:
 	schema = [
 		{"id":"graphics","title":"Graphics","description":"Balance visual quality, frame rate and battery life.","note":"Ultra Lite and Low are recommended for budget phones. Realistic assets are planned later. Shadow and render-scale behavior depend on renderer/device support.","options":[
+			_choice("weather_quality","Weather particles","Camera-local rain, snow or dust; does not change driving physics.",1,_choices(["Off","Low","High"])),
+			_bool("cloud_layer","Animated cloud layer","Show a lightweight moving layer of procedural clouds.",true),
 			_bool("auto_optimize","Auto optimize","Allow adaptive quality to protect the selected frame-rate target.",true),
 			_choice("preset","Quality preset","Sets render scale, view distance, vegetation and shadows.",1,_choices(["Ultra Lite","Low","Medium","High"]),true),
 			_choice("fps_limit","Frame-rate limit","Caps rendering speed without reducing driving physics ticks.",30,[{"value":20,"label":"20 FPS"},{"value":30,"label":"30 FPS"},{"value":45,"label":"45 FPS"},{"value":60,"label":"60 FPS"}],true),
@@ -61,11 +63,17 @@ func _build_schema() -> void:
 			_slider("horn_volume","Horn volume","Truck horn sound level.",0.8,0.0,1.0,0.05,"percent"),
 			_bool("mute","Mute all audio","Silence the game's audio output.",false)
 		]},
-		{"id":"gameplay","title":"Gameplay","description":"Choose simulation difficulty, traffic and local saving.","note":"Beyond Roads is offline. Difficulty and simulation rules take effect on the next journey and are locked for a running delivery. Simulation uses mandatory fuel, damage and traffic; advanced weather and trailers remain planned.","options":[
+		{"id":"gameplay","title":"Gameplay","description":"Choose simulation difficulty, traffic and local saving.","note":"Beyond Roads is offline. Difficulty and simulation rules take effect on the next journey and are locked for a running delivery. Simulation uses mandatory fuel, damage and traffic; weather is selected in Quick Drive; trailers remain planned.","options":[
 			_choice("difficulty","Difficulty","Choose driving and damage challenge.",1,_choices(["Easy","Normal","Hard","Simulation"])),
 			_bool("fuel_sim","Fuel simulation","Use fuel while driving and manage the fuel reserve.",true),
 			_bool("vehicle_damage","Vehicle damage","Allow handling and condition penalties after crashes.",true),
 			_bool("cargo_damage","Cargo damage","Allow cargo-condition penalties after harsh driving.",true),
+			_bool("road_condition_sim","Road condition simulation","Apply pothole/speed-breaker impacts and surface rolling resistance.",true),
+			_bool("vehicle_wear","Component wear","Enable wear that changes engine, tyres, brakes and handling.",true),
+			_bool("cargo_movement","Cargo movement","Allow cargo movement, shifting and loss under high loads.",true),
+			_bool("weather_traction","Weather traction","Rain, snow and storms affect road grip.",true),
+			_bool("wind_sim","Crosswind simulation","Strong wind applies lateral forces to the truck.",true),
+			_bool("driving_warnings","Driving warnings","Show grip, cargo and road hazard warning messages.",true),
 			_choice("traffic_density","Traffic density","Set the amount of nearby AI traffic.",1,_choices(["None","Low","Medium","High"])),
 			_bool("tutorial_hints","Tutorial hints","Display guidance for controls and deliveries.",true),
 			_choice("speed_units","Speed units","Display speed in kilometres or miles per hour.",0,_choices(["km/h","mph"])),

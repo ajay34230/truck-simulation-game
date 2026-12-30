@@ -1,0 +1,31 @@
+# v0.4 verification — Godot 4.8 headless, 30 Hz fixed-step
+## Latest local checks
+**269 counted passing assertions**, with ten-route geometry suite separately passing (73,000 m main network and 11 bypasses). No remaining failing checks in the corrected suites. This count includes the rerun of the bridge-specific suite, not duplicated runs.
+
+| Suite | Passed |
+|---|---:|
+| Mountain driving/economy legacy | 18 |
+| Menu/settings/save regression | 107 |
+| Regions and contracts | 63 |
+| All ten loaded pickup traversals | 10 |
+| Vehicle and traffic dynamics | 14 |
+| Road/cargo mathematical foundation | 14 |
+| Weather + daylight | 31 |
+| Manifest/repairs/save integration | 11 |
+| Careful full mountain load | 1 |
+| Total | 269 |
+
+The first full suite failed one old bridge assertion because it measured additional damage after the truck cleared the bridge and crossed a newly introduced pothole at 3550 m. The test now stops immediately after clearing the bridge (3425 m), preserving the no-collision criterion. The complete dynamics rerun passed: opposing traffic yielded, cleared and the truck resumed at 3425.2 m with 0.00 damage. New tests independently verify pothole damage. See [raw local evidence](docs/v04-local-test.txt).
+
+## Controlled measurements (simulation, not real-world calibration)
+| Test | Result |
+|---|---|
+| Careful loaded medium truck, 2200 kg, full mountain route | 9999.2 m, 876 simulated s, 100% cargo item value, 0/44 lost, 0.00% damage, peak bump 0.47 g, 6 chunks |
+| Low-speed vs fast pothole crossing, actual vehicle model | 0.00 vs 6.84 suspension wear |
+| Dry vs heavy rain, same 12 m/s starting speed | 8.77 m vs 9.98 m stopping distance |
+| 80 good, 10 partially damaged (40% value), 10 lost | 84% accepted cargo value, fee separately applied; no duplicate deduction |
+| Lost items, save/reload/recover | reduced mass preserved; recovered items counted as partial damage |
+| Baseline fast automated mountain traversals | 3 trucks completed 10 km; raw cargo 0–8%, truck damage roughly 29–34% due to deliberately excessive hazard speeds. Careful traversal above validates that damage can be avoided. |
+| Weather | 12 profiles, continuous grip/wind/fog/wetness relaxation, delayed thunder and sunrise/night light checks |
+
+Rendered Android visuals, FPS, RAM and thermals are not yet measured. No claim of exact real truck behavior. Android build signature and package tests will be recorded separately after CI.
