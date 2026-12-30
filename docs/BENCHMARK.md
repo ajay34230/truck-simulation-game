@@ -23,3 +23,6 @@ Final v0.2 run: 18 driving regression assertions and 98 menu/settings assertions
 - Geometry suite confirmed 73,000 m main corridors, 11 diverging/rejoining bypass paths and bounded streaming. See docs/world.md.
 - Cockpit/input headless smoke passed; GPU camera feed render and phone touch are not measured.
 - 14 focused vehicle/traffic dynamics checks passed, including load-dependent acceleration and braking, a 22.01 km/h bridge peak for a 22 km/h limit, overweight blocking, valid bypass rejoin, 0/2/4/6 traffic slots, closing-contact damage and opposing-vehicle yield/stop/resume. Total 204 counted checks plus geometry suite and cockpit smoke. See docs/truck.md and v0.3 test logs. No actual v0.3 device FPS, RAM, thermals, or battery data yet.
+
+### v0.3 Android export result
+[GitHub Actions run #3](https://github.com/ajay34230/truck-simulation-game/actions/runs/52716171821) succeeded: 204 checks and geometry suite passed, APK size was reported as 54 MiB, v2/v3 signature verification passed, ARM64 and ARMv7 supported, min API 24 target API 36. [Release download](https://github.com/ajay34230/truck-simulation-game/releases/download/v0.3-beyond-roads/Truck_Simulation_Game_Beyond_Roads_v0.3.apk). Device installation and GPU/RAM performance remain untested.
