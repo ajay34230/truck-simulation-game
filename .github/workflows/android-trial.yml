@@ -1,0 +1,88 @@
+name: Mountain Android trial APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-trial.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mountain-android
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install matching Godot editor and Android templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot/releases/download/4.8-stable
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 2 --output godot.zip "$base/Godot_v4.8-stable_linux.x86_64.zip"
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  godot.zip" | sha256sum -c -
+          unzip -q godot.zip
+          mkdir -p "$HOME/.local/bin"
+          mv Godot_v4.8-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          curl --fail --location --retry 2 --output templates.tpz "$base/Godot_v4.8-stable_export_templates.tpz"
+          echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  templates.tpz" | sha256sum -c -
+          install -d "$HOME/.local/share/godot/export_templates/4.8.stable"
+          unzip -q -j templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' -d "$HOME/.local/share/godot/export_templates/4.8.stable"
+      - name: Configure Android SDK and temporary debug signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null
+          set -o pipefail
+          "$sdkmanager" --install "platform-tools" "build-tools;36.1.0" "platforms;android-36"
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Run regression suite
+        run: bash tools/test.sh
+      - name: Export signed Android APK
+        run: bash tools/build_android.sh
+      - name: Verify package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=build/TruckSimulationGame-Mountain.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$apk" | tee build/apk-metadata.txt
+          unzip -Z1 "$apk" | grep '^lib/arm64-v8a/libgodot_android.so$'
+          unzip -Z1 "$apk" | grep '^lib/armeabi-v7a/libgodot_android.so$'
+          sha256sum "$apk" > build/apk-sha256.txt
+          ls -lh "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TruckSimulationGame-Mountain-v0.2
+          path: |
+            build/TruckSimulationGame-Mountain.apk
+            build/apk-metadata.txt
+            build/apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
