@@ -8,7 +8,9 @@ v0.3 GitHub CI reported 54 MiB APK, arm64-v8a + armeabi-v7a, minimum Android API
 - Weather particles use one camera-local CPU particle pool, target caps 55/100 or 100/180 depending on intensity and graphics. One cloud plane. Fog/sky updated at 5 Hz, sky tint quantized to limit cubemap regeneration.
 - Mountain trees use existing near geometry and crossed alpha-cutout MultiMesh for mid-distance. Pooled falling-cargo packet visualization max 16.
 - Fixed driving timestep remains 30 Hz; visual quality does not alter the weather force model. No new external Android dependencies.
-- Local stress checks retained at most six streamed chunks and completed all ten roads. Full v0.4 size and physical-device RAM, GPU, FPS still to be measured. No claim of 30 FPS on specific devices.
+- Local stress checks retained at most six streamed chunks and completed all ten roads. Published v0.4 APK is 56,181,176 bytes (53.58 MiB, 56.18 MB). Physical-device RAM, GPU, FPS still to be measured. No claim of 30 FPS on specific devices.
 
 ## Device QA procedure
 Profile a 20-minute journey on 3–4 GB RAM hardware, both chase and FPP, with default Ultra Lite/Low and storm profiles. Record APK bytes, process RSS (adb dumpsys meminfo), frame pacing / FPS counter, thermal throttling, and stable memory after route chunks unload. Compare clear-vs-storm, far-LOD and mirrors, then adjust visual—not physical—settings.
+
+Verified [Android CI](https://github.com/ajay34230/truck-simulation-game/actions/runs/52767629645) and [release](https://github.com/ajay34230/truck-simulation-game/releases/tag/v0.4-beyond-roads). SHA256: 320acc8ecec010f9bcd67d30a14b2714ebe8e0284b2c4ec9c3bc40628a22540e.

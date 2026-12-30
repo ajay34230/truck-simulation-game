@@ -3,6 +3,9 @@
 
 Original low-poly offline truck-delivery simulator. Ten distinct environments (73 km main roads), 11 bridge bypasses, 3 trucks, 13 career contracts, garage, Quick Drive, persistent settings and local journey slots. Existing v0.2 Mountain APK was confirmed working by the user; v0.3 is the verified prior milestone. v0.4 builds on it without high-detail art.
 
+### Download v0.4 APK
+[Direct APK](https://github.com/ajay34230/truck-simulation-game/releases/download/v0.4-beyond-roads/Truck_Simulation_Game_Beyond_Roads_v0.4.apk) · [Release](https://github.com/ajay34230/truck-simulation-game/releases/tag/v0.4-beyond-roads) · [Verified CI run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52767629645). 56.18 MB (53.58 MiB), Android 7.0+, ARM64 and ARMv7. All 269 automated assertions and geometry suite passed in CI. Device FPS and RAM remain unmeasured.
+
 ### Previous verified Android trial (v0.3)
 [Direct APK](https://github.com/ajay34230/truck-simulation-game/releases/download/v0.3-beyond-roads/Truck_Simulation_Game_Beyond_Roads_v0.3.apk) · [Release](https://github.com/ajay34230/truck-simulation-game/releases/tag/v0.3-beyond-roads) · [Successful CI run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52716171821). Size approximately 54 MiB; Android 7.0+; debug-signed; physical device performance pending.
 

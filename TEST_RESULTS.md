@@ -28,4 +28,4 @@ The first full suite failed one old bridge assertion because it measured additio
 | Baseline fast automated mountain traversals | 3 trucks completed 10 km; raw cargo 0–8%, truck damage roughly 29–34% due to deliberately excessive hazard speeds. Careful traversal above validates that damage can be avoided. |
 | Weather | 12 profiles, continuous grip/wind/fog/wetness relaxation, delayed thunder and sunrise/night light checks |
 
-Rendered Android visuals, FPS, RAM and thermals are not yet measured. No claim of exact real truck behavior. Android build signature and package tests will be recorded separately after CI.
+Rendered Android visuals, FPS, RAM and thermals are not yet measured. No claim of exact real truck behavior. GitHub CI repeated all 269 counted assertions and the geometry checks with zero failures; Android export, v2/v3 signature, ARM64/ARMv7 package and release verification succeeded. [Run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52767629645).
