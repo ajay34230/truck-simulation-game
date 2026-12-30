@@ -9,6 +9,6 @@ One lightweight mountain environment only. Realistic graphics, other regions, an
 | Central settings manager and ten categories | Implemented, risk preview/rollback and persistence tested |
 | Quick Drive, three save slots, resumable journeys | Implemented, validated, headless tests passed |
 | Mobile layout and safe-area logic | Implemented; actual phone testing pending |
-| Android export / performance | Blocked by absent SDK/templates; no APK or phone benchmark |
-| GitHub remote | Published on main; all 58 original tracked files verified by blob SHA; Android CI workflow added |
+| Android export / performance | Signed Android APK exported and verified by GitHub Actions (~54 MiB); phone benchmarks pending |
+| GitHub remote | Published on main; all 58 original tracked files verified by blob SHA; Android CI workflow added; [build #2 succeeded](https://github.com/ajay34230/truck-simulation-game/actions/runs/52708896412) |
 | Realistic graphics / other regions | NOT STARTED |
