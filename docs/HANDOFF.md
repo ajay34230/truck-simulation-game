@@ -13,7 +13,7 @@ Read `STATUS.md` and `knowledge_graph.json` first, then only the relevant script
 - `tests/test_mountain.gd`: system validation. Run from an imported project with isolated user data.
 
 ## Next milestone (still lightweight)
-1. Install matching Godot Android templates and SDK, export debug APK once. Run on minimum 3–4 GB Android handset.
+1. The signed debug APK has been built and verified via GitHub Actions. Run it on a 3–4 GB Android handset. See [build run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52708896412).
 2. Verify real multitouch, pause/resume, UI sizes, audio, phone overheating, charging and battery impact.
 3. Play all four contracts, review all road bends and tunnel/bridges at actual FPS; test collisions, parking and return routes manually.
 4. Measure frame time percentiles, resident memory after 20+ minutes, Android package size, and peak memory at stream transitions. Tune geometry/streaming and graphics presets; do not lower physics rate for one preset.
