@@ -17,7 +17,7 @@ The user confirmed the v0.2 Android game worked and approved expanding all ten r
 | Traffic | Four densities: none/easy/medium/hard (0/2/4/6 pooled traffic vehicles), following/yield, single-lane bridge direction reservation. |
 | Camera and controls | Steering wheel or buttons, pedals, simultaneous camera drag; cabin with actual three mirrors and reverse camera using shared world, reduced auxiliary rendering. |
 | Game systems | 13 contracts, all ten region selections, career/garage/Quick Drive, 48 settings, existing progress format and three validated journey slots (region and branch added). |
-| Android | v0.3 build pipeline and test package ID; prior v0.2 APK user confirmed working. Test new APK on real device, collect memory/FPS/thermals and touch feedback. |
+| Android | v0.3 APK built, signature-verified and published ([APK](https://github.com/ajay34230/truck-simulation-game/releases/download/v0.3-beyond-roads/Truck_Simulation_Game_Beyond_Roads_v0.3.apk)); prior v0.2 APK user confirmed working. Test new APK on real device, collect memory/FPS/thermals and touch feedback. |
 | Next | Iterate handling and bridge queue fairness, richer intersections and routes, physical-device profiling. Realistic art, full free-roam chassis physics, advanced AI, weather, trailers, connected worlds and multiplayer are later features. |
 
 ### Code map
