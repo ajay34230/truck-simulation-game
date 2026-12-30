@@ -16,7 +16,7 @@ const GREEN := Color("#83bf97")
 const RED := Color("#e18b78")
 const NAV_ITEMS := [
 	["home", "Home"], ["career", "Career"], ["contracts", "Contracts"],
-	["map", "Mountain map"], ["garage", "Garage"], ["achievements", "Achievements"],
+	["map", "World map"], ["garage", "Garage"], ["achievements", "Achievements"],
 	["profile", "Profile"], ["settings", "Settings"], ["help", "Help"],
 	["credits", "Credits"], ["exit", "Exit"]
 ]
@@ -41,6 +41,7 @@ var _text_size_index: int = 1
 
 class RouteMap extends Control:
 	var points := PackedVector2Array()
+	var branches: Array = []
 
 	func set_points(value: Variant) -> void:
 		points.clear()
@@ -65,6 +66,9 @@ class RouteMap extends Control:
 		for point: Vector2 in points:
 			low = low.min(point)
 			high = high.max(point)
+		for branch in branches:
+			for point: Vector2 in branch:
+				low=low.min(point); high=high.max(point)
 		var ext := high - low
 		ext = Vector2(maxf(1.0,ext.x),maxf(1.0,ext.y))
 		var scale_factor := minf((size.x-45.0)/ext.x,(size.y-45.0)/ext.y)
@@ -74,6 +78,10 @@ class RouteMap extends Control:
 			projected.append(offset+(point-low)*scale_factor)
 		draw_polyline(projected,Color("#4c5d4f"),9.0,true)
 		draw_polyline(projected,Color("#e3b45d"),3.0,true)
+		for branch in branches:
+			var alt := PackedVector2Array()
+			for point: Vector2 in branch: alt.append(offset+(point-low)*scale_factor)
+			if alt.size()>1: draw_polyline(alt,Color("#77b8b5"),2.0,true)
 		for progress: float in [0.0,0.25,0.58,1.0]:
 			var index := clampi(roundi(progress*float(projected.size()-1)),0,projected.size()-1)
 			draw_circle(projected[index],6.0,Color("#e3b45d"))
@@ -307,7 +315,7 @@ func _nav(parent: Node) -> void:
 	var items := _box(nav,true,3)
 	var navigation: Array = NAV_ITEMS
 	if bool(_data.get("in_game",false)):
-		navigation = [["world_map","Mountain map"],["delivery_details","Delivery details"],["truck_status","Truck status"],["settings","Settings"]]
+		navigation = [["world_map","World map"],["delivery_details","Delivery details"],["truck_status","Truck status"],["settings","Settings"]]
 	for item: Array in navigation:
 		var key: String = item[0]
 		var text: String = item[1]
@@ -391,7 +399,7 @@ func show_home(data: Dictionary) -> void:
 	var intro := _box(feature,true,3)
 	intro.add_child(_label("THE MOUNTAIN ROUTE",12,AMBER))
 	intro.add_child(_label("Drive beyond the ordinary.",29,INK,true))
-	intro.add_child(_label("10 km of mountain roads · 3 trucks · Offline delivery career",14,MUTED,true))
+	intro.add_child(_label("73 km of roads · 10 environments · Offline delivery career",14,MUTED,true))
 	var actions := _box(body,false,8)
 	var resume := _button("CONTINUE JOURNEY" if bool(data.get("has_journey",false)) else "CONTINUE  ·  NO SAVE",func(): _send("continue"),true,Vector2(0,55))
 	resume.disabled = not bool(data.get("has_journey",false))
@@ -446,7 +454,7 @@ func show_page(page: String, data: Dictionary) -> void:
 		"delivery_details": _delivery_details(body)
 		"truck_status": _truck_status(body)
 		_:
-			_heading(body,"Mountain Edition","This page is not available in the trial.")
+			_heading(body,"Beyond Roads Trial","This page is not available in the trial.")
 	if bool(data.get("in_game",false)):
 		body.add_child(_button("Back to pause",func(): _send("navigate",{"page":"pause"}),true,Vector2(0,38)))
 
@@ -476,7 +484,7 @@ func _career(body: BoxContainer) -> void:
 	_metric(metrics,"CAREER DISTANCE","%.1f km" % (float(_entry(stats,["total_distance_m"],0.0))/1000.0))
 	_metric(metrics,"TOTAL EARNED",str(int(_entry(stats,["total_earned"],0))),AMBER)
 	_xp_progress(body,_data)
-	var line := _label("Clean deliveries %d  ·  Milestones %d / %d  ·  Other 9 regions planned" % [int(_entry(stats,["clean_deliveries"],0)),int(_data.get("achievements_unlocked",0)),int(_data.get("achievement_total",0))],13,MUTED,true)
+	var line := _label("Clean deliveries %d  ·  Milestones %d / %d  ·  10 regions available" % [int(_entry(stats,["clean_deliveries"],0)),int(_data.get("achievements_unlocked",0)),int(_data.get("achievement_total",0))],13,MUTED,true)
 	body.add_child(line)
 	var history_panel := _panel(body)
 	_grow(history_panel,true,true)
@@ -645,13 +653,21 @@ func _preview(index: int) -> void:
 	_show_garage(_data)
 
 func _map_page(body: BoxContainer) -> void:
-	_heading(body,"Mountain route","10 km road corridor • World 1")
+	_heading(body,str(_data.get("region_name","Himalayan mountains")),"%.1f km main road • alternate crossings and junctions" % (float(_data.get("region_length",10000.0))/1000.0))
+	if not bool(_data.get("in_game",false)):
+		var regions: Array = _data.get("regions",[])
+		var selector := OptionButton.new()
+		for i: int in range(regions.size()): selector.add_item(str(regions[i].name),i)
+		if selector.item_count > 0: selector.select(clampi(int(_data.get("region_id",0)),0,selector.item_count-1))
+		selector.item_selected.connect(func(i: int): _send("map_region",{"index":selector.get_item_id(i)}))
+		_field(body,"Region",selector)
 	var row := _box(body,false,8)
 	_grow(row,true,true)
 	var map_panel := _panel(row,PANEL,6)
 	_grow(map_panel,true,true)
 	var map_stack := _box(map_panel,true,4)
 	var map := RouteMap.new()
+	map.branches = _data.get("route_branches",[])
 	map.set_points(_data.get("route_points",PackedVector2Array()))
 	_grow(map,true,true)
 	map.custom_minimum_size = Vector2(300,240)
@@ -659,15 +675,16 @@ func _map_page(body: BoxContainer) -> void:
 	if map.points.size() < 2:
 		map_stack.add_child(_label("Route geometry unavailable.",12,MUTED))
 	else:
-		map_stack.add_child(_label("Schematic route  •  north-up projection",12,MUTED))
+		map_stack.add_child(_label("Amber: main road  •  Teal: alternate road",12,MUTED))
 	var stops := _panel(row,PANEL_ALT,9)
 	stops.custom_minimum_size.x = 172
 	var list := _box(stops,true,9)
 	list.add_child(_label("Checkpoints",17,INK))
-	for item: Array in [["0.0 km","Base depot"],["2.5 km","Pine village"],["5.8 km","Ridge clinic"],["10.0 km","Summit depot"]]:
+	var length_km := float(_data.get("region_length",10000.0))/1000.0
+	for item: Array in [["0.0 km","Cargo depot"],["%.1f km" % (length_km*0.33),"Approaching crossings"],["%.1f km" % (length_km*0.66),"Mid-route delivery area"],["%.1f km" % length_km,"Destination depot"]]:
 		list.add_child(_label(item[0],14,AMBER))
 		list.add_child(_label(item[1],13,INK,true))
-	list.add_child(_label("Other regions are future updates.",12,MUTED,true))
+	list.add_child(_label("Check road signs for speed, weight limits and one-lane bridge queues.",12,MUTED,true))
 
 func _field(parent: Node, name: String, options: OptionButton) -> void:
 	var row := _box(parent,false,7)
@@ -697,8 +714,8 @@ func _fill_cargo() -> void:
 	_quick["cargo_kg"] = values[maxi(0,idx)]
 
 func _quick_page(body: BoxContainer) -> void:
-	_heading(body,"Quick Drive","Practice the mountain road without changing career progression.")
-	_quick = {"truck":int(_data.get("selected_truck",0)), "start":0, "cargo_kg":0, "traffic":1, "fuel":true, "damage":true}
+	_heading(body,"Quick Drive","Choose a region and practice without changing career progression.")
+	_quick = {"truck":int(_data.get("selected_truck",0)), "region":int(_data.get("region_id",0)), "start":0, "cargo_kg":0, "traffic":1, "fuel":true, "damage":true}
 	var box := _panel(body,PANEL,10)
 	_grow(box,true,true)
 	var contents := _scroll(box,7)
@@ -718,9 +735,23 @@ func _quick_page(body: BoxContainer) -> void:
 		_fill_cargo()
 	)
 	_field(contents,"Truck",truck_select)
+	var regions: Array = _data.get("regions",[])
 	var location := OptionButton.new()
-	for item: Array in [["Base depot · 0 km",0],["Pine village · 2.5 km",2500],["Ridge clinic · 5.8 km",5800]]:
-		location.add_item(item[0],item[1])
+	var region_select := OptionButton.new()
+	for i: int in range(regions.size()):
+		region_select.add_item("%s · %.1f km" % [str(regions[i].name),float(regions[i].length)/1000.0],i)
+	if region_select.item_count > 0: region_select.select(clampi(int(_quick.region),0,region_select.item_count-1))
+	var fill_locations := func():
+		location.clear()
+		var length_m := float(regions[int(_quick.region)].length) if not regions.is_empty() else 10000.0
+		for fraction: float in [0.0,0.25,0.6]:
+			var station := int(length_m*fraction)
+			location.add_item("Depot · 0 km" if station==0 else "Route · %.1f km" % (station/1000.0),station)
+		location.select(0)
+		_quick["start"]=0
+	fill_locations.call()
+	region_select.item_selected.connect(func(i: int): _quick["region"]=region_select.get_item_id(i); fill_locations.call())
+	_field(contents,"Environment",region_select)
 	location.item_selected.connect(func(i: int): _quick["start"] = location.get_item_id(i))
 	_field(contents,"Start location",location)
 	_quick_cargo = OptionButton.new()
@@ -728,8 +759,8 @@ func _quick_page(body: BoxContainer) -> void:
 	_quick_cargo.item_selected.connect(func(i: int): _quick["cargo_kg"] = _quick_cargo.get_item_id(i))
 	_field(contents,"Cargo weight",_quick_cargo)
 	var traffic := OptionButton.new()
-	for i: int in range(3):
-		traffic.add_item(["None","Light","Normal"][i],i)
+	for i: int in range(4):
+		traffic.add_item(["None","Easy – light","Medium – regular","Hard – busy"][i],i)
 	traffic.select(1)
 	traffic.item_selected.connect(func(i: int): _quick["traffic"] = traffic.get_item_id(i))
 	_field(contents,"Traffic",traffic)
@@ -808,7 +839,7 @@ func _profile(body: BoxContainer) -> void:
 	body.add_child(_button("View career history",func(): _go("career"),true,Vector2(0,42)))
 
 func _help(body: BoxContainer) -> void:
-	_heading(body,"How to drive","Mountain Edition")
+	_heading(body,"How to drive","Beyond Roads Trial")
 	var rows := _scroll(body,5)
 	for item: Array in [
 		["Start a delivery","Choose a contract and an owned truck with sufficient capacity. Start at the depot and collect cargo."],
@@ -829,16 +860,16 @@ func _credits(body: BoxContainer) -> void:
 	var p := _panel(rows,PANEL_ALT,9)
 	var v := _box(p,true,5)
 	v.add_child(_label("Technology",17,INK))
-	v.add_child(_label("Godot Engine / Compatibility renderer. Procedural low-poly vehicle models and mountain scenery.",14,MUTED,true))
+	v.add_child(_label("Godot Engine / Compatibility renderer. Procedural low-poly vehicle models and regional scenery.",14,MUTED,true))
 	var privacy := _panel(rows,PANEL_ALT,9)
 	var privacy_v := _box(privacy,true,5)
 	privacy_v.add_child(_label("Privacy",17,INK))
-	privacy_v.add_child(_label("This mountain trial is designed for offline play. Career progress and local settings are stored on the device. No sign-in or advertising is required.",14,MUTED,true))
+	privacy_v.add_child(_label("This trial is designed for offline play. Career progress and local settings are stored on the device. No sign-in or advertising is required.",14,MUTED,true))
 	var version := _panel(rows,PANEL_ALT,9)
 	var version_v := _box(version,true,5)
-	version_v.add_child(_label("Mountain Edition",17,INK))
-	version_v.add_child(_label("Version 0.2.0 · Build 2 · Godot 4.8 Compatibility renderer",14,MUTED,true))
-	version_v.add_child(_label("Realistic graphics and other regions are reserved for later releases. Android compatibility requires device testing.",14,MUTED,true))
+	version_v.add_child(_label("Beyond Roads Trial",17,INK))
+	version_v.add_child(_label("Version 0.3.0 · Build 3 · Godot 4.8 Compatibility renderer",14,MUTED,true))
+	version_v.add_child(_label("Ten low-poly regions are available. Realistic graphics remain a future update. Android compatibility requires device testing.",14,MUTED,true))
 	version_v.add_child(_label("Bug reports: include the version, device/OS, steps to reproduce, and a screenshot or log. No automated personal data collection.",13,MUTED,true))
 
 func _delivery_details(body: BoxContainer) -> void:
@@ -848,7 +879,7 @@ func _delivery_details(body: BoxContainer) -> void:
 	var selected := int(_data.get("selected_contract",0))
 	var contracts := _contracts()
 	var job: Variant = contracts[selected] if selected >= 0 and selected < contracts.size() else {}
-	v.add_child(_label(str(_data.get("contract_name",_entry(job,["name"],"Mountain journey"))),20,INK,true))
+	v.add_child(_label(str(_data.get("contract_name",_entry(job,["name"],"Delivery journey"))),20,INK,true))
 	v.add_child(_label("Cargo: %s" % str(_data.get("cargo",_entry(job,["cargo"],"None"))),15,MUTED,true))
 	v.add_child(_label("Distance: %.1f / %.1f km" % [_number("distance")/1000.0,_number("destination",10000.0)/1000.0],15,AMBER))
 	v.add_child(_label("Cargo condition: %.0f%%" % _number("cargo_condition",100.0),15,INK))
@@ -898,10 +929,10 @@ func show_pause(data: Dictionary) -> void:
 	_grow(details,true,true)
 	var summary := _panel(details,PANEL_ALT,9)
 	var info := _box(summary,true,5)
-	info.add_child(_label(str(data.get("contract_name","Mountain journey")),20,INK,true))
+	info.add_child(_label(str(data.get("contract_name","Delivery journey")),20,INK,true))
 	info.add_child(_label("%.1f km travelled" % (float(data.get("distance",0.0))/1000.0),14,AMBER))
 	info.add_child(_label("Fuel %.0f%%   Cargo %.0f%%" % [float(data.get("fuel",100.0)),float(data.get("cargo_condition",100.0))],14,MUTED))
-	details.add_child(_button("Mountain map",func(): _go("world_map"),false,Vector2(0,38)))
+	details.add_child(_button("World map",func(): _go("world_map"),false,Vector2(0,38)))
 	details.add_child(_button("Delivery details",func(): _go("delivery_details"),false,Vector2(0,38)))
 	details.add_child(_button("Truck status",func(): _go("truck_status"),false,Vector2(0,38)))
 	details.add_child(_button("Settings",func(): _send("settings"),false,Vector2(0,38)))
@@ -934,7 +965,7 @@ func show_completion(data: Dictionary) -> void:
 	_grow(result_title)
 	title_row.add_child(result_title)
 	title_row.add_child(_label("COINS %d" % _coins(),16,AMBER))
-	stack.add_child(_label(str(data.get("contract_name",data.get("contract","Mountain contract"))),15,MUTED,true))
+	stack.add_child(_label(str(data.get("contract_name",data.get("contract","Delivery contract"))),15,MUTED,true))
 	if not successful:
 		var reason := str(data.get("reason",""))
 		stack.add_child(_label(reason if not reason.is_empty() else "The delivery was not completed.",14,RED,true))

@@ -2,8 +2,34 @@
   "schema": 1,
   "update": "Rehash scripts; parse symbols only when hash changes.",
   "files": {
+    "scripts/cockpit_view.gd": {
+      "sha256": "256955dadeed31100e86d69dccb46ad436029526904b576a3f90357a83444f9c",
+      "class": "CockpitView",
+      "functions": [
+        "_ready",
+        "_place",
+        "_frame",
+        "_label",
+        "_new_view",
+        "_feed",
+        "_ensure_views",
+        "_material",
+        "_piece",
+        "_build_interior",
+        "_set_quality",
+        "set_active",
+        "_render_feed",
+        "update_view",
+        "_exit_tree"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/safe_area.gd"
+      ],
+      "public_state": []
+    },
     "scripts/economy.gd": {
-      "sha256": "be9e9782da57bed5337ab7e0a91dbf82e1a87b83a3d52c381432c7f2e20380b2",
+      "sha256": "748b24ae41d12218b92ebde46eb278f755d92acea70249087469aa96435bed81",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -71,7 +97,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "357dcc93b89cde07b8fd9c311555ac5d724c41da9c4030c3720f1f52e8bd68ac",
+      "sha256": "d9ab5c65fa84a774055912308ea8d3b8dbe56d2483e386fb088b3d9d1edc799a",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -143,7 +169,7 @@
       "public_state": []
     },
     "scripts/game_ui.gd": {
-      "sha256": "cb6c639e1931209b4621a002eb2187db7d212cadc418681f96bd56cd64ee603d",
+      "sha256": "cb8a536af2913be34620ee593e451adad5cd6499ccbf02852e66a8b58b915751",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -175,9 +201,13 @@
         "show_pause",
         "hide_pause",
         "update_hud",
+        "consume_camera_drag",
         "_reset_holds",
         "_refresh_holds",
         "_action_at",
+        "_free_look_area",
+        "_start_wheel",
+        "_drag_wheel",
         "_input"
       ],
       "signals": [
@@ -213,7 +243,7 @@
       ]
     },
     "scripts/journey_store.gd": {
-      "sha256": "c7b15c459c112dd824f093ef2be7e921bbb014c072562329f89d0437c696812b",
+      "sha256": "349a63fb46e546919b19cda8667e5c3faa4c02f46a9b5512b97eba225e9155e3",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -232,15 +262,18 @@
       ],
       "signals": [],
       "preloads": [
-        "scripts/economy.gd"
+        "scripts/economy.gd",
+        "scripts/region_catalog.gd"
       ],
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "b6de61f048d68bf15b436cce16fe63c02987fb3e29723f5ae2baf7e6d2738b15",
+      "sha256": "913cdac3c5deb637f09816621d7a1e4ddbb5a0d59c30cfe144387386082af074",
       "class": null,
       "functions": [
         "_ready",
+        "_refresh_route_map",
+        "_set_region",
         "_build_environment",
         "_build_audio",
         "_show_menu",
@@ -300,6 +333,8 @@
       "signals": [],
       "preloads": [
         "scripts/mountain_world.gd",
+        "scripts/region_catalog.gd",
+        "scripts/cockpit_view.gd",
         "scripts/truck.gd",
         "scripts/game_ui.gd",
         "scripts/economy.gd",
@@ -326,6 +361,7 @@
         "quick_config",
         "autosave_timer",
         "route_full",
+        "route_branches",
         "last_completion",
         "failure_reason",
         "is_settings_open",
@@ -335,6 +371,10 @@
         "traffic",
         "ui",
         "camera",
+        "cockpit",
+        "camera_yaw",
+        "camera_pitch",
+        "last_region",
         "sun",
         "engine_audio",
         "horn_audio",
@@ -359,14 +399,26 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "89ec1658574164658375dd4b483f71495cb4d4cc428f64dabb06c0147f66a833",
+      "sha256": "9eac93019d0c31ee7b20066c1684ea2ec0392b6fdd3b2a542111c553fd5b630a",
       "class": "MountainWorld",
       "functions": [
         "_ready",
+        "get_region_info",
+        "configure_region",
+        "_make_bridge",
+        "_prepare_region",
         "_ensure_route",
         "_heading",
         "_grade",
+        "_bridge_at",
+        "_branch_at",
+        "bridge_info",
+        "branch_info",
+        "bridges",
         "_road_width",
+        "_main_pose",
+        "_branch_offset",
+        "_branch_position",
         "pose",
         "active_chunk_count",
         "update_stream",
@@ -380,6 +432,11 @@
         "_is_tunnel",
         "_point",
         "_terrain_point",
+        "_road_color",
+        "_terrain_color",
+        "_add_bypass_section",
+        "_add_river_section",
+        "_add_coast_section",
         "_triangle",
         "_quad",
         "_offset_range_quad",
@@ -388,13 +445,25 @@
         "_add_multimesh",
         "_add_box",
         "_add_checkpoint",
+        "_add_bridge_sign",
         "_add_depot"
       ],
       "signals": [],
-      "preloads": [],
+      "preloads": [
+        "scripts/region_catalog.gd"
+      ],
       "public_state": [
+        "region_id",
         "total_length"
       ]
+    },
+    "scripts/region_catalog.gd": {
+      "sha256": "fc23924c5197920c60f33efdaa8f9ff59afd1a29b5bc74eac2272e240bad0bdd",
+      "class": "RegionCatalog",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
     },
     "scripts/safe_area.gd": {
       "sha256": "d3aefe25784c2b6024bfc6a869e3dc38d3b3a6a9a6b93cf1e976dcf08bf9e9e7",
@@ -405,7 +474,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "69b8902f0347b36f1ac9d94757057dea68067e1a6af37594b87f0186768c0cc7",
+      "sha256": "6430e8e6348f9d0621360b727675b14866d35697d586f89a25ea21958f10d46a",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -492,12 +561,21 @@
       "public_state": []
     },
     "scripts/traffic.gd": {
-      "sha256": "0f44ee08363646860c53bbf907210a78cc0523174296d47fa4959f4930331bae",
+      "sha256": "d44e1730750fb8f3338511df18eb11c8a5d7bd74c94a2cadb98ad5bd63a9a9e9",
       "class": "MountainTraffic",
       "functions": [
         "setup",
         "_add_part",
+        "_bridge",
+        "_inside_bridge",
+        "_lane_at",
         "reset",
+        "_spawn",
+        "_collect_bridge_locks",
+        "_speed_to_stop",
+        "_actor_target",
+        "_player_constraint",
+        "_vehicle_contact",
         "step"
       ],
       "signals": [],
@@ -507,7 +585,15 @@
         "actors",
         "positions",
         "cooldown",
+        "speeds",
+        "directions",
+        "lanes",
+        "lane_rates",
         "density",
+        "status",
+        "upcoming_bridge_status",
+        "bridge_locks",
+        "active_count",
         "car_body",
         "cabin",
         "wheels",
@@ -517,7 +603,7 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "1ec859a4fdd153e4052123a8531153b5bfc0a5508ebf3c5ba916533e1793846a",
+      "sha256": "6e210a87199b481c82e49d7161a4060c4c7948720dd1dec46df27aa149dec2de",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -526,6 +612,19 @@
         "get_cab_camera_offset",
         "get_max_speed",
         "reset_at",
+        "_pose",
+        "is_on_detour",
+        "get_gross_mass_kg",
+        "get_vehicle_width",
+        "get_vehicle_length",
+        "route_velocity",
+        "set_traffic_constraint",
+        "can_choose_detour",
+        "choose_detour",
+        "restore_branch",
+        "_stop_speed",
+        "_bridge_limits",
+        "apply_collision_impulse",
         "step",
         "set_body_color",
         "set_realtime_shadows",
@@ -560,7 +659,14 @@
         "rpm",
         "engine_stress",
         "headlights_on",
-        "steering_assist"
+        "steering_assist",
+        "branch_id",
+        "bridge_status",
+        "traffic_status",
+        "speed_limit_kmh",
+        "lateral_slip_mps",
+        "lateral_acceleration",
+        "longitudinal_acceleration"
       ]
     }
   },
@@ -611,6 +717,16 @@
       "kind": "integrates"
     },
     {
+      "source": "scripts/main.gd",
+      "target": "scripts/cockpit_view.gd",
+      "kind": "integrates"
+    },
+    {
+      "source": "scripts/main.gd",
+      "target": "scripts/region_catalog.gd",
+      "kind": "integrates"
+    },
+    {
       "source": "scripts/truck.gd",
       "target": "scripts/mountain_world.gd",
       "kind": "pose API"
@@ -654,6 +770,31 @@
       "source": "scripts/settings_ui.gd",
       "target": "scripts/safe_area.gd",
       "kind": "mobile layout"
+    },
+    {
+      "source": "scripts/mountain_world.gd",
+      "target": "scripts/region_catalog.gd",
+      "kind": "stable region ids"
+    },
+    {
+      "source": "scripts/journey_store.gd",
+      "target": "scripts/region_catalog.gd",
+      "kind": "region save validation"
+    },
+    {
+      "source": "scripts/cockpit_view.gd",
+      "target": "scripts/truck.gd",
+      "kind": "cabin mount and mirror feeds"
+    },
+    {
+      "source": "scripts/game_ui.gd",
+      "target": "scripts/main.gd",
+      "kind": "touch inputs / free look / minimap"
+    },
+    {
+      "source": "scripts/traffic.gd",
+      "target": "scripts/truck.gd",
+      "kind": "collision impulses and speed constraints"
     }
   ]
 }

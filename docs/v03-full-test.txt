@@ -1,0 +1,240 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS continuous 10 km route: 10000.00 m; max grade 9.50%; min width 4.90 m
+PASS truck 0 with 500 kg completed 9999.4 m; simulated 689.6 s; fuel 84.5%; cargo 100.0%; damage 0.0%; host 3.04 s
+PASS truck 1 with 2200 kg completed 9999.2 m; simulated 692.2 s; fuel 78.1%; cargo 100.0%; damage 0.0%; host 2.80 s
+PASS truck 2 with 4800 kg completed 9999.3 m; simulated 711.0 s; fuel 70.5%; cargo 100.0%; damage 0.0%; host 3.68 s
+PASS streamed chunk maximum: 6
+PASS service brake to reverse; speed -6.00 m/s
+PASS edge impact/rollover damage 81.1
+PASS recovery
+PASS start contract -> pickup
+PASS pickup -> cargo loaded and drive
+PASS traffic lane contact damage
+PASS control preference state
+PASS delivery prevented before destination
+PARK distance=2491.57 target=2500.00 speed=0.00
+PASS delivery -> rewarded -> completed; reward 479
+PASS saved coins reload: 879
+PASS garage purchase
+PASS garage upgrade
+PASS return to garage
+RESULT failures=0; headless elapsed=11137ms
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS Continue disabled without valid snapshot
+PASS page navigation: career
+PASS page navigation: contracts
+PASS page navigation: map
+PASS page navigation: garage
+PASS page navigation: quick_drive
+PASS page navigation: achievements
+PASS page navigation: profile
+PASS page navigation: help
+PASS page navigation: credits
+PASS page navigation: privacy
+PASS Settings navigation button emits
+PASS categorized settings overlay opens
+PASS settings category: graphics
+PASS settings category: controls
+PASS settings category: audio
+PASS settings category: gameplay
+PASS settings category: camera
+PASS settings category: hud
+PASS settings category: accessibility
+PASS settings category: language
+PASS settings category: storage
+PASS settings category: info
+PASS valid default: auto_optimize
+PASS valid default: preset
+PASS valid default: fps_limit
+PASS valid default: render_scale
+PASS valid default: view_distance
+PASS valid default: vegetation_density
+PASS valid default: shadows
+PASS valid default: brightness
+PASS valid default: battery_saver
+PASS valid default: fps_counter
+PASS valid default: steering_mode
+PASS valid default: steering_sensitivity
+PASS valid default: brake_sensitivity
+PASS valid default: accelerator_sensitivity
+PASS valid default: invert_steering
+PASS valid default: button_size
+PASS valid default: button_opacity
+PASS valid default: left_handed
+PASS valid default: steering_assist
+PASS valid default: master_volume
+PASS valid default: engine_volume
+PASS valid default: horn_volume
+PASS valid default: mute
+PASS valid default: difficulty
+PASS valid default: fuel_sim
+PASS valid default: vehicle_damage
+PASS valid default: cargo_damage
+PASS valid default: traffic_density
+PASS valid default: tutorial_hints
+PASS valid default: speed_units
+PASS valid default: distance_units
+PASS valid default: autosave
+PASS valid default: autosave_interval
+PASS valid default: default_camera
+PASS valid default: fov
+PASS valid default: distance
+PASS valid default: height
+PASS valid default: smoothing
+PASS valid default: hud_opacity
+PASS valid default: minimap_visible
+PASS valid default: fuel_visible
+PASS valid default: cargo_visible
+PASS valid default: damage_visible
+PASS valid default: progress_visible
+PASS valid default: notifications
+PASS valid default: hud_hide
+PASS valid default: reduced_motion
+PASS valid default: text_size
+Settings validated: 48
+PASS FPS draft accepts valid supported value
+PASS risky graphics Apply launches preview
+PASS preview changes runtime but not persisted setting
+PASS preview timeout automatically restores runtime
+PASS confirmed FPS persists across manager reload
+PASS reject invalid setting
+PASS camera and audio runtime bindings
+PASS career settings frozen with reduced reward multiplier
+PASS pickup auto-saved journey
+PASS manual save second slot
+PASS pause active
+PASS pause submenu and resume
+PASS Continue enabled with valid snapshot
+PASS load restores saved route distance, elapsed and ID
+PASS HUD live settings applied
+PASS mid-run gameplay setting cannot alter locked reward rules
+PASS delivery completion rewards XP/coins and records ID
+PASS completion removes duplicate slot copies
+PASS duplicate reward blocked
+PASS independent garage component upgrade
+PASS garage color persistence
+PASS garage repair
+PASS Quick Drive configuration applied
+PASS Quick Drive cannot earn career coins
+PASS abandon returns to main menu
+PASS new-game confirmation prevents immediate deletion
+PASS confirm reset button
+PASS confirmed career reset resets progress
+RESULT failures=0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS ten selectable regions
+PASS Quick Drive loads Himalayan Mountains
+PASS bounded chunks Himalayan Mountains
+PASS save region Himalayan Mountains
+PASS region ID persists Himalayan Mountains
+PASS resume region Himalayan Mountains
+PASS Quick Drive loads Desert
+PASS bounded chunks Desert
+PASS save region Desert
+PASS region ID persists Desert
+PASS resume region Desert
+PASS Quick Drive loads Metropolitan City
+PASS bounded chunks Metropolitan City
+PASS save region Metropolitan City
+PASS region ID persists Metropolitan City
+PASS resume region Metropolitan City
+PASS Quick Drive loads Dense Forest
+PASS bounded chunks Dense Forest
+PASS save region Dense Forest
+PASS region ID persists Dense Forest
+PASS resume region Dense Forest
+PASS Quick Drive loads Snow-covered Mountains
+PASS bounded chunks Snow-covered Mountains
+PASS save region Snow-covered Mountains
+PASS region ID persists Snow-covered Mountains
+PASS resume region Snow-covered Mountains
+PASS Quick Drive loads Rural Villages
+PASS bounded chunks Rural Villages
+PASS save region Rural Villages
+PASS region ID persists Rural Villages
+PASS resume region Rural Villages
+PASS Quick Drive loads Coastal Region
+PASS bounded chunks Coastal Region
+PASS save region Coastal Region
+PASS region ID persists Coastal Region
+PASS resume region Coastal Region
+PASS Quick Drive loads Rocky Canyon
+PASS bounded chunks Rocky Canyon
+PASS save region Rocky Canyon
+PASS region ID persists Rocky Canyon
+PASS resume region Rocky Canyon
+PASS Quick Drive loads Industrial Region
+PASS bounded chunks Industrial Region
+PASS save region Industrial Region
+PASS region ID persists Industrial Region
+PASS resume region Industrial Region
+PASS Quick Drive loads Tropical Hills
+PASS bounded chunks Tropical Hills
+PASS save region Tropical Hills
+PASS region ID persists Tropical Hills
+PASS resume region Tropical Hills
+PASS 73 km total main corridors
+PASS 13 delivery contracts (original 4 plus 9 regions)
+PASS contract region length Dune Oasis Supplies
+PASS contract region length Metro Market Delivery
+PASS contract region length Forest Ranger Station
+PASS contract region length Snow Pass Rescue Supplies
+PASS contract region length Village Farm Transfer
+PASS contract region length Coastal Harbour Shipment
+PASS contract region length Canyon Relief Freight
+PASS contract region length Factory Supply Run
+PASS contract region length Tropical Hill Produce
+PASS reject mismatched saved region
+REGION RESULT failures=0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS Himalayan Mountains | 9999.1/10000.0 m | 84.8% fuel | 0.0% damage | 6 chunks | 3.38s host
+PASS Desert | 7999.2/8000.0 m | 90.3% fuel | 0.0% damage | 6 chunks | 3.27s host
+PASS Metropolitan City | 4999.3/5000.0 m | 94.3% fuel | 0.0% damage | 6 chunks | 1.69s host
+PASS Dense Forest | 6999.2/7000.0 m | 91.4% fuel | 0.0% damage | 6 chunks | 2.85s host
+PASS Snow-covered Mountains | 7999.2/8000.0 m | 89.0% fuel | 0.0% damage | 6 chunks | 3.07s host
+PASS Rural Villages | 5999.3/6000.0 m | 92.8% fuel | 0.0% damage | 6 chunks | 2.06s host
+PASS Coastal Region | 7999.2/8000.0 m | 90.0% fuel | 0.0% damage | 6 chunks | 3.13s host
+PASS Rocky Canyon | 6999.2/7000.0 m | 90.5% fuel | 0.0% damage | 6 chunks | 2.69s host
+PASS Industrial Region | 4999.4/5000.0 m | 94.0% fuel | 0.0% damage | 6 chunks | 1.66s host
+PASS Tropical Hills | 8999.3/9000.0 m | 87.8% fuel | 0.0% damage | 6 chunks | 3.36s host
+REGION DRIVING RESULT failures=0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+  B1 len 606.4 main 540.0 sep 76.1 scale 1.00..1.37 grade 0.064 curvature 0.008
+  B2 len 602.2 main 540.0 sep 72.1 scale 1.00..1.24 grade 0.060 curvature 0.007
+Region 0 Himalayan Mountains 10000.0m grade 0.095 curve 0.023 width 4.9 chunks 3
+  B1 len 565.6 main 540.0 sep 76.1 scale 1.00..1.09 grade 0.046 curvature 0.005
+Region 1 Desert 8000.0m grade 0.041 curve 0.007 width 5.1 chunks 3
+  B1 len 541.3 main 520.0 sep 68.1 scale 1.00..1.08 grade 0.020 curvature 0.005
+Region 2 Metropolitan City 5000.0m grade 0.020 curve 0.010 width 8.4 chunks 3
+  B1 len 565.6 main 540.0 sep 76.1 scale 1.00..1.09 grade 0.059 curvature 0.005
+Region 3 Dense Forest 7000.0m grade 0.056 curve 0.011 width 5.1 chunks 3
+  B1 len 565.6 main 540.0 sep 76.1 scale 1.00..1.09 grade 0.079 curvature 0.005
+Region 4 Snow-covered Mountains 8000.0m grade 0.083 curve 0.015 width 5.1 chunks 3
+  B1 len 541.3 main 520.0 sep 68.1 scale 1.00..1.08 grade 0.023 curvature 0.005
+Region 5 Rural Villages 6000.0m grade 0.026 curve 0.009 width 5.1 chunks 3
+  B1 len 565.5 main 540.0 sep 76.1 scale 1.00..1.09 grade 0.024 curvature 0.005
+Region 6 Coastal Region 8000.0m grade 0.046 curve 0.010 width 5.1 chunks 3
+  B1 len 565.5 main 540.0 sep 76.1 scale 1.00..1.09 grade 0.032 curvature 0.005
+Region 7 Rocky Canyon 7000.0m grade 0.075 curve 0.013 width 5.1 chunks 3
+  B1 len 541.3 main 520.0 sep 68.1 scale 1.00..1.08 grade 0.026 curvature 0.005
+Region 8 Industrial Region 5000.0m grade 0.024 curve 0.008 width 8.4 chunks 3
+  B1 len 565.6 main 540.0 sep 76.1 scale 1.00..1.09 grade 0.059 curvature 0.005
+Region 9 Tropical Hills 9000.0m grade 0.085 curve 0.015 width 5.1 chunks 3
+TOTAL 73000.0 PROBLEMS []
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS cargo mass reduces acceleration: 9.90 vs 6.18 m/s
+PASS load increases braking distance: residual speed 4.76 vs 7.15 m/s
+PASS posted bridge speed limit: 22.01 km/h
+PASS weight gate stopped 3314.25m before deck
+PASS select bypass before junction
+PASS bypass actual spatial route 76.1m offset, rejoined at 3902.3m
+PASS traffic density 0 -> 0 active
+PASS traffic density 1 -> 2 active
+PASS traffic density 2 -> 4 active
+PASS traffic density 3 -> 6 active
+PASS two-body impulse: damage 31.3, truck speed 3.17, car speed 0.00
+PASS lead-vehicle following constraint visible
+PASS opposing traffic yields, clears, truck resumes without impact, 3954.3m
+PASS region setup reuses bounded pool
+RESULT failures=0

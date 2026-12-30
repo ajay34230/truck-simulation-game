@@ -1,0 +1,66 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS ten selectable regions
+PASS Quick Drive loads Himalayan Mountains
+PASS bounded chunks Himalayan Mountains
+PASS save region Himalayan Mountains
+PASS region ID persists Himalayan Mountains
+PASS resume region Himalayan Mountains
+PASS Quick Drive loads Desert
+PASS bounded chunks Desert
+PASS save region Desert
+PASS region ID persists Desert
+PASS resume region Desert
+PASS Quick Drive loads Metropolitan City
+PASS bounded chunks Metropolitan City
+PASS save region Metropolitan City
+PASS region ID persists Metropolitan City
+PASS resume region Metropolitan City
+PASS Quick Drive loads Dense Forest
+PASS bounded chunks Dense Forest
+PASS save region Dense Forest
+PASS region ID persists Dense Forest
+PASS resume region Dense Forest
+PASS Quick Drive loads Snow-covered Mountains
+PASS bounded chunks Snow-covered Mountains
+PASS save region Snow-covered Mountains
+PASS region ID persists Snow-covered Mountains
+PASS resume region Snow-covered Mountains
+PASS Quick Drive loads Rural Villages
+PASS bounded chunks Rural Villages
+PASS save region Rural Villages
+PASS region ID persists Rural Villages
+PASS resume region Rural Villages
+PASS Quick Drive loads Coastal Region
+PASS bounded chunks Coastal Region
+PASS save region Coastal Region
+PASS region ID persists Coastal Region
+PASS resume region Coastal Region
+PASS Quick Drive loads Rocky Canyon
+PASS bounded chunks Rocky Canyon
+PASS save region Rocky Canyon
+PASS region ID persists Rocky Canyon
+PASS resume region Rocky Canyon
+PASS Quick Drive loads Industrial Region
+PASS bounded chunks Industrial Region
+PASS save region Industrial Region
+PASS region ID persists Industrial Region
+PASS resume region Industrial Region
+PASS Quick Drive loads Tropical Hills
+PASS bounded chunks Tropical Hills
+PASS save region Tropical Hills
+PASS region ID persists Tropical Hills
+PASS resume region Tropical Hills
+PASS 73 km total main corridors
+PASS 13 delivery contracts (original 4 plus 9 regions)
+PASS contract region length Dune Oasis Supplies
+PASS contract region length Metro Market Delivery
+PASS contract region length Forest Ranger Station
+PASS contract region length Snow Pass Rescue Supplies
+PASS contract region length Village Farm Transfer
+PASS contract region length Coastal Harbour Shipment
+PASS contract region length Canyon Relief Freight
+PASS contract region length Factory Supply Run
+PASS contract region length Tropical Hill Produce
+PASS reject mismatched saved region
+REGION RESULT failures=0

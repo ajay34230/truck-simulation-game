@@ -37,7 +37,13 @@ func _run() -> void:
 		var steps: int = 0
 		var start_run := Time.get_ticks_msec()
 		while truck.distance_m < 9999.0 and steps < 54000 and not truck.rolled_over and truck.fuel > 0.0:
-			truck.step(1.0/30.0,1.0,0.0,0.0,false)
+			# Test driver explicitly selects the bypass for overweight vehicles.
+			var bridge: Dictionary=world.bridge_info(truck.distance_m)
+			if not bridge.is_empty() and truck.get_gross_mass_kg()>float(bridge.max_mass_kg) and truck.can_choose_detour(): truck.choose_detour()
+			# Drive conservatively: no full-throttle high-speed cornering.
+			var gas: float=1.0 if truck.speed_mps<15.0 else 0.0
+			var slow: float=0.25 if truck.speed_mps>16.0 else 0.0
+			truck.step(1.0/30.0,gas,slow,0.0,false)
 			if steps % 90 == 0:
 				world.update_stream(truck.distance_m)
 				max_chunks = maxi(max_chunks,world.active_chunk_count())
@@ -74,8 +80,15 @@ func _run() -> void:
 	check(main.delivery_phase == "pickup","start contract -> pickup")
 	main._action()
 	check(main.delivery_phase == "drive" and main.truck.cargo_kg == 350.0,"pickup -> cargo loaded and drive")
-	main.traffic.positions[0] = main.truck.distance_m + 1.0
-	main.truck.lateral_m = 2.4
+	# Stage a genuine closing contact on the oncoming lane, away from endpoint spawning.
+	main.truck.reset_at(200.0)
+	main.traffic.density = 2
+	main.traffic.reset(200.0)
+	main.traffic.positions[0] = main.truck.distance_m + 2.0
+	main.traffic.directions[0] = -1
+	main.traffic.speeds[0] = 10.0
+	main.truck.lateral_m = main.traffic.lanes[0]
+	main.truck.speed_mps = 14.0
 	main.traffic.step(1.0/30.0,main.truck,1)
 	check(main.truck.damage > 0.0,"traffic lane contact damage")
 	main.truck.damage = 0.0
@@ -88,7 +101,8 @@ func _run() -> void:
 	check(main.delivery_phase == "drive","delivery prevented before destination")
 	var steps: int = 0
 	while main.truck.distance_m < main.destination - 35.0 and steps < 20000:
-		main.truck.step(1.0/30.0,1.0,0.0,0.0,false)
+		var gas: float = 1.0 if main.truck.speed_mps<13.0 else 0.0
+		main.truck.step(1.0/30.0,gas,0.0,0.0,false)
 		main.elapsed += 1.0/30.0
 		if steps%90 == 0: main.world.update_stream(main.truck.distance_m)
 		if steps%900 == 0: await process_frame

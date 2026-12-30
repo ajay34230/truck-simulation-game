@@ -14,3 +14,31 @@
 ## Validation
 
 Godot 4.8 headless check-only and menu/HUD/pause runtime smoke test passed. Mobile physical-device multi-touch feel and text readability have not yet been measured. Touch-control sizing (three presets), opacity (three presets), and steering sensitivity (three presets) were added during root integration. They persist in the local save.
+
+## Analog steering, free-look and cockpit update
+
+- The Controls setting `steering_mode` selects the original two hold buttons (0) or the analog rotating wheel (1). The wheel returns to neutral on release and uses the same signed `steering` state as the buttons. Pedal and steering fingers are independent.
+- A third touch started outside HUD buttons, pedals and information panels may drag the camera. Desktop right-button dragging in the free region works as well. `consume_camera_drag()` returns the accumulated viewport-pixel delta exactly once, for the game camera controller to apply. Suspending HUD input clears all holds and camera-drag state.
+- The minimap accepts optional `minimap_branches`: an Array of PackedVector2Array bypass polylines drawn in blue-green in the same north-up projection as the primary road. The previous two-argument `set_route` API is retained. The HUD also accepts optional `region` and `bridge_status` strings.
+
+### First-person cockpit
+
+`scripts/cockpit_view.gd` is an independent lightweight CanvasLayer with an actual 3D low-poly cabin mounted to the existing truck's cabin camera offset. It includes dashboard geometry, pillars, roof, vents, door trim, and a steering wheel that rotates with steering input. Its mesh layer is excluded from all secondary cameras.
+
+Instantiate once, then call:
+
+`update_view(active, truck, camera, reversing, quality, speed_kmh, gear, fuel, steering)`
+
+Only activate in an unpaused first-person driving session. `set_active(false)` immediately hides the cabin and displays and disables the four secondary renders. Viewports and interior geometry are lazily allocated on the first cabin view. Three discrete left/center-right-looking rear feeds use the existing shared World3D; the reverse camera looks down from behind the truck, appears only in reverse, and is not a prerecorded or mock image.
+
+Auxiliary rendering uses low-resolution SubViewports (96×36 to 160×60 mirrors and 128×72 to 200×112 reverse), no positional-shadow atlas/MSAA, limited view distance, and UPDATE_ONCE instead of continuous secondary rendering. At most one feed is scheduled per main frame; mirror views cycle at roughly 1.5–4 Hz per feed and the reverse view gets priority when engaged. No duplicate terrain or vehicle scene is instantiated. Actual device overhead remains a profiling item.
+
+### Focused verification
+
+Godot 4.8 headless syntax checks and runtime smoke tests passed for:
+- Original left+accelerator multi-touch and release.
+- Analog wheel rotation, independent accelerator, a third look-drag finger, exact consumed drag delta, and release back to neutral.
+- Alternate route geometry in the minimap.
+- Four shared-World3D camera viewports, cabin visibility, reverse-only display, and immediate render disable on deactivation.
+
+Headless mode deliberately schedules no auxiliary GPU renders; actual mirror picture quality, Android multitouch ergonomics and sustained physical-device frame rate must be checked on-device.

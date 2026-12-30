@@ -45,6 +45,7 @@ func _build_schema() -> void:
 			_bool("fps_counter","FPS counter","Show the observed rendering frame rate on the HUD.",false)
 		]},
 		{"id":"controls","title":"Controls","description":"Customize acceleration, steering and touch buttons.","note":"The control preview below tests input scaling only. Gyroscope steering and controller remapping are planned features.","options":[
+			_choice("steering_mode","Steering control","Choose a draggable wheel or classic left/right buttons.",1,_choices(["Buttons","Steering wheel"])),
 			_slider("steering_sensitivity","Steering sensitivity","Fine-adjust left and right steering response.",1.0,0.5,1.5,0.05,"percent"),
 			_slider("brake_sensitivity","Brake sensitivity","Fine-adjust brake and reverse response.",1.0,0.5,1.5,0.05,"percent"),
 			_slider("accelerator_sensitivity","Accelerator sensitivity","Fine-adjust acceleration response.",1.0,0.5,1.5,0.05,"percent"),
@@ -60,7 +61,7 @@ func _build_schema() -> void:
 			_slider("horn_volume","Horn volume","Truck horn sound level.",0.8,0.0,1.0,0.05,"percent"),
 			_bool("mute","Mute all audio","Silence the game's audio output.",false)
 		]},
-		{"id":"gameplay","title":"Gameplay","description":"Choose simulation difficulty, traffic and local saving.","note":"Mountain Edition is offline. Difficulty and simulation rules take effect on the next journey and are locked for a running delivery. Simulation uses mandatory fuel, damage and traffic; advanced weather and trailers remain planned.","options":[
+		{"id":"gameplay","title":"Gameplay","description":"Choose simulation difficulty, traffic and local saving.","note":"Beyond Roads is offline. Difficulty and simulation rules take effect on the next journey and are locked for a running delivery. Simulation uses mandatory fuel, damage and traffic; advanced weather and trailers remain planned.","options":[
 			_choice("difficulty","Difficulty","Choose driving and damage challenge.",1,_choices(["Easy","Normal","Hard","Simulation"])),
 			_bool("fuel_sim","Fuel simulation","Use fuel while driving and manage the fuel reserve.",true),
 			_bool("vehicle_damage","Vehicle damage","Allow handling and condition penalties after crashes.",true),

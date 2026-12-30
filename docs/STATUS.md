@@ -1,14 +1,18 @@
-# Status — Mountain Edition v0.2
+# Status — Beyond Roads v0.3 (ten-region low-poly trial)
 
-One lightweight mountain environment only. Realistic graphics, other regions, and expensive visual features remain approval-gated.
+User approved the remaining nine regions and driving upgrades after testing the working v0.2 APK. Realistic graphics are still approval-gated.
 
 | Milestone | State |
 |---|---|
-| 10 km route, driving prototype, streaming | Implemented, headless regression passed |
-| Professional menu, garage, career, achievements, results | Implemented, headless UI/action tests passed |
-| Central settings manager and ten categories | Implemented, risk preview/rollback and persistence tested |
-| Quick Drive, three save slots, resumable journeys | Implemented, validated, headless tests passed |
-| Mobile layout and safe-area logic | Implemented; actual phone testing pending |
-| Android export / performance | Signed Android APK exported and verified by GitHub Actions (~54 MiB); phone benchmarks pending |
-| GitHub remote | Published on main; all 58 original tracked files verified by blob SHA; Android CI workflow added; [build #2 succeeded](https://github.com/ajay34230/truck-simulation-game/actions/runs/52708896412) |
-| Realistic graphics / other regions | NOT STARTED |
+| 10 deterministic main road corridors (73 km) plus 11 actual rendered bypasses | Implemented; geometry, streaming and loaded pickup traversal verified headlessly |
+| Three trucks with gross mass, gravity, rolling/drag, braking, speed-sensitive steering, tire grip and contact impulses | Implemented in lightweight road-coordinate solver; full free rigid-body world is not implemented |
+| Bridge speed/load gates, one-lane queue/yield, route junctions | Implemented; targeted tests in vehicle suite |
+| Four traffic density levels, pool max six actors | Implemented; headless tests |
+| Analog wheel + original buttons, simultaneous pedals, independent camera drag | Implemented; settings persist, headless input smoke |
+| FPP low-poly cockpit, three shared-world mirrors, dashboard reverse camera | Implemented; low-resolution throttled feeds; rendered device QA pending |
+| 13 contracts, menu/map selection, all regions Quick Drive, region-aware save/restore | Implemented, integration tests passed |
+| Android export setup | v0.3 milestone workflow configured; APK status is recorded below after build |
+| Physical phone benchmarks | Pending v0.3 testing; no device FPS or RAM claims |
+| Realistic graphics | Not started; wait for approval |
+
+Current local validation: 18 driving regression, 99 menu/settings, 63 region integration and 10 full-route loaded pickup checks passed. 14 focused vehicle/traffic dynamics checks passed. World geometry test confirmed 73 km and 11 correctly merging bypasses. This is not physical-device testing.

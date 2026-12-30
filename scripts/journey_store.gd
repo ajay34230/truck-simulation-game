@@ -5,6 +5,7 @@ class_name JourneyStore
 ## detects corruption; it is not authentication or protection from save editing.
 
 const Economy = preload("res://scripts/economy.gd")
+const Regions = preload("res://scripts/region_catalog.gd")
 const SLOT_COUNT: int = 3
 const VERSION: int = 1
 const FORMAT: String = "beyond-roads-mountain-journey"
@@ -187,14 +188,21 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	if not _is_integer(rules.traffic_density,0,4): return {}
 	if not rules.steering_assist is bool and not _is_number(rules.steering_assist,0,2): return {}
 	if not _is_number(rules.reward_multiplier,0.25,1.5): return {}
-	var distance: Variant = _read_field(data,"distance_m",["distance","route_distance"],null)
-	if not _is_number(distance,0,10000): return {}
-	var destination_default: float = 10000.0 if quick else float(Economy.CONTRACTS[int(contract)].distance)
-	var destination: Variant = data.get("destination",destination_default)
-	if not _is_number(destination,0,10000): return {}
-	if not quick and absf(float(destination)-destination_default)>0.01: return {}
 	var quick_config: Variant = data.get("quick_config",{})
 	if not quick_config is Dictionary or not _safe_primitive(quick_config): return {}
+	if quick and not _is_integer(quick_config.get("region",0),0,9): return {}
+	var expected_region: int = int(quick_config.get("region",0)) if quick else int(Economy.CONTRACTS[int(contract)].get("region",0))
+	var region: Variant = data.get("region_id",expected_region)
+	if not _is_integer(region,0,9) or int(region) != expected_region: return {}
+	var region_length: float = float(Regions.REGIONS[int(region)].length)
+	var branch: Variant = data.get("branch_id",0)
+	if not _is_integer(branch,0,32): return {}
+	var distance: Variant = _read_field(data,"distance_m",["distance","route_distance"],null)
+	if not _is_number(distance,0,region_length): return {}
+	var destination_default: float = region_length if quick else float(Economy.CONTRACTS[int(contract)].distance)
+	var destination: Variant = data.get("destination",destination_default)
+	if not _is_number(destination,0,region_length): return {}
+	if absf(float(destination)-destination_default)>0.01: return {}
 	var cargo_default: float = 0.0
 	if phase == "drive": cargo_default = float(Economy.CONTRACTS[int(contract)].cargo_kg)
 	var numeric_fields: Dictionary = {
@@ -214,7 +222,7 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	var output: Dictionary = {
 		"phase":str(phase),"truck_id":int(truck),"contract_idx":-1 if quick else int(contract),
 		"journey_id":str(id),"run_rules":rules.duplicate(true),"quick_config":quick_config.duplicate(true),
-		"distance_m":float(distance),"destination":float(destination)
+		"distance_m":float(distance),"destination":float(destination),"region_id":int(region),"branch_id":int(branch)
 	}
 	for key in numeric_fields:
 		var field: Array = numeric_fields[key]

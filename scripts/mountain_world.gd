@@ -3,6 +3,7 @@ class_name MountainWorld
 ## Deterministic, asset-free mountain corridor. Physics uses pose() rather than
 ## costly collision meshes: the road visual and vehicle model share this path.
 
+const Catalog = preload("res://scripts/region_catalog.gd")
 const TOTAL_LENGTH: float = 10000.0
 const SAMPLE_STEP: float = 5.0
 const CHUNK_LENGTH: float = 250.0
@@ -28,7 +29,14 @@ const HEADING_KEYS: Array[Vector2] = [
 	Vector2(9060, 30), Vector2(9400, 14), Vector2(9750, 0), Vector2(10000, 0)
 ]
 
+var region_id: int = 0
 var total_length: float = TOTAL_LENGTH
+var _region: Dictionary = Catalog.get_region(0)
+var _headings: Array[Vector2] = []
+var _bridges: Array[Dictionary] = []
+var _tunnel: Vector2 = TUNNEL
+var _checkpoints: Array[float] = []
+var _chunk_count: int = CHUNK_COUNT
 var _positions: PackedVector3Array = PackedVector3Array()
 var _forwards: PackedVector3Array = PackedVector3Array()
 var _widths: PackedFloat32Array = PackedFloat32Array()
@@ -51,16 +59,78 @@ var _peak_material: StandardMaterial3D
 var _building_material: StandardMaterial3D
 var _roof_material: StandardMaterial3D
 var _sign_material: StandardMaterial3D
+var _prop_mesh: BoxMesh
+var _roof_mesh: BoxMesh
+var _water_material: StandardMaterial3D
 
 func _ready() -> void:
 	_ensure_route()
 	_ensure_resources()
 
+func get_region_info() -> Dictionary:
+	return _region.duplicate(true)
+
+func configure_region(id: int) -> void:
+	region_id = clampi(id,0,Catalog.REGIONS.size()-1)
+	_region = Catalog.get_region(region_id)
+	total_length = float(_region.length)
+	_chunk_count = ceili(total_length / CHUNK_LENGTH)
+	for chunk in _active_chunks.values():
+		remove_child(chunk)
+		chunk.queue_free()
+	_active_chunks.clear()
+	_stream_center = -100
+	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear()
+	_headings.clear(); _bridges.clear(); _checkpoints.clear()
+	_geometry_material = null
+	_ensure_route()
+	_ensure_resources()
+
+func _make_bridge(id: int, start: float, end: float, speed: float, limit_kg: float, single: bool, side: float, offset_value: float, width_value: float) -> Dictionary:
+	return {"id":id,"start":start,"end":end,"speed_kmh":speed,"max_mass_kg":limit_kg,"single_lane":single,"width":width_value,"branch_id":id,"branch_start":start-220.0,"branch_end":end+220.0,"detour_side":side,"branch_speed_kmh":40.0,"branch_length":0.0,"branch_offset":offset_value}
+
+func _prepare_region() -> void:
+	if not _bridges.is_empty(): return
+	if region_id == 0:
+		_bridges = [_make_bridge(1,3320.0,3420.0,22.0,8000.0,true,1.0,76.0,4.9),_make_bridge(2,7710.0,7810.0,30.0,12000.0,true,-1.0,72.0,5.4)]
+		_headings = HEADING_KEYS.duplicate()
+		_tunnel = TUNNEL
+		_checkpoints = CHECKPOINTS.duplicate()
+	else:
+		var center: float = snappedf(total_length * 0.43,SAMPLE_STEP)
+		var span: float = 80.0 if region_id in [2,5,8] else 100.0
+		var heavy: float = 9500.0 if region_id in [2,8] else 7600.0
+		var one_lane: bool = region_id not in [2,8]
+		_bridges = [_make_bridge(1,center-span*0.5,center+span*0.5,24.0 if one_lane else 38.0,heavy,one_lane,-1.0 if region_id%2==1 else 1.0,68.0 if region_id in [2,5,8] else 76.0,5.1 if one_lane else 8.4)]
+		_tunnel = Vector2(-1.0,-1.0)
+		if region_id in [4,7,9]:
+			var tunnel_start: float = snappedf(total_length*0.71,SAMPLE_STEP)
+			_tunnel = Vector2(tunnel_start,tunnel_start+90.0)
+		for k in range(1000,int(total_length),1000): _checkpoints.append(float(k))
+		# Alternating broad heading targets; longitudinal progress remains positive.
+		var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE + region_id*104729
+		_headings.append(Vector2(0.0,0.0)); _headings.append(Vector2(150.0,0.0))
+		var spacing: float = float(_region.turn_spacing)
+		var heading_max: float = float(_region.turn)
+		var s: float = 150.0
+		var side: float = 1.0 if region_id%2==0 else -1.0
+		while s < total_length - 340.0:
+			var heading_next: float = s+spacing*rng.randf_range(0.9,1.2)
+			if heading_next>total_length-315.0: break
+			s = heading_next
+			_headings.append(Vector2(s,side*heading_max*rng.randf_range(0.48,1.0)))
+			# Holding a leg between reversals makes curves feel deliberate.
+			if s+70.0 < total_length-315.0:
+				s += spacing*0.26
+				_headings.append(Vector2(s,_headings[-1].y))
+			side *= -1.0
+		_headings.append(Vector2(total_length-160.0,0.0)); _headings.append(Vector2(total_length,0.0))
+
 func _ensure_route() -> void:
-	if not _positions.is_empty():
-		return
-	var count: int = int(TOTAL_LENGTH / SAMPLE_STEP) + 1
-	var position_value := Vector3(0.0, 145.0, 0.0)
+	if not _positions.is_empty(): return
+	_prepare_region()
+	var count: int = int(total_length / SAMPLE_STEP) + 1
+	var position_value := Vector3(0.0, float(_region.base_y), 0.0)
 	for i in range(count):
 		var s: float = float(i) * SAMPLE_STEP
 		var heading: float = _heading(s)
@@ -76,48 +146,123 @@ func _ensure_route() -> void:
 			var next_grade: float = _grade(next_s)
 			var next_f := Vector3(sin(next_heading), next_grade, -cos(next_heading)).normalized()
 			position_value += next_f * SAMPLE_STEP
+	for bridge: Dictionary in _bridges:
+		var length_m: float = 0.0
+		var last: Vector3 = _branch_position(float(bridge.branch_start),bridge)
+		for j in range(int(bridge.branch_start)+5,int(bridge.branch_end)+1,5):
+			var current: Vector3 = _branch_position(float(j),bridge)
+			length_m += last.distance_to(current); last = current
+		bridge.branch_length = length_m
 
 func _heading(s: float) -> float:
-	for i in range(HEADING_KEYS.size() - 1):
-		var a: Vector2 = HEADING_KEYS[i]
-		var b: Vector2 = HEADING_KEYS[i + 1]
+	var value: float = 0.0
+	for i in range(_headings.size() - 1):
+		var a: Vector2 = _headings[i]
+		var b: Vector2 = _headings[i + 1]
 		if s <= b.x:
-			var u: float = clampf((s - a.x) / (b.x - a.x), 0.0, 1.0)
-			u = u * u * (3.0 - 2.0 * u)
-			return deg_to_rad(lerpf(a.y, b.y, u))
-	return 0.0
+			var u: float = clampf((s - a.x) / maxf(b.x - a.x,0.001), 0.0, 1.0)
+			u = u*u*(3.0-2.0*u)
+			value = deg_to_rad(lerpf(a.y,b.y,u)); break
+	# The non-Himalayan bypasses occupy broad, nearly-straight approaches.
+	if region_id != 0:
+		for bridge: Dictionary in _bridges:
+			var flatten: float = smoothstep(float(bridge.branch_start)-170.0,float(bridge.branch_start),s)*(1.0-smoothstep(float(bridge.branch_end),float(bridge.branch_end)+170.0,s))
+			value = lerpf(value,0.0,flatten)
+	return value
 
 func _grade(s: float) -> float:
-	# Strong but drivable Himalayan slopes; ease into/out of endpoint pads.
-	var blend_value: float = smoothstep(0.0, 180.0, s) * (1.0 - smoothstep(9800.0, 10000.0, s))
-	var rise: float = 0.021 + 0.057 * sin(s / 490.0) + 0.024 * sin(s / 119.0) + 0.012 * sin(s / 310.0)
-	return clampf(rise, -0.079, 0.095) * blend_value
+	var blend_value: float = smoothstep(0.0, 180.0, s) * (1.0 - smoothstep(total_length-200.0,total_length,s))
+	if region_id == 0:
+		var rise: float = 0.021 + 0.057 * sin(s / 490.0) + 0.024 * sin(s / 119.0) + 0.012 * sin(s / 310.0)
+		return clampf(rise, -0.079, 0.095) * blend_value
+	var max_grade: float = float(_region.grade)
+	var shape: float = 0.13 + 0.66*sin(s/440.0+float(region_id)*0.75)+0.23*sin(s/147.0)+0.10*sin(s/85.0)
+	return max_grade * clampf(shape,-0.92,1.0)*blend_value
+
+func _bridge_at(s: float) -> Dictionary:
+	for b: Dictionary in _bridges:
+		if s >= float(b.start) and s < float(b.end): return b
+	return {}
+
+func _branch_at(s: float) -> Dictionary:
+	for b: Dictionary in _bridges:
+		if s >= float(b.branch_start) and s <= float(b.branch_end): return b
+	return {}
+
+func bridge_info(s: float) -> Dictionary:
+	_ensure_route()
+	for b: Dictionary in _bridges:
+		if s >= float(b.branch_start)-100.0 and s <= float(b.branch_end): return b.duplicate()
+	return {}
+
+func branch_info(s: float) -> Dictionary:
+	return bridge_info(s)
+
+func bridges() -> Array[Dictionary]:
+	_ensure_route()
+	return _bridges.duplicate(true)
 
 func _road_width(s: float) -> float:
-	var base: float = 7.1 + 0.65 * sin(s / 340.0)
-	var endpoint_blend: float = maxf(1.0 - smoothstep(90.0, 160.0, s), smoothstep(9825.0, 9895.0, s))
-	if endpoint_blend > 0.0:
-		return lerpf(base, 9.5, endpoint_blend)
-	if _is_bridge(s):
-		return 7.0
-	if _is_tunnel(s):
-		return 7.8
-	return clampf(base, 6.45, 7.75)
+	var base: float = float(_region.width) + 0.65*sin(s/340.0)
+	var pad: float = maxf(1.0-smoothstep(90.0,160.0,s),smoothstep(total_length-175.0,total_length-105.0,s))
+	base = lerpf(base,maxf(9.5,float(_region.width)),pad)
+	for bridge: Dictionary in _bridges:
+		# Spacious graded junctions provide room to choose the bypass or turn back.
+		var start_dist: float = absf(s-float(bridge.branch_start))
+		var end_dist: float = absf(s-float(bridge.branch_end))
+		var junction: float = maxf(1.0-smoothstep(22.0,75.0,start_dist),1.0-smoothstep(22.0,75.0,end_dist))
+		base = lerpf(base,maxf(base,14.0),junction)
+		var narrow: float = smoothstep(float(bridge.start)-25.0,float(bridge.start),s)*(1.0-smoothstep(float(bridge.end),float(bridge.end)+25.0,s))
+		base = lerpf(base,float(bridge.width),narrow)
+	if _is_tunnel(s): return maxf(base,7.8)
+	return maxf(base,4.7)
 
-func pose(s: float) -> Dictionary:
+func _main_pose(s: float) -> Dictionary:
+	var q: float = clampf(s,0.0,total_length)/SAMPLE_STEP
+	var i: int = mini(int(floor(q)),_positions.size()-2)
+	var blend: float = q-float(i)
+	var f: Vector3 = _forwards[i].lerp(_forwards[i+1],blend).normalized()
+	var p: Vector3 = _positions[i].lerp(_positions[i+1],blend)
+	var surface: String = str(_region.surface)
+	var friction: float = float(_region.friction)
+	var variation: float = sin(s/87.0)+0.6*sin(s/31.0)
+	if region_id == 4 and variation > 0.88: surface="ice"; friction=0.46
+	elif region_id == 3 and variation > 0.8: surface="mud"; friction=0.69
+	elif region_id == 1 and variation > 0.92: friction=0.64
+	elif region_id == 9 and variation > 0.88: friction=0.74
+	return {"position":p,"forward":f,"right":f.cross(Vector3.UP).normalized(),"slope":lerpf(_slopes[i],_slopes[i+1],blend),"width":lerpf(_widths[i],_widths[i+1],blend),"progress_scale":1.0,"surface":surface,"friction":friction}
+
+func _branch_offset(s: float, bridge: Dictionary) -> float:
+	var t: float = clampf((s-float(bridge.branch_start))/maxf(1.0,float(bridge.branch_end)-float(bridge.branch_start)),0.0,1.0)
+	return pow(sin(PI*t),2.0)*float(bridge.branch_offset)*float(bridge.detour_side)
+
+func _branch_position(s: float, bridge: Dictionary) -> Vector3:
+	var p: Dictionary = _main_pose(s)
+	var center: Vector3 = p.position
+	var right: Vector3 = p.right
+	var offset: float = _branch_offset(s,bridge)
+	return center+right*offset+Vector3.UP*(absf(offset)*0.045)
+
+func pose(s: float, branch_id: int = 0) -> Dictionary:
 	_ensure_route()
-	var q: float = clampf(s, 0.0, TOTAL_LENGTH) / SAMPLE_STEP
-	var i: int = mini(int(floor(q)), _positions.size() - 2)
-	var blend_value: float = q - float(i)
-	var forward_value: Vector3 = _forwards[i].lerp(_forwards[i + 1], blend_value).normalized()
-	var right: Vector3 = forward_value.cross(Vector3.UP).normalized()
-	return {
-		"position": _positions[i].lerp(_positions[i + 1], blend_value),
-		"forward": forward_value,
-		"right": right,
-		"slope": lerpf(_slopes[i], _slopes[i + 1], blend_value),
-		"width": lerpf(_widths[i], _widths[i + 1], blend_value)
-	}
+	var p: Dictionary = _main_pose(s)
+	if branch_id > 0:
+		var bridge: Dictionary = _branch_at(s)
+		if not bridge.is_empty() and int(bridge.id)==branch_id:
+			var before: float = maxf(0.0,s-0.5)
+			var after: float = minf(total_length,s+0.5)
+			var delta: Vector3 = _branch_position(after,bridge)-_branch_position(before,bridge)
+			var f: Vector3 = delta.normalized()
+			p.position = _branch_position(s,bridge); p.forward=f; p.right=f.cross(Vector3.UP).normalized()
+			p.slope = f.y/maxf(Vector2(f.x,f.z).length(),0.01)
+			p.progress_scale = maxf(0.15,delta.length()/maxf(after-before,0.001))
+			p.width = lerpf(maxf(float(_region.width),7.4),14.0,1.0-smoothstep(0.0,17.0,absf(_branch_offset(s,bridge))))
+			p.surface = "gravel"; p.friction = minf(float(_region.friction),0.89)
+			return p
+	if not _bridge_at(s).is_empty():
+		p.surface = "bridge"
+		p.friction = minf(float(_region.friction),0.90)
+	return p
 
 func active_chunk_count() -> int:
 	return _active_chunks.size()
@@ -125,12 +270,12 @@ func active_chunk_count() -> int:
 func update_stream(s: float) -> void:
 	_ensure_route()
 	_ensure_resources()
-	var center: int = clampi(int(floor(clampf(s, 0.0, TOTAL_LENGTH) / CHUNK_LENGTH)), 0, CHUNK_COUNT - 1)
+	var center: int = clampi(int(floor(clampf(s, 0.0, total_length) / CHUNK_LENGTH)), 0, _chunk_count - 1)
 	if center == _stream_center:
 		return
 	_stream_center = center
 	var first: int = maxi(0, center - STREAM_BEHIND)
-	var last: int = mini(CHUNK_COUNT - 1, center + STREAM_AHEAD)
+	var last: int = mini(_chunk_count - 1, center + STREAM_AHEAD)
 	for old_key in _active_chunks.keys():
 		var old: int = int(old_key)
 		if old < first or old > last:
@@ -175,17 +320,17 @@ func _ensure_resources() -> void:
 	_geometry_material.vertex_color_is_srgb = true
 	_geometry_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_wood_material = _material(Color(0.23, 0.16, 0.10))
-	_leaf_material = _material(Color(0.18, 0.35, 0.19))
-	_rock_material = _material(Color(0.44, 0.43, 0.39))
+	_leaf_material = _material(Color(_region.leaf))
+	_rock_material = _material(Color(_region.rock))
 	_post_material = _material(Color(0.77, 0.76, 0.67))
-	_peak_material = _material(Color(0.41, 0.48, 0.46))
-	_building_material = _material(Color(0.58, 0.53, 0.40))
-	_roof_material = _material(Color(0.27, 0.35, 0.38))
+	_peak_material = _material(Color(_region.peak))
+	_building_material = _material(Color("#7e99a1") if region_id == 2 else (Color("#858b84") if region_id == 8 else Color("#b4a182")))
+	_roof_material = _material(Color("#485c64") if region_id in [2,8] else Color("#735647"))
 	_sign_material = _material(Color(0.12, 0.47, 0.33))
 	_foliage_mesh = CylinderMesh.new()
-	_foliage_mesh.top_radius = 0.05
-	_foliage_mesh.bottom_radius = 0.9
-	_foliage_mesh.height = 3.3
+	_foliage_mesh.top_radius = 0.55 if region_id in [6,9] else 0.05
+	_foliage_mesh.bottom_radius = 1.4 if region_id in [6,9] else 0.9
+	_foliage_mesh.height = 1.8 if region_id in [6,9] else 3.3
 	_foliage_mesh.radial_segments = 5
 	_foliage_mesh.rings = 1
 	_foliage_mesh.material = _leaf_material
@@ -206,6 +351,9 @@ func _ensure_resources() -> void:
 	_post_mesh.size = Vector3(0.11, 0.91, 0.12)
 	_post_mesh.material = _post_material
 	_peak_mesh = _make_peak_mesh()
+	_prop_mesh = BoxMesh.new(); _prop_mesh.size=Vector3.ONE; _prop_mesh.material=_building_material
+	_roof_mesh = BoxMesh.new(); _roof_mesh.size=Vector3.ONE; _roof_mesh.material=_roof_material
+	_water_material = _material(Color("#387b8d"))
 
 func _make_peak_mesh() -> ArrayMesh:
 	# One reusable faceted mountain silhouette for all far scenery.
@@ -223,52 +371,105 @@ func _make_peak_mesh() -> ArrayMesh:
 	for i in range(boundary.size()):
 		var j: int = (i + 1) % boundary.size()
 		var shade_value: float = 0.83 + (float(i % 3) * 0.09)
-		var base_color := Color(0.43, 0.49, 0.48) * shade_value
+		var base_color: Color = Color(_region.peak) * shade_value
 		base_color.a = 1.0
 		_quad(st, boundary[i], boundary[j], mid[i], mid[j], base_color)
-		_triangle(st, mid[i], mid[j], tip, Color(0.52, 0.59, 0.58) * shade_value)
+		_triangle(st, mid[i], mid[j], tip, Color(_region.peak).lightened(0.12) * shade_value)
 	st.generate_normals()
 	st.set_material(_geometry_material)
 	return st.commit()
 
 func _is_bridge(s: float) -> bool:
-	for span: Vector2 in BRIDGES:
-		if s >= span.x and s < span.y:
-			return true
-	return false
+	return not _bridge_at(s).is_empty()
 
 func _is_tunnel(s: float) -> bool:
-	return s >= TUNNEL.x and s < TUNNEL.y
+	return s >= _tunnel.x and s < _tunnel.y
 
-func _point(s: float, offset: float, dy: float = 0.0) -> Vector3:
-	var p: Dictionary = pose(s)
+func _point(s: float, offset: float, dy: float = 0.0, branch_id: int = 0) -> Vector3:
+	var p: Dictionary = _main_pose(s) if branch_id == 0 else pose(s,branch_id)
 	var position_value: Vector3 = p["position"]
 	var right_value: Vector3 = p["right"]
 	return position_value + right_value * offset + Vector3.UP * dy
 
 func _terrain_point(s: float, side: float, distance_index: int) -> Vector3:
-	var p: Dictionary = pose(s)
-	var width: float = float(p["width"]) * 0.5
-	var layers: Array[float] = [0.8, 3.2, 9.5, 20.0, 37.0, 100.0]
-	var distances: Array[float] = [0.0, 0.5, 1.1, 1.6, 1.8, 3.0]
+	var p: Dictionary = _main_pose(s)
+	var width: float = float(p.width)*0.5
+	var layers: Array[float] = [0.8,3.2,9.5,20.0,37.0,100.0]
+	var distances: Array[float] = [0.0,0.5,1.1,1.6,1.8,3.0]
 	var distance: float = layers[distance_index]
-	var uphill: float = -side * sin((s + 445.0) / 730.0)
-	# Both sides slope variably, with steep valley drop on either side.
-	var steepness: float = 1.0 + 0.8 * sin(s / 318.0 + side * 2.0)
-	var height_value: float = uphill * distance * steepness * 0.68
-	var noise_value: float = sin(s / 18.6 + side * 2.5) * distances[distance_index]
-	noise_value += sin(s / 47.0 + side * 4.2) * distances[distance_index] * 1.5
-	if distance_index == 0:
-		height_value = -0.18
-	elif distance_index == 1:
-		height_value *= 0.52
-	elif distance_index == 5:
-		height_value = -48.0 + 10.0 * sin(s / 220.0 + side)
+	var uphill: float = -side*sin((s+445.0)/730.0)
+	var roughness: float = float(_region.roughness)
+	var steepness: float = 1.0+0.8*sin(s/318.0+side*2.0)
+	var height_value: float = uphill*distance*steepness*0.68*roughness
+	var noise_value: float = (sin(s/18.6+side*2.5)*distances[distance_index]+sin(s/47.0+side*4.2)*distances[distance_index]*1.5)*roughness
+	if region_id==1: height_value=sin(s/111.0+side*2.0+distance/17.0)*distance*0.16
+	if distance_index==0: height_value=-0.18; noise_value=0.0
+	elif distance_index==1: height_value*=0.52
+	elif distance_index==5: height_value=(-48.0+10.0*sin(s/220.0+side))*roughness-3.0
+	if region_id==6 and side>0.0 and distance_index>1:
+		height_value = -minf(float(Vector3(p.position).y)-5.0,distance*0.8)
+	if _is_bridge(s): height_value=-14.0-distance*0.20; noise_value=0.0
+	# Keep the hillside underneath the alternate road corridor rather than
+	# letting the main terrain cross through its rendered road surface.
+	var branch: Dictionary = _branch_at(s)
+	if not branch.is_empty() and side==float(branch.detour_side) and absf(_branch_offset(s,branch))>7.0:
+		height_value=minf(height_value,-0.45); noise_value=minf(noise_value,0.0)
+	return Vector3(p.position)+Vector3(p.right)*side*(width+distance)+Vector3.UP*(height_value+noise_value)
+
+func _road_color(s: float) -> Color:
+	var color_value: Color = Color(_region.road)
+	var variation: float = sin(s/87.0)+0.6*sin(s/31.0)
+	if region_id==4 and variation>0.88: color_value=color_value.lightened(0.18)
+	elif region_id in [3,9] and variation>0.8: color_value=color_value.darkened(0.14)
+	elif region_id==1 and variation>0.92: color_value=color_value.lightened(0.12)
 	if _is_bridge(s):
-		height_value = -16.0 - distance * 0.32
-	var right_value: Vector3 = p["right"]
-	var center: Vector3 = p["position"]
-	return center + right_value * side * (width + distance) + Vector3.UP * (height_value + noise_value)
+		if region_id==3: color_value=Color("#795b3f").lightened(0.06 if int(s/5.0)%2==0 else 0.0)
+		else: color_value=Color("#656762")
+	return color_value*(0.98+0.025*sin(s/20.0))
+
+func _terrain_color(s: float, side: float, layer: int) -> Color:
+	if layer==0: return Color(_region.shoulder)
+	if region_id==5 and layer>1:
+		return Color("#b2a65e") if (int(s/35.0)+layer)%3==0 else Color("#76974c")
+	if region_id in [2,8]: return Color(_region.earth).darkened(0.04 if layer==1 else 0.0)
+	if region_id==6 and side>0 and layer>=3: return Color("#818878")
+	var hill: float=-side*sin((s+445.0)/730.0)
+	if absf(hill)>0.65 and layer>1: return Color(_region.rock)
+	return Color(_region.earth)
+
+func _add_bypass_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) -> void:
+	var id: int=int(bridge.id)
+	var p0: Dictionary=pose(s0,id); var p1: Dictionary=pose(s1,id)
+	var w0: float=float(p0.width)*0.5; var w1: float=float(p1.width)*0.5
+	var offset0: float=absf(_branch_offset(s0,bridge)); var offset1: float=absf(_branch_offset(s1,bridge))
+	if maxf(offset0,offset1)<0.25: return
+	var road_color: Color=Color(_region.road).lerp(Color(_region.shoulder),0.3)
+	_quad(st,_point(s0,-w0,0.04,id),_point(s0,w0,0.04,id),_point(s1,-w1,0.04,id),_point(s1,w1,0.04,id),road_color)
+	if int(s0/SAMPLE_STEP)%2==0 and maxf(offset0,offset1)>8.0:
+		_quad(st,_point(s0,-0.08,0.07,id),_point(s0,0.08,0.07,id),_point(s1-1.2,-0.08,0.07,id),_point(s1-1.2,0.08,0.07,id),Color("#dfcf9a"))
+	for side_value in [-1.0,1.0]:
+		var side: float=float(side_value)
+		_quad(st,_point(s0,side*w0,0.04,id),_point(s0,side*(w0+0.9),-0.12,id),_point(s1,side*w1,0.04,id),_point(s1,side*(w1+0.9),-0.12,id),Color(_region.shoulder))
+		# Graded embankments under the separated route. At the merge, blend
+		# into the same widened junction without a wall across its surface.
+		if minf(offset0,offset1)>11.0:
+			var bank_depth: float=12.0 if _is_bridge((s0+s1)*0.5) else 4.0
+			_quad(st,_point(s0,side*(w0+0.9),-0.12,id),_point(s0,side*(w0+8.0),-bank_depth,id),_point(s1,side*(w1+0.9),-0.12,id),_point(s1,side*(w1+8.0),-bank_depth,id),Color(_region.earth).darkened(0.12))
+
+func _add_river_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) -> void:
+	# Turquoise water between steep banks. The bypass bends around a short
+	# channel end/embankment rather than crossing the restricted deck.
+	var side: float=float(bridge.detour_side)
+	var water_y: float=-11.8 if region_id in [2,5,8] else -17.0
+	var a: float=-side*92.0; var b: float=side*52.0
+	_quad(st,_point(s0,a,water_y),_point(s0,b,water_y),_point(s1,a,water_y),_point(s1,b,water_y),Color("#467e94"))
+	_quad(st,_point(s0,a,water_y),_point(s0,a*1.2,-5.0),_point(s1,a,water_y),_point(s1,a*1.2,-5.0),Color(_region.rock))
+	_quad(st,_point(s0,b,water_y),_point(s0,b+side*16.0,-5.0),_point(s1,b,water_y),_point(s1,b+side*16.0,-5.0),Color(_region.rock))
+
+func _add_coast_section(st: SurfaceTool,s0: float,s1: float) -> void:
+	var p0: Dictionary=_main_pose(s0); var p1: Dictionary=_main_pose(s1)
+	var y0: float=5.0-float(Vector3(p0.position).y); var y1: float=5.0-float(Vector3(p1.position).y)
+	_quad(st,_point(s0,37.0,y0),_point(s0,240.0,y0),_point(s1,37.0,y1),_point(s1,240.0,y1),Color("#3e8da4"))
 
 func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color_value: Color) -> void:
 	var safe_color := color_value
@@ -290,9 +491,9 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	var chunk := Node3D.new()
 	chunk.name = "RoadChunk_%02d" % chunk_index
 	var start: float = float(chunk_index) * CHUNK_LENGTH
-	var end: float = minf(start + CHUNK_LENGTH, TOTAL_LENGTH)
+	var end: float = minf(start + CHUNK_LENGTH, total_length)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = SEED_VALUE + chunk_index * 1931
+	rng.seed = SEED_VALUE + chunk_index * 1931 + region_id * 105563
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var posts: Array[Transform3D] = []
@@ -300,6 +501,8 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	var trunks: Array[Transform3D] = []
 	var rocks: Array[Transform3D] = []
 	var peaks: Array[Transform3D] = []
+	var structures: Array[Transform3D] = []
+	var roofs: Array[Transform3D] = []
 	var sections: int = int(round((end - start) / SAMPLE_STEP))
 	for i in range(sections):
 		var s0: float = start + float(i) * SAMPLE_STEP
@@ -310,7 +513,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 		var w0: float = float(p0["width"]) * 0.5
 		var w1: float = float(p1["width"]) * 0.5
 		var road_shade: float = 0.98 + 0.025 * sin(mid / 20.0)
-		_quad(geometry, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), Color(0.22, 0.235, 0.235) * road_shade)
+		_quad(geometry, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), _road_color(mid))
 		# Compact dashed centreline (one dash for every two samples).
 		if int(s0 / SAMPLE_STEP) % 2 == 0:
 			_offset_range_quad(geometry, s0 + 0.6, s1 - 1.0, -0.07, 0.07, 0.023, Color(0.91, 0.80, 0.40))
@@ -320,7 +523,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 			var edge1: float = side * (w1 - 0.13)
 			_quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
 			# Shoulder and layered low-poly terrain. Bridge shoulders stay on the deck.
-			_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(0.52, 0.45, 0.33))
+			_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
 			if not _is_bridge(mid):
 				for layer_index in range(5):
 					var a: Vector3 = _terrain_point(s0, side, layer_index)
@@ -328,32 +531,55 @@ func _build_chunk(chunk_index: int) -> Node3D:
 					var c: Vector3 = _terrain_point(s1, side, layer_index)
 					var d: Vector3 = _terrain_point(s1, side, layer_index + 1)
 					var noise: float = 0.91 + 0.13 * rng.randf()
-					var hill: float = -side * sin((mid + 445.0) / 730.0)
-					var terrain_color := Color(0.36, 0.43, 0.30)
-					if layer_index == 0:
-						terrain_color = Color(0.47, 0.42, 0.32)
-					elif absf(hill) > 0.65 and layer_index > 1:
-						terrain_color = Color(0.43, 0.43, 0.38)
+					var terrain_color: Color = _terrain_color(mid,side,layer_index)
 					_quad(geometry, a, b, c, d, terrain_color * noise)
 			else:
 				# Visible deck side / structure without collision overhead.
 				_quad(geometry, _point(s0, side * (w0 + 0.8), -0.18), _point(s0, side * (w0 + 0.8), -0.9), _point(s1, side * (w1 + 0.8), -0.18), _point(s1, side * (w1 + 0.8), -0.9), Color(0.5, 0.49, 0.44))
-			var cliffside: bool = _is_bridge(mid) or side * sin((mid + 445.0) / 730.0) > 0.42
-			if cliffside and not _is_tunnel(mid):
+			var cliffside: bool = _is_bridge(mid) or (float(_region.roughness)>0.4 and side*sin((mid+445.0)/730.0)>0.42)
+			var fork: Dictionary = _branch_at(mid)
+			var junction_open: bool = not fork.is_empty() and side==float(fork.detour_side) and (absf(_branch_offset(mid,fork))<20.0)
+			if cliffside and not _is_tunnel(mid) and not junction_open:
 				var rail0: float = side * (w0 + 0.62)
 				var rail1: float = side * (w1 + 0.62)
 				_quad(geometry, _point(s0, rail0, 0.63), _point(s0, rail0, 0.83), _point(s1, rail1, 0.63), _point(s1, rail1, 0.83), Color(0.67, 0.67, 0.61))
 				posts.append(Transform3D(Basis.IDENTITY, _point(s0, rail0, 0.40)))
 		if _is_tunnel(mid):
 			_add_tunnel_section(geometry, s0, s1, w0, w1)
-		if _is_bridge(mid) and int(s0) % 20 == 0:
-			_add_box(chunk, Vector3(7.5, 15.0, 1.3), _point(s0, 0, -8.2), _rock_material, float(atan2(Vector3(p0["forward"]).x, -Vector3(p0["forward"]).z)))
+		var bridge: Dictionary = _bridge_at(mid)
+		if not bridge.is_empty():
+			_add_river_section(geometry,s0,s1,bridge)
+			if int(s0)%20==0:
+				_add_box(chunk,Vector3(float(bridge.width)+1.0,17.0,1.3),_point(s0,0,-8.7),_wood_material if region_id==3 else _rock_material,float(atan2(Vector3(p0.forward).x,-Vector3(p0.forward).z)))
+		var branch: Dictionary = _branch_at(mid)
+		if not branch.is_empty(): _add_bypass_section(geometry,s0,s1,branch)
+		if region_id==6: _add_coast_section(geometry,s0,s1)
+		# Urban lane mouths and crosswalks provide visual context without extra
+		# physics nodes. Main route and true bypasses remain the driveable graph.
+		if region_id in [2,8] and int(s0)%400==0 and branch.is_empty():
+			for k in range(5):
+				var stripe: float=-w0+0.4+float(k)*w0*0.4
+				_quad(geometry,_point(s0,stripe,0.04),_point(s0,stripe+0.45,0.04),_point(s1,stripe,0.04),_point(s1,stripe+0.45,0.04),Color("#cbcfcb"))
+			for side_value in [-1.0,1.0]:
+				var side: float=float(side_value)
+				_quad(geometry,_point(s0,side*w0,-0.01),_point(s0,side*(w0+27.0),-0.14),_point(s1+4.0,side*w1,-0.01),_point(s1+4.0,side*(w1+27.0),-0.14),Color(_region.road))
 		# Sparse deterministic scenery instance batches; no individual scene nodes.
-		if i % 4 == 0 and not _is_bridge(mid) and not _is_tunnel(mid):
+		if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid):
 			for side_value in [-1.0, 1.0]:
 				var side: float = float(side_value)
 				var tpos: Vector3 = _terrain_point(mid, side, rng.randi_range(1, 3))
-				if rng.randf() < 0.46 and absf(tpos.y - Vector3(p0["position"]).y) < 13.0:
+				if not branch.is_empty() and side==float(branch.detour_side): continue
+				if region_id==6 and side>0.0: continue
+				if region_id in [2,8,5] and i%(4 if region_id!=5 else 8)==0:
+					var building_pos: Vector3=_terrain_point(mid,side,3)
+					var dims: Vector3=Vector3(rng.randf_range(8,15),rng.randf_range(14,32) if region_id==2 else rng.randf_range(5,10),rng.randf_range(8,19))
+					if region_id==5: dims=Vector3(5.5,3.7,6.5)
+					if region_id==8: dims=Vector3(13.0,5.5,19.0)
+					var angle: float=atan2(-Vector3(p0.forward).x,-Vector3(p0.forward).z)
+					structures.append(Transform3D(Basis(Vector3.UP,angle).scaled(dims),building_pos+Vector3.UP*dims.y*0.48))
+					roofs.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(dims.x*1.08,0.4,dims.z*1.08)),building_pos+Vector3.UP*dims.y))
+					continue
+				if rng.randf() < float(_region.tree_density) and absf(tpos.y - Vector3(p0["position"]).y) < 13.0:
 					var scale_value: float = rng.randf_range(0.75, 1.65)
 					var angle: float = rng.randf_range(0.0, TAU)
 					var tree_basis := Basis(Vector3.UP, angle).scaled(Vector3.ONE * scale_value)
@@ -361,6 +587,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 					trunks.append(Transform3D(tree_basis, tpos + Vector3.UP * 0.78 * scale_value))
 				else:
 					var rock_scale := Vector3(rng.randf_range(0.55, 1.5), rng.randf_range(0.35, 0.95), rng.randf_range(0.45, 1.7))
+					if region_id in [1,7]: rock_scale*=1.8
 					rocks.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(rock_scale), tpos + Vector3.UP * 0.31))
 	geometry.generate_normals()
 	geometry.set_material(_geometry_material)
@@ -370,12 +597,15 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(road)
 	# Distant low-poly peaks are shared geometry, not heavy terrain meshes.
-	for i in range(4):
+	for i in range(0 if region_id in [2,8] else (2 if region_id in [5,6] else 4)):
 		var s: float = rng.randf_range(start, end)
-		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var side: float = -1.0 if i % 2 == 0 or region_id==6 else 1.0
 		var distance: float = rng.randf_range(190.0, 310.0)
 		var location: Vector3 = _point(s, side * distance, rng.randf_range(-65.0, -28.0))
 		var sc := Vector3(rng.randf_range(70.0, 120.0), rng.randf_range(55.0, 145.0), rng.randf_range(75.0, 120.0))
+		if region_id in [1,5,6]: sc.y*=0.32
+		elif region_id==3: sc.y*=0.58
+		elif region_id==7: sc.y*=1.15
 		# Avoid drawing across a neighbouring hairpin. Sample the entire route
 		# sparsely (already cached) before placing the decorative peak.
 		var clear: bool = true
@@ -385,19 +615,30 @@ func _build_chunk(chunk_index: int) -> Node3D:
 				clear = false
 				break
 		if clear:
+			for fork: Dictionary in _bridges:
+				for j in range(int(fork.branch_start),int(fork.branch_end)+1,30):
+					var near: Vector3=_branch_position(float(j),fork)
+					if Vector2(location.x-near.x,location.z-near.z).length_squared()<pow(maxf(sc.x,sc.z)*1.2+18.0,2.0): clear=false; break
+				if not clear: break
+		if clear:
 			peaks.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(sc), location))
 	_add_multimesh(chunk, "GuardPosts", _post_mesh, posts)
 	_add_multimesh(chunk, "Trees", _foliage_mesh, trees)
 	_add_multimesh(chunk, "TreeTrunks", _trunk_mesh, trunks)
 	_add_multimesh(chunk, "RockInstances", _rock_mesh, rocks)
 	_add_multimesh(chunk, "MountainSilhouettes", _peak_mesh, peaks)
-	for checkpoint: float in CHECKPOINTS:
+	_add_multimesh(chunk,"RegionalStructures",_prop_mesh,structures)
+	_add_multimesh(chunk,"StructureRoofs",_roof_mesh,roofs)
+	for bridge: Dictionary in _bridges:
+		for mark in [float(bridge.branch_start)-45.0,float(bridge.start)-45.0,float(bridge.branch_end)-35.0]:
+			if float(mark)>=start and float(mark)<end: _add_bridge_sign(chunk,float(mark),bridge)
+	for checkpoint: float in _checkpoints:
 		if checkpoint >= start and checkpoint < end:
 			_add_checkpoint(chunk, checkpoint)
 	if chunk_index == 0:
 		_add_depot(chunk, 38.0, false)
-	if chunk_index == CHUNK_COUNT - 1:
-		_add_depot(chunk, 9945.0, true)
+	if chunk_index == _chunk_count - 1:
+		_add_depot(chunk, total_length-55.0, true)
 	return chunk
 
 func _add_tunnel_section(st: SurfaceTool, s0: float, s1: float, w0: float, w1: float) -> void:
@@ -450,6 +691,20 @@ func _add_checkpoint(parent: Node3D, s: float) -> void:
 	label.no_depth_test = false
 	parent.add_child(label)
 
+func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
+	var p: Dictionary=pose(s)
+	var f: Vector3=p.forward
+	var yaw: float=atan2(-f.x,-f.z)
+	var side: float=float(p.width)*0.5+1.55
+	var text: String="BYPASS / MAIN ROAD"
+	if s<float(bridge.branch_start): text="DETOUR %s  ·  %dt" % ["RIGHT →" if float(bridge.detour_side)>0 else "← LEFT",roundi(float(bridge.max_mass_kg)/1000.0)]
+	elif s<float(bridge.start): text="BRIDGE  %d km/h  ·  %dt" % [roundi(float(bridge.speed_kmh)),roundi(float(bridge.max_mass_kg)/1000.0)]
+	_add_box(parent,Vector3(0.13,2.7,0.13),_point(s,side,1.35),_post_material,yaw)
+	_add_box(parent,Vector3(5.3,1.04,0.16),_point(s,side,2.5),_sign_material,yaw)
+	var label := Label3D.new(); label.text=text; label.font_size=42; label.pixel_size=0.015
+	label.modulate=Color("#ffdc8f"); label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.position=_point(s,side,2.5)+f*-0.11; parent.add_child(label)
+
 func _add_depot(parent: Node3D, s: float, destination: bool) -> void:
 	var p: Dictionary = pose(s)
 	var f: Vector3 = p["forward"]
@@ -461,7 +716,7 @@ func _add_depot(parent: Node3D, s: float, destination: bool) -> void:
 	for i in range(3):
 		_add_box(parent, Vector3(0.13, 3.1, 4.0), _point(s - 6.0 + float(i) * 6.0, side - 3.17, 1.56), _roof_material, yaw)
 	var label := Label3D.new()
-	label.text = "DESTINATION" if destination else "MOUNTAIN CARGO"
+	label.text = "DESTINATION" if destination else str(_region.name).to_upper() + " CARGO"
 	label.font_size = 38
 	label.pixel_size = 0.025
 	label.modulate = Color(1.0, 0.93, 0.67)

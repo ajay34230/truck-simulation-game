@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS continuous 10 km route: 10000.00 m; max grade 9.50%; min width 4.90 m
+PASS truck 0 with 500 kg completed 9999.4 m; simulated 687.7 s; fuel 84.6%; cargo 100.0%; damage 0.0%; host 3.45 s
+PASS truck 1 with 2200 kg completed 9999.4 m; simulated 690.2 s; fuel 78.3%; cargo 100.0%; damage 0.0%; host 2.98 s
+PASS truck 2 with 4800 kg completed 9999.3 m; simulated 710.8 s; fuel 70.5%; cargo 100.0%; damage 0.0%; host 3.33 s
+PASS streamed chunk maximum: 6
+PASS service brake to reverse; speed -6.00 m/s
+PASS edge impact/rollover damage 81.1
+PASS recovery
+PASS start contract -> pickup
+PASS pickup -> cargo loaded and drive
+PASS traffic lane contact damage
+PASS control preference state
+PASS delivery prevented before destination
+PARK distance=2491.57 target=2500.00 speed=0.00
+PASS delivery -> rewarded -> completed; reward 479
+PASS saved coins reload: 879
+PASS garage purchase
+PASS garage upgrade
+PASS return to garage
+RESULT failures=0; headless elapsed=11005ms

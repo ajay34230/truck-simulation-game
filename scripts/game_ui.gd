@@ -47,6 +47,40 @@ var input_enabled: bool = true
 var font_scale: float = 1.0
 var _menu_quality: OptionButton
 var _menu_feedback: Label
+var _wheel_mode: bool = false
+var _wheel: WheelControl
+var _wheel_touch: int = -1
+var _wheel_value: float = 0.0
+var _wheel_previous: Vector2 = Vector2.ZERO
+var _wheel_mouse: bool = false
+var _camera_touch: int = -1
+var _camera_mouse: bool = false
+var _camera_drag: Vector2 = Vector2.ZERO
+var _ui_blockers: Array[Control] = []
+
+# Primitive analog steering wheel. Pointer rotation drives the same steering
+# value as the original hold buttons so the vehicle API remains unchanged.
+class WheelControl extends Control:
+	var turn: float = 0.0:
+		set(value):
+			turn = clampf(value,-1.0,1.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var radius := minf(size.x,size.y)*0.44
+		draw_circle(c,radius+5.0,Color("#15231ddd"))
+		draw_arc(c,radius,0.0,TAU,32,Color("#9bb0a1"),11.0,true)
+		draw_arc(c,radius,0.0,TAU,32,Color("#263b32"),7.0,true)
+		var spin := turn*1.8
+		for spoke: float in [-PI*0.5,PI*0.15,PI*0.85]:
+			var direction := Vector2.from_angle(spoke+spin)
+			draw_line(c,c+direction*(radius-4.0),Color("#728779"),8.0,true)
+		draw_circle(c,radius*0.28,Color("#253a2e"))
+		draw_circle(c,radius*0.19,Color("#e3b45d"))
+		var pointer := Vector2.from_angle(-PI*0.5+spin)
+		draw_line(c+pointer*(radius-10.0),c+pointer*(radius+1.0),Color("#e3b45d"),4.0,true)
+
 
 # The navigation strip uses a real route-progress value. Actual route points
 # can be added later without changing the HUD data contract.
@@ -70,10 +104,23 @@ class RouteStrip extends Control:
 
 class MiniMap extends Control:
 	var points: PackedVector2Array = PackedVector2Array()
+	var branches: Array[PackedVector2Array] = []
 	var player: Vector2 = Vector2.ZERO
 
-	func set_route(data: Variant, location: Variant) -> void:
+	func set_route(data: Variant, location: Variant, alternate_paths: Variant = []) -> void:
 		points.clear()
+		branches.clear()
+		if alternate_paths is Array:
+			for source: Variant in alternate_paths:
+				var branch := PackedVector2Array()
+				if source is Array or source is PackedVector2Array:
+					for item: Variant in source:
+						if item is Vector2:
+							branch.append(item)
+						elif item is Vector3:
+							branch.append(Vector2(item.x,item.z))
+				if branch.size() > 1:
+					branches.append(branch)
 		if data is Array or data is PackedVector2Array:
 			for point: Variant in data:
 				if point is Vector2:
@@ -97,6 +144,10 @@ class MiniMap extends Control:
 		for point: Vector2 in points:
 			min_point = min_point.min(point)
 			max_point = max_point.max(point)
+		for branch: PackedVector2Array in branches:
+			for point: Vector2 in branch:
+				min_point = min_point.min(point)
+				max_point = max_point.max(point)
 		var range_xy := max_point - min_point
 		var extent := Vector2(maxf(1.0, range_xy.x), maxf(1.0, range_xy.y))
 		var inner := size - Vector2(14,14)
@@ -107,6 +158,11 @@ class MiniMap extends Control:
 			transformed.append(origin + (point - min_point) * zoom)
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#20362d"))
 		draw_polyline(transformed, Color("#758d77"), 6.0, true)
+		for branch: PackedVector2Array in branches:
+			var projected := PackedVector2Array()
+			for point: Vector2 in branch:
+				projected.append(origin+(point-min_point)*zoom)
+			draw_polyline(projected,Color("#47959c"),2.5,true)
 		draw_polyline(transformed, Color("#d0dfc8"), 2.0, true)
 		var marker := origin + (player - min_point) * zoom
 		draw_circle(marker, 5.0, Color("#e3b45d"))
@@ -153,6 +209,8 @@ func _style(bg: Color, border_color: Color, radius: int, border: int, padding: i
 func _clear_screen() -> void:
 	_reset_holds()
 	_hold_controls.clear()
+	_ui_blockers.clear()
+	_wheel = null
 	_hud.clear()
 	_pause_overlay = null
 	_menu_quality = null
@@ -174,6 +232,7 @@ func configure_settings(options: Dictionary) -> void:
 	settings_options = options.duplicate()
 	control_size_index = clampi(int(options.get("button_size",1)),0,2)
 	control_opacity_index = clampi(int(options.get("button_opacity",2)),0,2)
+	_wheel_mode = int(options.get("steering_mode",0)) == 1
 	font_scale = float([0.9,1.0,1.13][clampi(int(options.get("text_size",1)),0,2)])
 
 func hide_hud() -> void:
@@ -493,6 +552,7 @@ func show_hud() -> void:
 	input_enabled = true
 	var dash := _hud_panel(0,0,0,0,10,10,198,138)
 	_hud["dash_panel"] = dash
+	_ui_blockers.append(dash)
 	var dash_v := _box(dash, true, 3)
 	var speed_row := _box(dash_v, false, 4)
 	var speed := _label("0", 30, INK)
@@ -513,6 +573,7 @@ func show_hud() -> void:
 
 	var nav := _hud_panel(0.5,0,0.5,0,-220,10,220,109)
 	_hud["nav_panel"] = nav
+	_ui_blockers.append(nav)
 	var nav_row := _box(nav, false, 8)
 	var mini := MiniMap.new()
 	mini.custom_minimum_size = Vector2(104, 62)
@@ -541,6 +602,7 @@ func show_hud() -> void:
 
 	var upper_right := _box(_screen, true, 5)
 	_place(upper_right,1,0,1,0,-188,10,-10,146)
+	_ui_blockers.append(upper_right)
 	var info := _panel(upper_right, PANEL, 7)
 	_hud["info_panel"] = info
 	var info_row := _box(info, false, 3)
@@ -576,20 +638,36 @@ func show_hud() -> void:
 		_place(drive_left,0,1,0,1,12,-102*cs,12+210*cs,-12)
 	_hold_button(drive_left, "LEFT", "left", Vector2(98,86)*cs)
 	_hold_button(drive_left, "RIGHT", "right", Vector2(98,86)*cs)
+	drive_left.visible = not _wheel_mode
+	_ui_blockers.append(drive_left)
+	_wheel = WheelControl.new()
+	_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wheel.modulate.a = alpha
+	_screen.add_child(_wheel)
+	var wheel_side := 142.0*cs
+	if bool(settings_options.get("left_handed",false)):
+		_place(_wheel,1,1,1,1,-wheel_side-12,-wheel_side-12,-12,-12)
+	else:
+		_place(_wheel,0,1,0,1,12,-wheel_side-12,12+wheel_side,-12)
+	_wheel.visible = _wheel_mode
+	_hold_controls["wheel"] = _wheel
+	_ui_blockers.append(_wheel)
 
 	var drive_right := _box(_screen, false, 7)
 	drive_right.modulate.a = alpha
+	_ui_blockers.append(drive_right)
 	if bool(settings_options.get("left_handed",false)):
 		_place(drive_right,0,1,0,1,12,-122*cs,12+230*cs,-12)
 	else:
 		_place(drive_right,1,1,1,1,-12-230*cs,-122*cs,-12,-12)
 	var reverse := _hold_button(drive_right, "BRAKE\nREV", "brake", Vector2(96,106)*cs)
-	var gas := _hold_button(drive_right, "DRIVE\n▲", "throttle", Vector2(118,106)*cs)
+	var gas := _hold_button(drive_right, "ACCEL\n▲", "throttle", Vector2(118,106)*cs)
 	gas.add_theme_stylebox_override("normal", _style(Color("#355c47ee"), Color("#5b9772"), 12, 2, 6))
 	reverse.add_theme_stylebox_override("normal", _style(Color("#4c3830ee"), Color("#9a7056"), 12, 2, 6))
 
 	var center := _box(_screen, true, 5)
 	center.modulate.a = alpha
+	_ui_blockers.append(center)
 	_place(center,0.5,1,0.5,1,-125*cs,-122*cs,125*cs,-12)
 	var action := _button("COLLECT / DELIVER", func(): action_requested.emit(), Vector2(244,48)*cs, true)
 	center.add_child(action)
@@ -651,11 +729,15 @@ func update_hud(data: Dictionary) -> void:
 	var divisor: float = 1609.344 if miles else 1000.0
 	_hud["distance"].text = "%.1f / %.1f %s" % [distance/divisor,total/divisor,"mi" if miles else "km"]
 	_hud["objective"].text = str(data.get("objective", "Mountain delivery"))
-	_hud["status"].text = str(data.get("status", "Follow the route."))
+	var status_text := str(data.get("status", "Follow the route."))
+	for key: String in ["region", "bridge_status"]:
+		if data.has(key) and not str(data[key]).is_empty():
+			status_text += " · " + str(data[key])
+	_hud["status"].text = status_text
 	_hud["route_progress"].progress = float(data.get("route_progress", distance / total))
 	_hud["route_progress"].visible = bool(settings_options.get("progress_visible",true))
 	if data.has("minimap_points") and bool(settings_options.get("minimap_visible",true)):
-		_hud["minimap"].set_route(data["minimap_points"], data.get("minimap_position", Vector2.ZERO))
+		_hud["minimap"].set_route(data["minimap_points"], data.get("minimap_position", Vector2.ZERO), data.get("minimap_branches",[]))
 	else: _hud["minimap"].hide()
 	var action_default := "COLLECT / DELIVER"
 	match str(data.get("phase", "")):
@@ -676,9 +758,20 @@ func update_hud(data: Dictionary) -> void:
 		_hud[key].value = value
 		_hud[key + "_label"].text = str(roundi(value))
 
+func consume_camera_drag() -> Vector2:
+	var accumulated := _camera_drag
+	_camera_drag = Vector2.ZERO
+	return accumulated
+
 func _reset_holds() -> void:
 	_mouse_holds.clear()
 	_touch_holds.clear()
+	_camera_touch = -1
+	_camera_mouse = false
+	_camera_drag = Vector2.ZERO
+	_wheel_touch = -1
+	_wheel_mouse = false
+	_wheel_value = 0.0
 	_refresh_holds()
 
 func _refresh_holds() -> void:
@@ -689,7 +782,11 @@ func _refresh_holds() -> void:
 	throttle = 1.0 if active.has("throttle") else 0.0
 	brake = 1.0 if active.has("brake") else 0.0
 	steering = (1.0 if active.has("right") else 0.0) - (1.0 if active.has("left") else 0.0)
+	if active.has("wheel") or _wheel_mouse:
+		steering = _wheel_value
 	handbrake = active.has("handbrake")
+	if is_instance_valid(_wheel):
+		_wheel.turn = steering
 
 func _action_at(point: Vector2) -> String:
 	for key: String in _hold_controls:
@@ -698,25 +795,95 @@ func _action_at(point: Vector2) -> String:
 			return key
 	return ""
 
+func _free_look_area(point: Vector2) -> bool:
+	for control: Control in _ui_blockers:
+		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
+			return false
+	return true
+
+func _start_wheel(point: Vector2) -> void:
+	_wheel_value = 0.0
+	_wheel_previous = point
+	_refresh_holds()
+
+func _drag_wheel(point: Vector2) -> void:
+	if not is_instance_valid(_wheel):
+		return
+	var center: Vector2 = _wheel.get_global_rect().get_center()
+	var past := _wheel_previous-center
+	var now := point-center
+	# Avoid unstable angle changes through the hub. A short horizontal gesture
+	# close to the hub behaves like an analog horizontal slider.
+	var delta := past.angle_to(now) if past.length() > 16.0 and now.length() > 16.0 else (point.x - _wheel_previous.x)/maxf(1.0,_wheel.size.x*0.30)
+	_wheel_value = clampf(_wheel_value+delta/1.8,-1.0,1.0)
+	_wheel_previous = point
+	_refresh_holds()
+
 func _input(event: InputEvent) -> void:
 	if not _hud_visible or not input_enabled or is_instance_valid(_pause_overlay):
 		return
-	# Keep individual touch IDs, allowing simultaneous steering + pedals.
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
 			var action := _action_at(touch.position)
-			if not action.is_empty():
+			if action == "wheel" and _wheel_touch < 0 and not _wheel_mouse:
+				_wheel_touch = touch.index
+				_touch_holds[touch.index] = action
+				_start_wheel(touch.position)
+				get_viewport().set_input_as_handled()
+			elif not action.is_empty() and action != "wheel":
 				_touch_holds[touch.index] = action
 				_refresh_holds()
 				get_viewport().set_input_as_handled()
+			elif action.is_empty() and _camera_touch < 0 and _free_look_area(touch.position):
+				_camera_touch = touch.index
+				get_viewport().set_input_as_handled()
+		elif touch.index == _camera_touch:
+			_camera_touch = -1
+			get_viewport().set_input_as_handled()
 		elif _touch_holds.has(touch.index):
+			if touch.index == _wheel_touch:
+				_wheel_touch = -1
+				_wheel_value = 0.0
 			_touch_holds.erase(touch.index)
 			_refresh_holds()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if _touch_holds.has(drag.index):
-			_touch_holds[drag.index] = _action_at(drag.position)
+		if drag.index == _camera_touch:
+			_camera_drag += drag.relative
+			get_viewport().set_input_as_handled()
+		elif drag.index == _wheel_touch:
+			_drag_wheel(drag.position)
+			get_viewport().set_input_as_handled()
+		elif _touch_holds.has(drag.index):
+			var action := _action_at(drag.position)
+			_touch_holds[drag.index] = "" if action == "wheel" else action
 			_refresh_holds()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		# Emulated mouse events from an active finger must not steal ownership.
+		if not _touch_holds.is_empty() or _camera_touch >= 0:
+			return
+		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed and _action_at(mouse.position) == "wheel":
+			_wheel_mouse = true
+			_start_wheel(mouse.position)
+			get_viewport().set_input_as_handled()
+		elif mouse.button_index == MOUSE_BUTTON_LEFT and not mouse.pressed and _wheel_mouse:
+			_wheel_mouse = false
+			_wheel_value = 0.0
+			_refresh_holds()
+			get_viewport().set_input_as_handled()
+		elif mouse.button_index == MOUSE_BUTTON_RIGHT:
+			_camera_mouse = mouse.pressed and _free_look_area(mouse.position)
+			if _camera_mouse:
+				get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if _wheel_mouse:
+			_drag_wheel(motion.position)
+			get_viewport().set_input_as_handled()
+		elif _camera_mouse:
+			_camera_drag += motion.relative
 			get_viewport().set_input_as_handled()

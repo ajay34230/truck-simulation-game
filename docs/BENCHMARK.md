@@ -16,3 +16,10 @@ Final v0.2 run: 18 driving regression assertions and 98 menu/settings assertions
 - Signed debug APK: runner reported 54 MiB; application ID com.beyondroads.trucksimulation, version 0.2.0-mountain (2).
 - Minimum SDK 24, target SDK 36, ARM64 and ARMv7 native libraries present. Signature v2/v3 verified successfully.
 - Android installation, real-world driving, FPS, RAM, thermals, battery and touch response remain untested.
+
+## v0.3 headless regression
+- Mountain loaded trucks: 500 / 2200 / 4800 kg each completed 10 km; heavy selected actual bypasses. 18 regression assertions passed including collision, recovery, parking, rewards and garage.
+- 99 menu/settings checks passed (48 settings), 63 region routing/save/restore checks passed, and ten loaded 500 kg pickup traversals completed all regional routes with no simulated damage, positive fuel, maximum 6 loaded chunks.
+- Geometry suite confirmed 73,000 m main corridors, 11 diverging/rejoining bypass paths and bounded streaming. See docs/world.md.
+- Cockpit/input headless smoke passed; GPU camera feed render and phone touch are not measured.
+- 14 focused vehicle/traffic dynamics checks passed, including load-dependent acceleration and braking, a 22.01 km/h bridge peak for a 22 km/h limit, overweight blocking, valid bypass rejoin, 0/2/4/6 traffic slots, closing-contact damage and opposing-vehicle yield/stop/resume. Total 204 counted checks plus geometry suite and cockpit smoke. See docs/truck.md and v0.3 test logs. No actual v0.3 device FPS, RAM, thermals, or battery data yet.

@@ -1,0 +1,103 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS Continue disabled without valid snapshot
+PASS page navigation: career
+PASS page navigation: contracts
+PASS page navigation: map
+PASS page navigation: garage
+PASS page navigation: quick_drive
+PASS page navigation: achievements
+PASS page navigation: profile
+PASS page navigation: help
+PASS page navigation: credits
+PASS page navigation: privacy
+PASS Settings navigation button emits
+PASS categorized settings overlay opens
+PASS settings category: graphics
+PASS settings category: controls
+PASS settings category: audio
+PASS settings category: gameplay
+PASS settings category: camera
+PASS settings category: hud
+PASS settings category: accessibility
+PASS settings category: language
+PASS settings category: storage
+PASS settings category: info
+PASS valid default: auto_optimize
+PASS valid default: preset
+PASS valid default: fps_limit
+PASS valid default: render_scale
+PASS valid default: view_distance
+PASS valid default: vegetation_density
+PASS valid default: shadows
+PASS valid default: brightness
+PASS valid default: battery_saver
+PASS valid default: fps_counter
+PASS valid default: steering_mode
+PASS valid default: steering_sensitivity
+PASS valid default: brake_sensitivity
+PASS valid default: accelerator_sensitivity
+PASS valid default: invert_steering
+PASS valid default: button_size
+PASS valid default: button_opacity
+PASS valid default: left_handed
+PASS valid default: steering_assist
+PASS valid default: master_volume
+PASS valid default: engine_volume
+PASS valid default: horn_volume
+PASS valid default: mute
+PASS valid default: difficulty
+PASS valid default: fuel_sim
+PASS valid default: vehicle_damage
+PASS valid default: cargo_damage
+PASS valid default: traffic_density
+PASS valid default: tutorial_hints
+PASS valid default: speed_units
+PASS valid default: distance_units
+PASS valid default: autosave
+PASS valid default: autosave_interval
+PASS valid default: default_camera
+PASS valid default: fov
+PASS valid default: distance
+PASS valid default: height
+PASS valid default: smoothing
+PASS valid default: hud_opacity
+PASS valid default: minimap_visible
+PASS valid default: fuel_visible
+PASS valid default: cargo_visible
+PASS valid default: damage_visible
+PASS valid default: progress_visible
+PASS valid default: notifications
+PASS valid default: hud_hide
+PASS valid default: reduced_motion
+PASS valid default: text_size
+Settings validated: 48
+PASS FPS draft accepts valid supported value
+PASS risky graphics Apply launches preview
+PASS preview changes runtime but not persisted setting
+PASS preview timeout automatically restores runtime
+PASS confirmed FPS persists across manager reload
+PASS reject invalid setting
+PASS camera and audio runtime bindings
+PASS career settings frozen with reduced reward multiplier
+PASS pickup auto-saved journey
+PASS manual save second slot
+PASS pause active
+PASS pause submenu and resume
+PASS Continue enabled with valid snapshot
+PASS load restores saved route distance, elapsed and ID
+PASS HUD live settings applied
+PASS mid-run gameplay setting cannot alter locked reward rules
+PASS delivery completion rewards XP/coins and records ID
+PASS completion removes duplicate slot copies
+PASS duplicate reward blocked
+PASS independent garage component upgrade
+PASS garage color persistence
+PASS garage repair
+PASS Quick Drive configuration applied
+PASS Quick Drive cannot earn career coins
+PASS abandon returns to main menu
+PASS new-game confirmation prevents immediate deletion
+PASS confirm reset button
+PASS confirmed career reset resets progress
+RESULT failures=0

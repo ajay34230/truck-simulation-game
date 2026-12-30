@@ -1,0 +1,306 @@
+class_name CockpitView
+extends CanvasLayer
+## Lightweight first-person cabin and true camera feeds. All four camera feeds
+## share the existing World3D; no cloned terrain, trucks or physics are created.
+
+const CABIN_LAYER := 20
+const CABIN_MASK := 1 << (CABIN_LAYER - 1)
+const INK := Color("#edf3eb")
+const MUTED := Color("#a6b9aa")
+const AMBER := Color("#e4b35c")
+var _canvas: Control
+var _reverse_panel: Control
+var _dash_label: Label
+var _views: Array[SubViewport] = []
+var _view_cameras: Array[Camera3D] = []
+var _interior: Node3D
+var _steering_wheel: Node3D
+var _attached_truck: Node3D
+var _active: bool = false
+var _reversing: bool = false
+var _initialized: bool = false
+var _quality: int = -1
+var _next_mirror_ms: int = 0
+var _next_reverse_ms: int = 0
+var _mirror_cursor: int = 0
+var _headless: bool = false
+var _dash_text: String = ""
+
+func _ready() -> void:
+	layer = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_headless = DisplayServer.get_name() == "headless"
+
+func _place(control: Control, ax: float, ay: float, bx: float, by: float, left: float, top: float, right: float, bottom: float) -> void:
+	control.anchor_left = ax
+	control.anchor_top = ay
+	control.anchor_right = bx
+	control.anchor_bottom = by
+	control.offset_left = left
+	control.offset_top = top
+	control.offset_right = right
+	control.offset_bottom = bottom
+
+func _frame() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#141e1dea")
+	style.border_color = Color("#58645b")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(7)
+	style.content_margin_left = 4
+	style.content_margin_right = 4
+	style.content_margin_top = 3
+	style.content_margin_bottom = 3
+	return style
+
+func _label(text: String, size: int = 11, color: Color = MUTED) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size",size)
+	l.add_theme_color_override("font_color",color)
+	return l
+
+func _new_view(index: int, camera: Camera3D) -> SubViewport:
+	var viewport := SubViewport.new()
+	viewport.name = ["LeftMirrorView","CenterMirrorView","RightMirrorView","ReverseCameraView"][index]
+	viewport.size = Vector2i(112,44) if index < 3 else Vector2i(160,84)
+	viewport.own_world_3d = false
+	viewport.world_3d = camera.get_world_3d()
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.positional_shadow_atlas_size = 0
+	add_child(viewport)
+	var mirror_cam := Camera3D.new()
+	mirror_cam.name = "SharedWorldCamera"
+	mirror_cam.near = 0.11
+	mirror_cam.far = 220.0
+	mirror_cam.fov = 69.0 if index < 3 else 83.0
+	mirror_cam.cull_mask = ((1 << 20)-1) & ~CABIN_MASK
+	viewport.add_child(mirror_cam)
+	mirror_cam.current = true
+	_views.append(viewport)
+	_view_cameras.append(mirror_cam)
+	return viewport
+
+func _feed(parent: Node, viewport: SubViewport, title: String, mirror: bool, size: Vector2) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel",_frame())
+	panel.custom_minimum_size = size
+	parent.add_child(panel)
+	var content := VBoxContainer.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_theme_constant_override("separation",1)
+	panel.add_child(content)
+	content.add_child(_label(title,10,INK))
+	var feed := TextureRect.new()
+	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed.texture = viewport.get_texture()
+	feed.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	feed.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	feed.flip_h = mirror
+	feed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feed.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	feed.custom_minimum_size = Vector2(size.x-10.0,size.y-22.0)
+	content.add_child(feed)
+	return panel
+
+func _ensure_views(camera: Camera3D) -> void:
+	if _initialized:
+		return
+	_initialized = true
+	_canvas = Control.new()
+	_canvas.name = "CabinFeeds"
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_canvas)
+	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preload("res://scripts/safe_area.gd").apply(_canvas)
+	var mirrors := HBoxContainer.new()
+	mirrors.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mirrors.add_theme_constant_override("separation",7)
+	_canvas.add_child(mirrors)
+	_place(mirrors,0.5,0,0.5,0,-210,125,210,193)
+	for i: int in range(3):
+		var panel := _feed(mirrors,_new_view(i,camera),["LEFT","REAR","RIGHT"][i],true,Vector2(134,62))
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_reverse_panel = _feed(_canvas,_new_view(3,camera),"REVERSE CAMERA",false,Vector2(182,100))
+	_place(_reverse_panel,0.5,1,0.5,1,-99,-226,99,-126)
+	_reverse_panel.hide()
+	var dash := PanelContainer.new()
+	dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dash.add_theme_stylebox_override("panel",_frame())
+	_canvas.add_child(dash)
+	_place(dash,0.5,1,0.5,1,-110,-161,110,-131)
+	_dash_label = _label("0 km/h · N · FUEL 100%",12,AMBER)
+	dash.add_child(_dash_label)
+	_canvas.hide()
+
+func _material(color: Color, roughness: float = 0.88) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func _piece(parent: Node3D, label: String, p: Vector3, dimensions: Vector3, mat: Material) -> MeshInstance3D:
+	var piece := MeshInstance3D.new()
+	piece.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	piece.mesh = mesh
+	piece.material_override = mat
+	piece.position = p
+	piece.layers = CABIN_MASK
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(piece)
+	return piece
+
+func _build_interior(truck: Node3D) -> void:
+	if is_instance_valid(_interior):
+		_interior.queue_free()
+	_interior = Node3D.new()
+	_interior.name = "FirstPersonCabin"
+	truck.add_child(_interior)
+	_attached_truck = truck
+	var trim := _material(Color("#24312e"))
+	var dash := _material(Color("#333e39"))
+	var rubber := _material(Color("#161e1b"))
+	var metal := _material(Color("#68766e"),0.52)
+	# An open windshield (no expensive transparent glass): low-poly pillars,
+	# roof rim, side door sills and actual dashboard geometry mounted ahead of
+	# the driver's eye. The mesh layer never appears in auxiliary camera views.
+	_piece(_interior,"Dashboard",Vector3(0,-0.67,-0.99),Vector3(2.02,0.30,0.66),dash)
+	_piece(_interior,"DashboardTop",Vector3(0,-0.48,-1.05),Vector3(1.96,0.11,0.58),trim)
+	_piece(_interior,"InstrumentHood",Vector3(-0.43,-0.40,-0.91),Vector3(0.62,0.10,0.27),rubber)
+	_piece(_interior,"Console",Vector3(0.12,-0.68,-0.72),Vector3(0.40,0.39,0.26),rubber)
+	_piece(_interior,"RoofRim",Vector3(0,0.68,-1.04),Vector3(2.06,0.14,0.33),trim)
+	_piece(_interior,"OverheadLiner",Vector3(0,0.78,-0.09),Vector3(2.04,0.10,1.82),dash)
+	for side: float in [-1.0,1.0]:
+		var column := _piece(_interior,"APillar",Vector3(side*0.98,0.08,-1.09),Vector3(0.13,1.35,0.16),trim)
+		column.rotation.z = side*0.04
+		_piece(_interior,"SideWindowSill",Vector3(side*0.99,-0.53,-0.15),Vector3(0.14,0.25,1.72),trim)
+		_piece(_interior,"DoorPanel",Vector3(side*0.99,-0.87,0.01),Vector3(0.16,0.53,1.58),dash)
+		_piece(_interior,"RearPillar",Vector3(side*1.0,0.06,0.68),Vector3(0.15,1.41,0.16),trim)
+	for i: int in range(3):
+		_piece(_interior,"CenterVent",Vector3(0.13+float(i)*0.115,-0.43,-0.84),Vector3(0.075,0.075,0.08),rubber)
+	_steering_wheel = Node3D.new()
+	_steering_wheel.name = "CockpitSteeringWheel"
+	_steering_wheel.position = Vector3(-0.40,-0.50,-0.61)
+	_interior.add_child(_steering_wheel)
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.20
+	torus.outer_radius = 0.25
+	torus.rings = 12
+	torus.ring_segments = 8
+	ring.mesh = torus
+	ring.material_override = rubber
+	ring.rotation.x = PI*0.5
+	ring.layers = CABIN_MASK
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_steering_wheel.add_child(ring)
+	for angle: float in [0.0,TAU/3.0,TAU*2.0/3.0]:
+		var direction := Vector2.from_angle(angle)
+		var spoke := _piece(_steering_wheel,"Spoke",Vector3(direction.x*0.105,direction.y*0.105,0),Vector3(0.22,0.035,0.04),metal)
+		spoke.rotation.z = angle
+	_piece(_steering_wheel,"Hub",Vector3.ZERO,Vector3(0.13,0.13,0.08),rubber)
+	_interior.hide()
+
+func _set_quality(quality: int) -> void:
+	if quality == _quality:
+		return
+	_quality = clampi(quality,0,3)
+	var mirror_sizes: Array[Vector2i] = [Vector2i(96,36),Vector2i(112,44),Vector2i(136,52),Vector2i(160,60)]
+	var reverse_sizes: Array[Vector2i] = [Vector2i(128,72),Vector2i(160,84),Vector2i(180,100),Vector2i(200,112)]
+	for i: int in range(_views.size()):
+		_views[i].size = mirror_sizes[_quality] if i < 3 else reverse_sizes[_quality]
+		_view_cameras[i].far = [145.0,190.0,255.0,320.0][_quality]
+
+func set_active(active: bool) -> void:
+	if active == _active:
+		return
+	_active = active
+	if is_instance_valid(_canvas):
+		_canvas.visible = active
+	if is_instance_valid(_interior):
+		_interior.visible = active
+	if not active:
+		for view: SubViewport in _views:
+			view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_reversing = false
+	else:
+		_next_mirror_ms = 0
+		_next_reverse_ms = 0
+		_mirror_cursor = 0
+
+func _render_feed(index: int, truck: Node3D) -> void:
+	var xform := truck.global_transform
+	var model_id := int(truck.get("model_id"))
+	var half_width := [1.08,1.28,1.43][clampi(model_id,0,2)] as float
+	var offset: Vector3 = truck.call("get_cab_camera_offset") if truck.has_method("get_cab_camera_offset") else Vector3(0,2.4,-2.0)
+	var rear_edge := absf(offset.z)+0.45
+	var eye := offset.y
+	var loc := Vector3.ZERO
+	var direction := Vector3.BACK
+	match index:
+		0:
+			loc = Vector3(-half_width,eye-0.12,offset.z+0.35)
+			direction = Vector3(-0.20,-0.05,1.0).normalized()
+		1:
+			loc = Vector3(0.0,eye+0.16,rear_edge)
+			direction = Vector3(0.0,-0.10,1.0).normalized()
+		2:
+			loc = Vector3(half_width,eye-0.12,offset.z+0.35)
+			direction = Vector3(0.20,-0.05,1.0).normalized()
+		_:
+			loc = Vector3(0,1.27,rear_edge+0.18)
+			direction = Vector3(0,-0.34,1.0).normalized()
+	var feed_camera := _view_cameras[index]
+	feed_camera.global_position = xform * loc
+	feed_camera.look_at(feed_camera.global_position + xform.basis * direction,Vector3.UP)
+	if not _headless:
+		_views[index].render_target_update_mode = SubViewport.UPDATE_ONCE
+
+func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool, quality: int, speed_kmh: float = 0.0, gear: String = "D", fuel: float = 100.0, steering: float = 0.0) -> void:
+	# Lazily build only on first cabin view; chase/menu never allocate feeds.
+	if not active or not is_instance_valid(truck) or not is_instance_valid(camera):
+		set_active(false)
+		return
+	_ensure_views(camera)
+	if not is_instance_valid(_interior) or _attached_truck != truck:
+		_build_interior(truck)
+	camera.set_cull_mask_value(CABIN_LAYER,true)
+	var offset: Vector3 = truck.call("get_cab_camera_offset") if truck.has_method("get_cab_camera_offset") else Vector3(0,2.4,-2.0)
+	_interior.position = offset
+	_interior.visible = true
+	_steering_wheel.rotation.z = -clampf(steering,-1.0,1.0)*1.8
+	set_active(true)
+	_set_quality(quality)
+	if reversing != _reversing:
+		_next_reverse_ms = 0
+	_reversing = reversing
+	_reverse_panel.visible = reversing
+	_dash_label.get_parent().visible = not reversing
+	if not reversing:
+		_views[3].render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var current_text := "%d km/h   ·   %s   ·   FUEL %d%%" % [roundi(absf(speed_kmh)),gear,roundi(clampf(fuel,0.0,100.0))]
+	if current_text != _dash_text:
+		_dash_text = current_text
+		_dash_label.text = _dash_text
+	# At most one auxiliary render per main frame. Reverse gets priority, while
+	# mirrors cycle at 1.5–4 Hz per camera depending on device quality.
+	var now: int = Time.get_ticks_msec()
+	if reversing and now >= _next_reverse_ms:
+		_render_feed(3,truck)
+		_next_reverse_ms = now + int([210,160,130,105][_quality])
+	elif now >= _next_mirror_ms:
+		_render_feed(_mirror_cursor,truck)
+		_mirror_cursor = (_mirror_cursor+1)%3
+		_next_mirror_ms = now + int([220,155,115,85][_quality])
+
+func _exit_tree() -> void:
+	if is_instance_valid(_interior):
+		_interior.queue_free()

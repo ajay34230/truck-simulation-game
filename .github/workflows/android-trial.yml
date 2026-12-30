@@ -1,4 +1,4 @@
-name: Mountain Android trial APK
+name: Beyond Roads Android trial APK
 on:
   workflow_dispatch:
   push:
@@ -7,7 +7,7 @@ on:
       - '.github/workflows/android-trial.yml'
       - 'project.godot'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: mountain-android
   cancel-in-progress: false
@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk=build/TruckSimulationGame-Mountain.apk
+          apk=build/TruckSimulationGame-BeyondRoads.apk
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose --print-certs "$apk"
           "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$apk" | tee build/apk-metadata.txt
           unzip -Z1 "$apk" | grep '^lib/arm64-v8a/libgodot_android.so$'
@@ -80,10 +80,26 @@ jobs:
           ls -lh "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: TruckSimulationGame-Mountain-v0.2
+          name: TruckSimulationGame-BeyondRoads-v0.3
           path: |
-            build/TruckSimulationGame-Mountain.apk
+            build/TruckSimulationGame-BeyondRoads.apk
             build/apk-metadata.txt
             build/apk-sha256.txt
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish verified v0.3 trial APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.3-beyond-roads >/dev/null 2>&1; then
+            echo "Trial release already exists; preserve its signed APK."
+            exit 0
+          fi
+          cp build/TruckSimulationGame-BeyondRoads.apk build/Truck_Simulation_Game_Beyond_Roads_v0.3.apk
+          (cd build && sha256sum Truck_Simulation_Game_Beyond_Roads_v0.3.apk > SHA256SUMS.txt)
+          gh release create v0.3-beyond-roads build/Truck_Simulation_Game_Beyond_Roads_v0.3.apk build/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Beyond Roads v0.3 - Ten Regions Trial" --notes "Low-poly Android trial. Signed and verified by CI; real-device handling, mirrors, performance and stability require testing. Separate application ID allows installation alongside v0.2." --prerelease

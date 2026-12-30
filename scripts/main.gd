@@ -1,6 +1,8 @@
 extends Node3D
 
 const WorldScript = preload("res://scripts/mountain_world.gd")
+const Regions = preload("res://scripts/region_catalog.gd")
+const CockpitScript = preload("res://scripts/cockpit_view.gd")
 const TruckScript = preload("res://scripts/truck.gd")
 const UIScript = preload("res://scripts/game_ui.gd")
 const EconomyScript = preload("res://scripts/economy.gd")
@@ -26,6 +28,7 @@ var journey_slot: int = 0
 var quick_config: Dictionary = {}
 var autosave_timer: float = 0.0
 var route_full: PackedVector2Array = PackedVector2Array()
+var route_branches: Array = []
 var last_completion: Dictionary = {}
 var failure_reason: String = ""
 var is_settings_open: bool = false
@@ -35,6 +38,10 @@ var truck
 var traffic
 var ui
 var camera: Camera3D
+var cockpit
+var camera_yaw: float = 0.0
+var camera_pitch: float = 0.0
+var last_region: int = 0
 var sun: DirectionalLight3D
 var engine_audio: AudioStreamPlayer
 var horn_audio: AudioStreamPlayer
@@ -68,9 +75,7 @@ func _ready() -> void:
 	world.name = "MountainWorld"
 	add_child(world)
 	world.update_stream(0.0)
-	for route_s in range(0,10001,80):
-		var route_pos: Vector3 = world.pose(float(route_s)).position
-		route_full.append(Vector2(route_pos.x,route_pos.z))
+	_refresh_route_map()
 	traffic = TrafficScript.new()
 	add_child(traffic)
 	traffic.setup(world)
@@ -85,6 +90,8 @@ func _ready() -> void:
 	camera.near = 0.15
 	camera.far = 900.0
 	add_child(camera)
+	cockpit = CockpitScript.new()
+	add_child(cockpit)
 	ui = UIScript.new()
 	ui.name = "Interface"
 	add_child(ui)
@@ -115,6 +122,35 @@ func _ready() -> void:
 	_apply_settings(settings_values)
 	_update_camera(1.0, true)
 	_show_menu()
+
+func _refresh_route_map() -> void:
+	route_full.clear()
+	for route_s in range(0,int(world.total_length)+1,80):
+		var route_pos: Vector3 = world.pose(float(route_s)).position
+		route_full.append(Vector2(route_pos.x,route_pos.z))
+	var finish: Vector3 = world.pose(float(world.total_length)).position
+	route_full.append(Vector2(finish.x,finish.z))
+	route_branches.clear()
+	for bridge: Dictionary in world.bridges():
+		var line := PackedVector2Array()
+		for route_s in range(int(bridge.branch_start),int(bridge.branch_end)+1,10):
+			var branch_pose: Vector3 = world.pose(float(route_s),int(bridge.branch_id)).position
+			line.append(Vector2(branch_pose.x,branch_pose.z))
+		var branch_end: Vector3 = world.pose(float(bridge.branch_end),int(bridge.branch_id)).position
+		line.append(Vector2(branch_end.x,branch_end.z))
+		if line.size()>1: route_branches.append(line)
+
+func _set_region(id: int) -> void:
+	id = clampi(id,0,Regions.REGIONS.size()-1)
+	if int(world.region_id) != id:
+		world.configure_region(id)
+		_refresh_route_map()
+		if is_instance_valid(traffic): traffic.setup(world)
+	last_region = id
+	if is_instance_valid(truck) and delivery_phase == "menu":
+		truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
+		truck.reset_at(0.0)
+	world.update_stream(0.0)
 
 func _build_environment() -> void:
 	var env := Environment.new()
@@ -162,6 +198,7 @@ func _show_menu(page: String = "home") -> void:
 	is_settings_open = false
 	settings_ui.hide_settings()
 	ui.hide_hud()
+	if is_instance_valid(cockpit): cockpit.set_active(false)
 	_set_checkpoint(-1.0, false)
 	if is_instance_valid(engine_audio): engine_audio.stop()
 	_open_page(page)
@@ -186,6 +223,11 @@ func _open_page(page: String) -> void:
 func _menu_data() -> Dictionary:
 	var data: Dictionary = economy.career_data()
 	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].name,"cargo":"Free drive cargo" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
+	data["regions"] = Regions.REGIONS
+	data["route_branches"] = route_branches
+	data["region_id"] = int(world.region_id)
+	data["region_name"] = str(Regions.REGIONS[int(world.region_id)].name)
+	data["region_length"] = float(world.total_length)
 	return data
 
 func _garage_camera() -> void:
@@ -234,6 +276,7 @@ func _make_rules(overrides: Dictionary = {}) -> Dictionary:
 	if difficulty == 3 and overrides.is_empty():
 		rules.fuel_sim = true; rules.vehicle_damage = true; rules.cargo_damage = true; rules.traffic_density = 3; rules.steering_assist = false
 	elif difficulty == 0 and overrides.is_empty(): rules.traffic_density = mini(int(rules.traffic_density),1)
+	elif difficulty >= 2 and overrides.is_empty() and int(rules.traffic_density)>0: rules.traffic_density = 3
 	var mult: float = [0.82,1.0,1.17,1.35][difficulty]
 	if not rules.fuel_sim: mult *= 0.83
 	if not rules.vehicle_damage: mult *= 0.72
@@ -284,6 +327,7 @@ func _start_contract() -> void:
 	quick_config.clear()
 	run_rules = _make_rules()
 	var c: Dictionary = EconomyScript.CONTRACTS[economy.selected_contract]
+	_set_region(int(c.get("region",0)))
 	destination = float(c.distance)
 	_build_minimap()
 	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
@@ -299,11 +343,13 @@ func _start_quick(payload: Dictionary) -> void:
 	var ti := clampi(int(payload.get("truck",economy.selected_truck)),0,2)
 	if not economy.owned[ti]: front.show_feedback("Choose an owned truck."); return
 	var cargo := clampf(float(payload.get("cargo_kg",0)),0.0,float(economy.capacity(ti)))
-	var start := clampf(float(payload.get("start",0)),0.0,9980.0)
+	var region := clampi(int(payload.get("region",0)),0,Regions.REGIONS.size()-1)
+	_set_region(region)
+	var start := clampf(float(payload.get("start",0)),0.0,float(world.total_length)-20.0)
 	journey_slot = _free_slot()
 	if journey_slot < 0: front.show_feedback("All save slots occupied. Delete a saved journey first."); return
 	journey_id = _new_id()
-	quick_config = {"truck":ti,"start":start,"cargo_kg":cargo,"traffic":clampi(int(payload.get("traffic",2)),0,3),"fuel":bool(payload.get("fuel",true)),"damage":bool(payload.get("damage",true))}
+	quick_config = {"truck":ti,"region":region,"start":start,"cargo_kg":cargo,"traffic":clampi(int(payload.get("traffic",2)),0,3),"fuel":bool(payload.get("fuel",true)),"damage":bool(payload.get("damage",true))}
 	run_rules = _make_rules({"traffic_density":quick_config.traffic,"fuel_sim":quick_config.fuel,"vehicle_damage":quick_config.damage,"cargo_damage":quick_config.damage})
 	destination = float(world.total_length)
 	_build_minimap()
@@ -321,6 +367,7 @@ func _begin_drive(phase: String, start: float) -> void:
 	truck.set_realtime_shadows(bool(settings_values.get("shadows",false)))
 	world.update_stream(start)
 	camera_mode = int(settings_values.get("default_camera",0))
+	camera_yaw=0.0; camera_pitch=0.0
 	headlights = false
 	truck.set_headlights(false)
 	delivery_phase = phase
@@ -335,7 +382,7 @@ func _begin_drive(phase: String, start: float) -> void:
 
 func _snapshot() -> Dictionary:
 	if not delivery_phase in ["pickup","drive","quick"]: return {}
-	return {"journey_id":journey_id,"phase":delivery_phase,"truck_id":truck.model_id,"contract_idx":-1 if delivery_phase=="quick" else economy.selected_contract,"distance_m":truck.distance_m,"lateral_m":truck.lateral_m,"speed_mps":truck.speed_mps,"fuel":truck.fuel,"damage":truck.damage,"cargo_condition":truck.cargo_condition,"cargo_kg":truck.cargo_kg,"elapsed":elapsed,"destination":destination,"active_time":active_time,"heading_error":truck.heading_error,"rolled_over":truck.rolled_over,"headlights":headlights,"camera_mode":camera_mode,"difficulty":int(run_rules.get("difficulty",1)),"simulation_multiplier":float(run_rules.get("reward_multiplier",1)),"last_recovery_distance":last_recovery_distance,"run_rules":run_rules,"quick_config":quick_config}
+	return {"journey_id":journey_id,"region_id":int(world.region_id),"branch_id":int(truck.get("branch_id")),"phase":delivery_phase,"truck_id":truck.model_id,"contract_idx":-1 if delivery_phase=="quick" else economy.selected_contract,"distance_m":truck.distance_m,"lateral_m":truck.lateral_m,"speed_mps":truck.speed_mps,"fuel":truck.fuel,"damage":truck.damage,"cargo_condition":truck.cargo_condition,"cargo_kg":truck.cargo_kg,"elapsed":elapsed,"destination":destination,"active_time":active_time,"heading_error":truck.heading_error,"rolled_over":truck.rolled_over,"headlights":headlights,"camera_mode":camera_mode,"difficulty":int(run_rules.get("difficulty",1)),"simulation_multiplier":float(run_rules.get("reward_multiplier",1)),"last_recovery_distance":last_recovery_distance,"run_rules":run_rules,"quick_config":quick_config}
 
 func _save_journey(slot: int = -1, notify: bool = true, overwrite: bool = false) -> bool:
 	var snap: Dictionary = _snapshot()
@@ -372,6 +419,7 @@ func _load_journey(slot: int = -1) -> void:
 	var phase: String = str(snap.phase)
 	if phase == "quick_drive": phase = "quick"
 	if phase != "quick": economy.selected_truck = ti; economy.selected_contract = int(snap.contract_idx)
+	_set_region(int(snap.get("region_id",0)))
 	destination = float(snap.get("destination",world.total_length))
 	_build_minimap()
 	truck.setup(world,ti,economy.upgrade_stats(ti),float(snap.cargo_kg))
@@ -381,6 +429,9 @@ func _load_journey(slot: int = -1) -> void:
 	last_recovery_distance = float(snap.get("last_recovery_distance",0.0))
 	# Resume stationary at the saved station: avoids spawning with stale motion/contact state.
 	truck.lateral_m = clampf(float(snap.get("lateral_m",0)),-2.5,2.5)
+	var saved_branch: int = int(snap.get("branch_id",0))
+	var branch: Dictionary = world.branch_info(float(snap.distance_m))
+	if saved_branch>0 and int(branch.get("branch_id",0))==saved_branch: truck.restore_branch(saved_branch)
 	truck.rolled_over = bool(snap.get("rolled_over",false))
 	elapsed = float(snap.elapsed); active_time = float(snap.get("active_time",elapsed))
 	camera_mode = clampi(int(snap.get("camera_mode",0)),0,4)
@@ -409,6 +460,8 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"new_game":
 			if bool(payload.get("confirmed",false)): _reset_career()
 		"quick_start": _start_quick(payload)
+		"map_region":
+			if delivery_phase == "menu": _set_region(index); _open_page("map")
 		"start_contract":
 			economy.selected_contract = clampi(int(payload.get("index",economy.selected_contract)),0,EconomyScript.CONTRACTS.size()-1)
 			_start_contract()
@@ -558,6 +611,8 @@ func _set_checkpoint(s: float, pickup: bool) -> void:
 
 func _action() -> void:
 	if paused: return
+	if delivery_phase in ["drive","quick"] and truck.has_method("choose_detour") and bool(truck.call("choose_detour")):
+		_notify("Alternate road selected. Drive slowly through the junction."); return
 	if delivery_phase == "pickup":
 		if absf(truck.distance_m) > 15.0 or absf(truck.speed_mps) > 1.2:
 			_notify("Stop at the green pickup zone.")
@@ -569,7 +624,7 @@ func _action() -> void:
 			truck.cargo_kg = float(c.cargo_kg)
 		delivery_phase = "drive"
 		_set_checkpoint(destination,false)
-		_notify("Cargo loaded. Follow the mountain road.")
+		_notify("Cargo loaded. Follow the route and obey bridge signs.")
 		_autosave_now()
 	elif delivery_phase == "drive":
 		if absf(truck.distance_m - destination) > 16.0:
@@ -598,6 +653,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	_set_checkpoint(-1.0,false)
 	if is_instance_valid(engine_audio): engine_audio.stop()
 	ui.suspend_input()
+	if is_instance_valid(cockpit): cockpit.set_active(false)
 	var result: Dictionary = last_completion.duplicate(true)
 	var career_info: Dictionary = economy.career_data()
 	for key in ["xp_progress","next_level_xp","current_level_xp"]:
@@ -619,6 +675,7 @@ func _toggle_pause() -> void:
 	if delivery_phase in ["menu","complete"]: return
 	if paused: _resume(); return
 	paused = true
+	if is_instance_valid(cockpit): cockpit.set_active(false)
 	ui.suspend_input()
 	engine_audio.stream_paused = true
 	_open_page("pause")
@@ -634,6 +691,8 @@ func _resume() -> void:
 func _switch_camera() -> void:
 	var modes := 5 if absf(float(truck.speed_mps)) < 0.2 else 4
 	camera_mode = (camera_mode + 1) % modes
+	camera_yaw=0.0; camera_pitch=0.0
+	if camera_mode != 1 and is_instance_valid(cockpit): cockpit.set_active(false)
 	_notify(["Chase camera","Cabin camera","Bumper camera","Wide camera","Parked orbit camera"][camera_mode],1.5)
 
 func _toggle_headlights() -> void:
@@ -644,10 +703,12 @@ func _toggle_headlights() -> void:
 func _recover() -> void:
 	if not delivery_phase in ["drive","pickup","quick"]: return
 	var safe := clampf(truck.distance_m - 12.0,0.0,destination)
+	var safe_branch: int = int(truck.branch_id)
 	var dmg := float(truck.damage)
 	var cargo := float(truck.cargo_condition)
 	var fuel := float(truck.fuel)
 	truck.reset_at(safe)
+	if safe_branch>0: truck.restore_branch(safe_branch)
 	truck.damage = clampf(maxf(float(truck.damage),dmg) + (3.0 if run_rules.get("vehicle_damage",true) else 0.0),0.0,100.0)
 	truck.cargo_condition = clampf(minf(float(truck.cargo_condition),cargo) - (2.0 if run_rules.get("cargo_damage",true) else 0.0),0.0,100.0)
 	truck.fuel = clampf(minf(float(truck.fuel),fuel),0.0,100.0)
@@ -751,7 +812,12 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera): return
 	if not paused and delivery_phase not in ["menu","complete"]:
+		var drag: Vector2 = ui.consume_camera_drag()
+		if drag.length_squared()>0.0:
+			camera_yaw=clampf(camera_yaw-drag.x*0.006,-1.50 if camera_mode==1 else -PI,1.50 if camera_mode==1 else PI)
+			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)
 		_update_camera(delta,false)
+		if not headless: cockpit.update_view(camera_mode==1,truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 		if is_instance_valid(engine_audio):
 			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.throttle) * 0.24,0.7,2.0)
 			var master: float = float(settings_values.get("master_volume",1.0)) if not bool(settings_values.get("mute",false)) else 0.0
@@ -786,7 +852,9 @@ func _update_camera(delta: float, snap: bool) -> void:
 			target = center + Vector3.UP * 1.2
 		1:
 			wanted = xform * truck.get_cab_camera_offset()
-			target = wanted + ahead * 22.0 + Vector3.UP * 0.03
+			var look: Vector3 = ahead.rotated(Vector3.UP,camera_yaw)
+			look = look.rotated(look.cross(Vector3.UP).normalized(),camera_pitch)
+			target = wanted + look * 22.0
 		2:
 			wanted = center + Vector3.UP * 1.0 + ahead * (2.5 + float(truck.model_id) * 0.9)
 			target = wanted + ahead * 30.0 + Vector3.UP * 0.2
@@ -797,7 +865,8 @@ func _update_camera(delta: float, snap: bool) -> void:
 			wanted = center + Vector3.UP * 5.0 - ahead * 10.0
 			target = center + ahead * 6.0 + Vector3.UP * 0.8
 	if camera_mode in [0,3,4]:
-		var offset: Vector3 = wanted-center
+		var offset: Vector3 = (wanted-center).rotated(Vector3.UP,camera_yaw)
+		if absf(camera_pitch)>0.001: offset=offset.rotated(side,camera_pitch)
 		offset.y *= float(settings_values.get("height",1.0))
 		offset.x *= float(settings_values.get("distance",1.0)); offset.z *= float(settings_values.get("distance",1.0))
 		wanted = center+offset
@@ -819,10 +888,25 @@ func _update_dashboard() -> void:
 			objective = "Stop inside delivery zone and press ACTION." if hints else "Delivery zone"
 		status_text = "DELIVERY"
 	elif delivery_phase == "quick":
-		objective = "Explore the mountain route. No career rewards."
+		objective = "Explore %s. No career rewards." % str(Regions.REGIONS[int(world.region_id)].name)
 		status_text = "QUICK DRIVE"
 	elif delivery_phase == "complete":
 		objective = "Delivery complete · +%d coins · ACTION: garage" % last_reward
 		status_text = "SUCCESS"
+	var bridge: Dictionary = world.bridge_info(float(truck.distance_m))
+	var action_override := ""
+	if not bridge.is_empty() and delivery_phase in ["drive","quick"]:
+		var active_branch: int = int(truck.get("branch_id"))
+		if active_branch > 0:
+			status_text = "BYPASS · %d KM/H" % int(bridge.get("branch_speed_kmh",25))
+		else:
+			status_text = "BRIDGE · %d KM/H · %.1f T" % [int(bridge.get("speed_kmh",25)),float(bridge.get("max_mass_kg",0))/1000.0]
+			if truck.has_method("can_choose_detour") and bool(truck.call("can_choose_detour")):
+				action_override="TAKE BYPASS"
+				objective="Alternate road available. Slow down and turn or press TAKE BYPASS."
+		var warning: String = str(truck.bridge_status)
+		if not str(traffic.upcoming_bridge_status).is_empty(): warning=str(traffic.upcoming_bridge_status)
+		if not warning.is_empty(): objective=warning
+	if not str(truck.traffic_status).is_empty() and bridge.is_empty() and delivery_phase in ["drive","quick"]: objective=str(truck.traffic_status)
 	if message_timer > 0.0 and bool(settings_values.get("notifications",true)): objective = message
-	ui.update_hud({"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":"COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("PAUSE" if delivery_phase=="quick" else "DELIVER CARGO")),"cargo":EconomyScript.CONTRACTS[economy.selected_contract].cargo})
+	ui.update_hud({"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":route_branches,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("PAUSE" if delivery_phase=="quick" else "DELIVER CARGO"))),"cargo":EconomyScript.CONTRACTS[economy.selected_contract].cargo})

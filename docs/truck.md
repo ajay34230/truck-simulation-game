@@ -1,29 +1,42 @@
-# Truck subsystem — Mountain Edition trial
+# Truck, bridge and traffic dynamics — lightweight simulator
 
-The truck runs on a deterministic road-coordinate controller rather than a free rigid-body vehicle. The same mountain route sampler controls the road and the vehicle. This avoids wheel collision meshes, high solver iterations, grounding gaps at streamed chunk boundaries and per-wheel raycasts. Steering provides lateral motion and a small cornering drift; a forgiving route-follow assist keeps a centered truck aligned on switchbacks without requiring perfect touch inputs.
+The truck uses continuous road-coordinate physics rather than a free rigid-body solver. The same deterministic route sampler describes the vehicle and its road. This avoids per-wheel mesh contacts, solver iteration overhead and grounding gaps when regional road chunks stream in or out. The architecture keeps all three truck models and the procedural low-poly rendering separate from the movement calculations.
 
-## API
+## Dynamics
 
-- `setup(world, model_id, upgrades, cargo_kg)`: build one of three procedural lightweight truck prefabs and initialize its state.
-- `reset_at(s)`: place at road distance `s`, stopped and upright; preserve damage, fuel and cargo condition for recovery policy.
-- `set_cargo(weight_kg)`: preserve current state and alter load and simple cargo geometry.
-- `step(delta, throttle, brake, steering, handbrake)`: update signed speed, position, steering, traction, grades, fuel, damage, automatic gear and rollover.
-- `set_headlights(enabled)`: two shadowless spotlights plus emissive lamp faces.
-- `get_cab_camera_offset()`, `get_capacity()`, `get_max_speed()`: integration helpers.
-- Public state: `distance_m`, `lateral_m`, `speed_mps`, `gear`, `rpm`, `fuel`, `damage`, `cargo_condition`, `rolled_over`, `cargo_kg`, `headlights_on`.
+Each truck has its own empty mass, cargo capacity, wheelbase, powertrain acceleration, brakes and fuel rate. Gross mass includes cargo. Longitudinal integration uses Newtonian force divided by gross mass: engine traction, grade gravity, rolling resistance, aerodynamic drag, braking and engine braking. Available tire friction caps traction and braking on regional surfaces and shoulders. Signed speed supports reverse, and the automatic gear/RPM display reflects current speed and throttle. Braking takes longer with greater mass. Engine power, brakes, tyres, suspension, fuel capacity, durability and cargo capacity use the validated garage upgrade levels.
 
-Brake applies service brakes while moving forward and selects reverse when held after stopping. Accelerator selects forward after reversing. Handbrake explicitly stops and holds the truck. Lateral position changes smoothly from steering and speed. Cargo mass and vehicle damage reduce acceleration; grade modifies acceleration through gravity; shoulder surfaces reduce grip. Aggressive high-speed edge impacts cause damage and can overturn the vehicle. Recovery is intentionally delegated to the parent delivery manager, so reward penalties cannot be bypassed by resetting a single subsystem.
+Steering uses a speed-dependent bicycle-model steer angle and yaw rate limited by surface grip. Lateral inertia/slip, route curvature, heading and lateral displacement are integrated at fixed time steps. Assisted mode adds lane centering and a curvature-preview speed governor for budget-device touch controls. The preview reduces speed before tight switchbacks and calculates a safe turn speed from curvature and available lateral acceleration. Expert/unassisted driving leaves curve braking and steering to the player. This is not a complete tire contact-patch, differential or deformable chassis simulation.
 
-All truck meshes are standard shared low-sided primitives, no third-party assets. A single unshaded oval adds fake contact grounding without shadow-map rendering. The cabin view has a placeholder camera mount, not a detailed interior. Actual cabin interiors, genuine tire-slip dynamics, deformable cargo, collision against arbitrary traffic/props, true rigid-body suspension and full tire friction remain future solver/asset work.
+A critically damped visual spring animates acceleration/braking pitch and cornering roll, with surface-dependent bob, rotating wheels and actual front-wheel steering pivots. Road-edge impacts scrub speed and can cause cargo/durability damage or rollover; the recovery API restores an upright position without silently undoing damage or fuel use. Traffic contact uses an overlap test in continuous route/lateral coordinates, collision normal, relative closing velocity, reduced mass, low restitution and equal/opposite momentum changes. Separation is shared according to inverse mass. It therefore affects both vehicles, unlike the older one-sided damage trigger. Contact energy contributes to damage and cargo loss. NPC cars use a bounded pool and car-following gap/braking logic; assisted trucks also limit speed behind slower traffic.
 
-## Headless fixed-step validation
+## Bridges and bypasses
 
-Executed with Godot 4.8, the project's actual MountainWorld road sampler and the controller at a fixed 1/30s step, sustained full throttle/no steering, no graphics rendering:
+The world API exposes per-bridge location, posted speed, weight limit, lane count and a spatially separate deterministic bypass route. The truck anticipates a bridge speed limit and brakes before entry. Gross mass above the posted limit safely stops the truck before the deck; steering toward the signed bypass side at the junction or calling `choose_detour()` selects the alternate route. The driver must choose before the junction (or reverse to it if they pass). The vehicle then follows the actual bypass pose, grade and progress scale: bypass travel uses its physical longer path rather than teleportation. The branch clears after rejoining. HUD status and speed-limit values are exposed to the game UI.
 
-| Model | Cargo | Distance | Simulated time | Fuel remaining | Damage |
-|---|---:|---:|---:|---:|---:|
-| Trail Pickup | 500 kg | 10,000m | 405.43 s | 79.93% | 0% |
-| Cargo 4×2 | 2,200 kg | 10,000m | 461.77 s | 71.27% | 0% |
-| Summit Hauler | 4,800 kg | 10,000m | 484.30 s | 65.21% | 0% |
+Single-lane traffic uses temporary directional bridge reservations. Cars and the player approaching an occupied one-lane bridge receive a graduated braking limit and a stop point, with enough extra approach space to allow an exiting car to return to its normal lane. The player can resume when the queue clears. Two-lane bridges do not impose directional locking. Detoured trucks are treated as separate from main-road cars only after the two route paths actually separate spatially. Traffic density tiers use 0, 2, 4 and 6 actors; quality affects visual culling range, not the contact/traffic simulation. Region reconfiguration reuses the bounded pool rather than accumulating actor nodes.
 
-Each remained centered and completed the route upright. Reverse reached -5.60m/s from the 100m mark, and sustained edge steering registered damage. A separate high-speed heavy-truck edge test triggered a rollover (26.86% damage and 76.73% cargo condition remaining), and reset returned the truck to the chosen route station upright while preserving damage. These are simulation/logic tests, not a phone-performance benchmark or proof of visual fidelity.
+## APIs
+
+- `setup(world, model_id, upgrades, cargo_kg)`, `reset_at(s)`, `set_cargo(weight_kg)`, `step(delta, throttle, brake, steering, handbrake)`
+- `get_capacity()`, `get_max_speed()`, `get_gross_mass_kg()`, `get_vehicle_width()`, `get_vehicle_length()`, `get_cab_camera_offset()`
+- `branch_id`, `can_choose_detour()`, `choose_detour()`, `restore_branch(id)`, `is_on_detour()`, `bridge_status`, `speed_limit_kmh`
+- `route_velocity()`, `apply_collision_impulse(delta_v,separation,closing_speed,contact_energy)`, `set_traffic_constraint(limit_mps,status,stop_s)`
+- Public state: `distance_m`, `lateral_m`, `speed_mps`, `gear`, `rpm`, `fuel`, `damage`, `cargo_condition`, `rolled_over`, `cargo_kg`, `headlights_on`, `steering_assist`, `traffic_status`, `lateral_slip_mps`, `lateral_acceleration`, `longitudinal_acceleration`
+- `set_headlights()`, `set_body_color()`, `set_realtime_shadows()`
+- Traffic: `setup(world)`, `reset(s)`, `step(dt,truck,quality)` plus density, active_count, status, upcoming_bridge_status.
+
+All meshes are standard shared low-sided primitives with no third-party vehicle assets. The original 1.02-second synthetic twin-chamber truck horn uses two modulated air-horn voices, shaped harmonics, pressure envelopes and mild saturation; 22.05 kHz mono PCM WAV, about 45 KB. A single unshaded oval gives contact grounding in very low graphics settings. Detailed cabin interiors, independent wheel collision suspension, arbitrary free-roaming NPC routes, real damage deformation and full force simulation remain future work.
+
+## Validation
+
+Headless Godot 4.8, 30 Hz fixed step with the actual MountainWorld sampler:
+
+- Loaded 500 kg pickup, 2,200 kg medium, and 4,800 kg heavy truck all completed the 10 km Himalayan route at sustained throttle with assisted curve preview and no collision damage or rollover. Heavy truck selected both weight-limit bypasses. Runtime was simulated game time, not a device benchmark.
+- Focused regression `godot --headless --path . --script res://tests/test_vehicle_dynamics.gd`: all 14 assertions passed.
+- Measured empty vs 4,800 kg heavy-truck acceleration after 4 seconds: 9.90 vs 6.18 m/s. After one second of service braking from 12 m/s: empty 4.76, loaded 7.15 m/s, demonstrating inertia.
+- Speed-limited 22 km/h bridge reached a peak of 22.01 km/h on the deck. Heavy vehicle stopped at 3,314.25 m before the 3,320 m bridge entry. Selecting the detour produced a measured 76.1 m spatial offset from the main road and rejoined by the end of the run.
+- Traffic tiers activated exactly 0/2/4/6 cars. A 14 m/s truck meeting a 10 m/s oncoming car in the same lane reduced truck speed to 3.17 m/s, car speed to zero and caused 31.3% truck damage. A slower lead-vehicle warning/follow constraint triggered correctly.
+- A truck yielded to a car already on the single-lane bridge, stopped safely before the deck, then crossed after the opposing traffic cleared. Continued to 3,954.3 m without vehicle damage or rollover. Repeated setup retained only six actor nodes.
+
+These validate trajectory, force, contact, queue, speed and branch logic. They do not prove Android sustained FPS, real tire behavior, or literal vehicle crash fidelity; the game deliberately retains the mobile-friendly road-coordinate approximation.

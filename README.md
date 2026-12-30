@@ -1,29 +1,15 @@
-# Truck Simulation Game
-## Truck Delivery Simulator – Beyond Roads | Mountain Edition v0.2
+# Truck Simulation Game — Beyond Roads
+## v0.3 Ten Regions Trial | Android / Godot 4.8
 
-An original, lightweight, fully offline truck-driving simulator for Godot 4.x. Mountain Edition contains one 10 km Himalayan-inspired region. No other regions or realistic graphics were made.
-
-### Start here for AI handoff
-Read [PROJECT.md](PROJECT.md) for completed/remaining tasks, file map, approval gates and next milestone. See [AGENTS.md](AGENTS.md) for the token-saving workflow and [Android build guide](docs/ANDROID_BUILD.md).
+Original low-poly offline truck-delivery simulator. Ten distinct environments (73 km main roads), 11 bridge bypasses, 3 trucks, 13 career contracts, garage, Quick Drive, persistent settings and local journey slots. Existing v0.2 Mountain APK was confirmed working by the user; v0.3 is the next test milestone.
 
 ### Run
-Extract the ZIP, import `project.godot` into Godot 4.8 (tested version), then press F5. The professional menu includes Continue Journey, New Game, Quick Drive, Career, Contracts, World Map, Garage, Achievements, Profile, Settings, Help, Credits and Exit. Continue is enabled only for a valid active saved journey. New Game requires confirmation before deleting career and save slots.
+Open project.godot in Godot 4.8 stable (Compatibility renderer), press F5. Landscape phones: select a region in Quick Drive or choose a contract. Steering wheel or classic buttons in Settings > Controls. Accelerator, brake/reverse, handbrake, horn and camera. Swipe the free screen area to look around. In cabin mode, the left/central/right cameras show live world feeds; the reverse dashboard appears in reverse. Follow road signs, give way on occupied single-lane bridges, obey speed/weight restrictions and take the bypass before the fork.
 
-### What is new in v0.2
-- Dark automotive menu system, real gameplay-model garage preview, independent upgrades, truck purchase/sale, paint and repair.
-- XP/levels, delivery history, achievements, difficulty, career stats, success/failure results with reward/penalty breakdown.
-- Quick Drive with owned truck, cargo, start station, traffic, fuel and damage options; no career reward.
-- Centralized validated settings with ten categories, 47 live preferences, previews, reset/category cancellation and timed rollback for risky graphics settings. English only; unsupported options are hidden or marked future.
-- Three local journey slots, current journey autosave/manual save, validated resume, corruption checks, local export/import and duplicate-reward protection.
-- Pause screen with resume, restart, save, map/details/status, settings, recover, abandon and main menu.
-- Adjustable HUD/control layout and appearance; phone safe-area insets supported in code, physical-device layout unverified.
-- Existing procedural route, three truck models, four career contracts, low-poly art, engine/horn effects, and 250 m streamed chunks retained.
+Desktop: W/up accelerate, S/down brake/reverse, A/D/left/right steer, Space handbrake, E action/bypass, C camera, L headlights, R recover, H horn, Esc pause. Right mouse drag to look.
 
-### Controls
-W/up accelerator; S/down brake/reverse; A/D or arrows steer; Space handbrake; E collect/deliver; C camera; L headlights; H horn; R recover; Esc pause/back. Mobile uses dedicated hold buttons; simultaneous touch is supported. Brake becomes reverse when held after stopping; use handbrake to hold position.
+### Build
+Use the Android Trial export preset and `bash tools/build_android.sh` (official matching Android templates, Java/SDK required). CI workflow builds and signature-verifies milestone APKs. v0.3 uses a separate application ID to coexist with the existing v0.2 trial. The source is designed for 30 FPS; actual phone performance needs measurement.
 
-### Android export
-Matching Godot Android templates, Java/Android SDK and debug keystore must be configured in Godot. The `Android Trial` ARM64+ARMv7 landscape export preset and `tools/build_android.sh` are included. GitHub Actions supplied the missing toolchain and successfully built a signed test APK (~54 MiB, ARM64+ARMv7). [Successful Android build](https://github.com/ajay34230/truck-simulation-game/actions/runs/52708896412). 30 FPS default/30 Hz fixed physics is configured, not a measured phone result.
-
-### Tests and handoff
-`tools/test.sh` first imports, then runs the driving regression and menu/settings integration tests using separate temporary save directories. See `docs/test-output.txt`, `docs/menu-test-output.txt`, `docs/BENCHMARK.md`, and the subsystem documentation. `python3 tools/update_graph.py` incrementally updates the project knowledge graph. A local Git history is maintained; the repository is intended for the dedicated GitHub project, with status and handoff documents maintained alongside code.
+### AI handoff
+Read [PROJECT.md](PROJECT.md), [AGENTS.md](AGENTS.md), [STATUS](docs/STATUS.md), [knowledge graph](docs/knowledge_graph.json), [handoff](docs/HANDOFF.md), [tests/benchmarks](docs/BENCHMARK.md), [Android guide](docs/ANDROID_BUILD.md), [known issues](docs/KNOWN_ISSUES.md) and [licenses](docs/ASSET_LICENSES.md). `bash tools/test.sh` runs headless regression; `python3 tools/update_graph.py` updates only changed symbol entries. No realistic graphics until approved.

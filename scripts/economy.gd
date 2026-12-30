@@ -21,7 +21,16 @@ const CONTRACTS := [
 	{"name":"Pine Village Supplies", "description":"Food supplies · local hillside delivery", "cargo":"Food supplies", "cargo_kg":350, "distance_km":2.5, "distance":2500.0, "reward":400, "difficulty":1},
 	{"name":"Ridge Clinic", "description":"Medical supplies · switchback climb", "cargo":"Medical supplies", "cargo_kg":500, "distance_km":5.8, "distance":5800.0, "reward":850, "difficulty":2},
 	{"name":"Summit Depot", "description":"Construction materials · complete mountain route", "cargo":"Construction materials", "cargo_kg":2200, "distance_km":10.0, "distance":10000.0, "reward":1800, "difficulty":3},
-	{"name":"Heavy Summit Freight", "description":"Industrial machinery · heavy-duty delivery", "cargo":"Industrial machinery", "cargo_kg":4800, "distance_km":10.0, "distance":10000.0, "reward":2850, "difficulty":3}
+	{"name":"Heavy Summit Freight", "description":"Industrial machinery · heavy-duty delivery", "cargo":"Industrial machinery", "cargo_kg":4800, "distance_km":10.0, "distance":10000.0, "reward":2850, "difficulty":3},
+	{"name":"Dune Oasis Supplies", "description":"Desert · shifting sand and exposed crossings", "cargo":"Food supplies", "cargo_kg":450, "distance_km":8.0, "distance":8000.0, "reward":1250, "difficulty":2, "region":1},
+	{"name":"Metro Market Delivery", "description":"City · traffic and narrow urban turns", "cargo":"Vegetables and fruits", "cargo_kg":350, "distance_km":5.0, "distance":5000.0, "reward":750, "difficulty":2, "region":2},
+	{"name":"Forest Ranger Station", "description":"Forest · muddy bends and wooden bridges", "cargo":"Medical supplies", "cargo_kg":400, "distance_km":7.0, "distance":7000.0, "reward":1150, "difficulty":3, "region":3},
+	{"name":"Snow Pass Rescue Supplies", "description":"Snow mountains · poor traction and steep slopes", "cargo":"Food supplies", "cargo_kg":500, "distance_km":8.0, "distance":8000.0, "reward":1450, "difficulty":3, "region":4},
+	{"name":"Village Farm Transfer", "description":"Rural · tight village streets and irrigation crossings", "cargo":"Agricultural products", "cargo_kg":450, "distance_km":6.0, "distance":6000.0, "reward":900, "difficulty":2, "region":5},
+	{"name":"Coastal Harbour Shipment", "description":"Coastal · steep cliffside road and sea bridge", "cargo":"Furniture", "cargo_kg":500, "distance_km":8.0, "distance":8000.0, "reward":1300, "difficulty":3, "region":6},
+	{"name":"Canyon Relief Freight", "description":"Rocky canyon · sharp rocky turns and gorge crossings", "cargo":"Medical supplies", "cargo_kg":450, "distance_km":7.0, "distance":7000.0, "reward":1250, "difficulty":3, "region":7},
+	{"name":"Factory Supply Run", "description":"Industrial · warehouses, truck traffic and work zones", "cargo":"Industrial components", "cargo_kg":500, "distance_km":5.0, "distance":5000.0, "reward":800, "difficulty":2, "region":8},
+	{"name":"Tropical Hill Produce", "description":"Tropical hills · slippery slopes and river bridges", "cargo":"Vegetables and fruits", "cargo_kg":500, "distance_km":9.0, "distance":9000.0, "reward":1500, "difficulty":3, "region":9}
 ]
 const MILESTONES := [
 	{"id":"first_delivery","name":"First Delivery","description":"Complete your first contract"},
