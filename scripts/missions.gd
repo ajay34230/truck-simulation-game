@@ -209,7 +209,7 @@ static func difficulty(job: Dictionary) -> int:
 
 # ---------------------------------------------------------------- making missions
 
-## trucks = [{"truck","levels","body","room","capacity","bodies"}] the player owns.
+## trucks = [{"truck","levels","body","room","capacity"}], one for every body the player owns.
 ## ctx = {"level","trucks","recent":[pair keys],"liked":[finished jobs]}. region -1 = any.
 static func offers(ctx: Dictionary, rng: RandomNumberGenerator, count: int = 3, region: int = -1, quick: bool = false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []; var regions: Array = []
@@ -255,7 +255,9 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 	if takers.is_empty(): return {}
 	var many: Array = rule.get("count",[1,1]); var wanted: int = rng.randi_range(int(many[0]),mini(int(many[1]),3 if quick else 4))
 	var start: Dictionary = spot(region,from); var stops: Array[Dictionary] = []
-	if bool(rule.get("collect",false)): stops = _collect_round(map,region,froms,takers,rng,wanted); if not stops.is_empty(): start = stops[0].duplicate()
+	if bool(rule.get("collect",false)):
+		stops = _collect_round(map,region,froms,takers,rng,wanted)
+		if not stops.is_empty(): start = stops[0].duplicate()
 	else: stops = _round(start,there,takers,rng,wanted,reach.y/float(wanted),recent)
 	if stops.size()<(wanted if not rule.has("count") else int(many[0]))+(1 if bool(rule.get("collect",false)) else 0): return {}
 	var kg: float = clampf(float(who.capacity)*rng.randf_range(0.55,0.95 if type!="hill" else 1.0),80.0,15000.0)
@@ -286,14 +288,32 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 
 static func fragile(cargo: String) -> bool: return Ledger.PROFILES.has(cargo) and float(Ledger.PROFILES[cargo][1])>=0.55
 
-## The truck in the garage that can do a job as it stands, the smallest first, or -1.
-static func best_truck(job: Dictionary, trucks: Array, prefer: int = -1) -> int:
-	var best: int = -1; var size: float = 1.0e9
+## The truck and body in the garage that can do a job as it stands, or {}: the wished truck
+## first, otherwise the smallest one. trucks holds one entry for every body of every truck.
+static func best(job: Dictionary, trucks: Array, prefer: int = -1) -> Dictionary:
+	var found: Dictionary = {}; var size: float = 1.0e9
 	for info: Dictionary in trucks:
-		if not lacks(job,info).is_empty(): continue
-		if int(info.truck)==prefer: return prefer
-		if float(info.capacity)<size: best = int(info.truck); size = float(info.capacity)
-	return best
+		var big: float = float(info.capacity)-(1.0e6 if int(info.truck)==prefer else 0.0)
+		if big<size and lacks(job,info).is_empty(): found = info; size = big
+	return found
+
+static func best_truck(job: Dictionary, trucks: Array, prefer: int = -1) -> int:
+	return int(best(job,trucks,prefer).get("truck",-1))
+
+## What the player is told when no truck of the garage can do the job: the shortest list of
+## missing things, or the cheapest truck to buy. [{"part",...}] as in lacks().
+static func missing(job: Dictionary, trucks: Array) -> Dictionary:
+	var least: Array = []; var whose: int = -1
+	for info: Dictionary in trucks:
+		var l: Array = lacks(job,info)
+		if l.is_empty(): return {"truck":int(info.truck),"lacks":[]}
+		if l[0].part!="truck" and (whose<0 or l.size()<least.size()): least = l; whose = int(info.truck)
+	var buy: int = -1
+	for i in Trucks.count():
+		var plain: Dictionary = {"truck":i,"levels":{},"body":str(Trucks.TRUCKS[i].body),"room":1.0,"capacity":float(Trucks.TRUCKS[i].capacity_kg)}
+		var l: Array = lacks(job,plain)
+		if (l.is_empty() or l[0].part!="truck") and (buy<0 or int(Trucks.TRUCKS[i].price)<int(Trucks.TRUCKS[buy].price)) and not trucks.any(func(t: Dictionary) -> bool: return int(t.truck)==i): buy = i
+	return {"truck":whose,"lacks":least,"buy":buy}
 
 static func spot(region: int, place: Dictionary) -> Dictionary:
 	return {"region":region,"road":int(place.road),"s":float(place.s),"side":float(place.side),"kind":str(place.kind),"name":Places.title(place.kind),"action":"deliver"}
@@ -311,7 +331,7 @@ static func _pick_type(ctx: Dictionary, rng: RandomNumberGenerator, quick: bool,
 		var t: Dictionary = TYPES[id]
 		if int(t.level)>int(ctx.get("level",1)) or not_types.has(id) or (quick and id=="long"): continue
 		var body: String = str(t.get("body",""))
-		var has: bool = body=="" or ctx.trucks.any(func(i: Dictionary) -> bool: return i.body==body or i.get("bodies",[]).has(body))
+		var has: bool = body=="" or ctx.trucks.any(func(i: Dictionary) -> bool: return i.body==body)
 		if doable and not has: continue
 		# A special truck the player bought gets work often.
 		chances[id] = float(t.chance)*(2.0 if body!="" and has else 1.0); sum += float(chances[id])
@@ -323,11 +343,7 @@ static func _pick_type(ctx: Dictionary, rng: RandomNumberGenerator, quick: bool,
 
 ## Whose truck the load is made for: one the player owns, or for a tempting job the next one up.
 static func _carrier(ctx: Dictionary, rng: RandomNumberGenerator, cargo: String, body: String, doable: bool) -> Dictionary:
-	var fit: Array = []
-	for info: Dictionary in ctx.trucks:
-		for b: String in [str(info.body)]+info.get("bodies",[]):
-			if Trucks.carries(b,cargo,body):
-				var one: Dictionary = info.duplicate(); one.body = b; fit.append(one); break
+	var fit: Array = ctx.trucks.filter(func(info: Dictionary) -> bool: return Trucks.carries(str(info.body),cargo,body))
 	if doable: return fit[rng.randi_range(0,fit.size()-1)] if not fit.is_empty() else {}
 	var next: Array = []
 	for i in Trucks.count():

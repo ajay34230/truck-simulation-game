@@ -10,6 +10,7 @@ const Suspension = preload("res://scripts/truck_suspension.gd")
 const Parts = preload("res://scripts/part_service.gd")
 const Heat = preload("res://scripts/part_heat.gd")
 const WIND_SPEED: float = 28.0 # m/s of headwind for each unit of weather_headwind
+const TruckModel = preload("res://scripts/truck_model.gd")
 const CargoBody = preload("res://scripts/cargo_body.gd")
 const Contact = preload("res://scripts/solid_contact.gd")
 const Beside = preload("res://scripts/roadside.gd")
@@ -1120,6 +1121,8 @@ func _build_visual() -> void:
 	_rear_brake_material = _material(Color("#ab3525"))
 	_rear_brake_material.emission = Color("#ff4638")
 	_rear_brake_material.emission_energy_multiplier = 1.25
+	var file: String = Models.model(model_id,body)
+	if file!="": _build_from_model(file,source_color,width,length,radius); return
 	var base_y: float = radius * 1.45
 	var body_height: float = 0.54 if frame == 0 else 0.47
 	var cab_z: float = -length * 0.5 + (0.91 if frame == 0 else 0.97)
@@ -1202,6 +1205,26 @@ func _build_visual() -> void:
 			_wheel_piece(pivot, _hub_mesh, _mat_steel)
 	_update_cargo_visual()
 	set_headlights(headlights_on)
+
+## The trucks and bodies that come from the free models.
+func _build_from_model(file: String, color: Color, width: float, length: float, radius: float) -> void:
+	var made: Dictionary = TruckModel.build(file,color,length,width,radius)
+	_visual.add_child(made.root)
+	for steer: Node3D in made.front: _front_axle_pivots.append(steer)
+	for wheel: Node3D in made.wheels: _wheel_pivots.append(wheel)
+	_unit_box = BoxMesh.new(); _unit_box.size = Vector3.ONE
+	for side: float in [-1.0,1.0]:
+		_box(_visual,"TailLamp",Vector3(side*width*0.38,radius*1.75,length*0.5+0.02),Vector3(0.24,0.16,0.05),_rear_brake_material)
+		_box(_visual,"Headlamp",Vector3(side*width*0.36,radius*1.75,-length*0.5-0.02),Vector3(0.26,0.17,0.05),_headlight_material)
+		var lamp := SpotLight3D.new()
+		lamp.position = Vector3(side*width*0.34,radius*1.8,-length*0.5-0.08); lamp.rotation.x = -0.105
+		lamp.light_color = Color("#fff3cc"); lamp.light_energy = 1.7; lamp.spot_range = 18.0; lamp.spot_angle = 31.0; lamp.shadow_enabled = false; lamp.visible = headlights_on
+		_visual.add_child(lamp); _head_lights.append(lamp)
+	# Goods stand inside the tank or box; only the open mini truck shows them on its bed.
+	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,radius*1.9,length*0.20); _cargo_rest = _cargo_visual.position
+	_cargo_visual.visible = body=="open"
+	_visual.add_child(_cargo_visual)
+	_update_cargo_visual(); set_headlights(headlights_on)
 
 func _build_contact_shadow(width: float, length: float) -> void:
 	# A single unshaded oval supplies inexpensive contact grounding on Ultra Lite.

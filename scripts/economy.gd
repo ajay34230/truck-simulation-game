@@ -271,6 +271,18 @@ func body(i: int) -> String: return str(fitted[i]) if _valid_truck(i) else "open
 func has_body(i: int, name: String) -> bool:
 	return _valid_truck(i) and (name == str(TRUCKS[i].body) or bodies[i].has(name))
 
+## The garage as missions.gd reads it: one entry for every truck with every body it has.
+func garage() -> Array:
+	var out: Array = []
+	for i in TRUCKS.size():
+		if not owned[i]: continue
+		var levels: Dictionary = {}
+		for c: String in COMPONENTS: levels[c] = float(component_level(i,c))
+		for b: String in [str(TRUCKS[i].body)]+bodies[i]:
+			var room: float = 1.0 if b == str(TRUCKS[i].body) else float(Fleet.BODIES[b].room)
+			out.append({"truck":i,"levels":levels,"body":b,"room":room,"capacity":float(TRUCKS[i].capacity_kg)*room*(1.0+0.10*levels.cargo_capacity)})
+	return out
+
 func buy_body(i: int, name: String) -> bool:
 	if not _valid_truck(i) or not owned[i] or not Fleet.BODIES.has(name) or not Fleet.can_change(i) or has_body(i,name): return false
 	var price: int = Fleet.body_price(i,name)
