@@ -4,12 +4,13 @@ extends Node3D
 ## Local axes: -Z forward, +X driver's right, +Y up; origin is at road level.
 
 const Surface = preload("res://scripts/road_surface.gd")
+const Loads = preload("res://scripts/vehicle_loads.gd")
 const WEAR_COMPONENTS = ["engine","transmission","suspension","tyres","brakes","chassis","steering","bodywork","fuel_system","cargo_platform"]
 const TRUCK_NAMES: Array[String] = ["Trail Pickup", "Cargo 4×2", "Summit Hauler"]
 const SPECS: Array[Dictionary] = [
-	{"mass": 1800.0, "capacity": 600.0, "engine": 3.8, "max_speed": 25.0, "brake": 7.5, "width": 1.85, "length": 4.3, "wheel": 0.43, "base": 2.6, "fuel_rate": 0.049, "color": Color("#e6ab53")},
-	{"mass": 4700.0, "capacity": 2500.0, "engine": 3.4, "max_speed": 22.0, "brake": 7.0, "width": 2.2, "length": 6.0, "wheel": 0.55, "base": 3.7, "fuel_rate": 0.059, "color": Color("#5289af")},
-	{"mass": 8800.0, "capacity": 5500.0, "engine": 3.3, "max_speed": 21.0, "brake": 6.75, "width": 2.5, "length": 7.5, "wheel": 0.64, "base": 4.6, "fuel_rate": 0.067, "color": Color("#b86c51")}
+	{"mass": 1800.0, "capacity": 600.0, "engine": 3.8, "max_speed": 25.0, "brake": 7.5, "width": 1.85, "length": 4.3, "wheel": 0.43, "base": 2.6, "empty_front": 0.53, "empty_cg_y": 0.78, "cargo_front": 0.2, "cargo_cg_y": 1.27, "tyre_width": 0.25, "front_driven": true, "fuel_rate": 0.049, "color": Color("#e6ab53")},
+	{"mass": 4700.0, "capacity": 2500.0, "engine": 3.4, "max_speed": 22.0, "brake": 7.0, "width": 2.2, "length": 6.0, "wheel": 0.55, "base": 3.7, "empty_front": 0.53, "empty_cg_y": 0.98, "cargo_front": 0.22, "cargo_cg_y": 1.55, "tyre_width": 0.36, "front_driven": false, "fuel_rate": 0.059, "color": Color("#5289af")},
+	{"mass": 8800.0, "capacity": 5500.0, "engine": 3.3, "max_speed": 21.0, "brake": 6.75, "width": 2.5, "length": 7.5, "wheel": 0.64, "base": 4.6, "empty_front": 0.53, "empty_cg_y": 1.14, "cargo_front": 0.24, "cargo_cg_y": 1.86, "tyre_width": 0.36, "front_driven": true, "fuel_rate": 0.067, "color": Color("#b86c51")}
 ]
 
 var model_id: int = 0
@@ -42,6 +43,15 @@ var road_warning: String = ""
 var bump_g: float = 0.0
 var front_axle_load: float = 0.0
 var rear_axle_load: float = 0.0
+var contact_loads: Vector4 = Vector4.ZERO # FL, FR, rear-group L/R (newtons)
+var center_of_gravity: Vector2 = Vector2.ZERO # static front fraction, height metres
+var tractive_force_limit: float = 0.0 # current driven normal load × road grip, N
+var engine_tractive_force: float = 0.0 # available engine force after longitudinal grip limit, N
+var lateral_force_capacity: float = 0.0 # load-sensitive lateral support limit, N
+var service_brake_forces: Vector2 = Vector2.ZERO # front/rear groups, N
+var brake_grip_limited: bool = false # demand reaches tyre limit; not a measured wheel lock
+var applied_tyre_force: float = 0.0 # signed longitudinal tyre force, N
+var combined_lateral_budget: float = 0.0 # remaining lateral force, N
 var _last_hazard: int = -1
 var _cargo_visual_offset: float = 0.0
 var _cargo_securement: String = "straps"
@@ -102,6 +112,7 @@ func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_carg
 
 func set_cargo(weight_kg: float) -> void:
 	cargo_kg = maxf(0.0, weight_kg)
+	if is_instance_valid(_world): _update_contact_loads(_pose(distance_m))
 	_update_cargo_visual()
 
 func wear_state(data: Dictionary) -> void:
@@ -151,6 +162,8 @@ func reset_at(s: float) -> void:
 	lateral_slip_mps = 0.0
 	lateral_acceleration = 0.0
 	longitudinal_acceleration = 0.0
+	tractive_force_limit = 0.0; engine_tractive_force = 0.0; lateral_force_capacity=0.0
+	service_brake_forces=Vector2.ZERO; brake_grip_limited=false; applied_tyre_force=0.0; combined_lateral_budget=0.0
 	_yaw_rate = 0.0
 	_road_yaw_rate = 0.0
 	_curve_timer = 0.0
@@ -168,10 +181,24 @@ func reset_at(s: float) -> void:
 	_gear_update(0.0)
 	var p: Dictionary = _world.call("pose", distance_m)
 	_previous_forward = Vector3(p["forward"]).normalized()
+	_update_contact_loads(p)
 	_place(p)
 	if is_instance_valid(_visual):
 		_visual.rotation = Vector3.ZERO
 		_visual.position = Vector3.ZERO
+
+func _update_contact_loads(pose_value: Dictionary) -> void:
+	# Estimated CG geometry for the original three low-poly trucks, not manufacturer data.
+	center_of_gravity = Loads.combined_cg(float(_spec.mass),cargo_kg,float(_spec.empty_front),float(_spec.cargo_front),float(_spec.empty_cg_y),float(_spec.cargo_cg_y))
+	var grade: float=clampf(float(pose_value.get("slope",0.0)),-0.35,0.35)
+	var normal_g: float=Loads.G/sqrt(1.0+grade*grade)
+	# Effective contact forces include grade gravity projected into truck-local axes.
+	var slope_g: float=normal_g*grade
+	var ax: float=longitudinal_acceleration+slope_g*cos(heading_error)
+	var ay: float=lateral_acceleration-slope_g*sin(heading_error)
+	contact_loads=Loads.contacts(get_gross_mass_kg(),float(_spec.base),get_track_width(),center_of_gravity.x,center_of_gravity.y,ax,ay,normal_g)
+	front_axle_load=Loads.front(contact_loads)
+	rear_axle_load=Loads.rear(contact_loads)
 
 func _pose(s: float) -> Dictionary:
 	if branch_id > 0:
@@ -188,6 +215,14 @@ func get_gross_mass_kg() -> float:
 
 func get_vehicle_width() -> float: return float(_spec["width"])
 func get_vehicle_length() -> float: return float(_spec["length"])
+
+func get_track_width() -> float:
+	# Width between wheel centres used by both simulation and original model.
+	return get_vehicle_width()-float(_spec.tyre_width)*0.48
+
+func get_mechanical_spec() -> Dictionary:
+	# Read-only copy for tests and future inspection UI. Rear group always driven.
+	return {"wheelbase":float(_spec.base),"track":get_track_width(),"empty_front":float(_spec.empty_front),"empty_cg_y":float(_spec.empty_cg_y),"cargo_front":float(_spec.cargo_front),"cargo_cg_y":float(_spec.cargo_cg_y),"front_driven":bool(_spec.front_driven),"rear_driven":true}
 
 func route_velocity() -> Vector2:
 	var forward := Vector2(cos(heading_error),sin(heading_error))
@@ -347,11 +382,9 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	road_profile=Surface.sample(current,distance_m,region,branch_id)
 	var surface_grip: float=clampf((float(road_profile.grip) if road_sim_enabled else float(current.get("friction",1.0)))*weather_grip,0.12,1.15)
 	var mu: float=surface_grip*(0.58 if shoulder else 0.90)*(1.0+tyre_level*0.035)*component_health("tyres")
+	_update_contact_loads(current)
 	var cg: float=0.78+float(model_id)*0.18+load_ratio*0.34
 	var wb: float=float(_spec["base"])
-	var transfer: float=mass*longitudinal_acceleration*cg/maxf(1.0,wb)
-	front_axle_load=clampf(mass*9.81*(0.53-load_ratio*0.20)-transfer,mass*9.81*0.12,mass*9.81*0.88)
-	rear_axle_load=mass*9.81-front_axle_load
 	road_warning=""; bump_g=move_toward(bump_g,0.0,dt*14.0)
 	var condition: float=maxf(0.3,1.0-damage*0.0065)
 	# Longitudinal forces are in N: powertrain rated traction, tire-limited brakes,
@@ -360,14 +393,24 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	# Smooth gear torque curve; 5% modulation avoids abrupt automatic shifts.
 	var torque_curve: float=0.96+0.08*sin(clampf((rpm-850.0)/2400.0,0.0,1.0)*PI)
 	var engine_force: float=mass_empty*float(_spec["engine"])*(1.0+engine_level*0.10)*condition*(1.0-0.42*ratio)*torque_curve*component_health("engine")*component_health("transmission")
-	engine_force=minf(engine_force,mu*(rear_axle_load if model_id==1 else mass*9.81*0.85))
-	var brake_force: float=minf(mass_empty*float(_spec["brake"])*(1.0+brake_level*0.11)*component_health("brakes"),mu*mass*9.81)
+	# Rear-driven 4×2 uses only rear group support; AWD uses both groups.
+	# Existing rated demand remains the engine limit on high-grip surfaces.
+	var driven_normal: float=rear_axle_load+(front_axle_load if bool(_spec.front_driven) else 0.0)
+	tractive_force_limit=maxf(0.0,mu*driven_normal)
+	engine_force=minf(maxf(0.0,engine_force),tractive_force_limit)
+	engine_tractive_force=engine_force
+	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*0.11)*component_health("brakes")
+	var max_brake_split: Vector2=Loads.brake_split(rated_brake,contact_loads,mu)
+	var brake_force: float=max_brake_split.x+max_brake_split.y
+	var longitudinal_capacity: float=mu*Loads.total(contact_loads)
+	service_brake_forces=Vector2.ZERO; brake_grip_limited=false
 	var brake_decel: float=brake_force/maxf(1.0,mass)
 	var gravity_force: float=-mass*9.81*grade*cos(heading_error)/sqrt(1.0+grade*grade)
 	var rolling_force: float=mass*9.81*((float(road_profile.rolling) if road_sim_enabled else 0.012)+(0.042 if shoulder else 0.0))
 	var drag_force: float=(1.65+float(model_id)*0.9)*speed_abs*speed_abs
 	var force: float=gravity_force
 	if speed_abs>0.075: force-=signf(speed_mps)*(rolling_force+drag_force)
+	var external_force: float=force # grade, rolling resistance and aerodynamic drag are not tyre demand
 	var service_braking: bool=false
 	var bridge: Dictionary=_bridge_limits(current,brake_decel,steering)
 	# Choosing a bypass may change the sampler.
@@ -432,8 +475,16 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 			force=0.0
 	# Limiter acts as a controlled brake governor; never instantly snaps speed.
 	if speed_mps>cap+0.025 and not handbrake:
-		force=minf(force,-mass*minf(brake_decel,maxf(0.55,(speed_mps-cap)*4.2)))
+		force=maxf(external_force-brake_force,minf(force,-mass*minf(brake_decel,maxf(0.55,(speed_mps-cap)*4.2))))
 		service_braking=true
+	# The idealized proportioner is telemetry and an actual service brake force cap.
+	applied_tyre_force=clampf(force-external_force,-longitudinal_capacity,longitudinal_capacity)
+	if handbrake: applied_tyre_force=0.0 # existing distinct parking-brake model
+	elif service_braking and absf(old_speed)>0.12 and applied_tyre_force*old_speed<0.0:
+		service_brake_forces=Loads.brake_split(absf(applied_tyre_force),contact_loads,mu)
+		applied_tyre_force=-signf(old_speed)*(service_brake_forces.x+service_brake_forces.y)
+		brake_grip_limited=(brake>0.055 and rated_brake*brake>=longitudinal_capacity-1.0) or absf(applied_tyre_force)>=longitudinal_capacity-1.0
+		force=external_force+applied_tyre_force
 	speed_mps=clampf(speed_mps+force/mass*dt,-6.0,top_speed)
 	if service_braking and old_speed>0.12 and speed_mps<0.0: speed_mps=0.0
 	if service_braking and throttle>0.025 and old_speed<-0.12 and speed_mps>0.0: speed_mps=0.0
@@ -443,7 +494,9 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	# Single-track (bicycle) steering and lateral slip; automatic route-heading
 	# assist is optional. A tire grip limit shrinks steering at speed.
 	speed_abs=absf(speed_mps)
-	var max_angle: float=minf(0.52,atan(mu*9.81*wb*0.74/maxf(3.0,speed_abs*speed_abs)))
+	lateral_force_capacity=Loads.lateral_capacity(contact_loads,mu)
+	var max_lateral_ax: float=lateral_force_capacity/maxf(1.0,mass)
+	var max_angle: float=minf(0.52,atan(max_lateral_ax*wb*0.74/maxf(3.0,speed_abs*speed_abs)))
 	var command_angle: float=_steer*max_angle
 	var direction: float=-1.0 if speed_mps<-0.12 else 1.0
 	var slip_damping: float=clampf(mu*4.5,0.8,5.0)
@@ -458,14 +511,22 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		command_angle=clampf(atan(target_yaw*wb/maxf(0.45,speed_abs))*direction,-max_angle,max_angle)
 	var wanted_yaw: float=speed_mps*tan(command_angle)/wb
 	# Friction ellipse: braking and steering share tyre traction.
-	var tyre_ax: float=clampf(longitudinal_acceleration*0.75,-mu*9.81*0.96,mu*9.81*0.96)
-	var lateral_budget: float=sqrt(maxf(0.01,pow(mu*9.81,2.0)-tyre_ax*tyre_ax))
+	combined_lateral_budget=Loads.combined_lateral_limit(lateral_force_capacity,longitudinal_capacity,applied_tyre_force)
+	var lateral_budget: float=combined_lateral_budget/maxf(1.0,mass)
 	var yaw_bound: float=lateral_budget/maxf(0.7,speed_abs)*component_health("steering")
 	_yaw_rate=lerpf(_yaw_rate,clampf(wanted_yaw,-yaw_bound,yaw_bound),minf(1.0,dt*(3.5+mu*4.0)/(1.0+0.20*load_ratio)))
 	heading_error=wrapf(heading_error+_yaw_rate*dt,-PI,PI)
 	var wind_ax: float=weather_wind*(1.0+float(model_id)*0.28)/(1.0+load_ratio)
 	lateral_acceleration=speed_mps*_yaw_rate+wind_ax
-	var slip_target: float=-signf(lateral_acceleration)*maxf(0.0,absf(lateral_acceleration)-mu*9.81*0.48)*0.18
+	# At parking speed use the geometry directly; no invented low-speed skid.
+	# Above jogging speed a manual driver may demand more turning than available
+	# grip. Estimate outward slip from additional unsatisfied lateral demand.
+	var requested_ax: float=speed_mps*wanted_yaw
+	if not steering_assist and speed_abs>2.0:
+		var nominal_angle: float=minf(0.52,atan(Loads.G*wb*0.74/maxf(3.0,speed_abs*speed_abs)))
+		requested_ax=speed_mps*speed_mps*tan(_steer*nominal_angle)/wb
+	var overload: float=maxf(0.0,absf(requested_ax)-lateral_budget)
+	var slip_target: float=-signf(requested_ax)*minf(1.5,overload*0.18)*smoothstep(2.0,6.0,speed_abs)
 	lateral_slip_mps=lerpf(lateral_slip_mps,slip_target,minf(1.0,dt*slip_damping))+wind_ax*dt
 	_front_steer_angle=command_angle
 	var velocity: Vector2=route_velocity()
@@ -550,6 +611,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	if fuel>0.0:
 		fuel=maxf(0.0,fuel-dt*float(_spec["fuel_rate"])*(0.065+load*(0.85+load_ratio*0.24+maxf(grade,0.0)))/(1.0+0.10*_level("fuel_capacity","fuel")))
 	_gear_update(load)
+	_update_contact_loads(next)
 	_place(next)
 	_update_visual(dt,service_braking,shoulder)
 
@@ -665,7 +727,7 @@ func _build_visual() -> void:
 	var length: float = float(_spec["length"])
 	var radius: float = float(_spec["wheel"])
 	_build_contact_shadow(width, length)
-	var wheel_width: float = 0.25 if model_id == 0 else 0.36
+	var wheel_width: float = float(_spec.tyre_width)
 	var source_color: Color = Color.from_string(str(upgrades.get("color",_spec["color"])),Color(_spec["color"])) if upgrades.has("color") else Color(_spec["color"])
 	var body_material: StandardMaterial3D = _material(source_color)
 	_body_material = body_material

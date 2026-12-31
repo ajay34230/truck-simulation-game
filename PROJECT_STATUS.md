@@ -1,3 +1,13 @@
+# v0.6 physics foundation — A01–A07 source checkpoint (not APK release)
+The phase-tracking supervisor owns [PHASE_QUEUE.md](PHASE_QUEUE.md) (93 tracked rows including baseline, gates and future work). A01–A07 are complete and regression-tested; A08 (powertrain integration) is READY. Follow [zero-cost development workflow](docs/DEVELOPMENT_WORKFLOW.md).
+- Pure four-contact load model plus live mass-weighted CG and axle load telemetry on all three trucks. Per-model wheelbase, center-to-center track, cargo CG and driven-wheel layout are estimated.
+- Engine traction is capped by actual driven-group contact load; improved load-sensitive lateral capacity, bounded slip, idealized front/rear service brake allocation and shared longitudinal/lateral force budget.
+- Pure gearbox/torque helper with 3 provisional profiles, hysteresis and minimum shift interval. A07 does not yet affect truck gear, RPM or force in gameplay; A08 integrates it.
+- Full local Godot 4.8 regression: 344 PASS lines, zero failing suites, plus all 61 bay checks, ten-route geometry and 12 HUD layouts. All ten route traversals pass; six-chunk limit maintained.
+- No new assets/dependencies, no APK built for this interim checkpoint. Latest verified playable APK remains v0.5 (below). A16 is the next release gate. 30 FPS and physical-device memory still unverified.
+- Next: A08 integrates tested gearbox/torque, then A09 isolated suspension and A10 integration, with the queue supervisor unlocking tasks individually.
+
+
 # v0.5 — driving, camera and control update
 Focused response to the v0.4 phone test: steering autonomy, camera penetration, turning space and visual quality of the driving controls. Continues existing repository and preserves all ten regions, cargo/weather, menus, economy and save formats.
 - Manual steering is default; previously saved v1 settings migrate to manual. Optional road-following assistance is explicitly labelled. True 360° heading, including U-turn, with positive gear able to travel toward the route origin; manual edge impacts no longer force steering alignment. New journey and reload use current assist choice.

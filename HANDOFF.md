@@ -1,3 +1,6 @@
+# v0.6 work-in-progress: start with PHASE_QUEUE.md
+The phase-tracking supervisor updates PHASE_QUEUE.md and issues the next bounded task after test evidence. Follow docs/DEVELOPMENT_WORKFLOW.md. Do not rebuild APK per task; retain v0.5 public test package until v0.6 A16 release gate.
+
 # v0.5 handoff addendum
 Read PROJECT_STATUS.md then the incremental graph. Current module only: main.gd (_camera_clearance, _update_camera, settings/load); truck.gd (travel_direction, heading wrap); mountain_world.gd (turning_bays, camera collision layer 1024); game_ui.gd (original vector controls, focus/touch cancellation); traffic.gd (route travel direction and projected body extents). Focused tests: test_manual_driving.gd, test_turning_bays.gd, test_hud_controls.gd. CI builds only at meaningful version changes. Next: get actual v0.5 phone feedback first, fix visual/camera/handling regressions, profile sustained FPS/RSS, continue realism foundation only after stable. No high-detail graphics without user approval.
 

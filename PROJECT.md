@@ -1,7 +1,7 @@
 # Truck Delivery Simulator – Beyond Roads
-## Current developer handoff: v0.5 driving and camera update
+## Current developer handoff: v0.6 A01–A07 physics source checkpoint
 
-**Current checkpoint:** [PROJECT_STATUS.md](PROJECT_STATUS.md) · [RESEARCH_NOTES.md](RESEARCH_NOTES.md) · [PHYSICS_SPEC.md](PHYSICS_SPEC.md) · [ASSET_REGISTRY.md](ASSET_REGISTRY.md) · [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [TEST_RESULTS.md](TEST_RESULTS.md) · [KNOWN_ISSUES.md](KNOWN_ISSUES.md) · [HANDOFF.md](HANDOFF.md). The v0.3 baseline below remains historical and useful for regression.
+**Current checkpoint:** [PHASE_QUEUE.md](PHASE_QUEUE.md) · [DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) · [PROJECT_STATUS.md](PROJECT_STATUS.md) · [RESEARCH_NOTES.md](RESEARCH_NOTES.md) · [PHYSICS_SPEC.md](PHYSICS_SPEC.md) · [ASSET_REGISTRY.md](ASSET_REGISTRY.md) · [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [TEST_RESULTS.md](TEST_RESULTS.md) · [KNOWN_ISSUES.md](KNOWN_ISSUES.md) · [HANDOFF.md](HANDOFF.md). The v0.3 baseline below remains historical and useful for regression.
 
 The user confirmed the v0.2 Android game worked and approved expanding all ten regions, improved truck controls, physically motivated handling/collisions, traffic and bridge rules, swipable cameras and first-person cockpit. Remain very low poly and fully offline; realistic graphics require separate approval.
 

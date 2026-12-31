@@ -1,3 +1,11 @@
+# v0.6 A01–A07 implemented foundation
+- Static combined CG uses mass-weighted cargo/empty fractions and heights, per-model estimated geometry. Normal force sum is m g cos(grade); acceleration and signed slope projection transfer longitudinal/lateral support. FL/FR/RL/RR values are contact groups (heavy rear tandem lumped), not separate rigid wheels. Nonnegative normal loads and conservation enforced.
+- Rear-drive 4×2 caps engine demand to μ × rear-group normal load; AWD pickup/Summit use all contact loads. A05 applies a modest bounded 0.12 squared axle imbalance sensitivity and capped outward slip. Parking keeps low-speed geometric kinematics.
+- Service brake hardware rating plus per-axle tyre caps, idealized +4 percentage-point front bias with residual allocation. Remaining lateral budget = load-sensitive capacity × sqrt(1 − (applied longitudinal tyre force / longitudinal tyre cap)²), excludes external gravity/rolling/aerodynamic forces. Grip-limited indicator is not an ABS/wheel-lock solver; handbrake retained from v0.5.
+- Pure A07 powertrain ratios, final drive, RPM, normalized torque curves and .6 s shift dwell (estimated, not OEM). Selected gear cannot overlap reverse/neutral/forward; hysteresis and load/throttle-sensitive thresholds. No gameplay integration yet. A08 must validate force/rpm, gear changes, climbing, braking and reverse before replacing legacy curve.
+- Fixed-step, road-coordinate approximation; all three trucks/ten routes and save schema retained. No separate wheel-body suspension or calibrated real-truck dynamics yet.
+
+
 # v0.5 manual-control addendum
 Road-relative heading wraps at ±π, preserving world heading as the sampled road frame rotates. Default steering assistance off; assisted traversal tests explicitly opt in. Manual collisions scrub speed and slip without forcing heading toward road center. Signed route velocity determines travel direction separately from transmission direction. Traffic approximate contact broad-phase projects truck length/width by heading; bridge gates and bypass selection recognize return direction. Existing route-constrained truck dynamics, component wear and cargo model remain approximations; no claim of exact real-world dynamics.
 

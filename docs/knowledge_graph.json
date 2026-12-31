@@ -698,7 +698,7 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "0bb09fee8f5821ed63a6c4f4fdebcc398528f1a1f9b474215a95a93a58b594f7",
+      "sha256": "ceed5c6397aa2f5185f7a3885bdf157e9135b1a860d609152dadddb873f816dd",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -713,11 +713,14 @@
         "get_cab_camera_offset",
         "get_max_speed",
         "reset_at",
+        "_update_contact_loads",
         "_pose",
         "is_on_detour",
         "get_gross_mass_kg",
         "get_vehicle_width",
         "get_vehicle_length",
+        "get_track_width",
+        "get_mechanical_spec",
         "route_velocity",
         "set_traffic_constraint",
         "can_choose_detour",
@@ -745,7 +748,8 @@
       ],
       "signals": [],
       "preloads": [
-        "scripts/road_surface.gd"
+        "scripts/road_surface.gd",
+        "scripts/vehicle_loads.gd"
       ],
       "public_state": [
         "model_id",
@@ -778,10 +782,35 @@
         "bump_g",
         "front_axle_load",
         "rear_axle_load",
+        "contact_loads",
+        "center_of_gravity",
+        "tractive_force_limit",
+        "engine_tractive_force",
+        "lateral_force_capacity",
+        "service_brake_forces",
+        "brake_grip_limited",
+        "applied_tyre_force",
+        "combined_lateral_budget",
         "lateral_slip_mps",
         "lateral_acceleration",
         "longitudinal_acceleration"
       ]
+    },
+    "scripts/truck_powertrain.gd": {
+      "sha256": "f409e7cac9451bd3e2ae456d73703305b46a23f0de857233bc1b539c37978359",
+      "class": "TruckPowertrain",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
+    "scripts/vehicle_loads.gd": {
+      "sha256": "ff070aef11f79560b90ed35b3525b1c193036d70e0134d25530b69e79ca5237a",
+      "class": "VehicleLoads",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
     },
     "scripts/weather_manager.gd": {
       "sha256": "04bc681047b31f4f5b0b59f8cf32a66ce65aa23b7a1cbd20bdfb4140bacf84a2",

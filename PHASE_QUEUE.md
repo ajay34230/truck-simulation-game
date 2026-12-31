@@ -1,0 +1,164 @@
+# Beyond Roads — sequential micro-task queue
+Owner: phase-tracker/supervisor agent. Start here after reading PROJECT_STATUS.md and AGENTS.md. This file is the durable queue, not a claim that planned features exist.
+
+## Operating contract
+- One active implementation micro-task at a time; research may prepare only the immediately following task. Avoid repo-wide scans: query docs/knowledge_graph.json then read the target function/test only. Preserve current save formats, public APIs, controls, six-chunk cap, 30 Hz simulation, offline mode and all working features.
+- Use existing tools/update_graph.py (incremental hash/symbol graph), focused headless Godot tests and existing reusable components. Skills must be free, license/maintainer reviewed, non-duplicative, and approved before any unknown executable is run. Do not install a tool merely because it exists.
+- Status vocabulary: READY (next executable), ACTIVE (assigned), DONE (tested evidence attached), BLOCKED (needs dependency/approval), PENDING (not started). Rows PENDING depend upon preceding relevant task and release gates; do not silently mark done.
+- The supervisor issues one bounded task, receives changed files, commands, result counts and limitations, checks acceptance, records evidence, then releases the next task. A failed gate remains ACTIVE until corrected or explicitly blocked. Use git checkpoints and update graph only when scripts change. Record actual device measurements separately from headless results.
+- After each milestone: full regression via `bash tools/test.sh`, update PROJECT_STATUS.md, TEST_RESULTS.md, PERFORMANCE_REPORT.md, KNOWN_ISSUES.md and HANDOFF.md, then one Android CI signed export/publish (not after every task). Stop before any high-detail realistic art unless user explicitly approves.
+- No automatic promises of ongoing work when no active session; resume queue from first READY/ACTIVE row in a new session.
+
+## Verified baseline
+| ID | Status | Evidence |
+|---|---|---|
+| B00 | DONE | v0.5 release, 56,189,368 B APK; GitHub run 52869769879 succeeded. Existing 3 trucks, 10 routes (73 km), 61 turning bays, manual steering, camera clearance, HUD, cargo/weather/save/economy retained. Android real-device FPS/RAM/handling remain unverified. |
+| Q00 | DONE | Queue established; current task A01 issued to implementation lead. |
+
+## A — v0.6 physics foundation (low-poly only)
+Goal: physically informed, stable handling, not a claim of exact truck dynamics. Compare route-constrained solver vs free rigid-body/raycast prototype before changing architecture; preserve deterministic road sampler and low-end performance.
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| A01 | DONE | Pure axle/wheel-load model: weight conservation, acceleration/braking and cornering transfer, nonnegative loads; test loaded/empty. |
+| A02 | DONE | Integrate load model into existing truck step; expose internal axle load telemetry, no UI or save break; neutral control and hill/straight tests unchanged. |
+| A03 | DONE | Separate static vehicle properties per model (mass, wheelbase, track, CG, driven axle); verify all three values plausible and cargo raises mass/CG within bounds. |
+| A04 | DONE | Longitudinal tyre force limited by loaded driven-axle grip; isolated wet/ice/dry and uphill tests. |
+| A05 | DONE | Lateral tyre grip/slip using wheel loads; low-speed turning radius and high-speed steering stability tests; no self-steer. |
+| A06 | DONE | Brake balance and combined slip/lock limits; loaded vs unloaded stopping distance, wet vs dry. |
+| A07 | DONE | Gear and engine torque curve data + pure selector; demonstrate sensible shifts and avoid hunting/reverse overlap. |
+| A08 | READY | Integrate torque/gear selector, engine braking and hill-climb; compare measured acceleration/speed to baseline. |
+| A09 | PENDING | Per-wheel road contact sampling and compression/rebound pure model; bounded independent wheel displacement, no added vehicle bodies. |
+| A10 | PENDING | Bind suspension to physics on existing road sampler; bumps, different wheel heights, low/high speed checks; visual LOD cannot affect forces. |
+| A11 | PENDING | Evaluate free rigid-body/raycast proof-of-concept in isolated test only; compare stability, speed, streaming complexity. Document why retain or adopt, do not replace working solver without measured gain. |
+| A12 | PENDING | Component coupling: tyre grip, brake strength and suspension wear with monotonic bounds; no damage under benign driving. |
+| A13 | PENDING | Collision energy and directional contact refinement; invariant checks, low vs high speed impact, parked truck. |
+| A14 | PENDING | Rollover threshold and recovery; safe turn, abrupt turn, slope, restore. |
+| A15 | PENDING | Regression matrix: unloaded/loaded acceleration, emergency brake, slopes, U-turn, reverse, all 10 route traversals; explicit automatic assist tests only. |
+| A16 | PENDING | Benchmark headless time, peak active chunks/bodies; save/restore and menu/input regression. Final v0.6 signed APK only after full suite passes. |
+
+## B — advanced road surfaces and vehicle wear
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| B01 | PENDING | Audit existing surface definitions; list only missing physical parameters/shared data. |
+| B02 | PENDING | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
+| B03 | PENDING | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
+| B04 | PENDING | Road hazard visual and physical locations agree; all 10 region seed determinism. |
+| B05 | PENDING | Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
+| B06 | PENDING | Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
+| B07 | PENDING | Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
+
+## C — cargo simulation
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| C01 | PENDING | Audit existing cargo ledger; define missing per-category mass/fragility/friction/packaging/CG/weather sensitivity data. |
+| C02 | PENDING | Quantities and loaded mass conservation after load/loss/recovery; contract capacity checks. |
+| C03 | PENDING | Securing strength by rope/straps/chains/net/racks/container, menu interactions only if functional. |
+| C04 | PENDING | Cargo shift model based on acceleration, load, securing and slope; secured vs loose and braking/turning scenarios. |
+| C05 | PENDING | Couple cargo CG shift to vehicle load model; greater risk during shift, no arbitrary randomness. |
+| C06 | PENDING | Detached cargo pool triggers from actual force; max objects maintained and recovery ledger correct. |
+| C07 | PENDING | Liquid/tanker simplified slosh model; bounded response, compare empty/full/partial tank. |
+| C08 | PENDING | Rain-sensitive cargo and cover effectiveness; clear-vs-wet exposure checks. |
+| C09 | PENDING | Save/load cargo states and recovery identity; lost quantity persists without duplication. |
+| C10 | PENDING | Quantity payment test for good/partial/lost, no double deductions, fixed fee + actual accepted item value; clear receipt. |
+
+## D — delivery experience
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| D01 | PENDING | Pickup zone entry and parked/stop eligibility; reject moving/off-zone pickup. |
+| D02 | PENDING | Manifest and weight preview; route begins after explicit loading. |
+| D03 | PENDING | Low-poly worker/pickup agent scripted interaction (no expensive NPC AI). |
+| D04 | PENDING | Bounded representative forklift/loading animation with cancellable state, no duplicate cargo. |
+| D05 | PENDING | Secure cargo and departure confirmation; update actual loaded mass. |
+| D06 | PENDING | Receiving zone stop/parking, inspection and exact manifested quantities. |
+| D07 | PENDING | Unloading sequence with receiver dialogue; prevent repeat payout or skip. |
+| D08 | PENDING | Valid result receipt + XP/coins/save, next contract and garage actions; test perfect/damaged/missing deliveries. |
+| D09 | PENDING | Distinct loading arrangements for existing destination types; reuse simple models. Milestone regression. |
+
+## E — road graph and traffic
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| E01 | PENDING | Data-model route junction IDs and directional edges; preserve current main route and bypass compatibility. |
+| E02 | PENDING | One additional mountain junction and short branch, physically traversable both ways; no teleport or broken mesh. |
+| E03 | PENDING | Route choice, minimap guidance, save/reload branch direction, U-turn room. |
+| E04 | PENDING | Bounded traffic lane obligations (following, queues, return direction); density presets remain functional. |
+| E05 | PENDING | Safe overtaking/passing decision on wide roads; no passing in tight bridge/tunnel zones. |
+| E06 | PENDING | Single-lane bridge queue fairness for both directions, speed and load gates; heavy detours. |
+| E07 | PENDING | Optional traffic signals and junction priority in city, only after route graph proven. |
+| E08 | PENDING | Mountain road challenge pass (hairpins, bridges, turnout access, gradient) with controlled heavy truck traversal. |
+| E09 | PENDING | Desert branching and sand paths; geometry/traversal test. |
+| E10 | PENDING | Metropolitan intersections and flyovers; geometry/traversal test. |
+| E11 | PENDING | Forest muddy paths and wooden crossings; geometry/traversal test. |
+| E12 | PENDING | Snow mountain branching and icy hairpins; geometry/traversal test. |
+| E13 | PENDING | Rural lanes and farm routes; geometry/traversal test. |
+| E14 | PENDING | Coastal roads/cliffside junctions; geometry/traversal test. |
+| E15 | PENDING | Rocky canyon tight passages and detours; geometry/traversal test. |
+| E16 | PENDING | Industrial warehouses/construction network; geometry/traversal test. |
+| E17 | PENDING | Tropical winding wet slopes; geometry/traversal test. |
+| E18 | PENDING | Bounded traffic/chunk stress and all-route simulation; preserve offline mode. Milestone regression. |
+
+## F — environment and weather foundation (still low-poly)
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| F01 | PENDING | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
+| F02 | PENDING | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
+| F03 | PENDING | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
+| F04 | PENDING | Rain visibility, grip, local particles and wet surface consistency. |
+| F05 | PENDING | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
+| F06 | PENDING | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
+| F07 | PENDING | Wind variation depending on truck/cargo profile, quality-independent simulation. |
+| F08 | PENDING | Dust/sandstorm visibility and traction, desert compatibility. |
+| F09 | PENDING | Snow/snowstorm visibility and ice traction, snow region compatibility. |
+| F10 | PENDING | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
+| F11 | BLOCKED | Mountain visual/performance review approval before further individual regional imagery upgrade. |
+| F12–F20 | BLOCKED | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
+
+## G — UI, options and optimization
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| G01 | PENDING | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
+| G02 | PENDING | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
+| G03 | PENDING | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
+| G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
+| G05 | PENDING | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
+| G06 | PENDING | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
+| G07 | PENDING | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
+| G08 | PENDING | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
+| G09 | PENDING | Full headless end-to-end stress suite; no unverified performance claims. |
+
+## H — physical Android acceptance
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| H01 | BLOCKED | Obtain physical supported Android device / user QA context. Document make, RAM, OS, settings; do not invent metrics. |
+| H02 | BLOCKED | 20–30 minute representative routes: sample FPS/pacing, RAM, thermals, battery and input responsiveness. |
+| H03 | BLOCKED | FPP/mirrors/chase/turning bays, weather and traffic, saves, delivery reward, rollover recovery tested on-device. |
+| H04 | BLOCKED | Fix measured bottlenecks; rerun on same device; compare actual package/RAM/FPS with 30 FPS and 400–600 MB targets. |
+| H05 | BLOCKED | Deliver signed low-poly milestone APK and source, evidence and known limitations; request explicit realistic-graphics approval. |
+
+## I — future, explicitly gated
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| I01 | BLOCKED | User explicitly approves high-detail realistic graphics. Do not start merely because other tasks finished. |
+| I02–I05 | BLOCKED | Separate visual vehicle pipeline, one truck exterior, one cabin, then other trucks only after measured Android benefit. |
+| I06–I09 | BLOCKED | Texture/lighting/vegetation first mountain route, then remaining regions individually; preserve lightweight visual tiers. |
+| I10 | BLOCKED | Realistic visual enhancements (wipers, splashes, tyre tracks, mud/dirt, day/night) one at a time, profile each. |
+| I11 | BLOCKED | Future expansions (trailers/container/tankers/logging vehicles, company, AI drivers, convoy/multiplayer, stations/workshops) separately approved and scoped; not trial requirements. |
+
+## Evidence log (append only)
+- Baseline: v0.5 CI verified as recorded in PROJECT_STATUS.md. No new task marked complete without test evidence.
+- A01 DONE: scripts/vehicle_loads.gd and tests/test_vehicle_loads.gd; implementation lead reported 7 passing checks. 10 t load = 98,100 N; front acceleration/static/braking loads 43,716.7 / 49,050 / 59,716.7 N. Symmetric lateral transfer, nonnegative extreme and slope/inner unload passed; empty/loaded CG .530/1.10 m vs .411/1.369 m. No APK.
+- A02 ACTIVE: bind telemetry to existing fixed-step solver and test actual loads; no changed steering, traction, visuals or saves.
+
+- A02 DONE: fixed-step live FL/FR/rear-group L/R normal-load telemetry, recovery/setup/cargo refresh, slope-aware projection; legacy force and rollover unchanged. Implementation lead reports 11 load checks, 14 vehicle dynamics checks and 10 manual driving checks passing.
+- A03 ACTIVE: per-truck mechanical geometry data; validate all three models and loaded/unloaded conservation, no claimed real-world calibration.
+- A03 DONE: existing SPECS extended with estimated per-model CG/bed, tyre width, front-driven layout and wheel-center track; pickup and Summit AWD, cargo rear-driven. 18 passing load/geometry checks reported. Solver forces unchanged (estimates, not calibrated).
+- A04 ACTIVE: driven-wheel normal-load traction cap on demanded engine force only; focus dry/low-grip/grade/layout tests and regional route regression.
+- A04 DONE: 6 focused driven-axle traction tests reported passing. Equal-demand 3 s dry/slick cargo truck 6.72/2.10 m/s, caps 35,657.8/5,304.4 N, 4x2/AWD grip per kg 4.15/8.83 N/kg; uphill front support 28,321.5/26,340 N at 9.5% grade, loaded climb 5.36 m/s. Legacy 14 vehicle, 10 manual and 10 region traversals passed.
+- A05 ACTIVE: load-aware lateral capacity, retain manual steering and low-speed U-turn; high-speed dry/slick and unchanged steering regression.
+- A05 focused gate passed (6 checks, lateral capacity monotonicity and unloaded zero, dry/slick lateral accel 4.31/0.63 m/s²; capacity 55,734.8/9,176.7 N, outward slip 0.000/0.213 m/s; parking no artificial skid; 10 manual and 14 vehicle checks). Regional run pending; do not mark DONE before result. A06 conditional task issued: load-aware brake split, wet/dry and bridge queue regression; start only after region gate.
+- A05 DONE: all 10 loaded regional traversals passed, no failures, six-chunk cap maintained. A06 ACTIVE.
+- A06 DONE: 14 brake checks, 10 manual, 14 dynamics, 6 lateral, 6 traction and 10 loaded region traversals passed. Stop from 10 m/s: empty dry 7.09 m, loaded dry 10.95 m, loaded wet grip .4 13.49 m, ice grip .2 26.20 m. Front/rear allocation capped, friction ellipse uses tyre (not external) force, zero/pedal-release no reverse drift, stable in-turn braking. Grip saturation telemetry only, not physical wheel lock. Wet .55 test initially tied dry due hardware cap; deliberately tested lower grip with effect.
+- A07 ACTIVE: pure torque/ratio data and shift selector/hysteresis + tests; no integration until A08. If session must end, preserve checkpoint and resume first active task.
+- A07 DONE: scripts/truck_powertrain.gd + tests/test_powertrain.gd, 21 passing pure helper checks across all 3 models: descending ratios, RPM vs speed, finite bounded torque, unknown gear guard, neutral/forward/reverse exclusive, loaded lower gear, 0.6 s minimum shift interval and hysteresis. No engine/UI integration.
+- NEXT: A08 READY after source checkpoint. Integrate torque/gear helper with engine demand and accurate RPM display using actual wheel speed, retaining traction caps, neutral/reverse and bridge stops; acceptance is measured acceleration/gear changes/grade performance and full relevant regressions. A16 remains the eventual v0.6 APK gate; no APK at A07.
+
+- Checkpoint full integrated regression: tools/test.sh exit 0, 344 PASS lines plus separate geometry/HUD/bay suites, zero failures. A08 READY; no APK exported. Evidence: docs/v06-checkpoint-test.txt.

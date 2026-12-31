@@ -1,3 +1,8 @@
+# v0.6 interim limits
+- Quasi-static contact groups, estimated CG/drive layout/load sensitivity, and ideal brake allocation are not measured axle dynamics, wheel slip ratios or physical ABS. A06 lock/grip saturation is telemetry; handbrake and rollover model still legacy.
+- A07 gearbox helper is isolated and tested, not integrated; A08 is next. Per-wheel suspension, actual collision refinement and real Android measurements remain pending. No realistic graphics or new APK in this checkpoint.
+
+
 # v0.5 explicit limitations
 - Camera clearance uses five ray samples rather than a swept sphere; clips may still occur on isolated tiny edges, while repositioning/streaming, or in cabin near-plane views. FPP mount and mirrors remain unchanged and require physical QA.
 - U-turn pads are designated at safe route sections, not full open-world driving; route-coordinate solver and approximate traffic overlap are retained. Manual steering requires driver input on bends; road/bridge governors still enforce safety limits. Return-direction detours are selected at their approach junction; full reverse-route delivery scenarios are not yet calibrated.

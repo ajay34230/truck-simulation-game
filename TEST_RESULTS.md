@@ -1,3 +1,14 @@
+# v0.6 A01–A07 checkpoint — full local regression
+Godot 4.8 native `bash tools/test.sh` passed with exit code 0: **344 PASS lines**, plus separate world geometry, 61 turning bays and 12 HUD configurations. 65 new focused assertions: 18 load/geometry, 6 driven traction, 6 lateral grip, 14 brake balance, 21 pure powertrain. No failed suite in final run. Raw log: [docs/v06-checkpoint-test.txt](docs/v06-checkpoint-test.txt).
+
+Controlled measurements:
+- 10 t static contact sum 98,100 N; forward-acceleration/static/braking front load 43,716.7 / 49,050 / 59,716.7 N.
+- Cargo 4×2 equal throttle dry/slick: 6.72 / 2.10 m/s after 3s; grip force cap 35,657.8 / 5,304.4 N. 9.5% uphill grade loaded acceleration to 5.36 m/s.
+- Lateral test dry/slick: 4.31 / 0.63 m/s² and slip 0 / ~0.21 m/s.
+- Stop from 10 m/s: empty dry 7.09 m; loaded dry 10.95 m; loaded wet-grip .40 13.49 m; ice-grip .20 26.20 m. Wet .55 initially remained hardware-limited at dry distance, so test selects a lower grip where traction limits the braking. No real-world calibration claimed.
+- All ten route traversal, full mountain, bridge weight and queue, manual U-turn, save/economy, weather and HUD tests passed. Powertrain helper not yet integrated. Physical device latency/FPS/RAM and graphical QA still pending; no APK export in this source checkpoint.
+
+
 # v0.5 driving update — automated checks
 - Existing regression suite plus new manual-driving, camera and HUD checks ran with Godot 4.8: 279 PASS lines plus separate bay, HUD and route geometry checks. Final assist-reward persistence correction passed focused menu, cargo/save and manual reruns.
 - Heavy truck with 3,500 kg cargo completed a U-turn: 169.5° heading before final straightening; zero damage. Positive gear subsequently decreased route distance. Neutral steering retained the commanded world heading on the straight test section.

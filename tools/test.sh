@@ -29,3 +29,12 @@ mkdir -p "$TEMP_DATA/hud"
 XDG_DATA_HOME="$TEMP_DATA/hud" "$GODOT_BIN" --headless --path . --script res://tests/test_hud_controls.gd
 mkdir -p "$TEMP_DATA/bays"
 XDG_DATA_HOME="$TEMP_DATA/bays" "$GODOT_BIN" --headless --path . --script res://tests/test_turning_bays.gd
+
+mkdir -p "$TEMP_DATA/load" "$TEMP_DATA/traction"
+XDG_DATA_HOME="$TEMP_DATA/load" "$GODOT_BIN" --headless --path . --script res://tests/test_vehicle_loads.gd
+XDG_DATA_HOME="$TEMP_DATA/traction" "$GODOT_BIN" --headless --path . --script res://tests/test_driven_traction.gd
+mkdir -p "$TEMP_DATA/lateral" "$TEMP_DATA/brake"
+XDG_DATA_HOME="$TEMP_DATA/lateral" "$GODOT_BIN" --headless --path . --script res://tests/test_lateral_grip.gd
+XDG_DATA_HOME="$TEMP_DATA/brake" "$GODOT_BIN" --headless --path . --script res://tests/test_brake_balance.gd
+mkdir -p "$TEMP_DATA/powertrain"
+XDG_DATA_HOME="$TEMP_DATA/powertrain" "$GODOT_BIN" --headless --path . --script res://tests/test_powertrain.gd
