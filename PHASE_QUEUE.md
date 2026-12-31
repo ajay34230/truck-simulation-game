@@ -75,13 +75,13 @@ Owner's rules of the same day that bind these groups:
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| B01 | PENDING | Audit existing surface definitions; list only missing physical parameters/shared data. |
-| B02 | PENDING | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
-| B03 | PENDING | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
-| B04 | PENDING | Road hazard visual and physical locations agree; all 10 region seed determinism. |
-| B05 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
-| B06 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
-| B07 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
+| B01 | DONE | Audit existing surface definitions; list only missing physical parameters/shared data. |
+| B02 | DONE | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
+| B03 | ACTIVE | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
+| B04 | DONE | Road hazard visual and physical locations agree; all 10 region seed determinism. |
+| B05 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
+| B06 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
+| B07 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
 
 ## C — cargo simulation
 | ID | State | Task / acceptance gate |
@@ -138,12 +138,12 @@ Owner's rules of the same day that bind these groups:
 | F01 | REALISM | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
 | F02 | REALISM | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
 | F03 | REALISM | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
-| F04 | PENDING | Rain visibility, grip, local particles and wet surface consistency. |
-| F05 | PENDING | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
-| F06 | PENDING | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
-| F07 | PENDING | Wind variation depending on truck/cargo profile, quality-independent simulation. |
-| F08 | PENDING | Dust/sandstorm visibility and traction, desert compatibility. |
-| F09 | PENDING | Snow/snowstorm visibility and ice traction, snow region compatibility. |
+| F04 | ACTIVE | Rain visibility, grip, local particles and wet surface consistency. |
+| F05 | ACTIVE | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
+| F06 | ACTIVE | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
+| F07 | ACTIVE | Wind variation depending on truck/cargo profile, quality-independent simulation. |
+| F08 | ACTIVE | Dust/sandstorm visibility and traction, desert compatibility. |
+| F09 | ACTIVE | Snow/snowstorm visibility and ice traction, snow region compatibility. |
 | F10 | REALISM | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
 | F11 | REALISM | Mountain visual/performance review approval before further individual regional imagery upgrade. |
 | F12–F20 | REALISM | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
@@ -243,3 +243,7 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - A16 DONE: GitHub run 52894336480 on commit 0034c27 passed tools/test.sh, export, signature and package checks; test APK version 0.6.0, code 6, com.beyondroads.trucksimulation.trial06. Not published, not tried on a phone. NEXT: phone test H01 to H03; suggested next group C (cargo).
 - M08, M09 DONE (v0.6.1): 38 checks in tests/test_turn_and_graphics.gd. Full run: 26 of 26 suites, 684 PASS lines, 0 failures. Found and fixed on the way: a graphics change during a paused night trip lit the road like day, and shadows made the picture brighter.
 - v0.6.1 build: GitHub run 52899111459 on commit c9a091e passed the suite, export and package checks; not published. Test APK version 0.6.1, code 7, same app ID and signing key as the 0.6.0 test APK built here, so it updates over it.
+- v0.7 session 2026-12-31, branch v0.7-before-realism. B01, B02 DONE: docs/ROADS_AND_HEAT.md, scripts/road_surface.gd. B04 DONE: tests/test_road_hazards.gd, 60 drawn hazards in ten regions within 0.45 m of the felt place, 174 hazards agree on bridges.
+- B03, B05, B06, B07 ACTIVE: rules and tests finished (road_surface.gd wheel_hits and wheel_impact, part_heat.gd, part_service.gd; 38 checks in tests/test_surfaces_and_heat.gd). Not yet connected: truck.gd waits for the off-road branch.
+- F04 to F09 ACTIVE: 22 checks in tests/test_weather_driving.gd, connected to the game except extra drag, headwind and dust on the engine, which need truck.gd.
+- G06 first numbers, desktop with 4 cores: one 250 m chunk takes 16 ms (median), 31 ms (95 %), 54 ms (slowest, snow region), all in one frame; a truck step 0.2 ms. The chunk is the part to spread over frames first. tools/benchmark_chunks.gd.
