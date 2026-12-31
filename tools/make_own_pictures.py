@@ -4,6 +4,9 @@
     python3 tools/make_own_pictures.py FOLDER_WITH_ORIGINALS && godot --headless --editor --import --path . --quit
     python3 tools/make_own_pictures.py --settings && godot --headless --editor --import --path . --quit
 
+Pictures that he wants untouched (his ZIP files of 31 December, 22:23: "Preserve filenames, dimensions, transparency") are copied into the
+folder as they are, as .png; then only --settings is needed.
+
 The kind is told by the start of the name, so new pictures with the same starts need no change here (shop_, hoarding_, wall_paint_,
 poster_, truck_side_N with truck_back_N, bus_side_N). White paper round a board is cut off. All small signs share one sheet, sign_small.
 """

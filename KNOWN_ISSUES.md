@@ -21,6 +21,7 @@ Not true rigid bodies: hit vehicles slide with friction on the road's own coordi
 - City footpaths, paintings on roof and cab, and the look-around stick were tested on a computer only, never on a phone.
 - A painting covers cab and roof, not the tank of a tanker, the open bed or the front of the cab.
 - At a bridge fork in the city (road 0, about 2380 m) the concrete wall stays, because the land drops there.
+- With the full-size walls and posters the picture memory on the lowest level is 103 MB in the desert and 90.4 MB in the city (limit 90). If a 4 GB phone struggles, halve `process/size_limit` of the wall_ files first.
 - The land beside the desert's side roads and the petrol pump at night are still plain; the click of the indicator has no sound.
 
 ## Highway truck, open points (31 December 2026)

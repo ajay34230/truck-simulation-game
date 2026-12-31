@@ -1190,7 +1190,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "da585512191f5f2f9e9667342df1a6e6e6b1cb8b7bd7694a3f6a1cae8fb0a205",
+      "sha256": "f7ef90e323869e6afe42c9f2414b57e76312cba340199c3ca96a7dd1cf476ea2",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1411,7 +1411,7 @@
       "uses": []
     },
     "scripts/own_picture.gd": {
-      "sha256": "43f9e104e4e35649c4b78bd36f1b95bbcd98da8a1de65b81d760d2770cea3087",
+      "sha256": "205cc89ede28490e58962e79e841e1a0e9dca982434aea158cbd01c2e147f9c2",
       "class": "OwnPicture",
       "functions": [],
       "signals": [],
@@ -1901,7 +1901,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "6a1b8986160ab615537cb36a04ac105515df0b88055695f618170ffadbc2dab6",
+      "sha256": "96fa3ba3d2ef46796e6a1bf38cb0154845711944fa704bb2f59ff941d1d406dc",
       "class": "Scenery",
       "functions": [],
       "signals": [],

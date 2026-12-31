@@ -11,10 +11,16 @@ func _initialize() -> void: call_deferred("_run")
 
 func _run() -> void:
 	var names: Array[String] = []
-	for start: String in ["shop_","hoarding_","wall_paint_","poster_","fuel_station_sign"]: names.append_array(OwnPicture.named(start))
+	for start: String in ["shop_","hoarding_","wall_","poster_","fuel_station_sign"]: names.append_array(OwnPicture.named(start))
 	check(names.size()>=17 and OwnPicture.named("shop_").size()>=8,"%d boards, hoardings, walls and posters found by their names"%names.size())
-	var wide: Array = names.filter(func(n: String) -> bool: return maxi(OwnPicture.get_picture(n).get_width(),OwnPicture.get_picture(n).get_height())>1024)
-	check(wide.is_empty(),"no picture of the road is wider than 1024: %s"%[wide])
+	var wide: Array = names.filter(func(n: String) -> bool: return maxi(OwnPicture.get_picture(n).get_width(),OwnPicture.get_picture(n).get_height())>2048)
+	check(wide.is_empty(),"no picture of the road is wider than 2048: %s"%[wide])
+	var all: Dictionary = {}
+	for id in 10:
+		var here: Array[String] = OwnPicture.near("wall_",id); var sheets: Array[String] = OwnPicture.near("poster_",id)
+		for n: String in here+sheets: all[n] = true
+		check(here.size() in [3,4,5] and sheets.size() in [2,3],"region %d has its own %d walls and %d posters"%[id,here.size(),sheets.size()])
+	check(all.size()==OwnPicture.named("wall_").size()+OwnPicture.named("poster_").size(),"every wall and poster hangs somewhere: %d"%all.size())
 	for one: String in ["sign_direction_green","sign_place_name","sign_km_stone","sign_small","menu_background"]: check(OwnPicture.get_picture(one)!=null,one+" is there")
 	for id: String in ["peacock","sunrise","tigers"]: check(Fleet.art(id)!=null and Fleet.extra_price("art",id)>0,"truck painting "+id)
 	check(Fleet.art("plain")==null and Fleet.extras_for("open").has("art") and Fleet.extras_for("trailer").has("art"),"every truck can wear a painting: cab, roof and the board over the windscreen")

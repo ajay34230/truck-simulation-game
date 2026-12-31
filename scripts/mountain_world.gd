@@ -1722,7 +1722,7 @@ const HOARDING_STEP: float = 420.0
 const WALLS := ["village","mudtown","oldtown","fields","mustard","cane","dairyland","canal","kilns","fishing","tea","terraces","fair","suburb","mills","warehouses","railyard","highstreet","building","palmgrove","banana"]
 func _add_pictures(chunk: Node3D, start: float, end: float) -> void:
 	if _put_off(_add_pictures.bind(chunk,start,end)): return
-	var boards: Array[String] = OwnPicture.named("hoarding_"); var walls: Array[String] = OwnPicture.named("wall_paint_"); var posters: Array[String] = OwnPicture.named("poster_")
+	var boards: Array[String] = OwnPicture.named("hoarding_"); var walls: Array[String] = OwnPicture.near("wall_",region_id); var posters: Array[String] = OwnPicture.near("poster_",region_id)
 	var kit := SceneKit.new(); kit.real = RealModels.table(region_id); var shift: int = region_id*3+road_id*5
 	if not boards.is_empty():
 		for n in range(ceili((start-130.0)/HOARDING_STEP),ceili((end-130.0)/HOARDING_STEP)):
@@ -1736,7 +1736,10 @@ func _add_pictures(chunk: Node3D, start: float, end: float) -> void:
 		for n in range(ceili((start-290.0)/360.0),ceili((end-290.0)/360.0)):
 			var at: Dictionary = _picture_place(290.0+360.0*float(n),n+shift+1,8.5,4.5)
 			if at.is_empty(): continue
-			kit.spot(at.at,at.away); kit.box(0,-0.8,0.15,8.4,3.1,0.24,Color("#b79f7c") if n%2==0 else Color("#c9b48f")); kit.box(0,2.3,0.15,8.6,0.10,0.36,Color("#8f7b5e"))
+			# Behind a footpath's compound wall the paintings stand higher, so that the driver sees all of them.
+			var path: Roadside.Strip = roadside.strip_at(int((290.0+360.0*float(n))/SAMPLE_STEP),float(at.turn)); var up: float = 1.15 if path!=null and path.walk else 0.0
+			kit.spot(at.at+Vector3.UP*up,at.away); if up>0.0: kit.box(0,-1.9,0.15,8.4,1.2,0.24,Color("#a8916f"))
+			kit.box(0,-0.8,0.15,8.4,3.1,0.24,Color("#b79f7c") if n%2==0 else Color("#c9b48f")); kit.box(0,2.3,0.15,8.6,0.10,0.36,Color("#8f7b5e"))
 			kit.picture(walls[posmod(n+shift,walls.size())],-1.3,1.12,0.02,4.3,2.15)
 			for q in 2: if not posters.is_empty(): kit.picture(posters[posmod(n+shift+q,posters.size())],1.95+1.25*float(q),1.15,0.02,0.95,1.42)
 	if roadside.has_walks(): _add_walk_things(kit,start,end)

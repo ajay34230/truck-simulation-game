@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 22:45 | His words (22:23): "Download every ZIP from assets/indian_png_zip_batches, extract all PNGs ... Preserve filenames, dimensions, transparency". 22 new pictures are in at full size: 15 painted walls and 3 posters by region, 4 city shops; 7 of the 29 were exact repeats and stay out. The app grows by about 24 MB |
 | 22:30 | Small look-around stick above the steering: the only way to turn the view on a phone, the view stays where it is left, a double tap looks at the road again; same in the cabin and outside, moves to the other side for left-handed players |
 | 22:20 | Paintings on the truck itself: roof, wall behind the cab, cab sides and cab roof, and a painted board over the windscreen; every truck can wear one, eight trucks come with one, put back for free |
 | 22:10 | His words: "Finish credit here first", "25 dollar left". Plan: paintings on roof and cab, small look-around joystick, then stop here; the work carries on in Claude Code from HANDOFF.md |

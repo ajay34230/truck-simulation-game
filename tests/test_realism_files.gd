@@ -4,7 +4,7 @@ extends SceneTree
 const FOLDER := "res://assets/realism/"
 const LIST := "res://docs/realism/PHONE_COPIES.csv"
 ## Most bytes a file may have in the app, by folder.
-const MOST := {"surfaces":1_300_000,"ground":3_200_000,"far":700_000,"fx":500_000,"trees":1_500_000,"skies":800_000,"trucks":6_000_000,"cabin":6_000_000,"models":3_000_000,"pictures":4_000_000}
+const MOST := {"surfaces":1_300_000,"ground":3_200_000,"far":700_000,"fx":500_000,"trees":1_500_000,"skies":800_000,"trucks":6_000_000,"cabin":6_000_000,"models":3_000_000,"pictures":5_000_000}
 const ENDINGS := {"ground":["_c.webp","_n.webp","_orm.webp"],"surface":["_c.webp","_n.webp","_orm.webp"],"sky":[".webp",".json"],"plants":[".webp",".json"]}
 const MAY_BE_SOLD := ["Own work", "CC0","his own","Public domain"]
 var failed: int = 0
@@ -46,7 +46,7 @@ func _run() -> void:
 	check(heavy.is_empty(),"no file over the size for its kind: %s"%[heavy])
 	check(names.is_empty(),"plain file names: %s"%[names])
 	check(wide.is_empty(),"no master-size picture inside the app: %s"%[wide])
-	check(total<150_000_000,"all copies together %d MB, under 150"%(total/1_000_000))
+	check(total<180_000_000,"all copies together %d MB, under 180 (77 of it are the full-size PNG files the owner wants kept as they are)"%(total/1_000_000))
 	# A sky for every region, hour and weather, the same one for the same mission.
 	var none: Array = []; var wrong: Array = []
 	for region in 10:

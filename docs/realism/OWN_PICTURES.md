@@ -2,6 +2,8 @@
 
 The originals are on branch `main` in `assets/indian_png_pack`. The game carries light copies in `assets/realism/pictures` and `assets/paintings`. Made by Ajay, used with his order of 31 December 2026.
 
+The 22 of 31 December, 22:23 (`assets/indian_png_zip_batches` on `main`), are in the game with their own names, sizes and as PNG, as he asked; only the import compresses them.
+
 New pictures: put the originals in one folder and run
 
 ```
@@ -17,7 +19,7 @@ A name that starts like one below is used by itself; add a line to `docs/realism
 |---|---|
 | shop_ | city shops at random (scenery.gd "shop"); tea stalls, grocery shops and dhabas take one of several boards by place (BOARDS in scripts/scene_kit.gd); shop_general_store on and village stores, shop_dhaba at hotels and dhabas, shop_medical at clinics, shop_sweets and shop_mobile at markets, shop_truck_repair and shop_tyre at service centres |
 | hoarding_ | on the free hoarding model every 420 m beside every road, turned to the drivers |
-| wall_paint_, poster_ | painted walls where people live; posters also on city shops |
+| wall_, poster_ | painted walls where people live, posters beside them and on city shops; each region has its own (WALLS and POSTERS in scripts/own_picture.gd) |
 | truck_side_NAME, truck_back_NAME, bus_side_NAME | the same, for pictures with names: the lists TRUCKS and BUSES in tools/make_own_pictures.py give each its sheet number (box_truck_small_4 to 14, city_bus_3 and 4). In the traffic each region shows the ones that belong there (LOCAL in scripts/traffic_fleet.gd); a player can buy all of them |
 | truck_side_N with truck_back_N | sheet box_truck_small_N: painted trucks in the traffic, and the paintings a player buys under Garage, Style for a box or trailer |
 | bus_side_N | sheet city_bus_N: painted buses in the traffic, the name moved below the windows |

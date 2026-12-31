@@ -4,6 +4,7 @@
 
 - All 64 test groups pass.
 - New: `footpaths` (10 checks: 71 km of path in the city region, trucks climb the kerb and stop at the wall). `hud_controls` now checks the stick: a stray finger turns nothing, no overlap in any button size, side or steering, double tap. `own_pictures`: every truck can wear a painting, its first one is free.
+- 22 pictures from his ZIP files: all open in the game, every wall and poster hangs in at least one region, app about 24 MB larger. Seen in the mountains, desert, city, villages and on the coast.
 - Looked at by eye: city by day and night, eight painted trucks, the stick in the cabin and outside.
 - Nothing of this ran on a phone.
 
