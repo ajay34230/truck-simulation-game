@@ -61,7 +61,7 @@ static func _path(file: String) -> String: return ("herd/" if file.begins_with("
 func _make(path: String, anim: String) -> Array:
 	var scene: PackedScene = _scene(path)
 	if scene==null: return []
-	var node: Node3D = scene.instantiate(); add_child(node)
+	var node: Node3D = scene.instantiate(); add_child(node); node.set_meta("figure",path.get_file()) # its voice, see RoadSounds
 	for m: Node in node.find_children("*","MeshInstance3D",true,false):
 		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (m as MeshInstance3D).visibility_range_end = REACH
 	var players: Array = node.find_children("*","AnimationPlayer",true,false)

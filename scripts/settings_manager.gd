@@ -103,6 +103,8 @@ func _build_schema() -> void:
 			_slider("music_volume","Music","How loud the music is.",0.5,0.0,1.0,0.05,"percent"),
 			_bool("mute","Mute","Turns all sound off.",false),
 			_slider("engine_volume","Engine","Truck motor sound.",0.8,0.0,1.0,0.05,"percent"),
+			_slider("cabin_volume","Cabin and worn parts","Gear lever, brakes, tyres, rattles and the reverse beep.",0.8,0.0,1.0,0.05,"percent"),
+			_slider("traffic_volume","Traffic and people","Other vehicles, their horns, voices, animals and places.",0.8,0.0,1.0,0.05,"percent"),
 			_slider("horn_volume","Horn","Truck horn sound.",0.8,0.0,1.0,0.05,"percent"),
 			_slider("ambience_volume","Wind and rain","Sound of the weather and the road wind.",0.6,0.0,1.0,0.05,"percent")
 		]},

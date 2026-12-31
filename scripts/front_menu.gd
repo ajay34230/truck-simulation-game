@@ -996,7 +996,8 @@ func _help(body: BoxContainer) -> void:
 
 func _credits(body: BoxContainer) -> void:
 	_cards(body,[
-		["Beyond Roads","Truck Simulation Game","Version %s" % str(_data.get("version","")),"Made with Godot Engine (MIT licence). Trucks, roads, icons, sounds and music are original to this game."],
+		["Beyond Roads","Truck Simulation Game","Version %s" % str(_data.get("version","")),"Made with Godot Engine (MIT licence). Trucks, roads and icons are original to this game."],
+		["Sounds","Real recordings from freesound.org, cut for this game. Licence CC BY (creativecommons.org/licenses/by/4.0 and /3.0): "+SoundBank.MAKERS+".","More recordings are free of conditions (CC0). Thank you to everyone who recorded them."],
 		["Privacy","The game works offline. It has no account, no ads and no tracking.","Your progress and settings stay on this phone. A trip code leaves the phone only if you copy it yourself."],
 		["Report a problem","Tell us the version, your phone model and what you did just before. A screenshot helps."],
 		["Coming later","Realistic graphics are planned. They are not in this version."]

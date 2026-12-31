@@ -32,7 +32,7 @@ const SPECS: Array[Dictionary] = [
 ## model = the free model that shows the truck with this body.
 ## Things to make a truck your own. Bought once, they fit every truck.
 const EXTRAS: Dictionary = {
-	"horn":{"name":"Horn","list":[["plain","Standard horn",0],["deep","Deep highway horn",600],["tune","Tune horn",900]]},
+	"horn":{"name":"Horn","list":[["plain","Standard horn",0],["deep","Deep highway horn",600],["bus","Indian bus horn",700],["air","Big air horn",800],["tune","Tune horn",900]]},
 	"lamp":{"name":"Headlights","list":[["plain","Standard lights",0],["fog","Yellow fog lights",500],["bright","Bright white lights",1200]]},
 	"stripe":{"name":"Stripe","list":[["plain","No stripe",0],["white","White stripe",250],["gold","Gold stripe",350],["marigold","Marigold and red stripes",600]]},
 	"wheels":{"name":"Wheels","list":[["plain","Standard wheels",0],["star","Five spokes",700],["spoke","Chrome spokes",1300],["gold","Gold spokes",1800],["black","Black spokes",1500]]},

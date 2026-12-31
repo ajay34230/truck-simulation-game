@@ -172,14 +172,25 @@ func _go(next: String) -> void:
 		"closing":
 			_game.ui.suspend_input(); _game.ui.visible = false
 			if is_instance_valid(_game.cockpit): _game.cockpit.set_active(false)
-			_game.engine_audio.stream_paused = true
+			_hear("door_down")
 		"choose": order = Orders.empty(); _tried = {}; _game._open_page("service")
 		"work": _game._open_page("service_work")
-		"opening": _game.front.hide_menu()
+		"opening": _game.front.hide_menu(); _game.sounds.workshop_stop(); _hear("door_up")
 		"out":
 			if int(goal.get("id",-1)) == int(place.id): goal = {}; guide.clear()
 			_game._resume(); _game._update_camera(1.0,true)
 			_game._notify("All done. Drive out carefully." if not jobs.is_empty() else "Drive out carefully.",3.5); jobs.clear()
+
+## The workshop's own sounds. A tool runs on until its work changes.
+const HEARD: Dictionary = {"weld":"lift","wheel":"air_gun","tool":"tools","paint":"spray"}
+var _heard: String = ""
+var _heard_until: float = 0.0
+func _hear(what: String) -> void: _heard_until = work_time+maxf(0.6,_game.sounds.workshop(what,_game.settings_values)); _heard = what
+func _hear_work() -> void:
+	var what: String = str(HEARD.get(current_kind(),""))
+	if what.is_empty() or what == _heard and work_time < _heard_until: return
+	if what != _heard: _game.sounds.workshop_stop()
+	_hear(what)
 
 ## The mechanics: they wait beside the lane and work at the truck; a welding light flickers.
 func _act() -> void:
@@ -194,6 +205,7 @@ func _act() -> void:
 		var what: String = "walk" if far else ("push" if busy else "idle")
 		if player != null and player.has_animation(what) and player.current_animation != what: player.play(what,0.2)
 	var kind: String = current_kind()
+	if busy: _hear_work()
 	_spark.visible = busy and kind == "weld" and fposmod(work_time*7.3,1.0) < 0.55
 	if _spark.visible: _spark.light_energy = 2.0+2.5*fposmod(work_time*31.7,1.0)
 

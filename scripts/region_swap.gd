@@ -36,7 +36,6 @@ var _was_cover: float = 0.0
 var _lights_on: bool = false
 var _told: float = 0.0
 var _fresh: bool = true
-var _echo: AudioEffectReverb
 
 static var slow_ms: int = 0 # tests only: behave like a very slow phone
 
@@ -219,15 +218,4 @@ func light() -> void:
 	if is_instance_valid(tube): tube.fogged(now<0.25); tube.exposed(weather._spared(Color.WHITE))
 	# Dipped lights come on by themselves; the player's own switch is left alone.
 	if (now>0.35)!=_lights_on: _lights_on = now>0.35; _main.truck.set_headlights(_lights_on or bool(_main.headlights))
-	if _echo!=null: _echo.wet = 0.30*now
 	_was_cover = now
-
-## The sounds of the road echo in a tunnel; music does not. Call once.
-func add_echo(players: Array) -> void:
-	if AudioServer.get_bus_index("Road")<0:
-		AudioServer.add_bus(); var bus: int = AudioServer.bus_count-1
-		AudioServer.set_bus_name(bus,"Road"); AudioServer.set_bus_send(bus,"Master")
-		var echo := AudioEffectReverb.new(); echo.room_size = 0.72; echo.damping = 0.35; echo.wet = 0.0; echo.dry = 1.0
-		AudioServer.add_bus_effect(bus,echo)
-	_echo = AudioServer.get_bus_effect(AudioServer.get_bus_index("Road"),0)
-	for p: AudioStreamPlayer in players: p.bus = "Road"

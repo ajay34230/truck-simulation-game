@@ -15,7 +15,7 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 | `v0.8-realism` | **The realism phase. Work here.** Contains all of v0.7. |
 | `v0.8-service-centres` | **Joined into this branch.** 34 workshops to drive into, and upgrades that show on the truck: docs/SERVICE_CENTRES.md. Draft pull request 7. Its realistic look is phase P17B. |
 | `v0.8-region-tunnels` | **Joined into this branch.** Tunnels between the ten regions: the region changes inside, the old one leaves the memory. Draft pull request 8. |
-| `v0.8-sounds` | Real recordings for trucks, horns and people, approved by the owner on his listening page. Draft pull request 9. **Joins next**: docs/SOUNDS.md. |
+| `v0.8-sounds` | **Joined into this branch.** Real recordings for trucks, horns, people, animals, weather and the workshop, approved by the owner on his listening page: docs/SOUNDS.md. Draft pull request 9. |
 | `v0.8-model-textures` | Five free construction models in `docs/future_models`, outside the app, for the digging idea in docs/FUTURE_WORK.md. |
 | `v0.7-before-realism` | The finished plain game. Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
@@ -57,6 +57,7 @@ bash tools/test_focus.sh all                # all groups, 2 to 5 minutes on 4 co
 | Tunnels, changing the region | `region_swap.gd`, `tunnel_shape.gd`, `tunnel_portal.gd`, `tunnel_tube.gd` | docs/ROAD_NETWORK.md, "Tunnels between regions" |
 | Beside the road, barriers, hits | `roadside.gd`, `solid_contact.gd` | docs/OFF_ROAD.md |
 | Missions, trucks, money, events, drivers | `missions.gd`, `fleet.gd`, `trip_guide.gd`, `dock.gd`, `road_events.gd`, `company.gd`, `economy.gd`, `trip_rules.gd` | docs/MISSIONS.md |
+| Sounds | `game_audio.gd`, `truck_voice.gd`, `sound_bank.gd`, `road_sounds.gd` | docs/SOUNDS.md |
 | Service centres, parts that show on trucks | `service_centre.gd`, `service_hall.gd`, `service_orders.gd`, `service_page.gd`, `truck_parts.gd`, `maps/service_spots.gd` | docs/SERVICE_CENTRES.md |
 | Goods | `cargo_manifest.gd`, `cargo_body.gd`, `cargo_visuals.gd` | docs/CARGO.md |
 | Traffic, signals, fines, colours | `traffic.gd`, `traffic_fleet.gd`, `traffic_rules.gd`, `vehicle_paint.gd` | docs/TRAFFIC.md |
@@ -74,8 +75,8 @@ Open, in this order:
 1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 26 phases in 246 small steps, with files, inputs, check, role and what each waits for; PHASE_QUEUE.md, group I, holds the state.
    - **Done:** P01 but for the phone numbers (P01.6), P02 but for P02.7, all of P03 (real skies, light, night, reflections, four levels). 
    - **Next without him:** P04.2 to P04.4 (one look per mission, kept in the save), P06.3 (trial of a trailer that bends), and the first real surfaces of the desert (P07).
-   - **Waits for him:** the download of truck 1 with its closed cabin and the other Sketchfab files (P05.2, P06.1); his look at the hands with sleeves; his yes to the sounds; the phone numbers.
-   - **Models:** he approved 38, listed with licence and credit in [docs/realism/ASSET_SHORTLIST.md](docs/realism/ASSET_SHORTLIST.md). Anything else is shown to him before it goes in. Models from grab3d.com are only being collected.
+   - **Waits for him:** the download of truck 1 with its closed cabin and the other Sketchfab files (P05.2, P06.1); his look at the hands with sleeves (he sent four videos of real drivers' hands as a guide for the movements, which stay out of the game and the repository); the phone numbers.
+   - **Models:** he approved 38, listed with licence and credit in [docs/realism/ASSET_SHORTLIST.md](docs/realism/ASSET_SHORTLIST.md). Anything else is shown to him before it goes in. On the same day he approved 132 more, all CC0; they are being made light enough for a phone.
    - Also there: his answers [ANSWERS.md](docs/realism/ANSWERS.md), pictures, skies, free files, [RENDERER.md](docs/realism/RENDERER.md). Numbers and limits: PERFORMANCE_REPORT.md.
 2. **Phone test of v0.7.0** (rows G04, O07, H01 to H05). The owner has the app. What he reports about start, smoothness, heat, touch, tilt, a fuel trip and saving goes into KNOWN_ISSUES.md and PERFORMANCE_REPORT.md. Fix what he finds before looks are built on top of it.
 3. **His painting pictures** for bus and truck sides, when he sends them: they go into `assets/paintings/` (sizes in its README).

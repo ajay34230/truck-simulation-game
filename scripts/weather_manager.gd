@@ -32,7 +32,7 @@ void fragment() {
 	ALBEDO = colour.rgb * mix(0.72, 1.0, t.r);
 	ALPHA = t.a * amount * (1.0 - smoothstep(reach * 0.33, reach, length(at.xz)));
 }"
-const THUNDER = preload("res://assets/environment/thunder.wav")
+const THUNDER = preload("res://assets/audio/places/thunder.ogg")
 var target: int = 0
 var grip: float = 1.0
 var wind: float = 0.0
@@ -140,7 +140,7 @@ func setup(game,world,truck,camera: Camera3D) -> void:
 	_particles.initial_velocity_min=12; _particles.initial_velocity_max=17
 	_particles.emitting=false
 	game.add_child(_particles)
-	_thunder=AudioStreamPlayer.new(); _thunder.stream=THUNDER; _thunder.volume_db=-13
+	_thunder=AudioStreamPlayer.new(); _thunder.stream=THUNDER; _thunder.volume_db=-6; _thunder.bus=&"Weather"
 	game.add_child(_thunder)
 	reset(0,0)
 
@@ -209,9 +209,9 @@ func tick(delta: float) -> void:
 	if _thunder_due>=0 and time_s>=_thunder_due:
 		_thunder_due=-1
 		if not _headless and is_instance_valid(_thunder):
-			var v: float=float(_game.settings_values.get("master_volume",1.0))
+			var v: float=float(_game.settings_values.get("master_volume",1.0))*float(_game.settings_values.get("ambience_volume",0.6))/0.6
 			if not bool(_game.settings_values.get("mute",false)) and v>0:
-				_thunder.volume_db=-13+linear_to_db(v*_thunder_gain); _thunder.play()
+				_thunder.volume_db=-6+linear_to_db(v*_thunder_gain); _thunder.play()
 	_visual_timer+=delta
 	if _visual_timer>=0.20:
 		_visual_timer=0

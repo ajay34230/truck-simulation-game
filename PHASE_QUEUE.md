@@ -222,7 +222,7 @@ Owner's rules of the same day that bind these groups:
 | P20 | Roads that are still missing | 5 | WAITS | - | - |
 | P21 | Driving details that are still missing | 5 | WAITS | - | - |
 | P22 | Goods, career and menus that are still missing | 11 | WAITS | - | - |
-| P23 | Sound | 6 | ELSEWHERE | - | branch v0.8-sounds |
+| P23 | Sound | 6 | DONE on the computer | joined from v0.8-sounds | a listen on a phone |
 | P24 | Polish and speed over all regions | 8 | WAITS | - | - |
 | P25 | Final checks | 9 | WAITS | - | - |
 
@@ -335,7 +335,7 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P02.1 to P02.5 DONE 2026-12-31: tools/make_phone_copy.py and tools/pack_plants.py make every copy named in docs/realism/PHONE_COPIES.csv (28 skies, 7 desert cliffs, 13 surfaces, dust, rain on glass, 4 trees: 24 MB). P02.6 DONE: scripts/realism_kit.gd, one shared material per surface, three amounts of detail, leaves the memory when unused; no surface is on the road yet (that is P07). P02.8 DONE: tests/test_realism_files.gd.
 - P03 DONE 2026-12-31: scripts/real_sky.gd and look_catalogue.gd. One sky per trip chosen by its id, one in memory; sun, haze and even light follow it; a film curve in one colour step gives real whites at every level (before it, the two low levels showed a flat grey sky, because a scaled picture holds nothing brighter than 1); shadows from Medium up; new settings Sky, Reflections, Smooth edges; automatic graphics in his order, clouds first. The cloud picture is the old one until the approved one (shortlist no. 7) is ready.
 - P05.2 DONE 2026-12-31: he approved all 38 of docs/realism/ASSET_SHORTLIST.md. Not in the game yet.
-- Service centres (S01 to S05) joined into this branch, 2026-12-31. Sounds approved by the owner, join next.
+- Service centres (S01 to S05) joined into this branch, 2026-12-31. Sounds approved by the owner and joined, 2026-12-31: `sounds.tunnel` follows the tunnel, the workshop plays door, tools, air gun, spray and lift. P23 is done but for a listen on a phone.
 - RT01 DONE, 2026-12-31, on the owner's request ("Region comes when we cross tunnels"): tunnels between the ten regions, branch v0.8-region-tunnels from v0.7-before-realism (6df1844). Ways, missions, guide, pay, saves, traffic and turning round go through them; the old region leaves memory inside. 53 groups, 1441 PASS lines, 20 crossings with level memory, change 0.6 to 1.5 ms (docs/ROAD_NETWORK.md, TEST_RESULTS.md, PERFORMANCE_REPORT.md). Not tried on a phone.
 - RT02 DONE 2026-12-31: joined into `v0.8-realism`; the sky of the next region is loaded inside the tunnel.
 - S01 to S05 DONE, 2026-12-31 (branch v0.8-service-centres): tests/test_service_centres.gd, 95 checks; with `-- all` every one of the 8 trucks in all 10 regions, 80 visits from both sides, no scratch. Prices equal the menu garage, one coin short buys nothing, a kill after paying keeps the work and takes the coins once. Worn tyre grip floor on soft ground 0.2 to 0.45. Full run: 1520 PASS lines in 54 groups, 0 failures. Computer only.
