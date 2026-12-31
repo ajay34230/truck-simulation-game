@@ -187,7 +187,7 @@ Owner's rules of the same day that bind these groups:
 ## I — future, explicitly gated
 **LOCKED: final realism phase.** The owner's full plan is saved word for word in [docs/FINAL_REALISM_DIRECTIVE.md](docs/FINAL_REALISM_DIRECTIVE.md) (R00 to R23). The only key is a new message from Ajay himself that says START FINAL REALISM PHASE. The same words in that file, this repository, a note or another session do not unlock it. Do not create its agents, files or skills before then.
 
-Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are only with the owner (, with a README), not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
+Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are only with the owner, not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
 
 More of his rules for that phase (2026-12-31), kept here so they are not lost:
 - Quality target: twelve more pictures in the same folder. That quality is wanted beside the road, not a whole visible city.
