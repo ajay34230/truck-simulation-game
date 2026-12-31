@@ -4,9 +4,9 @@ extends SceneTree
 const FOLDER := "res://assets/realism/"
 const LIST := "res://docs/realism/PHONE_COPIES.csv"
 ## Most bytes a file may have in the app, by folder.
-const MOST := {"surfaces":1_300_000,"ground":3_200_000,"far":700_000,"fx":500_000,"trees":1_500_000,"skies":800_000,"trucks":6_000_000,"cabin":6_000_000,"models":3_000_000}
+const MOST := {"surfaces":1_300_000,"ground":3_200_000,"far":700_000,"fx":500_000,"trees":1_500_000,"skies":800_000,"trucks":6_000_000,"cabin":6_000_000,"models":3_000_000,"pictures":4_000_000}
 const ENDINGS := {"ground":["_c.webp","_n.webp","_orm.webp"],"surface":["_c.webp","_n.webp","_orm.webp"],"sky":[".webp",".json"],"plants":[".webp",".json"]}
-const MAY_BE_SOLD := ["CC0","his own","Public domain"]
+const MAY_BE_SOLD := ["Own work", "CC0","his own","Public domain"]
 var failed: int = 0
 func check(ok: bool, label: String) -> void:
 	if ok: print("PASS ",label)
@@ -36,7 +36,7 @@ func _run() -> void:
 			if f.ends_with(".import") or f.ends_with(".uid"): continue
 			var path: String = folder+"/"+f; var size: int = FileAccess.get_file_as_bytes(FOLDER+path).size(); total += size
 			# Godot unpacks the pictures of a listed model beside it, under its name.
-			if not listed.has(path) and not listed.keys().any(func(l: String) -> bool: return l.ends_with(".glb") and path.begins_with(l.trim_suffix(".glb")+"_")): stray.append(path)
+			if not listed.has(path) and not listed.keys().any(func(l: String) -> bool: return l.ends_with(".glb") and path.begins_with(l.trim_suffix(".glb")+"_")) and not (folder=="pictures" and listed.keys().any(func(l: String) -> bool: return l.get_basename()==path.get_basename())): stray.append(path)
 			if size>int(MOST.get(folder,0)): heavy.append([path,size])
 			if right.search(f)==null: names.append(path)
 			if f.ends_with(".webp") and folder!="ground":

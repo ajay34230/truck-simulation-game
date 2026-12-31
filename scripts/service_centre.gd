@@ -81,11 +81,11 @@ func _build(p: Dictionary) -> void:
 		var door := MeshInstance3D.new(); door.name = "Door%d"%which; door.mesh = SceneKit.parts("workshop/shutter")[0][0]
 		var look: StandardMaterial3D = door.mesh.surface_get_material(0).duplicate(); look.cull_mode = BaseMaterial3D.CULL_DISABLED; look.texture_repeat = false; door.material_override = look
 		door.rotation.y = PI*0.5; door.position = Vector3(Hall.door_x(p,which)*0.985,0,(Hall.LANE.x+Hall.LANE.y)*0.5); add_child(door); _doors.append(door)
-		var board := Label3D.new(); board.text = tr("SERVICE"); board.font_size = 96; board.pixel_size = 0.0085; board.outline_size = 14; board.modulate = Color("#ffcf4a"); board.outline_modulate = Color("#1a2328")
+		var board := Label3D.new(); board.text = tr("SERVICE"); board.font = RoadSign._letters(); board.font_size = RoadSign.SIZE; board.pixel_size = float(RoadSign.fit_words([board.text],Vector2(3.4,0.78),0.8).pixel); board.outline_size = 14; board.modulate = Color("#ffcf4a"); board.outline_modulate = Color("#1a2328")
 		var e: float = signf(Hall.door_x(p,which)); board.rotation.y = e*PI*0.5; board.position = Vector3(e*(Hall.HALF+0.16),4.95,Hall.MIDDLE+0.75); board.visibility_range_end = 150.0; add_child(board)
 	for e: float in [-1.0,1.0]: # the board beside the way out, readable from both sides
-		var words := Label3D.new(); words.text = tr("SERVICE")+"\n"+tr("Repair")+" · "+tr("Tyres")+"\n"+tr("Paint")+" · "+tr("Upgrade"); words.font_size = 72; words.pixel_size = 0.0047; words.outline_size = 0; words.modulate = Color("#1f3f7a"); words.double_sided = false
-		var turn := Basis(Vector3.UP,Hall.BOARD.z+(0.0 if e > 0.0 else PI)); words.transform = Transform3D(turn,Vector3(Hall.BOARD.x,1.05,Hall.BOARD.y)+turn.z*0.34); words.visibility_range_end = 70.0; add_child(words)
+		var words := Label3D.new(); var said: Dictionary = RoadSign.fit_words([tr("SERVICE"),tr("Repair")+" · "+tr("Tyres"),tr("Paint")+" · "+tr("Upgrade")],Vector2(2.6,1.2),0.40); words.text = said.text; words.font = RoadSign._letters(); words.font_size = RoadSign.SIZE; words.pixel_size = said.pixel; words.shaded = true; words.outline_size = 0; words.modulate = Color("#1f3f7a"); words.double_sided = false
+		var turn := Basis(Vector3.UP,Hall.BOARD.z+(0.0 if e > 0.0 else PI)); words.transform = Transform3D(turn,Vector3(Hall.BOARD.x,1.05,Hall.BOARD.y)+turn.z*0.34+turn.x*0.30*-e); words.visibility_range_end = 70.0; add_child(words)
 	_light = OmniLight3D.new(); _light.position = Vector3(0,4.3,4.6); _light.omni_range = 13.0; _light.light_energy = 1.1; _light.light_color = Color("#fff1d6"); _light.shadow_enabled = false; _light.visible = false; add_child(_light)
 	_spark = OmniLight3D.new(); _spark.position = Vector3(-1.5,0.9,5.4); _spark.omni_range = 7.0; _spark.light_color = Color("#9fd0ff"); _spark.visible = false; add_child(_spark)
 	for n in 2:

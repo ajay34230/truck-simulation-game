@@ -127,11 +127,13 @@ static func blocks(key: String, list: Array) -> ArrayMesh:
 				n += 4
 	st.set_material(road_stuff()); _made[key] = st.commit(); return _made[key]
 
-## A road sign: green board with a white edge on steel posts. The middle of the board is the zero point.
-static func sign_board(size: Vector2, legs: Array, foot: float) -> ArrayMesh:
-	var green := Color("#1f6b46"); var list: Array = [[Vector3(size.x,size.y,0.06),Vector3.ZERO,Color("#dcdcd4"),PAINT,1],[Vector3(size.x-0.12,size.y-0.12,0.10),Vector3.ZERO,green,PAINT,1]]
-	for x: float in legs: list.append([Vector3(0.10,foot+size.y*0.4,0.10),Vector3(x,-(foot+size.y*0.4)*0.5+size.y*0.4,0.0 if absf(x)>size.x*0.5 else -0.09),Color("#a9adab"),STEEL,2])
-	return blocks("sign%s%s%.1f"%[size,legs,foot],list)
+## A road sign: a painted board with an edge on steel posts. The middle of the board is the zero point. Written on both sides, its posts stand at the ends.
+static func sign_board(size: Vector2, legs: Array, foot: float, plate: Color = Color("#14573a"), edge: Color = Color("#e6e6df"), both: bool = false) -> ArrayMesh:
+	var inner := size-Vector2.ONE*0.12
+	var list: Array = [[Vector3(size.x,size.y,0.06),Vector3.ZERO,plate,PAINT,2],[Vector3(size.x-0.05,size.y-0.05,0.08),Vector3.ZERO,edge,PAINT,1],[Vector3(inner.x,inner.y,0.10),Vector3.ZERO,plate,PAINT,1]]
+	if not both: list.append([Vector3(size.x-0.02,size.y-0.02,0.02),Vector3(0,0,-0.045),Color("#8f9493"),STEEL,3]) # bare metal behind
+	for x: float in legs: list.append([Vector3(0.10,foot+size.y*0.42,0.10),Vector3(x,-(foot+size.y*0.42)*0.5+size.y*0.42,0.0 if both else -0.10),Color("#a9adab"),STEEL,2])
+	return blocks("sign%s%s%.1f%s%s%s"%[size,legs,foot,plate,edge,both],list)
 
 ## Made by the texture work (surface_kit/world_surface.gdshader on branch v0.8-model-textures); here its colours are
 ## turned into light, as the sky and the land have it.

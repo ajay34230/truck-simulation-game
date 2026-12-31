@@ -65,6 +65,18 @@ All four are far inside the limits above, so there is room for the real surfaces
 
 All inside the limits above, the triangles at Low come closest (93 of 180 thousand, without traffic). Pictures of new models are compressed for phones since this step, which saved about 25 MB. No number from a phone yet.
 
+## Menu and door mirrors, 2026-12-31 (computer without a graphics card, 960x540; not a phone)
+
+| What | Before | After |
+|---|---|---|
+| First screen | 30 pictures a second, 82 draws, 18,000 triangles each | 0 to 1 a second, 20 draws, 1,500 triangles |
+| Pause | 10 a second, 121 draws, 88,000 triangles each | 0 a second, 31 draws, the last road picture stays |
+| Settings | 30 a second with the world behind | 1 a second, no world |
+| Garage | 30 a second with the whole world | only on a change, the truck alone, 93 draws |
+| Opening the job list | 67 ms, then 617 ms | 148 ms, then 38 ms |
+| Opening the short jobs | 471 ms | 54 ms, then 42 ms |
+| One door mirror picture | 27 to 48 draws, 36,000 to 68,000 triangles, 2 a second | 14 to 23 draws, 20,000 to 32,000 triangles, up to game speed, only with the indicator |
+
 ## The closed cabin in the desert, 2026-12-31 (computer, one still view, one mirror picture included)
 
 | Level | Draw calls | Thousand triangles | Picture memory, MB | All video memory, MB |

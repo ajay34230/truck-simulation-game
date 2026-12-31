@@ -16,6 +16,9 @@ const CargoLedger=preload("res://scripts/cargo_manifest.gd")
 const WeatherScript=preload("res://scripts/weather_manager.gd")
 const PartCare = preload("res://scripts/part_service.gd")
 var _damage_told: int = 0
+var calm: MenuCalm # still picture and rest behind menus
+var _offer_task: int = -1 # short missions being made beside the menu
+var _offers_made: Array = [] # ordinary missions, short ones
 var _service_states: Dictionary = {}
 var _service_timer: float = 0.0
 const SafeArea = preload("res://scripts/safe_area.gd")
@@ -198,6 +201,7 @@ func _ready() -> void:
 	ui.drive_mode_requested.connect(_set_drive_mode)
 	front = FrontMenuScript.new()
 	front.layer = 5
+	calm = MenuCalm.new(); add_child(calm); calm.setup(self)
 	add_child(front)
 	front.request.connect(_menu_request)
 	settings_ui = SettingsUIScript.new()
@@ -233,6 +237,7 @@ func _go_back() -> void:
 		elif menu_page in ["help","credits","privacy"]: _open_settings("info")
 		else: _open_page("pause")
 	elif menu_page == "home": front.confirm_exit()
+	elif menu_page in ["contracts","quick_missions","quick_drive"]: _open_page("play")
 	elif menu_page in ["help","credits","privacy"]: _open_settings("info")
 	else: _open_page("home")
 
@@ -254,6 +259,7 @@ func _refresh_route_map() -> void:
 		if line.size()>1: route_branches.append(line)
 
 func _set_region(id: int) -> void:
+	_wait_offers()
 	id = clampi(id,0,Regions.REGIONS.size()-1)
 	if int(world.region_id) != id:
 		world.configure_region(id)
@@ -315,6 +321,7 @@ func _open_page(page: String) -> void:
 	var data: Dictionary = _menu_data()
 	if page == "home" and delivery_phase == "menu":
 		front.show_home(data)
+		_prepare_offers.call_deferred()
 	elif page == "pause" and paused:
 		front.show_pause(data)
 	else:
@@ -337,7 +344,7 @@ func _menu_data() -> Dictionary:
 	data["graphics"] = {"quality":quality,"shadows":bool(settings_values.get("shadows",false)),"battery_saver":bool(settings_values.get("battery_saver",false)),"automatic":bool(settings_values.get("auto_optimize",true)),"lowered":smooth.level>0}
 	data["extra"] = ExtraCoins.available(); data["garage_gift"] = ExtraCoins.worth("garage") if _garage_gift else 0; data["packs"] = ExtraCoins.PACKS; data["test_money"] = test_money
 	data["route_stops"] = _route_stops()
-	if delivery_phase == "menu" and menu_page in ["contracts","quick_missions"]:
+	if delivery_phase == "menu" and menu_page in ["contracts","quick_missions","play"]:
 		var quick: bool = menu_page == "quick_missions"
 		_fill_offers(quick); data["offers"] = (quick_offers if quick else offers).map(_offer_view); data["chosen_offer"] = chosen_offer if not quick else maxi(0,chosen_offer)
 	data["network_roads"] = world.map.roads.map(func(r: Dictionary) -> Dictionary: return {"name":str(r.name) if int(r.gate) < 0 else "%s · %s" % [Kit.t(str(r.name)),Kit.t(str(Regions.REGIONS[int(r.gate)].name))],"length":float(r.length)})
@@ -359,7 +366,21 @@ func _menu_data() -> Dictionary:
 
 ## Real places on the current road: depot, weight-limited bridges, delivery
 ## points of the jobs in this region, and the end of the road.
+## The short missions need the maps of other regions, half a second of work on a computer: made beside the menu, not in it.
+func _prepare_offers() -> void:
+	if headless or _offer_task>=0 or not (quick_offers.is_empty() or offers.is_empty()): return
+	var rng := RandomNumberGenerator.new(); rng.randomize(); var ctx: Dictionary = {"level":economy.level(),"trucks":economy.garage(),"recent":economy.recent_pairs.duplicate(),"liked":economy.done_jobs.duplicate(true)}
+	_offer_task = WorkerThreadPool.add_task(func() -> void: _offers_made = [Missions.offers(ctx,rng,3,-1,false),Missions.offers(ctx,rng,3,-1,true)])
+
+## Nothing else may read the maps while they are being made ready.
+func _wait_offers() -> void:
+	if _offer_task<0: return
+	WorkerThreadPool.wait_for_task_completion(_offer_task); _offer_task = -1
+	if offers.is_empty(): offers.assign(_offers_made[0]); chosen_offer = 0
+	if quick_offers.is_empty(): quick_offers.assign(_offers_made[1])
+
 func _fill_offers(quick: bool, fresh: bool = false) -> void:
+	_wait_offers()
 	var list: Array[Dictionary] = quick_offers if quick else offers
 	if not fresh and not list.is_empty(): return
 	var rng := RandomNumberGenerator.new(); rng.randomize()
@@ -421,6 +442,7 @@ func _preview_truck(index: int) -> void:
 	truck.set_dirt(float(economy.truck_dirt[index]))
 	world.follow(0,0.0,true)
 	truck.set_realtime_shadows(sun.shadow_enabled)
+	if calm!=null: calm.fit_garage()
 	if menu_page in ["garage","truck_garage"]: _garage_camera()
 	elif menu_page == "home": _home_camera()
 	else: _update_camera(1.0,true)
@@ -1641,13 +1663,16 @@ func _tell_slow(ms: float) -> void:
 	_slow_told = true; _slow_seconds = 0.0
 	_notify("The game is slow. Lower graphics: Pause, then Graphics.",5.0)
 
+var _chosen_fps: int = 30
+func apply_fps() -> void: Engine.max_fps = calm.fps(_chosen_fps) if calm!=null else _chosen_fps
+
 func _apply_settings(values: Dictionary) -> void:
 	settings_values = values.duplicate(true)
 	TranslationServer.set_locale("hi" if int(values.get("language",0)) == 1 else "en")
 	quality = clampi(int(values.get("preset",1)),0,3)
 	var fps: int = int(values.get("fps_limit",30))
 	if bool(values.get("battery_saver",false)): fps = mini(fps,20)
-	Engine.max_fps = fps
+	_chosen_fps = fps; apply_fps()
 	var saver: bool = bool(values.get("battery_saver",false))
 	var chosen: Dictionary = {"far":float(values.get("view_distance",800)),"scale":float(values.get("render_scale",0.85)),"shadows":bool(values.get("shadows",false)) and not saver}
 	if saver: chosen.far = minf(650.0,chosen.far); chosen.scale = minf(0.70,chosen.scale)
@@ -1877,6 +1902,7 @@ func _heard_area() -> String:
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera): return
+	if calm!=null: calm.step()
 	if checkpoint is DockView and not paused:
 		checkpoint.step(dock if dock.busy() else null,delta,truck)
 		_watch_dock(delta)
@@ -1899,7 +1925,6 @@ func _process(delta: float) -> void:
 			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)
 		if not service.look(camera): _update_camera(delta,false)
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
-		cockpit.look_yaw = camera_yaw
 		cockpit.sway = 0.0 if bool(settings_values.get("reduced_motion",false)) else 1.0; cockpit.glass = int(settings_values.get("reflections",1))>0 and quality>0 and smooth.level < Smooth.DETAIL; cockpit.dust = (0.55 if int(world.region_id) in [1,4] else 0.25)*(1.0-clampf(float(weather.wetness),0.0,1.0))
 		cockpit.wheel_side = 1.0 if int(settings_values.get("wheel_side",0))==0 else -1.0; truck.wheel_side = cockpit.wheel_side; cockpit.show_hands = bool(settings_values.get("driver_hands",true)) and smooth.level < Smooth.DETAIL
 		if not headless: cockpit.update_view(camera_mode==1 and not service.holds(),truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
@@ -1911,7 +1936,8 @@ func _process(delta: float) -> void:
 	if update_timer >= 0.12:
 		update_timer = 0.0
 		if delivery_phase != "menu": _update_dashboard()
-	if not headless:
+	if not headless and (calm==null or calm.state!=""): _last_frame_usec = Time.get_ticks_usec()
+	elif not headless:
 		var now: int = Time.get_ticks_usec()
 		watch_speed(float(now-_last_frame_usec)/1000.0)
 		_last_frame_usec = now

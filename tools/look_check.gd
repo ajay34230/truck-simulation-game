@@ -106,9 +106,8 @@ func _run() -> void:
 		var a: int = Time.get_ticks_usec()
 		main._start_quick({"truck":int(arg.get("truck","1")),"region":int(r),"start":START,"traffic":0,"weather":int(arg.get("weather","0")),"time_of_day":int(arg.get("time","0"))})
 		main.set_physics_process(false)
-		await process_frame
+		main.calm.step(); await process_frame # the 3D world wakes up from the menu
 		row.load_ms = roundi((Time.get_ticks_usec()-a)/1000.0)
-		main.cockpit.outside = false
 		main.journey_id = arg.get("id","look"); main.weather._choose_sky(); main.weather._apply_visuals() # the same sky every time
 		for i in (900 if int(arg.get("weather","0"))>0 else 90): main.weather.tick(DT)
 		if arg.get("shots","1")=="1":

@@ -22,6 +22,7 @@ const ICONS := {
 	"right": "<path d='M9 5 L16 12 L9 19'/>",
 	"play": "<path d='M7 4 L20 12 L7 20 Z' fill='#fff'/>",
 	"jobs": "<path d='M3 8 L12 4 L21 8 L21 17 L12 21 L3 17 Z'/><path d='M3 8 L12 12 L21 8'/><path d='M12 12 L12 21'/>",
+	"map": "<path d='M3 6 L9 4 L15 6 L21 4 L21 18 L15 20 L9 18 L3 20 Z'/><path d='M9 4 L9 18'/><path d='M15 6 L15 20'/>",
 	"garage": "<path d='M3 10 L12 4 L21 10 L21 20 L3 20 Z'/><path d='M7 20 L7 13 L17 13 L17 20'/><path d='M7 16.5 L17 16.5'/>",
 	"profile": "<circle cx='12' cy='8' r='4'/><path d='M4 21 C4 15.5 8 14 12 14 C16 14 20 15.5 20 21'/>",
 	"settings": "<path d='M4 7 L20 7'/><path d='M4 12 L20 12'/><path d='M4 17 L20 17'/><circle cx='9' cy='7' r='2.4' fill='#fff'/><circle cx='15' cy='12' r='2.4' fill='#fff'/><circle cx='8' cy='17' r='2.4' fill='#fff'/>",

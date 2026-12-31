@@ -179,6 +179,14 @@ Controlled measurements:
 
 The first full suite failed one old bridge assertion because it measured additional damage after the truck cleared the bridge and crossed a newly introduced pothole at 3550 m. The test now stops immediately after clearing the bridge (3425 m), preserving the no-collision criterion. The complete dynamics rerun passed: opposing traffic yielded, cleared and the truck resumed at 3425.2 m with 0.00 damage. New tests independently verify pothole damage. See [raw local evidence](docs/v04-local-test.txt).
 
+## Simpler menu, 2026-12-31
+
+simple_menu (new paths, every button pressed, English and Hindi), menu_settings, realism_files, real_cabin (mirrors by indicator), help_and_crashes, smooth_play, money_and_saves, region_tunnels and service_centres pass on a computer. The first run found one button that was only 48 pixels high (the coins); it is 64 now.
+
+## Sign boards, 2026-12-31
+
+`tests/test_road_signs.gd`: 25 checks. All 169 names of roads, regions and stops fit on every kind of board in English and Hindi (longest: "Snow-covered Mountains"); the boards that stand along the roads of all ten regions are inside their borders, upright and have Hindi. Trial pictures under the owner's names were put in once, seen in the game and taken out again. traffic, realism_files, service_centres, smooth_play and region_tunnels pass.
+
 ## Controlled measurements (simulation, not real-world calibration)
 | Test | Result |
 |---|---|

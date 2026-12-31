@@ -1304,6 +1304,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		_add_depot(chunk, 38.0, false)
 	if road_id==0 and chunk_index == _chunk_count - 1:
 		_add_depot(chunk, total_length-55.0, true)
+	_add_small_signs(chunk,start,end)
 	for place: Dictionary in map.place_on(road_id):
 		if float(place.s)>=start and float(place.s)<end: _add_place(chunk,place)
 	for m: Dictionary in mouths:
@@ -1338,7 +1339,7 @@ func _add_place(chunk: Node3D, place: Dictionary) -> void:
 	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
 	if str(place.kind)=="service": kit.basis = ServiceHall.frame(self,place).basis
 	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
-	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4 if str(place.kind)!="service" else 7.6),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
+	_add_place_sign(chunk,s,side,Places.title(str(place.kind)))
 
 ## Takes one place away and, unless `gone`, builds it again. False when its piece of road is not drawn now.
 func rebuild_place(id: int, gone: bool = false) -> bool:
@@ -1353,24 +1354,22 @@ func rebuild_place(id: int, gone: bool = false) -> bool:
 func _add_gate(chunk: Node3D, _s: float) -> void:
 	var mouth: float = drawn_length(); var p: Dictionary = pose(mouth)
 	var name_value: String = str(Catalog.REGIONS[int(map.roads[road_id].gate)].name)
-	_add_label(chunk,_point(mouth-0.75,0.0,TunnelPortal.SIGN_Y),name_value,Color("#f4f1e4"),0.0,-Vector3(p.forward),0.030)
-	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); var s: float = mouth-150.0; var q: Dictionary = pose(s); var side: float = -(float(q.width)*0.5+2.6)
-	kit.spot(_point(s,side),Vector3(q.forward))
-	for x: float in [-1.9,1.9]: kit.pole(x,-0.6,0,0.16,3.2,Color("#8d9497"))
-	kit.box(0,2.1,0,5.2,1.9,0.12,Color("#1f5fa8")); kit.flush(chunk,"Gate",400.0)
-	_add_label(chunk,_point(s-0.12,side,3.3),name_value,Color("#f4f1e4"),0.0,-Vector3(q.forward),0.0125)
-	_add_label(chunk,_point(s-0.12,side,2.6),"150 m",Color("#f4f1e4"),0.0,-Vector3(q.forward),0.0125)
+	_add_sign(chunk,_point(mouth-0.75,0.0,TunnelPortal.SIGN_Y),atan2(-Vector3(p.forward).x,-Vector3(p.forward).z),"tunnel",Vector2(17.2,2.1),[["",name_value,""]],[],0.0,400.0)
+	var s: float = mouth-150.0; var q: Dictionary = pose(s); var side: float = -(float(q.width)*0.5+3.4)
+	_add_sign(chunk,_point(s,side,3.1),atan2(-Vector3(q.forward).x,-Vector3(q.forward).z),"direction",Vector2(4.4,1.9),[["",name_value,""],["","150 m",""]],[-1.5,1.5],3.4)
 
-## facing: direction the text is read from; zero turns it to the camera.
-func _add_label(parent: Node3D, at: Vector3, text: String, color: Color, size: float, facing: Vector3 = Vector3.ZERO, fit: float = 0.0) -> void:
-	if _put_off(_add_label.bind(parent,at,text,color,size,facing,fit)): return
-	var label := Label3D.new(); label.text = text
-	label.font_size = 40; label.pixel_size = size; label.outline_size = 10; label.modulate = color
-	# A place name helps from afar; beside the yard it would only cover the view.
-	if facing==Vector3.ZERO: label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; label.visibility_range_begin = 34.0
-	else: label.rotation.y = atan2(facing.x,facing.z); label.pixel_size = fit; label.no_depth_test = false
-	label.position = at; label.visibility_range_end = 260.0
-	parent.add_child(label)
+## A written board; yaw turns its front to the reader. All of them go through road_sign.gd, which makes the words fit.
+func _add_sign(parent: Node3D, at: Vector3, yaw: float, kind: String, size: Vector2, words: Array, legs: Array, foot: float, reach: float = 300.0) -> void:
+	if _put_off(_add_sign.bind(parent,at,yaw,kind,size,words,legs,foot,reach)): return
+	var board: RoadSign = RoadSign.make(kind,size,words,legs,foot,reach); board.position = at; board.rotation.y = yaw; parent.add_child(board)
+
+## The name of a stop beside the road, just before its yard, readable from both ways.
+func _add_place_sign(parent: Node3D, s: float, side: float, name_value: String) -> void:
+	var at: float = s
+	for y: Array in yard_spans():
+		if signf(float(y[0]))==signf(side) and s>=float(y[1])*SAMPLE_STEP-1.0 and s<=float(y[2])*SAMPLE_STEP+1.0: at = float(y[1])*SAMPLE_STEP-3.0
+	at = clampf(at,2.0,total_length-2.0); var f: Vector3 = pose(at).forward
+	_add_sign(parent,_point(at,side*(_half_at(at)+2.3),2.35),atan2(-f.x,-f.z),"place",Vector2(3.2,0.8),[["",name_value,""]],[-1.65,1.65],2.7,220.0)
 
 ## A green board before a junction with the name of the road that turns off there.
 func _add_junction_sign(chunk: Node3D, s: float, mouth: Dictionary, way: float) -> void:
@@ -1380,13 +1379,11 @@ func _add_junction_sign(chunk: Node3D, s: float, mouth: Dictionary, way: float) 
 	var side: float = way; var p: Dictionary = pose(s); var f: Vector3 = p.forward
 	var lat: float = -side*(_half_at(s)+2.6) if roadside.strip_at(roundi(s/SAMPLE_STEP),side)!=null else side*(_half_at(s)+2.6)
 	var yaw: float = atan2(-f.x,-f.z)
-	_add_board(chunk,Vector2(5.2,1.5),[-1.8,1.8],_point(s,lat,3.3),3.5,yaw if way>0.0 else yaw+PI)
-	for i in both.size():
-		var right: bool = float(both[i].side)*way>0.0
-		var name_text: String = str(TranslationServer.translate(str(map.roads[int(both[i].other)].name)))
-		var text: String = (name_text+"  →") if right else ("←  "+name_text)
-		var most: float = 0.0155 if both.size()==1 else 0.0105
-		_add_label(chunk,_point(s,lat,3.35+(0.0 if both.size()==1 else 0.34-0.68*float(i)))-f*way*0.14,text,Color.WHITE,0.0,-f*way,minf(most,0.25/float(text.length())))
+	var words: Array = []
+	for m: Dictionary in both:
+		var road_name: String = str(map.roads[int(m.other)].name)
+		words.append(["",road_name,"  →"] if float(m.side)*way>0.0 else ["←  ",road_name,""])
+	_add_sign(chunk,_point(s,lat,3.3),yaw if way>0.0 else yaw+PI,"direction",Vector2(4.6,1.5 if both.size()==1 else 1.9),words,[-1.6,1.6],3.6)
 
 ## Trees, rocks and houses beside one 5 m piece of road.
 func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -1630,54 +1627,50 @@ func _add_box(parent: Node3D, size: Vector3, origin: Vector3, material: Material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 
-func _add_board(parent: Node3D, size: Vector2, legs: Array, at: Vector3, foot: float, yaw: float) -> void:
-	var board := MeshInstance3D.new(); board.mesh = RealModels.sign_board(size,legs,foot); board.position = at; board.rotation.y = yaw
-	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; board.visibility_range_end = 320.0; parent.add_child(board)
-
+## A kilometre stone at the edge of the road, the number on both sides.
 func _add_checkpoint(parent: Node3D, s: float) -> void:
-	if _put_off(_add_checkpoint.bind(parent,s)): return
-	var p: Dictionary = pose(s)
-	var f: Vector3 = p["forward"]
-	var yaw: float = atan2(-f.x, -f.z)
-	var side: float = float(p["width"]) * 0.5 + 1.25
-	_add_board(parent,Vector2(1.5,0.68),[0.0],_point(s,side,2.2),2.4,yaw)
-	var label := Label3D.new()
-	label.text = "%d km" % int(round(s / 1000.0))
-	label.font_size = 34
-	label.pixel_size = 0.009
-	label.modulate = Color.WHITE
-	label.rotation.y = yaw
-	label.position = _point(s, side, 2.2)-f*0.09
-	label.no_depth_test = false
-	parent.add_child(label)
+	var f: Vector3 = pose(s).forward
+	_add_sign(parent,_point(s,_half_at(s)+0.98,1.12),atan2(-f.x,-f.z),"stone",Vector2(0.78,1.05),[["","%d km"%roundi(s/1000.0),""]],[],1.3,160.0)
 
 func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
-	if _put_off(_add_bridge_sign.bind(parent,s,bridge)): return
-	var p: Dictionary=pose(s)
-	var f: Vector3=p.forward
-	var yaw: float=atan2(-f.x,-f.z)
-	var side: float=float(p.width)*0.5+1.55
-	var text: String="BYPASS / MAIN ROAD"
-	if s<float(bridge.branch_start): text="DETOUR %s  ·  %dt" % ["RIGHT →" if float(bridge.detour_side)>0 else "← LEFT",roundi(float(bridge.max_mass_kg)/1000.0)]
-	elif s<float(bridge.start): text="BRIDGE  %d km/h  ·  %dt" % [roundi(float(bridge.speed_kmh)),roundi(float(bridge.max_mass_kg)/1000.0)]
-	_add_board(parent,Vector2(5.3,1.04),[-1.5,1.5],_point(s,side+1.7,2.5),2.6,yaw)
-	var label := Label3D.new(); label.text=text; label.font_size=42; label.pixel_size=0.015
-	label.modulate=Color("#ffdc8f"); label.rotation.y=yaw
-	label.position=_point(s,side+1.7,2.5)-f*0.11; parent.add_child(label)
+	var f: Vector3 = pose(s).forward; var tons: int = roundi(float(bridge.max_mass_kg)/1000.0)
+	var words: Array = [["","Bypass / main road",""]]
+	if s<float(bridge.branch_start): words = [["","Detour",""],["","Max %d t" % tons,"  →"]] if float(bridge.detour_side)>0.0 else [["","Detour",""],["←  ","Max %d t" % tons,""]]
+	elif s<float(bridge.start): words = [["","Bridge",""],["","%d km/h · max %d t" % [roundi(float(bridge.speed_kmh)),tons],""]]
+	_add_sign(parent,_point(s,_half_at(s)+3.2,2.9),atan2(-f.x,-f.z),"direction",Vector2(3.8,1.5),words,[-1.3,1.3],3.2)
 
-func _add_turning_bay_sign(parent: Node3D,s: float,bay: Dictionary) -> void:
-	if _put_off(_add_turning_bay_sign.bind(parent,s,bay)): return
-	var p: Dictionary=pose(s)
-	var f: Vector3=p.forward
-	var side: float=float(p.width)*0.5+2.8
-	var yaw: float=atan2(-f.x,-f.z)
-	_add_board(parent,Vector2(3.8,1.0),[-1.2,1.2],_point(s,side,2.4),2.5,yaw)
-	var label:=Label3D.new()
-	label.text="U-TURN BAY  |  20 km/h"
-	label.font_size=38; label.pixel_size=0.012
-	label.modulate=Color("#ffdc8f"); label.rotation.y=yaw
-	label.position=_point(s,side,2.4)-f*0.10
-	parent.add_child(label)
+## Warnings and speed limits from the owner's own sheets of signs; nothing is built until his pictures are there.
+func _add_small_signs(chunk: Node3D, start: float, end: float) -> void:
+	if OwnPicture.path("sign_warning_set")=="" and OwnPicture.path("sign_warning_set_2")=="" and OwnPicture.path("sign_rules_set")=="": return
+	var list: Array = [] # what, metre of the danger
+	for i in range(roundi(start/SAMPLE_STEP),roundi(end/SAMPLE_STEP)):
+		var s: float = float(i)*SAMPLE_STEP; var hazard: Dictionary = hazard_at(s+SAMPLE_STEP*0.5)
+		if not hazard.is_empty() and str(hazard.kind)=="speed breaker" and float(hazard.center)>=s and float(hazard.center)<s+SAMPLE_STEP: list.append(["breaker",s])
+	for bridge: Dictionary in _bridges: if float(bridge.start)>=start and float(bridge.start)<end: list.append(["narrow",float(bridge.start)])
+	var from: float = ceilf(start/120.0)*120.0
+	while from<end:
+		if from>60.0 and from<total_length-60.0:
+			var turn: float = angle_difference(atan2(pose(from-25.0).forward.x,pose(from-25.0).forward.z),atan2(pose(from+25.0).forward.x,pose(from+25.0).forward.z))
+			if absf(turn)>0.5: list.append(["curve left" if turn>0.0 else "curve right",from-25.0])
+			elif (Vector3(pose(from+30.0).position).y-Vector3(pose(from-30.0).position).y)/60.0<-0.07: list.append(["steep",from-30.0])
+		from += 120.0
+	for item: Array in list:
+		_small_sign(chunk,str(item[0]),float(item[1])-45.0,1.0)
+		var back: String = str({"breaker":"breaker","narrow":"narrow","curve left":"curve right","curve right":"curve left"}.get(item[0],""))
+		if back!="": _small_sign(chunk,back,float(item[1])+(95.0 if back.begins_with("curve") else 45.0),-1.0)
+	var limit: int = roundi(TrafficRules.limit(preload("res://scripts/traffic_fleet.gd").area(region_id,str(map.roads[road_id].scenery)),str(_region.surface) in ["asphalt","wet","concrete"]))
+	if limit in [40,60,80] and floorf(start/2000.0)!=floorf(end/2000.0): _small_sign(chunk,str(limit),floorf(end/2000.0)*2000.0-20.0,1.0)
+
+func _small_sign(chunk: Node3D, what: String, s: float, way: float) -> void:
+	if _put_off(_small_sign.bind(chunk,what,s,way)): return
+	if s<15.0 or s>total_length-15.0 or _is_bridge(s) or _is_tunnel(s) or not mouth_near(s,14.0).is_empty(): return
+	var it: Node3D = RoadSign.small(what)
+	if it==null: return
+	var f: Vector3 = pose(s).forward*way; it.position = _point(s,-way*(_half_at(s)+1.5),2.1); it.rotation.y = atan2(-f.x,-f.z); chunk.add_child(it)
+
+func _add_turning_bay_sign(parent: Node3D,s: float,_bay: Dictionary) -> void:
+	var f: Vector3 = pose(s).forward
+	_add_sign(parent,_point(s,_half_at(s)+3.0,2.7),atan2(-f.x,-f.z),"direction",Vector2(3.2,1.3),[["","U-turn bay",""],["","20 km/h",""]],[-1.1,1.1],3.0)
 
 func _add_depot(parent: Node3D, s: float, destination: bool) -> void:
 	if _put_off(_add_depot.bind(parent,s,destination)): return
@@ -1690,11 +1683,5 @@ func _add_depot(parent: Node3D, s: float, destination: bool) -> void:
 	_add_box(parent, Vector3(13.6, 0.45, 21.6), _point(s, side + 3.4, 4.74), _roof_material, yaw)
 	for i in range(3):
 		_add_box(parent, Vector3(0.13, 3.1, 4.0), _point(s - 6.0 + float(i) * 6.0, side - 3.17, 1.56), _roof_material, yaw)
-	var label := Label3D.new()
-	label.text = "DESTINATION" if destination else str(_region.name).to_upper() + " CARGO"
-	label.font_size = 38
-	label.pixel_size = 0.025
-	label.modulate = Color(1.0, 0.93, 0.67)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = _point(s, side - 2.5, 5.65)
-	parent.add_child(label)
+	var r: Vector3 = p.right
+	_add_sign(parent,_point(s,side-3.24,3.9),atan2(-r.x,-r.z),"place",Vector2(6.4,1.1),[["","Destination" if destination else str(_region.name),""]],[],0.0,260.0)

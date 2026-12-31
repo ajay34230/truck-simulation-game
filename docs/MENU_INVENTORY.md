@@ -222,3 +222,27 @@ New setting ids: `reverse_mode` `tilt_sensitivity` `music_volume` `ambience_volu
 | Tow to service | roadside help page | `tow` | Works |
 | Service centres in the legend | big map | - | Works |
 | Wheels, roof lamps, sun visor, mud flaps | Garage > Paint, and in a centre | `extra` | Works |
+
+## Added in v0.8: the simpler menu (his words: "make the menu more simpler and very beautiful too, still options are confusing, and menu lagging too too much")
+
+First level: one big **PLAY**, then **Garage**, **Map**, **Settings**. The coins at the top right open the profile. The trip that waits is named under PLAY.
+
+PLAY opens three cards, each with a picture and one line:
+1. **Continue** (a saved trip) or **Next job** (the first open offer that fits an owned truck): starts at once.
+2. **Choose a job**: tabs All jobs and Short jobs.
+3. **Free drive**.
+
+| What | Where it was | Where it is now |
+|---|---|---|
+| Jobs hub | first level | PLAY > Choose a job |
+| Quick play | Jobs > Quick play | PLAY > Choose a job > Short jobs |
+| Free drive | Jobs > Free drive | PLAY > Free drive |
+| Start point, cargo, load, traffic, fuel use, damage of a free drive | Free drive | Free drive > More options |
+| Difficulty | Jobs, beside START | Choose a job > More options, and Settings > Game |
+| Map | Jobs > Map | first level > Map |
+| Profile (Career, Company, Awards, Driver) | first level | the coins at the top right |
+| Garage, Settings, Pause, Service | same | same |
+
+Nothing was taken away: `tests/test_simple_menu.gd` presses every button and finds every old action, in English and Hindi.
+
+Behind the pages stands a still picture (`assets/realism/pictures/menu_background.jpg`). The 3D world is off and stopped, and the screen is drawn again only when something on it changes (`scripts/menu_calm.gd`). The garage draws its truck when it changes, not all the time. While paused, the last picture of the road stays.

@@ -76,16 +76,13 @@ var _headless: bool = false
 var _dash_text: String = ""
 ## Only needed while the driving gauge is hidden in settings.
 var show_dash_text: bool = false
-## Mirrors and rear screen show only from the driver's seat, and a door mirror is drawn only while the driver turns, indicates or
-## looks to its side, and a second longer (his wishes, 31 December). At other times the glass keeps its last picture. So usually
+## Mirrors and rear screen show only from the driver's seat, and a door mirror is drawn only while the indicator of its side
+## is on, and a second longer (his wishes, 31 December: "when we turn left or right", "With indicator"). At other times the glass keeps its last picture. So usually
 ## one picture is drawn, at the speed of the game; while reversing all three take turns, one of them per frame.
-const LIVE_STEER: float = 0.12 # share of the full lock, more than a small correction
-const LIVE_YAW: float = 0.22 # rad the driver looks aside
 const STAYS_MS: int = 1000
 const FEED_MS: int = 30 # not more often than this for one picture
 const SCREEN_MS: int = 250 # rear screen while driving on, never beside a live mirror
 const REST_MS: int = 9000 # so that a resting mirror does not show yesterday's light
-var look_yaw: float = 0.0 # left positive, from main.gd
 var _live_until: Array[int] = [0,0,0]
 const SMALL_LAYER: int = 12 # bushes, stones and other small things: not drawn in mirrors
 var _fed: Array[int] = [0,0,0]
@@ -467,7 +464,7 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	# At most one auxiliary render per main frame.
 	var now: int = Time.get_ticks_msec()
 	if _shape==1:
-		_fit_feeds(now); var turn: int = _next_feed(_pace(truck,steering,reversing,now),now)
+		_fit_feeds(now); var turn: int = _next_feed(_pace(truck,reversing,now),now)
 		if turn>=0: _fed[turn] = now; _render_feed(turn,truck)
 	elif reversing and now >= _next_reverse_ms:
 		_render_feed(3,truck)
@@ -478,10 +475,10 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 		_next_mirror_ms = now + int([220,155,115,85][_quality])
 
 ## Milliseconds between two pictures of each feed right now, 0 = let it rest: left mirror, rear screen, right mirror.
-func _pace(truck: Node, steering: float, reversing: bool, now: int) -> Array[int]:
+func _pace(truck: Node, reversing: bool, now: int) -> Array[int]:
 	var way: int = int(truck.get("signal_way")) if "signal_way" in truck and not bool(truck.get("hazard")) else 0
-	if reversing or steering<-LIVE_STEER or way<0 or look_yaw>LIVE_YAW: _live_until[0] = now+STAYS_MS
-	if reversing or steering>LIVE_STEER or way>0 or look_yaw<-LIVE_YAW: _live_until[2] = now+STAYS_MS
+	if reversing or way<0: _live_until[0] = now+STAYS_MS
+	if reversing or way>0: _live_until[2] = now+STAYS_MS
 	var left: bool = now<_live_until[0]; var right: bool = now<_live_until[2]
 	return [FEED_MS if left else REST_MS,FEED_MS if reversing else (0 if left or right else SCREEN_MS),FEED_MS if right else REST_MS]
 

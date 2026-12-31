@@ -10,6 +10,10 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 20:29 | Sign boards rebuilt: real boards on steel posts, white name boards at the yards in place of floating words, kilometre stones; the text is measured and always fits, in English and Hindi. The owner's pictures replace them by name |
+| 20:20 | Menu: the 3D world is off behind it and the screen is redrawn only on a change; new first screen with one big PLAY, then Garage, Map, Settings; PLAY shows three cards. Door mirrors live only with the indicator, or in reverse |
+| 20:01 | He got the 34 picture prompts (signs, shops, hoardings, trucks, menu, icons); the names the game looks for are in docs/realism/OWN_PICTURES.md |
+| 19:58 | His wishes: mirrors live with the indicator; menu simpler, very beautiful and not lagging; sign boards look bad and their text runs out |
 | 20:05 | Faults from his phone fixed: every help button works also on the way to the loading place; one long scrape is one crash, a warning comes at 50, 75 and 90 % damage; a hit scooter falls and slides, cars are shoved; mirrors only in the cabin and only live to the side he turns, indicates or looks |
 | 19:56 | His wish: a door mirror draws only while turning left or right |
 | 19:55 | His wish: mirrors only in the cabin view, and they lag |

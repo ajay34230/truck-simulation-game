@@ -1,8 +1,8 @@
 class_name FrontMenu
 extends CanvasLayer
-## Simple native menu. First level: DRIVE, Jobs, Garage, Profile, Settings.
-## Every other page is a tab inside one of these. Home and garage show the live
-## 3D truck behind the controls instead of building a second world.
+## Simple native menu. First level: one big PLAY, then Garage, Map and Settings;
+## the coins open the profile. PLAY shows three cards. Rare choices sit behind
+## "More options". Pictures stand behind the pages (see menu_calm.gd).
 
 signal request(action: String, payload: Dictionary)
 
@@ -17,12 +17,9 @@ const AMBER := Kit.AMBER
 const GREEN := Kit.GREEN
 const RED := Kit.RED
 const TOUCH := Kit.TOUCH
-## The four secondary choices; DRIVE is the fifth.
-const HOME_ITEMS := [
-	["contracts","Jobs","jobs"], ["garage","Garage","garage"],
-	["career","Profile","profile"], ["settings","Settings","settings"]
-]
-const JOB_TABS := [["contracts","Jobs"],["quick_missions","Quick play"],["quick_drive","Free drive"],["map","Map"]]
+## PLAY and these three; the coins at the top open the profile.
+const HOME_ITEMS := [["garage","Garage","garage"], ["map","Map","map"], ["settings","Settings","settings"]]
+const JOB_TABS := [["contracts","All jobs"],["quick_missions","Short jobs"]]
 const PROFILE_TABS := [["career","Career"],["company","Company"],["achievements","Awards"],["profile","Driver"]]
 const TRIP_TABS := [["delivery_details","Trip"],["world_map","Map"],["truck_status","Truck"]]
 const GARAGE_TABS := [["upgrade","Upgrade"],["body","Body"],["repair","Repair"],["paint","Paint"],["extras","Style"]]
@@ -52,6 +49,7 @@ var _page: String = "home"
 var _quick: Dictionary = {}
 var _preview_index: int = -1
 var _garage_tab: String = "upgrade"
+var _more: bool = false # the seldom used choices of a page are open
 var _scroll_memory: Dictionary = {}
 var _main_scroll: ScrollContainer
 var _primary: Button
@@ -104,7 +102,7 @@ func _clear(data: Dictionary, page: String, transparent: bool = false) -> void:
 	if not transparent:
 		# The backdrop sits outside the safe area so no 3D strip shows at a notch.
 		var bg := ColorRect.new()
-		bg.color = BG
+		bg.color = BG if kit.high_contrast else Color(BG,0.80) # the still picture shines through
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_screen.add_child(bg)
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -234,9 +232,13 @@ func ask_replace_trip(action: String, payload: Dictionary, old_trip: String) -> 
 # --- Shared page frame -------------------------------------------------------
 
 func _chips(parent: Node) -> void:
-	var chip := kit.panel(parent,Color("#1a2328e8"),8)
+	var chip := kit.panel(parent,Color("#1a2328e8"),0)
+	if not _in_game() and not _page in ["career","company","achievements","profile"]:
+		var open := Button.new(); open.flat = true; open.focus_mode = Control.FOCUS_ALL; open.tooltip_text = Kit.t("Profile"); open.name = "ProfileButton"; open.set_meta("opens","career"); open.pressed.connect(_go.bind("career"))
+		chip.add_child(open); open.custom_minimum_size = Vector2(TOUCH,TOUCH)
 	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var row := kit.box(chip,false,8)
+	var room := MarginContainer.new(); room.mouse_filter = Control.MOUSE_FILTER_IGNORE; for edge: String in ["left","right","top","bottom"]: room.add_theme_constant_override("margin_"+edge,10)
+	chip.add_child(room); var row := kit.box(room,false,8)
 	var coin := TextureRect.new()
 	coin.texture = Kit.icon("coin",22)
 	coin.modulate = AMBER
@@ -330,66 +332,102 @@ func _xp_progress(parent: Node, data: Dictionary) -> void:
 # --- First level -------------------------------------------------------------
 
 func show_home(data: Dictionary) -> void:
-	_clear(data,"home",true)
+	_clear(data,"home",true); _more = false
+	# A soft shade on the left keeps the words readable on any picture.
 	var fade := TextureRect.new()
 	var gradient := Gradient.new()
-	gradient.set_color(0,Color("#0b1013e6")); gradient.set_color(1,Color("#0b101300"))
+	gradient.set_color(0,Color("#0b1013d8")); gradient.set_color(1,Color("#0b101300"))
 	var texture := GradientTexture2D.new()
-	texture.gradient = gradient; texture.fill_from = Vector2(0,1); texture.fill_to = Vector2(0,0); texture.width = 8; texture.height = 64
+	texture.gradient = gradient; texture.fill_from = Vector2(0,0); texture.fill_to = Vector2(1,0); texture.width = 64; texture.height = 8
 	fade.texture = texture
 	fade.stretch_mode = TextureRect.STRETCH_SCALE
 	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(fade)
-	kit.place(fade,0,1,1,1,-400,-230,400,60)
+	kit.place(fade,0,0,0.55,1,-400,-60,0,60)
 	var top := kit.box(_screen,false,10)
-	kit.place(top,0,0,1,0,20,14,-20,70)
-	var brand := kit.label("BEYOND ROADS",28,INK)
-	brand.add_theme_color_override("font_outline_color",Color("#0b1013"))
-	brand.add_theme_constant_override("outline_size",8)
-	kit.grow(brand)
-	top.add_child(brand)
+	kit.place(top,1,0,1,0,-330,14,-20,70)
+	top.alignment = BoxContainer.ALIGNMENT_END
 	_chips(top)
-	var bottom := kit.box(_screen,false,10)
-	kit.place(bottom,0,1,1,1,20,-116,-20,-18)
+	var column := kit.box(_screen,true,14)
+	kit.place(column,0,0,0,1,34,24,454,-28)
+	column.alignment = BoxContainer.ALIGNMENT_END
+	var brand := kit.label("BEYOND ROADS",46,INK)
+	brand.name = "Brand"
+	brand.add_theme_color_override("font_shadow_color",Color("#000000a0")); brand.add_theme_constant_override("shadow_offset_y",3)
+	column.add_child(brand)
+	var space := Control.new(); space.custom_minimum_size.y = 8; column.add_child(space)
+	var has_trip := bool(data.get("has_journey",false))
+	var play := kit.button("PLAY",_go.bind("play"),true,Vector2(420,112),"play",44)
+	play.name = "PlayButton"
+	play.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	play.add_theme_font_size_override("font_size",kit.scaled(44))
+	for state: String in ["normal","hover","pressed"]:
+		var face: StyleBoxFlat = play.get_theme_stylebox(state).duplicate()
+		face.set_corner_radius_all(18); face.content_margin_left = 104; face.content_margin_right = 104
+		if has_trip: face.content_margin_bottom = 34
+		play.add_theme_stylebox_override(state,face)
+	column.add_child(play)
+	if has_trip:
+		var hint := kit.label(_drive_hint(),15,BG)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.clip_text = true
+		play.add_child(hint)
+		kit.place(hint,0,1,1,1,10,-34,-10,-10)
+	var row := kit.box(column,false,12)
 	for item: Array in HOME_ITEMS:
-		var tile := kit.button(str(item[1]),_go.bind(str(item[0])),false,Vector2(112,98),str(item[2]),34)
+		var tile := kit.button(str(item[1]),_go.bind(str(item[0])),false,Vector2(0,88),str(item[2]),32)
+		kit.grow(tile)
 		tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bottom.add_child(tile)
+		row.add_child(tile)
 		if str(item[0]) == "garage":
 			var waiting: int = Parts.due(Dictionary(_at("trucks",int(_data.get("selected_truck",0)),{})).get("wear",{})).size()
 			if waiting > 0: _badge(tile,waiting)
-	var space := Control.new()
-	kit.grow(space)
-	bottom.add_child(space)
-	var has_trip := bool(data.get("has_journey",false))
-	var drive := kit.button("DRIVE",func(): _send("continue") if has_trip else _go("contracts"),true,Vector2(330,98),"play",40)
-	drive.name = "DriveButton"
-	drive.add_theme_font_size_override("font_size",kit.scaled(38))
-	drive.add_theme_constant_override("h_separation",14)
-	for state: String in ["normal","hover","pressed"]:
-		var face: StyleBoxFlat = drive.get_theme_stylebox(state).duplicate()
-		face.content_margin_bottom = 32
-		face.content_margin_left = 62
-		face.content_margin_right = 62
-		drive.add_theme_stylebox_override(state,face)
-	bottom.add_child(drive)
-	var hint := kit.label(_drive_hint(has_trip),15,BG)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.clip_text = true
-	drive.add_child(hint)
-	kit.place(hint,0,1,1,1,10,-32,-10,-8)
-	_primary = drive
+	_primary = play
 
-func _drive_hint(has_trip: bool) -> String:
-	if not has_trip: return "Pick a job and go"
+func _drive_hint() -> String:
 	var slots: Array = _data.get("slot_info",[])
 	var index := int(_data.get("continue_slot",-1))
 	if index < 0 or index >= slots.size(): return "Continue your trip"
 	var slot: Dictionary = slots[index]
 	var left := maxf(0.0,float(slot.get("destination",0.0))-float(slot.get("distance_m",0.0)))
-	return "Continue: %s · %s left" % [str(slot.get("name","")),_km(left)]
+	return "%s · %s left" % [str(slot.get("name","")),_km(left)]
+
+## Three ways to drive, each with a picture and one line.
+func _play_page(body: BoxContainer) -> void:
+	var row := kit.box(body,false,16)
+	kit.grow(row,true,true)
+	if bool(_data.get("has_journey",false)):
+		_primary = _big_card(row,"play_next_job","Continue",_drive_hint(),_send.bind("continue"),true)
+	else:
+		var offers: Array = _data.get("offers",[]); var at: int = -1
+		for i in offers.size(): if at < 0 and int(offers[i].truck) >= 0: at = i
+		if at >= 0: _primary = _big_card(row,"play_next_job","Next job","%s · %s · %d coins" % [Kit.t(str(offers[at].cargo)),_km(float(offers[at].distance)),int(offers[at].reward)],_send.bind("start_offer",{"index":at,"quick":false}),true)
+		else: _primary = _big_card(row,"play_next_job","Next job","Pick a short one",_go.bind("quick_missions"),true)
+	_big_card(row,"play_choose_job","Choose a job","Pick the load, the road and the pay",_go.bind("contracts"),false)
+	_big_card(row,"play_free_drive","Free drive","Drive anywhere, no pay",_go.bind("quick_drive"),false)
+
+func _big_card(row: BoxContainer, picture: String, title: String, line: String, action: Callable, first: bool) -> Button:
+	var card := kit.button("",action,false,Vector2(200,0)); card.name = "Card"+title.replace(" ",""); card.set_meta("card",title)
+	card.clip_contents = true
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL; kit.grow(card,true,true)
+	card.add_theme_stylebox_override("normal",kit.style(PANEL,AMBER if first else Kit.EDGE,16,4,3 if first else 1))
+	row.add_child(card)
+	var stack := kit.box(card,true,0); stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); for side: int in 4: stack.set_offset(side,5.0 if side < 2 else -5.0)
+	var view := TextureRect.new(); view.texture = OwnPicture.get_picture(picture); view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE; view.size_flags_vertical = Control.SIZE_EXPAND_FILL; stack.add_child(view)
+	var words := MarginContainer.new(); words.mouse_filter = Control.MOUSE_FILTER_IGNORE; for side: String in ["left","right"]: words.add_theme_constant_override("margin_"+side,12)
+	words.add_theme_constant_override("margin_top",10); words.add_theme_constant_override("margin_bottom",12); stack.add_child(words)
+	var text := kit.box(words,true,2); text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_child(kit.label(title,26,AMBER if first else INK)); var small := kit.label(line,16,MUTED,true); small.custom_minimum_size.y = 46; text.add_child(small)
+	return card
+
+## Opens and closes the seldom used choices of a page.
+func _more_button(parent: Node) -> void:
+	var button := kit.button("Fewer options" if _more else "More options",func(): _more = not _more; _go(_page),false,Vector2(170,TOUCH)); button.set_meta("more",true)
+	parent.add_child(button)
 
 func show_page(page: String, data: Dictionary) -> void:
 	page = str(PAGE_ALIASES.get(page,page))
@@ -414,7 +452,7 @@ func show_page(page: String, data: Dictionary) -> void:
 		"service_work": ServicePage.show_work(self,data); return
 	var pages := {
 		"career":[_career,PROFILE_TABS], "company":[_company,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
-		"contracts":[_contracts_page,JOB_TABS], "quick_missions":[_quick_missions,JOB_TABS], "quick_drive":[_quick_page,JOB_TABS], "map":[_map_page,JOB_TABS],
+		"play":[_play_page,[]], "contracts":[_contracts_page,JOB_TABS], "quick_missions":[_quick_missions,JOB_TABS], "quick_drive":[_quick_page,[]], "map":[_map_page,[]],
 		"delivery_details":[_delivery_details,TRIP_TABS], "world_map":[_map_page,TRIP_TABS], "truck_status":[_truck_status,TRIP_TABS],
 		"extra_coins":[_extra_coins,[]], "help":[_help,[]], "credits":[_credits,[]]
 	}
@@ -423,7 +461,7 @@ func show_page(page: String, data: Dictionary) -> void:
 		show_pause(data) if bool(data.get("in_game",false)) else show_home(data)
 		return
 	_clear(data,page)
-	pages[page][0].call(_shell({"extra_coins":"Extra coins","help":"How to drive","credits":"About & privacy"}.get(page,""),pages[page][1]))
+	pages[page][0].call(_shell({"play":"Play","quick_drive":"Free drive","map":"Map","extra_coins":"Extra coins","help":"How to drive","credits":"About & privacy"}.get(page,""),pages[page][1]))
 
 # --- Jobs hub ----------------------------------------------------------------
 
@@ -502,7 +540,8 @@ func _offer_detail(detail: BoxContainer, quick: bool) -> void:
 	truck_row.add_child(kit.button("Garage",func():
 		if not ready: _preview_index = int(pick.missing.get("truck",-1)) if int(pick.missing.get("truck",-1)) >= 0 else int(pick.missing.get("buy",0))
 		_go("garage"),not ready,Vector2(120,TOUCH)))
-	if not quick: _field(detail,"Difficulty",kit.stepper(DIFFICULTIES,int(_data.get("difficulty",1)),func(i: int): _send("difficulty",{"index":i}),90),84)
+	if not quick and not _more: _more_button(detail)
+	if not quick and _more: _field(detail,"Difficulty",kit.stepper(DIFFICULTIES,int(_data.get("difficulty",1)),func(i: int): _send("difficulty",{"index":i}),90),84)
 	var start := kit.start_button("START",_send.bind("start_offer",{"index":at,"quick":quick}),90)
 	start.disabled = not ready
 	detail.add_child(start)
@@ -555,7 +594,8 @@ func _contracts_page(body: BoxContainer) -> void:
 	truck_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	truck_row.add_child(truck_text)
 	truck_row.add_child(kit.button("Change truck",_go.bind("garage"),not can_carry,Vector2(142,TOUCH)))
-	_field(detail,"Difficulty",kit.stepper(DIFFICULTIES,int(_data.get("difficulty",1)),func(i: int): _send("difficulty",{"index":i}),90),84)
+	if not _more: _more_button(detail)
+	else: _field(detail,"Difficulty",kit.stepper(DIFFICULTIES,int(_data.get("difficulty",1)),func(i: int): _send("difficulty",{"index":i}),90),84)
 	var start := kit.start_button("START",_send.bind("start_contract",{"index":chosen}),90)
 	start.disabled = not can_carry
 	detail.add_child(start)
@@ -611,18 +651,20 @@ func _quick_page(body: BoxContainer) -> void:
 	_field(left,"Place",kit.stepper(regions.map(func(r): return str(r.name)),int(_quick.region),func(i: int):
 		_quick["region"] = i
 		fill_starts.call()))
-	_field(left,"Start at",start_stepper)
+	if _more: _field(left,"Start at",start_stepper)
+	else: start_stepper.free.call_deferred()
 	_field(left,"Truck",kit.stepper(trucks.map(func(i: int): return _truck_name(i)),maxi(0,trucks.find(int(_quick.truck))),func(i: int):
 		_quick["truck"] = trucks[i]
 		fill_cargo.call()))
-	_field(left,"Cargo",cargo_stepper)
+	if _more: _field(left,"Cargo",cargo_stepper)
+	else: cargo_stepper.free.call_deferred()
 	left.add_child(kit.label("Drive anywhere. No pay, no career change.",15,MUTED,true))
-	_field(right,"Load",kit.stepper(Ledger.QUICK_LOADS,maxi(0,Ledger.QUICK_LOADS.find(_quick.get("cargo_type",""))),func(i: int): _quick["cargo_type"] = Ledger.QUICK_LOADS[i]))
+	if _more: _field(right,"Load",kit.stepper(Ledger.QUICK_LOADS,maxi(0,Ledger.QUICK_LOADS.find(_quick.get("cargo_type",""))),func(i: int): _quick["cargo_type"] = Ledger.QUICK_LOADS[i]))
 	_field(right,"Weather",kit.stepper(WEATHER,int(_quick.weather),func(i: int): _quick["weather"] = i))
 	_field(right,"Time",kit.stepper(["Daylight","Sunrise","Sunset","Night"],int(_quick.time_of_day),func(i: int): _quick["time_of_day"] = i))
-	_field(right,"Traffic",kit.stepper(["None","Light","Medium","Busy"],int(_quick.traffic),func(i: int): _quick["traffic"] = i))
+	if _more: _field(right,"Traffic",kit.stepper(["None","Light","Medium","Busy"],int(_quick.traffic),func(i: int): _quick["traffic"] = i))
 	var switches := kit.box(right,false,14)
-	for item: Array in [["fuel","Fuel use"],["damage","Damage"]]:
+	for item: Array in ([["fuel","Fuel use"],["damage","Damage"]] if _more else []):
 		var key: String = item[0]
 		var caption := kit.label(str(item[1]),15,MUTED,true)
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -631,9 +673,9 @@ func _quick_page(body: BoxContainer) -> void:
 		switches.add_child(kit.toggle(bool(_quick[key]),func(on: bool): _quick[key] = on))
 	var launch := kit.start_button("START",func(): _send("quick_start",_quick.duplicate(true)),110)
 	launch.custom_minimum_size.x = 420
-	launch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	launch.disabled = trucks.is_empty()
-	body.add_child(launch)
+	var foot := kit.box(body,false,14); foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	_more_button(foot); foot.add_child(launch)
 	_primary = launch
 
 func _map_page(body: BoxContainer) -> void:

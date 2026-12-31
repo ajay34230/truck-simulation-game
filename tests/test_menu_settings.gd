@@ -20,13 +20,17 @@ func click(label: String, layer: Node = null) -> bool:
 		if not b.disabled and b.is_visible_in_tree():
 			b.pressed.emit(); return true
 	return false
+func card(title: String) -> bool:
+	var there: Array = main.front.find_children("Card*","Button",true,false).filter(func(b: Node) -> bool: return str(b.get_meta("card",""))==title and b.is_visible_in_tree())
+	if not there.is_empty(): there[0].pressed.emit()
+	return not there.is_empty()
 func _run() -> void:
 	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = M.instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false)
-	check(click("Drive") and main.delivery_phase=="menu" and main.menu_page=="contracts","DRIVE opens the job list without a valid snapshot")
+	check(click("PLAY") and main.delivery_phase=="menu" and main.menu_page=="play","PLAY offers the three ways to drive")
 	main._open_page("home")
-	for page: String in ["career","contracts","map","garage","quick_drive","achievements","profile","help","credits","privacy"]:
+	for page: String in ["play","career","contracts","map","garage","quick_drive","achievements","profile","help","credits","privacy"]:
 		main._menu_request("navigate",{"page":page}); await process_frame
 		check(main.menu_page == page,"page navigation: "+page)
 	main._open_page("home")
@@ -73,7 +77,7 @@ func _run() -> void:
 	main._menu_request("navigate",{"page":"truck_status"}); main._menu_request("navigate",{"page":"pause"}); main._menu_request("resume",{})
 	check(not main.paused,"pause submenu and resume")
 	main._menu_request("main_menu",{})
-	check(click("Drive") and main.delivery_phase=="drive" and main.journey_id==identifier,"DRIVE continues the valid snapshot")
+	check(click("PLAY") and card("Continue") and main.delivery_phase=="drive" and main.journey_id==identifier,"PLAY, Continue continues the valid snapshot")
 	main._menu_request("main_menu",{})
 	main._load_journey(1)
 	check(main.delivery_phase=="drive" and absf(main.truck.distance_m-1000.0)<0.01 and absf(main.elapsed-63.0)<0.01 and main.journey_id==identifier,"load restores saved route distance, elapsed and ID")

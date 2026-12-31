@@ -180,7 +180,7 @@ func _build_shell() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	preload("res://scripts/safe_area.gd").apply(_root)
 	var bg := ColorRect.new()
-	bg.color = Kit.BG
+	bg.color = Kit.BG if kit.high_contrast else Color(Kit.BG,0.86)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

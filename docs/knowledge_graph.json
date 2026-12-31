@@ -136,7 +136,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "ce1cc252b1317be090e7afdeeaf0d31ead64a56c5a3525b0e86f3ae0ca189c9a",
+      "sha256": "d6945df15efc5160961a48fc2db690f282ef9aa1fb88925d6c272494e344144a",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -171,8 +171,7 @@
         "wheel_side",
         "show_hands",
         "horn_s",
-        "show_dash_text",
-        "look_yaw"
+        "show_dash_text"
       ],
       "uses": [
         "CabinHands",
@@ -416,7 +415,7 @@
       "uses": []
     },
     "scripts/front_menu.gd": {
-      "sha256": "d883194a0079605765497a580eb4615290445e422a6e6687d518fa3a6901078b",
+      "sha256": "c775b2f98369c2d200cca4071c6a22eb7ec0ed0a6538e8d469ad19148af7e899",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -458,6 +457,9 @@
         "_xp_progress",
         "show_home",
         "_drive_hint",
+        "_play_page",
+        "_big_card",
+        "_more_button",
         "show_page",
         "_offer_cards",
         "_job_card",
@@ -519,6 +521,7 @@
         "MenuKit",
         "MobileSafeArea",
         "NetMap",
+        "OwnPicture",
         "PartHeat",
         "PartService",
         "Roadside",
@@ -692,7 +695,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "f3f5c46d3ff95fa5da72444097e2eb722a405636d06696ac5ba10f02fa317395",
+      "sha256": "7d0c096b0ee397a90f0353ed032a03b740b13648c24793c4540f513aaaeac31b",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -796,7 +799,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "c3742bf898a70ee52d295092a6cf110c17164f9d5bb97ab3efa7d7b285f46417",
+      "sha256": "e9c365e8fdd8bb7d8c778f754237f922ef42a76c4c7231738f6c826a6f7fdbf1",
       "class": null,
       "functions": [
         "_ready",
@@ -809,6 +812,8 @@
         "_show_menu",
         "_open_page",
         "_menu_data",
+        "_prepare_offers",
+        "_wait_offers",
         "_fill_offers",
         "_offer_view",
         "_route_stops",
@@ -914,6 +919,7 @@
         "_follow_view",
         "watch_speed",
         "_tell_slow",
+        "apply_fps",
         "_apply_settings",
         "_set_journey_assist",
         "_apply_audio",
@@ -981,6 +987,7 @@
         "scripts/cargo_visuals.gd"
       ],
       "public_state": [
+        "calm",
         "trip_fines",
         "smooth",
         "cargo_manifest",
@@ -1074,6 +1081,7 @@
         "GroundLook",
         "HindiText",
         "JourneyStore",
+        "MenuCalm",
         "MenuKit",
         "Missions",
         "MobileSafeArea",
@@ -1099,8 +1107,30 @@
         "WeatherManager"
       ]
     },
+    "scripts/menu_calm.gd": {
+      "sha256": "49d4e4ba0a9f4b43844dea248b96457b19c31a3058a0c2970c884df36d3d3d05",
+      "class": "MenuCalm",
+      "functions": [
+        "setup",
+        "wanted",
+        "step",
+        "_covers",
+        "_take",
+        "_enter",
+        "fps",
+        "fit_garage"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "state"
+      ],
+      "uses": [
+        "OwnPicture"
+      ]
+    },
     "scripts/menu_kit.gd": {
-      "sha256": "020a248ca0c12e32fe75f5a0ba34844a908e6519635e4a32b0905d746f0ef8cd",
+      "sha256": "bf9061ff5f3ba6515ef767379bddd720c6e087a4a9f5c6299e9bd6be3923bbbd",
       "class": "MenuKit",
       "functions": [
         "scaled",
@@ -1155,7 +1185,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "a8de1da4bb34d42e5b4662fc8eecb050d54f3875f910c668a13410cd7c72d43e",
+      "sha256": "5ffd249c0876f760adb46b9c49459db1522a9481614d9f8f96ec918d67afb33e",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1264,7 +1294,8 @@
         "_add_place",
         "rebuild_place",
         "_add_gate",
-        "_add_label",
+        "_add_sign",
+        "_add_place_sign",
         "_add_junction_sign",
         "_scatter",
         "_add_edge",
@@ -1282,9 +1313,10 @@
         "_add_tunnel_section",
         "_add_multimesh",
         "_add_box",
-        "_add_board",
         "_add_checkpoint",
         "_add_bridge_sign",
+        "_add_small_signs",
+        "_small_sign",
         "_add_turning_bay_sign",
         "_add_depot"
       ],
@@ -1296,7 +1328,8 @@
         "scripts/road_surface.gd",
         "scripts/truck_suspension.gd",
         "scripts/roadside.gd",
-        "assets/environment/pine_cutout.png"
+        "assets/environment/pine_cutout.png",
+        "scripts/traffic_fleet.gd"
       ],
       "public_state": [
         "region_id",
@@ -1315,15 +1348,18 @@
         "CockpitView",
         "GroundLook",
         "LandView",
+        "OwnPicture",
         "Places",
         "RealModels",
         "RegionCatalog",
         "RegionLand",
         "RoadMap",
+        "RoadSign",
         "RoadSurface",
         "Roadside",
         "SceneKit",
         "ServiceHall",
+        "TrafficRules",
         "TruckSuspension",
         "TunnelPortal",
         "WaterLook"
@@ -1355,6 +1391,15 @@
     "scripts/own_music.gd": {
       "sha256": "c46845bcf05d5c439821de87b30defcd1a248dfa070896544fca32d90c79bbfd",
       "class": "OwnMusic",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
+    "scripts/own_picture.gd": {
+      "sha256": "605f7c94a372b02e0e586315d5eaf80ec33fc211ad8549321d18949508aed654",
+      "class": "OwnPicture",
       "functions": [],
       "signals": [],
       "preloads": [],
@@ -1393,7 +1438,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "999a686a5e2c4c437526304dddf40091ae7d4a4ae03474f77b02fac9ad256944",
+      "sha256": "10daf7a7bab00a044d5208fc7331cda547b54a702320b03c559a6ab7143c1b24",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1667,6 +1712,30 @@
         "WorkSites"
       ]
     },
+    "scripts/road_sign.gd": {
+      "sha256": "2ba8e58a0cea6756e211e9f0944a76ab6e11a6f00c0f843bd134419e2c283194",
+      "class": "RoadSign",
+      "functions": [
+        "_notification",
+        "_middle",
+        "room",
+        "write"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/menu_kit.gd"
+      ],
+      "public_state": [
+        "kind",
+        "size",
+        "words"
+      ],
+      "uses": [
+        "MenuKit",
+        "OwnPicture",
+        "RealModels"
+      ]
+    },
     "scripts/road_sounds.gd": {
       "sha256": "aeeb4ac789b2d118da786c97e811076176f11e7b2f7413bed6885a481b2c6254",
       "class": "RoadSounds",
@@ -1819,7 +1888,7 @@
       ]
     },
     "scripts/service_centre.gd": {
-      "sha256": "e0afcc7cc20ba8f91127bce8e3448ae4bb491d2c16f60708cbc8645d40fdde68",
+      "sha256": "b9fe8a7d10b3bae2a3a17de000eb2408ebcd7f47b0e2a89e2effd845333c1b9a",
       "class": "ServiceCentre",
       "functions": [
         "setup",
@@ -1886,6 +1955,7 @@
         "Fleet",
         "MountainEconomy",
         "RoadMap",
+        "RoadSign",
         "SceneKit",
         "ServiceHall",
         "ServiceOrders",
@@ -1975,7 +2045,7 @@
       "uses": []
     },
     "scripts/settings_ui.gd": {
-      "sha256": "f66cbda39fb18f0265919e2ee150461132293d34de978de43bcddb3e58f3ce7e",
+      "sha256": "5e074da4541d5563f67263694fd82f3b4b758ae5e1f4c19849a1b49629477906",
       "class": "SettingsUI",
       "functions": [
         "_ready",
