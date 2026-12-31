@@ -8,11 +8,12 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 
 ## 1. Which branch
 
-**Start from `v0.7-before-realism`.** Everything finished is on it.
+**Realism work: `v0.8-realism`**, started on 31 December 2026 from `v0.7-before-realism` (6df1844) after the owner's words "After this start with the realism part". The plain game and its phone fixes stay on `v0.7-before-realism`; join those fixes into `v0.8-realism` at the end of a phase.
 
 | Branch | What it is |
 |---|---|
-| `v0.7-before-realism` | **The newest game. Start here.** Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
+| `v0.8-realism` | **The realism phase. Work here.** Contains all of v0.7. |
+| `v0.7-before-realism` | The finished plain game. Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
 | `v0.6-driving-and-menu` | v0.6 and v0.6.1: new driving, simple menu. Draft pull request 1. Already contained in v0.7. |
 | `v0.7-off-road`, `v0.7-cargo`, `v0.7-routes-and-missions` | Finished parts, all joined (the last is draft pull request 5). Nothing left to take. |
@@ -25,7 +26,7 @@ Do not merge the pull requests; that is the owner's step.
 
 ```bash
 git clone https://github.com/ajay34230/truck-simulation-game.git && cd truck-simulation-game
-git checkout v0.7-before-realism
+git checkout v0.8-realism
 curl -L -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
 echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/godot.zip" | sha256sum -c -
 mkdir -p ~/.local/bin && unzip -p /tmp/godot.zip Godot_v4.8-stable_linux.x86_64 > ~/.local/bin/godot && chmod +x ~/.local/bin/godot
@@ -63,7 +64,7 @@ Done, with tests: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Known faults: [KNO
 
 Open, in this order:
 
-1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 25 phases in 237 small steps, with files, inputs, check, role and what each waits for. The state is in PHASE_QUEUE.md, group I. First step: P01.1, a new branch `v0.8-realism` from this one. His answers: [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); pictures, skies and free files are listed beside it.
+1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 25 phases in 237 small steps, with files, inputs, check, role and what each waits for. The state is in PHASE_QUEUE.md, group I. The branch is made (P01.1). His answers: [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); pictures, skies and free files are listed beside it.
 2. **Phone test of v0.7.0** (rows G04, O07, H01 to H05). The owner has the app. What he reports about start, smoothness, heat, touch, tilt, a fuel trip and saving goes into KNOWN_ISSUES.md and PERFORMANCE_REPORT.md. Fix what he finds before looks are built on top of it.
 3. **His painting pictures** for bus and truck sides, when he sends them: they go into `assets/paintings/` (sizes in its README).
 

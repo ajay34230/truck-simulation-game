@@ -189,11 +189,11 @@ Owner's rules of the same day that bind these groups:
 
 | Phase | Name | Steps | State | Done | Ready now |
 |---|---|---|---|---|---|
-| P01 | Start and measuring | 6 | READY | - | P01.1 |
+| P01 | Start and measuring | 6 | ACTIVE | P01.1 | P01.2 |
 | P02 | Picture pipeline and library | 8 | WAITS | - | - |
 | P03 | Light, sky and quality levels | 10 | WAITS | - | - |
 | P04 | A different look for every mission, kept in the save | 5 | WAITS | - | - |
-| P05 | The cabin | 15 | WAITS | - | - |
+| P05 | The cabin | 15 | ACTIVE | - | P05.1 |
 | P06 | The highway truck with trailer | 13 | WAITS | - | - |
 | P07 | Desert, the pattern region | 17 | WAITS | - | - |
 | P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
@@ -318,3 +318,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Realism answers, 2026-12-31: the owner's 18 answers are in docs/realism/ANSWERS.md; blocked first steps RD01 to RD24 written. List only, the phase stays locked.
 - Test app v0.7.0 DONE, 2026-12-31, on the owner's request, for him only: built here from this branch, version code 8, app id `com.beyondroads.trucksimulation.trial07` (beside v0.6.1), 44,632,151 bytes, SHA256 starts d34aadc5. A packed test app now starts with the test money on (`TestTools.packed`), a public one never has it. 53 groups, 1428 PASS lines; the packed game passed four groups and one whole fuel round on a computer. Phone results open.
 - Realism plan DONE, 2026-12-31: docs/realism/PLAN.md, DIRECTIVE_MAP.md (all 508 placed), FUTURE_WORK.md. It replaces the short list RD01 to RD24. No realism step has been worked on yet.
+- P01.1 DONE 2026-12-31: branch v0.8-realism made from v0.7-before-realism (6df1844); 53 of 53 groups pass (179 s, 4 cores).
