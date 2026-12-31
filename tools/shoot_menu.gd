@@ -19,6 +19,9 @@ func _run() -> void:
 	main = M.instantiate(); root.add_child(main)
 	for i in 4: await process_frame
 	main.economy.coins = 2350
+	if OS.get_environment("SHOT_WORN") == "1":
+		main.economy.record_component_wear(0,{"tyres":81.0,"brakes":52.0,"engine":18.0,"suspension":31.0,"transmission":12.0})
+		main.economy.component_upgrades[0] = {"engine":2,"brakes":1,"tyres":3}
 	main._settings_request("apply",{"values":{"text_size":int(OS.get_environment("SHOT_TEXT")) if OS.has_environment("SHOT_TEXT") else 1,"high_contrast":OS.get_environment("SHOT_CONTRAST") == "1","language":1 if OS.get_environment("SHOT_HINDI") == "1" else 0,"steering_mode":int(OS.get_environment("SHOT_STEER")) if OS.has_environment("SHOT_STEER") else 1}})
 	main._open_page("home")
 	if take.call("home"): await _shot("home")

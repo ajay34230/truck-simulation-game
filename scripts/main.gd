@@ -13,6 +13,9 @@ const SettingsUIScript = preload("res://scripts/settings_ui.gd")
 const JourneyStoreScript = preload("res://scripts/journey_store.gd")
 const CargoLedger=preload("res://scripts/cargo_manifest.gd")
 const WeatherScript=preload("res://scripts/weather_manager.gd")
+const PartCare = preload("res://scripts/part_service.gd")
+var _service_states: Dictionary = {}
+var _service_timer: float = 0.0
 var cargo_manifest= CargoLedger.new()
 var weather=WeatherScript.new()
 var cargo_visuals: Node3D
@@ -478,6 +481,8 @@ func _begin_drive(phase: String, start: float) -> void:
 	truck.steering_assist = bool(run_rules.get("steering_assist",false))
 	truck.wear_enabled=bool(run_rules.get("vehicle_damage",true)) and bool(run_rules.get("vehicle_wear",true))
 	if not truck.wear_enabled:truck.wear_state({})
+	# A truck that sets off with worn parts says so once at the start.
+	_service_states.clear(); _service_timer = 6.0
 	truck.road_sim_enabled=bool(run_rules.get("road_condition_sim",true))
 	weather.reset(int(world.region_id),int(quick_config.get("weather",0)) if phase=="quick" else WeatherScript.career_weather(int(world.region_id),int(run_rules.get("difficulty",1))))
 	truck.weather_grip=1.0;truck.weather_wind=0.0
@@ -664,6 +669,19 @@ func _reset_career() -> void:
 	for slot in range(3): journeys.delete_slot(slot)
 	economy.reset_career()
 	_return_to_menu("contracts")
+
+func _ask_for_service(delta: float) -> void:
+	# Each part speaks up once when it reaches its service or replacement point.
+	_service_timer -= delta
+	if _service_timer > 0.0 or not truck.wear_enabled: return
+	_service_timer = 1.0
+	for key: String in truck.WEAR_COMPONENTS:
+		var now: String = PartCare.state(float(truck.component_wear.get(key,0.0)))
+		if now == str(_service_states.get(key,"good")): continue
+		_service_states[key] = now
+		if now == "good" or not bool(settings_values.get("driving_warnings",true)): continue
+		_notify("%s · %s" % [PartCare.part_name(key),"Service due" if now == "service" else "Worn out, replace it"],4.5)
+		return # one message at a time; the next part waits a second
 
 func _record_abandoned_condition() -> void:
 	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("vehicle_damage",true)):
@@ -1088,6 +1106,7 @@ func _physics_process(delta: float) -> void:
 		truck.set_cargo_shift(cargo_manifest.shift)
 		truck.cargo_condition=cargo_manifest.quality() if cargo_enabled else 100.0
 	if delivery_phase in ["drive","quick"]: elapsed += delta
+	_ask_for_service(delta)
 	active_time += delta
 	world.update_stream(truck.distance_m)
 	if truck.rolled_over and message_timer <= 0.0:

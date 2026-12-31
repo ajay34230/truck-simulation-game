@@ -7,6 +7,7 @@ extends CanvasLayer
 signal request(action: String, payload: Dictionary)
 
 const Kit = preload("res://scripts/menu_kit.gd")
+const Parts = preload("res://scripts/part_service.gd")
 const BG := Kit.BG
 const PANEL := Kit.PANEL
 const PANEL_ALT := Kit.PANEL_ALT
@@ -412,6 +413,9 @@ func show_home(data: Dictionary) -> void:
 		tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bottom.add_child(tile)
+		if str(item[0]) == "garage":
+			var waiting: int = Parts.due(Dictionary(_at("trucks",int(_data.get("selected_truck",0)),{})).get("wear",{})).size()
+			if waiting > 0: _badge(tile,waiting)
 	var space := Control.new()
 	kit.grow(space)
 	bottom.add_child(space)
@@ -716,6 +720,7 @@ func _upgrade_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: 
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		kit.grow(info)
 		info.add_child(kit.label(str(item[1]),16,INK))
+		info.add_child(kit.label(Parts.note(key,level) if level > 0 else "Next: %s" % Parts.note(key,1),13,MUTED))
 		var pips := kit.box(info,false,4)
 		for step: int in 5:
 			var pip := ColorRect.new()
@@ -730,27 +735,47 @@ func _upgrade_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: 
 
 func _repair_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool, health: float) -> void:
 	var cost := int(specs.get("repair_price",0))
-	var all := kit.button("Body repaired" if cost <= 0 else "Repair body · %d" % cost,_send.bind("repair_truck",{"index":selected}),cost > 0)
+	var all := kit.button("Everything is fine" if cost <= 0 else "Fix everything · %d" % cost,_send.bind("repair_truck",{"index":selected}),cost > 0)
 	all.disabled = not owned or cost <= 0 or cost > _coins()
 	rows.add_child(all)
 	_stat_line(rows,"Body","%.0f%%" % health,GREEN if health >= 70.0 else RED)
 	var wear: Dictionary = specs.get("wear",{})
 	var costs: Dictionary = specs.get("repair_costs",{})
-	for component: Variant in wear:
+	var order: Array = wear.keys()
+	order.sort_custom(func(a: Variant, b: Variant) -> bool: return float(wear[a]) > float(wear[b]))
+	for component: Variant in order:
 		var key := str(component)
+		var need: String = Parts.state(float(wear[component]))
 		var condition := 100.0-clampf(float(wear[component]),0.0,100.0)
 		var line := kit.box(rows,false,8)
 		var info := kit.box(line,true,0)
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		kit.grow(info)
 		info.add_child(kit.label(key.capitalize(),16,INK))
-		info.add_child(kit.label("%.0f%%" % condition,14,GREEN if condition >= 70.0 else RED))
+		info.add_child(kit.label("%.0f%%" % condition if need == "good" else ("%.0f%% · Service due" % condition if need == "service" else "%.0f%% · Worn out" % condition),14,GREEN if need == "good" else (AMBER if need == "service" else RED)))
 		var part_cost := int(costs.get(key,0))
 		var good := condition >= 99.95 or part_cost <= 0
-		var fix := kit.button("Good" if good else "Fix · %d" % part_cost,_send.bind("repair_component",{"index":selected,"component":key}),false,Vector2(112,TOUCH))
+		var fix := kit.button("Good" if good else ("Replace · %d" % part_cost if need == "replace" else "Service · %d" % part_cost),_send.bind("repair_component",{"index":selected,"component":key}),false,Vector2(112,TOUCH))
 		fix.set_meta("component",key)
 		fix.disabled = not owned or good or part_cost > _coins()
 		line.add_child(fix)
+
+func _badge(tile: Button, count: int) -> void:
+	# Amber dot with the number of parts asking for care.
+	var dot := Label.new()
+	dot.name = "ServiceBadge"
+	dot.text = str(count)
+	dot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.add_theme_font_size_override("font_size",15)
+	dot.add_theme_color_override("font_color",Color("#1a2328"))
+	var round_box := StyleBoxFlat.new()
+	round_box.bg_color = AMBER
+	round_box.set_corner_radius_all(13)
+	dot.add_theme_stylebox_override("normal",round_box)
+	tile.add_child(dot)
+	kit.place(dot,1,0,1,0,-32,6,-6,32)
 
 func _paint_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool) -> void:
 	var palette := GridContainer.new()
@@ -915,7 +940,7 @@ func _truck_status(body: BoxContainer) -> void:
 	var wear: Dictionary = _data.get("component_wear",{})
 	for component: Variant in wear:
 		var health := 100.0-clampf(float(wear[component]),0.0,100.0)
-		_stat_line(rows,str(component).capitalize(),"%.1f%%" % health,GREEN if health >= 70.0 else RED)
+		_stat_line(rows,str(component).capitalize(),"%.0f%%" % health,{"good":GREEN,"service":AMBER,"replace":RED}[Parts.state(float(wear[component]))])
 	body.add_child(kit.button("Recover truck",_send.bind("recover",{})))
 
 func _overlay_card(width: float, height: float) -> BoxContainer:
@@ -1005,6 +1030,9 @@ func show_completion(data: Dictionary) -> void:
 		_stat_line(trip,"Good / damaged","%d / %d" % [manifest.good,manifest.partial],GREEN)
 		_stat_line(trip,"Ruined / lost","%d / %d" % [manifest.ruined,manifest.lost],RED if int(manifest.ruined)+int(manifest.lost) > 0 else INK)
 		_stat_line(trip,"Picked up again",str(manifest.recovered))
+	var worn: Array[String] = Parts.due(data.get("component_wear",{}))
+	if not worn.is_empty():
+		_stat_line(trip,"Service due"," · ".join(worn.slice(0,3).map(func(key: String) -> String: return Parts.part_name(key))),AMBER)
 	_xp_progress(stack,data)
 	var buttons := kit.box(stack,false,10)
 	for item: Array in [["Next job","next_contract"],["Garage","garage"],["Main menu","main_menu"]]:

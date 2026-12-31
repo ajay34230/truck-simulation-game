@@ -9,6 +9,7 @@ const MAX_LEVEL := 5
 const HISTORY_LIMIT := 80
 const MAX_COINS := 1000000000
 const WearTruck=preload("res://scripts/truck.gd")
+const Parts=preload("res://scripts/part_service.gd")
 const COMPONENTS: Array[String] = ["engine", "brakes", "suspension", "tyres", "fuel", "cargo_capacity", "durability"]
 const COMPONENT_NAMES := {"engine":"Engine", "brakes":"Brakes", "suspension":"Suspension", "tyres":"Tyres", "fuel":"Fuel capacity", "cargo_capacity":"Cargo capacity", "durability":"Durability"}
 const COMPONENT_BASE_PRICE := {"engine":180,"brakes":130,"suspension":140,"tyres":120,"fuel":100,"cargo_capacity":160,"durability":140}
@@ -386,8 +387,7 @@ func record_component_wear(i: int, state: Dictionary) -> bool:
 
 func component_repair_price(i: int,key: String) -> int:
 	if not _valid_truck(i) or not WearTruck.WEAR_COMPONENTS.has(key):return 0
-	var wear: float=float(truck_wear[i].get(key,0.0))
-	return maxi(5,ceili(wear*maxf(900,float(TRUCKS[i].price))*0.00042)) if wear>0.01 else 0
+	return Parts.price(float(truck_wear[i].get(key,0.0)),float(TRUCKS[i].price))
 
 func repair_component(i: int,key: String) -> bool:
 	if not _valid_truck(i) or not owned[i]:return false
@@ -581,3 +581,8 @@ func career_data() -> Dictionary:
 		"completed":completed,"best_distance":best_distance,"stats":stats.duplicate(true),"history":history.duplicate(true),
 		"achievements":milestone_view,"achievement_ids":achievements.duplicate(),"achievements_unlocked":achievements.size(),"achievement_total":MILESTONES.size()
 	}
+
+func parts_due(i: int) -> Array[String]:
+	# Worn parts of an owned truck, worst first.
+	if not _valid_truck(i) or not owned[i]: return []
+	return Parts.due(truck_wear[i])

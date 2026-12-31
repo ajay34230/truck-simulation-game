@@ -92,7 +92,7 @@
       "public_state": []
     },
     "scripts/economy.gd": {
-      "sha256": "c8b28f895fbd51bbef1ac00f8cf4e025de3fb73ffad8630e7f5dd037ac5d7237",
+      "sha256": "5d85c9a7feae982b48c829e7da60bb30428e6fec8a80336a941d482c8825ca2b",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -129,11 +129,13 @@
         "complete",
         "_validate_history",
         "_check_achievements",
-        "career_data"
+        "career_data",
+        "parts_due"
       ],
       "signals": [],
       "preloads": [
-        "scripts/truck.gd"
+        "scripts/truck.gd",
+        "scripts/part_service.gd"
       ],
       "public_state": [
         "coins",
@@ -166,7 +168,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "839c401ec2a513d39e8428c70b5369d74b8b78f67e888c4b328ad7c6c073d12d",
+      "sha256": "2389d03eca40bc676d5305373b41d0697e7d258a191e87b56875aeca9c9b427f",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -216,6 +218,7 @@
         "_show_garage",
         "_upgrade_rows",
         "_repair_rows",
+        "_badge",
         "_paint_rows",
         "_preview",
         "_career",
@@ -236,6 +239,7 @@
       ],
       "preloads": [
         "scripts/menu_kit.gd",
+        "scripts/part_service.gd",
         "scripts/safe_area.gd"
       ],
       "public_state": [
@@ -353,7 +357,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "910a59513f29c9fa766911bd7b94ec08528df22dfd34707fe4ab1588d3fd1fdd",
+      "sha256": "5cce0c25816771d927e469668a911b6c2e5377fb993d3a4a49bc5259ec395900",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -389,7 +393,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "80dd9b4986b881ed95779863b0c47e9ca2d92b1c129bd0693c36446c4a4c5a4d",
+      "sha256": "7a080799a07313c38d9a5f4f488b67bbc7f08c15b5bbbf930c46967edb1523c7",
       "class": null,
       "functions": [
         "_ready",
@@ -429,6 +433,7 @@
         "_menu_request",
         "_truck_has_saved_journey",
         "_reset_career",
+        "_ask_for_service",
         "_record_abandoned_condition",
         "_restart",
         "_open_settings",
@@ -480,6 +485,7 @@
         "scripts/journey_store.gd",
         "scripts/cargo_manifest.gd",
         "scripts/weather_manager.gd",
+        "scripts/part_service.gd",
         "assets/audio/engine.wav",
         "scripts/drive_input.gd",
         "scripts/game_audio.gd",
@@ -651,6 +657,14 @@
         "total_length"
       ]
     },
+    "scripts/part_service.gd": {
+      "sha256": "40932e6dbd4ad67b631f101ed238dee6844c64edb133378a00a9a09e112600fa",
+      "class": "PartService",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/region_catalog.gd": {
       "sha256": "fc23924c5197920c60f33efdaa8f9ff59afd1a29b5bc74eac2272e240bad0bdd",
       "class": "RegionCatalog",
@@ -810,13 +824,15 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "a8af9df35cbb6ddb0e00d2675c36ef90049091f33435561073e2daa6b6a065dd",
+      "sha256": "d61ce3258311a154622fa4fc946dedf4c109e01d1ceaa24bd9dca48be0ecbb00",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
         "set_cargo",
         "wear_state",
         "add_wear",
+        "_care",
+        "_wear_from_use",
         "component_health",
         "set_cargo_shift",
         "set_cargo_securement",
@@ -872,7 +888,8 @@
         "scripts/road_surface.gd",
         "scripts/vehicle_loads.gd",
         "scripts/truck_powertrain.gd",
-        "scripts/truck_suspension.gd"
+        "scripts/truck_suspension.gd",
+        "scripts/part_service.gd"
       ],
       "public_state": [
         "model_id",

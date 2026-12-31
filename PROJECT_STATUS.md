@@ -1,3 +1,12 @@
+# v0.6 — driving and simple menu (A08 to A18 and M01 to M07 complete)
+- Engine torque runs through a real gearbox: load-aware automatic, launch slip, shift pause, engine braking, reverse gear.
+- Four springs per truck on the sampled road; body and wheels show the simulated movement. One-sided potholes that can be avoided.
+- Wear, crashes and rollover follow speed, direction, weight and centre of gravity. Current solver kept after a measured comparison (docs/A11_SOLVER_COMPARISON.md).
+- Seven upgrades with a measured gain at every level; ten parts that wear with use and ask for service or replacement (docs/PARTS_AND_UPGRADES.md).
+- Menu with five first-level choices, new driving controls, gauge with real gear and RPM, Hindi, controller, map, music and weather sound (docs/MENU_INVENTORY.md).
+- Not measured: phone frame rate, memory, heat, touch, tilt and sound. Nothing is published: a release needs the owner's yes and a manual workflow run with "publish" ticked.
+- Next: H01 to H03 phone test, then group B (road surfaces and wear) or C (cargo). Realistic graphics stay locked (PHASE_QUEUE.md group I).
+
 # v0.6 physics foundation — A01–A07 source checkpoint (not APK release)
 The phase-tracking supervisor owns [PHASE_QUEUE.md](PHASE_QUEUE.md) (93 tracked rows including baseline, gates and future work). A01–A07 are complete and regression-tested; A08 (powertrain integration) is READY. Follow [zero-cost development workflow](docs/DEVELOPMENT_WORKFLOW.md).
 - Pure four-contact load model plus live mass-weighted CG and axle load telemetry on all three trucks. Per-model wheelbase, center-to-center track, cargo CG and driven-wheel layout are estimated.

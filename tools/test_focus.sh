@@ -14,7 +14,7 @@ if [ "${1:-all}" = all ]; then set -- $(ls tests/test_*.gd | sed 's#tests/test_#
 run_one() {
 	local name="$1" data log start code
 	log="$LOGS/$name.txt"; data=$(mktemp -d); start=$(date +%s)
-	XDG_DATA_HOME="$data" timeout "${SUITE_TIMEOUT:-900}" "$GODOT_BIN" --headless --path . --script "res://tests/test_$name.gd" >"$log" 2>&1
+	XDG_DATA_HOME="$data" timeout "${SUITE_TIMEOUT:-240}" "$GODOT_BIN" --headless --path . --script "res://tests/test_$name.gd" >"$log" 2>&1
 	code=$?
 	rm -rf -- "$data"
 	# A script error means assertions may have been skipped, so it counts as a failure.

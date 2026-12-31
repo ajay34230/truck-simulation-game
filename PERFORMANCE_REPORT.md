@@ -1,3 +1,12 @@
+# v0.6 desktop benchmark (tools/benchmark_driving.gd)
+| | v0.5 code | v0.6 |
+|---|---|---|
+| Truck step, median / p99 | 134 / 466 us | 213 / 589 us |
+| Active road chunks, peak | 6 | 6 |
+| Physics bodies | 0 | 0 |
+| Static memory after each 10 km of 60 km | not measured | 62.4 MB every time |
+One 30 Hz tick has 33,000 us. Phone speed, memory, heat and battery are still unmeasured.
+
 # v0.6 interim source checkpoint
 No new graphical assets or runtime dependencies. Vehicle contact loads use Vector4, bounded scalar arithmetic and no additional physics bodies, network, raycasts or per-wheel nodes. Existing fixed physics rate 30 Hz unchanged; all ten loaded routes retained <=6 streamed chunks. Full headless regression passed (see TEST_RESULTS.md); no physical Android CPU/GPU/FPS/RAM or APK size claim for v0.6 until release gate A16.
 

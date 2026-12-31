@@ -49,15 +49,15 @@ func _run()->void:
 		check(slow.wear<0.01 and fast.wear>0.5 and fast.bump>slow.bump*5.0,"model %d pothole: no wear at 10 km/h, %.1f at 55"%[m,fast.wear])
 		check(fast.right>fast.left*1.8,"model %d right pothole moves the right wheel %.0f mm, left %.0f mm"%[m,fast.right*1000.0,fast.left*1000.0])
 		var missed:=cross(t,1030.0,55.0,-3.2)
-		check(missed.wear==0.0 and missed.bump<0.01,"model %d steering round the pothole avoids it"%m)
-		# Benign driving: 3 km of good road at a legal speed causes no damage at all.
+		check(missed.wear<0.02 and missed.bump<0.01,"model %d steering round the pothole avoids it"%m)
+		# Benign driving causes no damage; parts only age slowly with use.
 		w.surface="bridge" # sampled without hazards
 		t.reset_at(100.0);t.damage=0.0;t.wear_state({});t.fuel=100.0
 		for i in 5400:
 			t.heading_error=0.0;t.lateral_m=0.0;t.step(DT,0.45 if t.speed_mps<14.0 else 0.0,0,0,false)
 		var worn:float=0.0
 		for key in t.component_wear:worn+=float(t.component_wear[key])
-		check(t.distance_m>1500.0 and t.damage==0.0 and worn<0.05 and t.road_contact>0.93,"model %d %.1f km of normal driving: damage 0, wear %.3f, grip kept %.2f"%[m,(t.distance_m-100.0)/1000.0,worn,t.road_contact])
+		check(t.distance_m>1500.0 and t.damage==0.0 and worn/float(t.component_wear.size())<0.2*(t.distance_m-100.0)/1000.0 and t.road_contact>0.93,"model %d %.1f km of normal driving: damage 0, all parts together %.2f %% wear, grip kept %.2f"%[m,(t.distance_m-100.0)/1000.0,worn,t.road_contact])
 		w.surface="concrete"
 		# Wear lowers grip and brakes step by step and never below a safe floor.
 		var stops:Array[float]=[];var caps:Array[float]=[]

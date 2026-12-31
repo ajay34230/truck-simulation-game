@@ -1,3 +1,9 @@
+# v0.6 limits
+- All vehicle values are game estimates, not a real truck. Rear pairs and tandems count as one wheel; no anti-roll bar.
+- Phone frame rate, memory, touch feel, tilt, controller and sound are untested. Hindi needs a native reader. 3D road signs stay English.
+- Potholes at the posted 18 km/h can shake the suspension as much as slightly faster crossings, because of its natural rhythm; damage still falls with speed.
+- Each build is signed with a temporary key and has its own app ID, so v0.6 installs beside v0.5 and starts with new progress.
+
 # v0.6 interim limits
 - Quasi-static contact groups, estimated CG/drive layout/load sensitivity, and ideal brake allocation are not measured axle dynamics, wheel slip ratios or physical ABS. A06 lock/grip saturation is telemetry; handbrake and rollover model still legacy.
 - A07 gearbox helper is isolated and tested, not integrated; A08 is next. Per-wheel suspension, actual collision refinement and real Android measurements remain pending. No realistic graphics or new APK in this checkpoint.

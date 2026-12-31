@@ -39,7 +39,7 @@ const TEXT := {
 	"Sell this truck?":"यह ट्रक बेचें?", "Its upgrades are sold too.":"इसके अपग्रेड भी बिक जाएँगे।", "Buy this truck to work on it.":"इस पर काम करने के लिए पहले खरीदें।",
 	"Engine":"इंजन", "Brakes":"ब्रेक", "Suspension":"सस्पेंशन", "Tyres":"टायर", "Fuel tank":"ईंधन टंकी", "Durability":"मज़बूती", "Cargo capacity":"माल क्षमता", "MAX":"पूरा",
 	"Transmission":"गियरबॉक्स", "Chassis":"चेसिस", "Steering":"स्टीयरिंग", "Bodywork":"बॉडी", "Fuel System":"ईंधन प्रणाली", "Cargo Platform":"माल प्लेटफ़ॉर्म", "Body":"ढाँचा",
-	"Body repaired":"ढाँचा ठीक है", "Repair body":"ढाँचा ठीक करें", "Good":"ठीक", "Fix":"ठीक करें",
+	"Body repaired":"ढाँचा ठीक है", "Next":"अगला", "Everything is fine":"सब ठीक है", "Fix everything":"सब ठीक करें", "Service due":"सर्विस का समय", "Worn out":"घिस गया", "Worn out, replace it":"घिस गया, नया लगवाएँ", "Service":"सर्विस", "Power +#%":"ताकत +#%", "speed +#%":"रफ़्तार +#%", "Brake force +#%":"ब्रेक ताकत +#%", "Grip +#%":"पकड़ +#%", "Bump shock -#%":"झटके -#%", "Crash damage -#%":"टक्कर का नुकसान -#%", "Range +#%":"दूरी +#%", "Load +#%":"भार +#%", "Repair body":"ढाँचा ठीक करें", "Good":"ठीक", "Fix":"ठीक करें",
 	"Amber":"अंबर", "Blue":"नीला", "Clay":"मिट्टी", "Pine":"हरा", "Glacier":"बर्फ़", "Graphite":"ग्रेफ़ाइट", "Rose":"गुलाबी", "Ochre":"गेरुआ", "Slate":"स्लेटी",
 	# Profile
 	"Deliveries":"डिलीवरी", "Clean deliveries":"बिना नुकसान डिलीवरी", "Distance":"दूरी", "Total earned":"कुल कमाई", "Delivery history":"पिछली डिलीवरी", "No deliveries yet. Press Jobs to start.":"अभी कोई डिलीवरी नहीं। शुरू करने के लिए काम दबाएँ।",

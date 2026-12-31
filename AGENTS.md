@@ -4,7 +4,7 @@
 
 - Read PROJECT_STATUS.md, PHASE_QUEUE.md and PROJECT.md first; query docs/knowledge_graph.json before opening scripts. Read only relevant modules and tests, not the entire repository.
 - Work in small reviewable increments. No repeated whole-project scanning or unnecessary rewrites; preserve public APIs and save compatibility.
-- Current scope: v0.6 low-poly physics foundation. Preserve ten regions and all v0.3 systems; work on physics, surface, cargo, weather and mountain-first visuals before device testing; no realistic graphics until explicit approval.
+- Current scope: v0.6 is complete; next is the phone test, then queue group B or C. Preserve ten regions and every feature; no realistic graphics until explicit approval.
 - Strict budget: no paid services or assets; offline game, Compatibility renderer, 30 FPS target. Preserve fixed simulation ticks across graphics presets. Use original or license-verified assets.
 - Keep menus functional: a visible setting must affect a real supported game system; hide unsupported features. Maintain safe-area support, touch controls and destructive-action confirmations.
 - Run tools/test.sh before milestone builds. Record failures honestly. Do not claim physical device performance from headless tests. Build APK only for milestones.
