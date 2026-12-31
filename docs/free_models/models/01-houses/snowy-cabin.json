@@ -1,0 +1,1 @@
+{"triangles": {"original": 24660, "near": 9232, "far": 1470}, "material": "surface kit", "dust": 0.3, "plants": [{"kind": "bush", "at": [-0.06, 1.83, 1.72], "height": 0.2, "width": 0.21}, {"kind": "bush", "at": [0.02, 1.52, 1.73], "height": 0.09, "width": 0.13}, {"kind": "bush", "at": [0.21, 1.69, 1.72], "height": 0.13, "width": 0.09}]}

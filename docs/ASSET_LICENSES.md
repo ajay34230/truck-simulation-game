@@ -12,4 +12,6 @@ Music (`music_road.wav`), wind and rain loops are original: `tools/generate_audi
 | `assets/models/people`, `buildings`, `cargo`, `nature`, `roadside` | Kayque Rotondo | CC0 |
 | `assets/models/herd/`, `assets/vehicles/forklift.glb`, `hindu_temple_*`, `indian_*` | Mint (mint.gg) | CC0 |
 | `docs/future_models/` (not in the app) | Grab3D, pages in `docs/future_models/README.md` | CC0 |
+| `docs/free_models/models/` (not in the app) | Grab3D, pages in `docs/free_models/INDEX.md` | CC0 |
+| `docs/free_models/surface_kit/` photo surfaces (not in the app) | Poly Haven and ambientCG, names in its `README.md` | CC0 |
 | `assets/models/animals/` (not in this repository) | Quaternius | Free to use in games. Not published here as separate files, so Git ignores the folder. Copy them in with `tools/get_private_models.sh` before a build. Without them no animals cross. |
