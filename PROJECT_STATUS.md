@@ -1,4 +1,6 @@
 # v0.6 — driving and simple menu (A08 to A18 and M01 to M07 complete)
+
+> v0.7 off-road work is on branch v0.7-off-road: small strips beside the road, solid edges and limits in all regions, real hits. See docs/OFF_ROAD.md. No APK built.
 - Engine torque runs through a real gearbox: load-aware automatic, launch slip, shift pause, engine braking, reverse gear.
 - Four springs per truck on the sampled road; body and wheels show the simulated movement. One-sided potholes that can be avoided.
 - Wear, crashes and rollover follow speed, direction, weight and centre of gravity. Current solver kept after a measured comparison (docs/A11_SOLVER_COMPARISON.md).

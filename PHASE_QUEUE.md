@@ -52,6 +52,19 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 | M08 | DONE | Owner's request 2026-12-31: the screen turns when the phone is flipped, sideways both ways; tilt, camera hole side and held controls follow. |
 | M09 | DONE | Owner's request 2026-12-31: change graphics in the middle of a trip from Pause > Graphics, shown at once, trip untouched. |
 
+## O — off the road (owner's request 2026-12-31, branch v0.7-off-road)
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| O01 | DONE | Decide rigid body or wider road solver: docs/OFF_ROAD.md. |
+| O02 | DONE | Drivable strips with height, slope, grip, drag, soft ground and water. |
+| O03 | DONE | Solid edges along 85 to 90 % of all road edges in all ten regions; drawn = solid, measured with rays. |
+| O04 | DONE | Limits per region, no hole from start to end, end walls, bypass forks. |
+| O05 | DONE | Hits by speed, weight and angle; trees and crates fall, rocks stand; parts, cargo and tipping react. |
+| O06 | DONE | Save, load, recover, cars at the edge, assisted steering, Hindi warnings. |
+| O07 | PENDING | Phone test: feel of hits, frame rate, touch gas in soft ground. |
+| O08 | PENDING | Crash and scrape sounds. Overweight and give-way stops at bridges are still a brake plus a message, not a drawn gate. |
+| O09 | BLOCKED | Realistic look of edges, ground and rocks: group I, after START FINAL REALISM PHASE. |
+
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
 |---|---|---|
@@ -223,3 +236,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - A16 DONE: GitHub run 52894336480 on commit 0034c27 passed tools/test.sh, export, signature and package checks; test APK version 0.6.0, code 6, com.beyondroads.trucksimulation.trial06. Not published, not tried on a phone. NEXT: phone test H01 to H03; suggested next group C (cargo).
 - M08, M09 DONE (v0.6.1): 38 checks in tests/test_turn_and_graphics.gd. Full run: 26 of 26 suites, 684 PASS lines, 0 failures. Found and fixed on the way: a graphics change during a paused night trip lit the road like day, and shadows made the picture brighter.
 - v0.6.1 build: GitHub run 52899111459 on commit c9a091e passed the suite, export and package checks; not published. Test APK version 0.6.1, code 7, same app ID and signing key as the 0.6.0 test APK built here, so it updates over it.
+- O01 to O06 DONE (branch v0.7-off-road from ebd1998): 29 of 29 suites, 774 PASS lines, 0 failures. A mechanical-engineer review found 5 faults (open edge at bypass ends, repeat hit after a car touch, digging ignored the pedal, assisted steering on the way back, saving behind the start line); all fixed and covered by tests. No APK was built, as the owner asked.
