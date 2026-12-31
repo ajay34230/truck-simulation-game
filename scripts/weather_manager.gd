@@ -14,24 +14,25 @@ const EXPOSED = [1.1,1.0,0.6,0.5,1.1,0.85,1.2,0.9,0.7,0.7]
 const DARK = [0.0,0.13,0.35,0.61,0.18,0.18,0.30,0.34,0.28,0.05,0.16,0.04]
 # How fast open goods get wet, 1 = heavy rain. Snow wets them slowly.
 const SOAK = [0.0,0.45,1.0,1.0,0.0,0.20,0.0,0.30,0.0,0.0,0.0,0.0]
-const CLOUD = preload("res://assets/environment/cloud_layer.png") # the present picture stays until the owner has chosen a new one
 ## Thin clouds that drift over the sky picture; they thin out towards the edge of the layer.
+## Real clouds in one strip that turns slowly round the sky, in front of the still sky picture (tools/make_cloud_ring.py).
 const CLOUD_CODE := "shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-uniform sampler2D pic : filter_linear_mipmap, repeat_enable;
-uniform vec4 colour : source_color = vec4(1.0);
+uniform sampler2D pic : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 colour = vec3(1.0); // of the lit tops, in light
 uniform float amount = 0.0;
-uniform float reach = 1150.0; // the layer ends before the far edge of the view does
-uniform vec2 drift = vec2(0.0);
-varying vec3 at;
-void vertex() { at = VERTEX; }
+uniform float drift = 0.0;
+void vertex() {
+	vec4 at = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0);
+	at.z = -at.w * 0.9999998; // behind all land, just before the sky
+	POSITION = at;
+}
 void fragment() {
-	vec2 uv = at.xz / 2600.0 + drift;
-	uv = abs(fract(uv * 0.5) * 2.0 - 1.0);
-	vec4 t = texture(pic, uv);
-	ALBEDO = colour.rgb * mix(0.72, 1.0, t.r);
-	ALPHA = t.a * amount * (1.0 - smoothstep(reach * 0.33, reach, length(at.xz)));
+	vec4 t = texture(pic, vec2(UV.x + drift, UV.y));
+	ALBEDO = colour * t.rgb;
+	ALPHA = t.a * amount * step(UV.y, 1.0);
 }"
+const CLOUDS := "res://assets/realism/fx/clouds_ring.webp"
 const THUNDER = preload("res://assets/audio/places/thunder.ogg")
 var target: int = 0
 var grip: float = 1.0
@@ -126,10 +127,10 @@ func setup(game,world,truck,camera: Camera3D) -> void:
 	if _headless: return
 	real=RealSky.new()
 	_cloud=MeshInstance3D.new()
-	var plane:=PlaneMesh.new(); plane.size=Vector2(2400,2400)
-	_cloud.mesh=plane; _cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cloud.mesh=FarRing._shape(); _cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _cloud.extra_cull_margin=16384.0
+	_cloud.scale=Vector3(1,0.98,1); _cloud.position=Vector3(0,0.06,0)
 	_cloud_mat=ShaderMaterial.new(); _cloud_mat.shader=Shader.new(); _cloud_mat.shader.code=CLOUD_CODE
-	_cloud_mat.set_shader_parameter("pic",CLOUD); _cloud_mat.render_priority=-100
+	_cloud_mat.set_shader_parameter("pic",load(CLOUDS)); _cloud_mat.render_priority=-100
 	_cloud.material_override=_cloud_mat
 	game.add_child(_cloud)
 	_horizon=FarRing.new(); game.add_child(_horizon)
@@ -155,7 +156,6 @@ func reset(region_id: int, selected_weather: int=0) -> void:
 	_choose_sky()
 	snow_cover=0.0; dust=0.0; sight_m=1600.0; _strikes=0; _snow_grip=float(SNOW_GRIP.get(target,0.60))
 	_apply_visuals()
-	if not _headless and is_instance_valid(_cloud): _cloud.position=_camera.global_position+Vector3(0,125,0)
 
 ## One sky for the trip: the trip's own id decides, among those that fit region, hour and weather.
 func sky_name(id: String) -> String:
@@ -219,7 +219,6 @@ func tick(delta: float) -> void:
 		_visual_timer=0
 		_apply_visuals()
 	if not _headless and is_instance_valid(_cloud):
-		_cloud.position=_camera.global_position+Vector3(0,125,0)
 		_particles.position=_camera.global_position+Vector3(0,3,0)
 
 ## 0..1, strength of the current gust. The same for everyone: no chance, no graphics.
@@ -364,7 +363,7 @@ func _apply_visuals() -> void:
 	if _headless or not is_instance_valid(_particles): return
 	var lit: Color=horizon if real==null or not real.on else real.haze(time_of_day)
 	_horizon.show_region(_region); _horizon.light(lit,lamp_share(),clampf((minf(sight_m,visibility_m)-250.0)/1100.0,0.0,1.0)*(1.0-darkness*0.5))
-	_cloud_mat.set_shader_parameter("colour",_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)))
+	var tops: Color=_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)).srgb_to_linear(); _cloud_mat.set_shader_parameter("colour",Vector3(tops.r,tops.g,tops.b)*(4.2 if time_of_day==0 else (2.4 if time_of_day!=3 else 1.4)))
 	var kind: int=1 if target in [1,2,3] else (2 if target in [5,7] else (3 if target==6 else 0))
 	var budget: int=0 if effects==0 else ([0,80,150][effects] if target in [1,5] else [0,150,280][effects])
 	if kind!=_particle_kind or budget!=_particle_budget:
@@ -397,12 +396,10 @@ func _spared(c: Color) -> Color:
 func _process(_delta: float) -> void:
 	if _headless or not is_instance_valid(_particles) or not is_instance_valid(_game): return
 	var active: bool=not _game.paused and _game.delivery_phase not in ["menu","complete"]
-	_cloud.position=_camera.global_position+Vector3(0,125,0)
 	# A slow fade, never a blink: about six seconds from full to nothing.
 	_cloud_now=move_toward(_cloud_now,cloud_goal(),_delta*0.14); _cloud.visible=_cloud_now>0.004
 	if _cloud.visible:
-		_cloud_mat.set_shader_parameter("amount",_cloud_now); _cloud_mat.set_shader_parameter("reach",clampf(sqrt(maxf(1.0,_camera.far*_camera.far-125.0*125.0))*0.95,200.0,1150.0))
-		_cloud_mat.set_shader_parameter("drift",Vector2(_camera.global_position.x,_camera.global_position.z)/2600.0+Vector2(time_s*0.0011,time_s*0.0005)*(1.0+wind*4.0))
+		_cloud_mat.set_shader_parameter("amount",_cloud_now); _cloud_mat.set_shader_parameter("drift",fposmod(time_s*0.00035*(1.0+wind*4.0),1.0))
 	_particles.visible=active
 	_particles.speed_scale=1.0 if active else 0.0
 	if not active and _thunder.playing: _thunder.stop()

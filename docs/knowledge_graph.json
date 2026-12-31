@@ -2581,7 +2581,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "00a3c561747a1c3e75f134e14276258c09379d76b6f75b6c809471f712032d6c",
+      "sha256": "d448203ea671be000fe8e81d098b917242d92bfcbf91f05519fd937d7f163f8f",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2606,7 +2606,6 @@
       ],
       "signals": [],
       "preloads": [
-        "assets/environment/cloud_layer.png",
         "assets/audio/places/thunder.ogg"
       ],
       "public_state": [

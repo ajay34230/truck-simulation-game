@@ -40,7 +40,7 @@ func _run() -> void:
 			if right.search(f)==null: names.append(path)
 			if f.ends_with(".webp") and folder!="ground":
 				var pic: Texture2D = load(FOLDER+path)
-				if pic==null or maxi(pic.get_width(),pic.get_height())>(4096 if folder=="far" else 2048): wide.append(path)
+				if pic==null or maxi(pic.get_width(),pic.get_height())>(4096 if folder=="far" or f.ends_with("_ring.webp") else 2048): wide.append(path)
 	check(stray.is_empty(),"no file without a line in the list: %s"%[stray])
 	check(heavy.is_empty(),"no file over the size for its kind: %s"%[heavy])
 	check(names.is_empty(),"plain file names: %s"%[names])
