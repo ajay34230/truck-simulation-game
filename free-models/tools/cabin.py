@@ -38,7 +38,6 @@ if __name__=='__main__':
         hole|=wind; 
         if nm in('left','right'):
             hole=(from_edge>9)&~wind; hole=gaussian_filter(hole.astype(float),9)>.5; hole|=gaussian_filter(wind.astype(float),5)>.5
-            X_,Y_=np.meshgrid(np.arange(TX),np.arange(TY)); X_=X_ if nm=='left' else TX-1-X_; t_=np.clip((Y_-40)/250.,0,1.15); hole&=~(np.abs(X_-(446+26*t_))<8)|wind
         lb2,n2=label(hole)
         for c in range(1,n2+1):
             if (lb2==c).sum()<2500: hole[lb2==c]=False

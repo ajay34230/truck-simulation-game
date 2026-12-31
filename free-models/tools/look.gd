@@ -33,11 +33,24 @@ func cabin(steer:float)->Node3D:
 	var b:=MeshInstance3D.new(); var bm:=BoxMesh.new(); bm.size=Vector3(.26,.4,.55); b.mesh=bm; var ma:=StandardMaterial3D.new(); ma.albedo_color=Color(.055,.055,.06); ma.roughness=.8; b.material_override=ma; b.position=Vector3(.12,.215,.02); h.add_child(b)
 	var w=P.call("c/steering_wheel",.5,.86,-.1); w.rotation_degrees=Vector3(-40,0,0)
 	arm(w,"r","drive"); arm(w,"l",OS.get_cmdline_user_args()[0].replace("cab_wide","drive").replace("cab_","").replace("cab","drive")); return h
+func eyecam(name:String,h:Node3D,box:Node3D,at:Vector3,yaw:float,pitch:float,fov:float,size:Vector2i,mats:Dictionary):
+	# a small second camera whose picture goes on a mirror glass or on the dashboard screen
+	var v:=SubViewport.new(); v.size=size; v.render_target_update_mode=SubViewport.UPDATE_ALWAYS; root3.add_child(v); var c:=Camera3D.new(); v.add_child(c); c.fov=fov; c.cull_mask=1
+	c.transform=Transform3D(Basis.from_euler(Vector3(deg_to_rad(pitch),deg_to_rad(180+yaw),0)),h.position+at); c.current=true
+	var m:MeshInstance3D=box.find_children(name,"MeshInstance3D",true,false)[0]; var ma:=StandardMaterial3D.new(); ma.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED; ma.albedo_texture=v.get_texture(); ma.albedo_color=Color(.9,.93,.96); m.material_override=ma
+func cabset(side:String)->Node3D:
+	var h:=Node3D.new(); root3.add_child(h); h.position=Vector3(1.9,1.25,0); var o:=put("c/truck_cabin_"+side+"_drive",0,0); root3.remove_child(o); h.add_child(o); o.position=Vector3.ZERO
+	for m in o.find_children("*","MeshInstance3D",true,false): m.layers=2
+	var w:Node3D=o.find_children("steering_wheel","",true,false)[0]; arm(w,"r","drive"); arm(w,"l","drive")
+	for m in w.find_children("*","MeshInstance3D",true,false): m.layers=2
+	var t:=put("semi_box_trailer",1.9,8.4,180); dark(t,1.0)
+	eyecam("mirror_glass_right",h,o,Vector3(1.45,1.2,-.5),9,-5,34,Vector2i(256,420),{}); eyecam("mirror_glass_left",h,o,Vector3(-1.45,1.2,-.5),-9,-5,34,Vector2i(256,420),{}); eyecam("rear_screen",h,o,Vector3(0,1.6,13.6),0,-14,52,Vector2i(512,218),{})
+	return h
 func _initialize(): go()
 func go():
 	var a:=OS.get_cmdline_user_args(); root3=Node3D.new(); root.add_child(root3)
 	var env:=Environment.new(); var sky:=Sky.new(); var pm:=PanoramaSkyMaterial.new(); pm.panorama=ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://sky.hdr"))); sky.sky_material=pm; env.background_mode=Environment.BG_SKY; env.sky=sky; env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY; env.tonemap_mode=Environment.TONE_MAPPER_AGX; env.tonemap_exposure=1.15; env.ambient_light_energy=1.0
-	var we:=WorldEnvironment.new(); we.environment=env; root3.add_child(we); var su:=DirectionalLight3D.new(); su.rotation_degrees=Vector3(-46,{"trees":-30,"truck":28,"cab":-150,"cab_wide":-150,"cab_gear":-150}.get(a[0],-130),0); su.light_energy=1.5; su.light_color=Color(1,.95,.86); su.shadow_enabled=true; su.directional_shadow_max_distance=90; root3.add_child(su)
+	var we:=WorldEnvironment.new(); we.environment=env; root3.add_child(we); var su:=DirectionalLight3D.new(); su.rotation_degrees=Vector3(-46,{"trees":-30,"truck":28,"cab":-150,"cab_wide":-150,"cab_gear":-150,"cset":-150,"cset20":-150,"csetleft":-150,"csetwide":-150}.get(a[0],-130),0); su.light_energy=1.5; su.light_color=Color(1,.95,.86); su.shadow_enabled=true; su.directional_shadow_max_distance=90; root3.add_child(su)
 	var c:=Camera3D.new(); root3.add_child(c); c.current=true
 	plane(400,400,-.02,"aerial_mud_1.jpg",Vector3(70,70,1),Color(.92,.84,.72))
 	if a[0]=="street":
@@ -55,6 +68,13 @@ func go():
 		if a[0]=="cab_left": c.rotation_degrees=Vector3(-16,48,0)
 		if a[0]=="cab_wide": c.position=Vector3(-.1,1.5,.7); c.rotation_degrees=Vector3(-20,0,0); c.fov=85
 		put("semi_truck_tractor",-2,-26,180); put("semi_box_trailer",-2,-36,180); put("indian_tourist_bus",2,-30,0)
+		put("roadside_dhaba_restaurant",-10,-22,90); put("jacaranda_tree",13,-30,0,.7); put("island_tree_01",-8,-14,0,1.4); put("sikh_man_in_turban",-5.5,-11,90); put("petrol_pump_station",14,-46,-90)
+	elif a[0].begins_with("cset"):
+		plane(8,400,0,"asphalt_01.jpg",Vector3(2,100,1)); var h:=cabset("left" if a[0]=="csetleft" else "right"); root3.remove_child(c); h.add_child(c); c.near=.03; c.fov=68
+		c.position=Vector3(-.5 if a[0]=="csetleft" else .5,1.36,.46); c.rotation_degrees=Vector3(-12,-5 if a[0]=="csetleft" else 5,0)
+		if a[0]=="cset20": root.size=Vector2i(2000,900)
+		if a[0]=="csetwide": c.position=Vector3(-.1,1.5,.72); c.rotation_degrees=Vector3(-18,0,0); c.fov=85
+		put("semi_truck_tractor",-2,-26,180); put("semi_box_trailer",-2,-36,180); put("indian_tourist_bus",2,-30,0); put("cargo_lorry",-2,24,180); put("blue_hatchback_car",1.9,22,0); put("mini_cargo_truck",-2.1,12,180); put("jacaranda_tree",9,24,0,.7); put("kerala_style_house",-12,30,90)
 		put("roadside_dhaba_restaurant",-10,-22,90); put("jacaranda_tree",13,-30,0,.7); put("island_tree_01",-8,-14,0,1.4); put("sikh_man_in_turban",-5.5,-11,90); put("petrol_pump_station",14,-46,-90)
 	elif a[0]=="truck":
 		plane(8,400,0,"asphalt_01.jpg",Vector3(2,100,1)); var tr:=put("semi_truck_tractor",-1.6,0,180); dark(put("semi_box_trailer",-1.6,-8.6,180),1.0)
