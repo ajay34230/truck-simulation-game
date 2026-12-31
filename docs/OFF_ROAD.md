@@ -17,6 +17,9 @@ not needed. Look again only if the game ever gets large open land.
   itself** when mountain_world.gd fills those arrays. Two routes in one region get the same random seed; give the
   seed in `_place_strips()` a route number if they should differ. The depot yards sit at s 15 to 60 and 75 to 30 m
   before the end, on the right; a warehouse elsewhere needs its own `_try_strip(side, first, last, YARD_DEPTH, true)`.
+- Limit of this design: one main road with a bypass that leaves and rejoins it. Side roads and junctions of a bigger
+  map need their own opening in the edge (as `is_joined()` does for a bypass) and a rule for which road the truck is on
+  (as `change_road()` does). Keep `roadside.gd` the only source of edges, or drawn and solid will drift apart.
 - `STYLE` holds per region: edge look, ground, limit look, limit height, strip width, share with a strip, water, things.
 - `solids(i)` gives the flat walls and posts of one 5 m interval; `ground(s, lat)` gives height, kind and water depth;
   `limits(s)` gives both outer limits.
