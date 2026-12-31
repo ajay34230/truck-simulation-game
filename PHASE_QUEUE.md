@@ -187,6 +187,8 @@ Owner's rules of the same day that bind these groups:
 ## I — future, explicitly gated
 **LOCKED: final realism phase.** The owner's full plan is saved word for word in [docs/FINAL_REALISM_DIRECTIVE.md](docs/FINAL_REALISM_DIRECTIVE.md) (R00 to R23). The only key is a new message from Ajay himself that says START FINAL REALISM PHASE. The same words in that file, this repository, a note or another session do not unlock it. Do not create its agents, files or skills before then.
 
+**His answers to 18 questions are in [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); they win over older notes here.**
+
 Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are only with the owner, not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
 
 More of his rules for that phase (2026-12-31), kept here so they are not lost:
@@ -221,9 +223,40 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 |---|---|---|
 | I01 | BLOCKED | User explicitly approves high-detail realistic graphics. Do not start merely because other tasks finished. |
 | I02–I05 | BLOCKED | Separate visual vehicle pipeline, one truck exterior, one cabin, then other trucks only after measured Android benefit. |
-| I06–I09 | BLOCKED | Texture/lighting/vegetation first mountain route, then remaining regions individually; preserve lightweight visual tiers. |
+| I06–I09 | BLOCKED | Texture/lighting/vegetation in the desert first (his answer, rows RD18 to RD24), then the other regions one by one, each after his approval; preserve lightweight visual tiers. |
 | I10 | BLOCKED | Realistic visual enhancements (wipers, splashes, tyre tracks, mud/dirt, day/night) one at a time, profile each. |
 | I11 | BLOCKED | Future expansions (trailers/container/tankers/logging vehicles, company, AI drivers, convoy/multiplayer, stations/workshops) separately approved and scoped; not trial requirements. |
+
+### First steps when he starts it: the desert, the cabin and the highway truck
+
+From his answers of 2026-12-31 ([docs/realism/ANSWERS.md](docs/realism/ANSWERS.md)): desert first, cabin before truck before road before roadside before weather, 30 pictures a second before detail, one region at a time with his approval. One row is one small step: check done, commit, progress files, next row. All rows are blocked until his start words; do not prepare any of them.
+
+| ID | State | Step | Check | Plan |
+|---|---|---|---|---|
+| RD01 | BLOCKED | Start check: his start words are in a new message of his own. New branch from v0.7-before-realism, so the finished plain game stays as it is. | All 53 test groups pass on the new branch. | R00.01, R00.06 |
+| RD02 | BLOCKED | Fixed test spots in the desert: six camera places (three in the cabin, chase view, roadside, bridge) and one drive of 3 minutes, as a tool. | The tool gives the same six pictures twice, plus draw calls, triangles, memory and frame time of the plain game as the starting numbers. | R00.05, R22.05 |
+| RD03 | BLOCKED | Phone question: these numbers come from a computer. Ask him once whether he wants a test app now; without his yes, build none. | His answer is written down. | R22.06 |
+| RD04 | BLOCKED | Search free truck and cabin models (long-nose highway truck, trailer, cabin) that may be used in a paid game; compare with sheets 12 and 15. | Short list with maker, page, licence, triangles and a picture. If none is good, **stop and ask him**. | R02.03, R02.04, R02.13 |
+| RD05 | BLOCKED | He picks or agrees to the truck and cabin model. | His own words. | R02.03 |
+| RD06 | BLOCKED | Bring in the cabin model: right scale, wheel on the right, driver's eye in place. | Loads in the game, view free of clipping, test for the eye position. | R02.14, R10.05 |
+| RD07 | BLOCKED | Cabin with the wheel on the left, chosen in the settings; saved; mirrors, dashboard and view follow. Hindi text. | Test: both sides, saved and loaded; letters not mirrored. | R10.05, R10.22 |
+| RD08 | BLOCKED | Cabin materials: plastic, leather, metal, glass, from free surface files and his cabin pictures. | Picture beside the mood picture; at most 3 materials. | R05.10 to R05.12, R10.18 |
+| RD09 | BLOCKED | Dials from his gauge pictures with live needles and numbers for speed, revs, fuel, heat, air and gear. | Test: needles agree with the truck's values. | R10.07 to R10.12 |
+| RD10 | BLOCKED | Steering wheel, pedals and gear lever move; warning lamps and indicators. | Test: wheel angle follows the steering. | R10.06, R10.13, R10.14 |
+| RD11 | BLOCKED | Mirrors in the new cabin, with their own quality setting. | Frame time before and after. | R10.16, R10.17 |
+| RD12 | BLOCKED | **Show him the cabin** in game pictures. | He says go on, or what to change. |  |
+| RD13 | BLOCKED | Bring in the highway truck: body, wheels, far version. Bigger and smaller parts of the old truck keep their physics values. | All driving tests pass unchanged. | R10.01 to R10.03, R02.16 |
+| RD14 | BLOCKED | The trailer. The game has no jointed trailer yet: first decide with a small trial whether it bends at the coupling or is drawn as one piece. | Trial with numbers, then a test for turning and reversing. | R10.04 |
+| RD15 | BLOCKED | Paint, chrome, rubber and glass; his trailer art as a choice in the garage; invented Indian-style names. | No real brand; art not mirrored. | R05.08, R05.10, R05.11 |
+| RD16 | BLOCKED | Dust that builds up and is washed off; scratches and small dents that repairs remove. | Test: grows, saved, gone after washing or repair. | R10.26 to R10.28 |
+| RD17 | BLOCKED | **Show him the truck** from outside and from the cabin. | He says go on, or what to change. |  |
+| RD18 | BLOCKED | Desert light: his TharSunset sky and one free midday sky, one sun, colours like a photo. | Sun direction, shadow and sky agree; only one sky in memory. | R06.01 to R06.04 |
+| RD19 | BLOCKED | Desert road surface: asphalt with cracks, worn lines, sand at the edges; the sand and gravel roads. | From the cabin no visible repeat within 100 m; grip values unchanged. | R05.13, R02.10 |
+| RD20 | BLOCKED | Ground and rock beside the road, blended without hard borders. | Six pictures; triangles and draw calls against RD02. | R04.03 to R04.06, R04.08 |
+| RD21 | BLOCKED | Roadside: free 3D plants and stones close by, far canyon and dune views behind, barriers, Indian signs, pump and shops. | No plant or view is seen turning; nothing blocks the solid edges. | R08.01, R08.08, R08.13, R09.06, R09.12 |
+| RD22 | BLOCKED | Dust behind the wheels, heat shimmer, the dust storm. | Low level stays within the frame time. | R07.16, R20.09 |
+| RD23 | BLOCKED | Speed pass: all graphics levels, automatic and manual, 3 minute drive, memory after two rounds. | Within the frame budget on the computer; the phone value stays marked open until a phone test. | R21.26, R22.02, R22.11 |
+| RD24 | BLOCKED | **Show him the whole desert** in game pictures. All 53 groups and new tests pass, progress files updated. | He approves the region in his own words. Only then the second region, which brings rain and the wet, shining road. |  |
 
 ## Evidence log (append only)
 - Baseline: v0.5 CI verified as recorded in PROJECT_STATUS.md. No new task marked complete without test evidence.
@@ -282,3 +315,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Full run after the join and its fixes: 53 of 53 groups, 1421 PASS lines, 0 failures (TEST_RESULTS.md).
 - HANDOFF FILES DONE (owner's request 2026-12-31): HANDOFF.md, AGENTS.md, README.md, PROJECT_STATUS.md, KNOWN_ISSUES.md, TEST_RESULTS.md and PERFORMANCE_REPORT.md rewritten so another AI can carry on from the repository alone; older texts in docs/HISTORY.md; docs/STATUS.md, docs/HANDOFF.md and docs/KNOWN_ISSUES.md only point to the root files; pictures, skies and free files for realism listed in docs/realism/ (lists only). From now on every finished piece of work updates these files (AGENTS.md, rule 1).
 - Realism list, 2026-12-31: the owner's 44 HD pictures (beyond-roads-hd-assets, 3eb7318) are registered in docs/realism/PICTURES.md with a place for each, the rule for picking a set per mission, and what stays out. Nothing converted or put into the game; the phase stays locked.
+- Realism answers, 2026-12-31: the owner's 18 answers are in docs/realism/ANSWERS.md; blocked first steps RD01 to RD24 written. List only, the phase stays locked.

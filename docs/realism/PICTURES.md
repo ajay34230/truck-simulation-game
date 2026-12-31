@@ -4,6 +4,8 @@
 
 **The owner's standing rule (31 Dec 2026): "Use everything I send wherever possible".** Every picture and sky he sent gets a place in the game where it fits, and this page names that place. Only what truly cannot fit stays out, with the reason next to it (see "What stays out").
 
+**His answers to 18 questions about realism are in [ANSWERS.md](ANSWERS.md).** In short: desert first, one region at a time, cabin before everything else, the player chooses the side of the steering wheel, 30 pictures a second before detail.
+
 His other words: "Register these assets for our future realism phase. Use them according to their intended purpose, optimize for Android, preserve image quality and maintain 30 FPS." and "hdr environment should change randomly".
 
 **Where the masters are**
@@ -15,7 +17,7 @@ His other words: "Register these assets for our future realism phase. Use them a
 | 10 HDR skies made by the owner, one per region | `docs/source_art/HDR/` on branch main, commit 9ae0845 | yes; notes in [SKIES.md](SKIES.md) |
 | 60 tree pictures (6 kinds, 10 each) | from the owner. 20 of them are the bonus trees above. The other 40 are only with the owner: ask him. | 20 of 60 |
 | 18 free HDR skies | Poly Haven, CC0; names and links in [SKIES.md](SKIES.md) | no, download again |
-| 22 mood pictures (10 regions, 12 quality targets) | with the owner. Several look like other games or show real truck makers, so they are for mood only and must not be published or copied. | no, on purpose |
+| 22 mood pictures (10 regions, 12 quality targets) | with the owner. References only, in his words: "These sew mostly references of what I want in the realism... I want graphics like that". Their look is the quality target; the pictures stay out of the game and this repository. | no, on purpose |
 
 Never edit a master; make smaller copies. To see the folder from a v0.7 branch: `git fetch origin main && git show origin/main:docs/source_art/README.md`.
 
@@ -109,9 +111,9 @@ Repository `ajay34230/beyond-roads-hd-assets`, commit 3eb7318, all 44 opened. Th
 ## Cabins and trucks: every sheet has a use
 
 - **Right-hand cabins** (group 15 v2 to v5 and A, group 17 v2 to v5 and A): the normal cabins, as in India.
-- **Left-hand cabins** (v1 and B of both groups): a "left-hand drive" choice in the garage, or the cabin of an imported truck. Build one cabin and mirror the layout, never the letters.
+- **Left-hand cabins** (v1 and B of both groups): the player chooses right or left (his answer 12), so every cabin needs both sides. Build one cabin and mirror the layout, never the letters. These sheets show how the left side looks.
 - **Truck sheets:** one sheet is the guide for one model. The bold ones above and v1 of groups 12 to 14 are the candidates; choose one per truck before modelling. All others are garage cards, and guides for later trucks and variants.
-- The owner wants two or three trucks first, the highway truck with trailer before the others.
+- The owner wants two or three trucks first, the highway truck with trailer before the others. Look for a good free model first; if none is found, ask him before building one.
 
 ## How a mission picks its pictures
 
@@ -126,7 +128,7 @@ The owner's words: "Use all 44 PNGs alongside previously collected assets. Rando
 
 ## What stays out, and why
 
-- **22 mood pictures:** several look like other games or show real truck makers, so putting them into a game for sale could break someone's rights. They still guide colours, light and quality.
+- **22 mood pictures:** the owner settled it: they are references, "I want graphics like that". They set the quality target for light, colours, road and roadside, and none is used as a picture in the game.
 - **Legs in group 15 and 17 v1, the army look of group 14, grey gaps and baked-in skies:** only these parts are cut off; the pictures themselves are used.
 - Nothing else he sent stays out.
 

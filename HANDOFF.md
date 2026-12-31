@@ -65,7 +65,7 @@ Open, in this order:
 
 1. **Phone test** (PHASE_QUEUE.md rows G04, O07, H01 to H05): speed, heat, memory, touch, tilt, the file window for own songs. It needs a package, and the owner said "I don't want test apk for now". Wait until he asks for one, and do not press him.
 2. **His painting pictures** for bus and truck sides, when he sends them: they go into `assets/paintings/` (sizes in its README). The game already repaints vehicles in many colours without them.
-3. **The realism phase**, only after his start words. Read `docs/FINAL_REALISM_DIRECTIVE.md` (steps R00 to R23), then the lists in `docs/realism/`: [PICTURES.md](docs/realism/PICTURES.md), [SKIES.md](docs/realism/SKIES.md), [FREE_FILES.md](docs/realism/FREE_FILES.md). PHASE_QUEUE.md group I says which steps are already covered.
+3. **The realism phase**, only after his start words. Read `docs/FINAL_REALISM_DIRECTIVE.md` (steps R00 to R23), then his answers in [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md) and the lists beside it: [PICTURES.md](docs/realism/PICTURES.md), [SKIES.md](docs/realism/SKIES.md), [FREE_FILES.md](docs/realism/FREE_FILES.md). PHASE_QUEUE.md group I says which steps are already covered and holds the first small steps, RD01 to RD24: desert, cabin, highway truck.
 
 If nothing of this can start, there is no next step: fix faults he reports, and add no new features on your own.
 
@@ -84,6 +84,7 @@ He writes short messages, often from a phone; the spelling is his. All are from 
 | Realism pictures | "Use them according to their intended purpose, optimize for Android, preserve image quality and maintain 30 FPS." | docs/realism/PICTURES.md |
 | Everything he sends | "Use everything I send wherever possible" | Every picture and sky gets a place; docs/realism/PICTURES.md names it, or says why one cannot fit. |
 | 44 HD pictures | "Randomly select compatible variations for each mission according to region, weather and surroundings. Avoid repetition and preserve selections across saves... Preserve original files and existing features." and "Continue current work until my explicit approval for integration." | Registered, not in the game. They stay in their own repository, https://github.com/ajay34230/beyond-roads-hd-assets (commit 3eb7318). |
+| Realism, 18 answers | One region at a time (ticked), "Whatever is easy" for the first, so desert, "Most to cabin, truck", "user should have option to select graphics and other settings to auto or manual" | docs/realism/ANSWERS.md, all of them |
 | Realism trucks | "first only create 2 or three trucks" | Show him those before any others. First is the highway truck with trailer. |
 | Order of work | "Yes, go with the split" | How it works comes before realism, how it looks inside it. |
 | Way of working | "all work divided into very small small phase" and "Use token-saving techniques throughout." | One small step at a time, short output. |
