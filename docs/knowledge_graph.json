@@ -11,7 +11,7 @@
       "public_state": []
     },
     "scripts/cargo_manifest.gd": {
-      "sha256": "74f6f11ae4610ea1420110235401db4e3bd348e22bf86ac0c82ab79470aacd54",
+      "sha256": "32fe0a79414d3da4486ff743b9e8674f0e3d13afe7ec0b602f3d17a0e703f607",
       "class": "CargoManifest",
       "functions": [
         "setup",
@@ -19,6 +19,11 @@
         "loaded_mass",
         "quality",
         "value_factor",
+        "begin_collecting",
+        "collect",
+        "hand_over",
+        "totals",
+        "total_quality",
         "is_fragile",
         "recentre",
         "offset",
@@ -61,6 +66,10 @@
         "ruined",
         "lost",
         "recovered",
+        "handed_good",
+        "handed_partial",
+        "handed_ruined",
+        "pending",
         "securement",
         "shift",
         "slide_velocity",
@@ -122,7 +131,7 @@
       ]
     },
     "scripts/dock.gd": {
-      "sha256": "9cfa0f62f60e44a773176403eae8492f6344d762304f741aa936dcf45e2b0a66",
+      "sha256": "cb9e46bfb4bae3af9d54d1f281c24cf5933a26ea427f26fa8c121ff513d98c1d",
       "class": "DeliveryDock",
       "functions": [
         "begin",
@@ -226,7 +235,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "a3f8dad1c3ba9a6e26df616598aa2716fc0b514bbc533706a2def91be75923ac",
+      "sha256": "599949f64f09640c8f26ce70f9bc1d6738eeeddaaac8647e3bad00c2ec11e155",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -420,7 +429,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "4c133c1dad25011a9d0b8acd3918989e2d250984eba164c2cd96f61125b6019a",
+      "sha256": "2c7565466eeb9050814b681b983483061bf3b331318b5414b8ecba13a34cef20",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -428,7 +437,7 @@
       "public_state": []
     },
     "scripts/journey_store.gd": {
-      "sha256": "a9d7e3c5c605e442e5ae090b0ecdead4ff2a72b7d4865a2a0d005359b1bf0bd1",
+      "sha256": "056b12ad06780aa3027dc3d2ec2af500e72d09b0824366db1a59f1aafe6e8928",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -456,7 +465,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "581fa2de49cb8f54a9f5100fd366244aeee694a28e546bb6facbc5ecf76bb526",
+      "sha256": "25eabb9dc47c1b1feb9bc053d802eccc856bb7ce953f02d0058e0580796bb04c",
       "class": null,
       "functions": [
         "_ready",
@@ -485,6 +494,9 @@
         "_oldest_slot",
         "_claim_slot",
         "_job",
+        "_plan_stops",
+        "_stop",
+        "_target",
         "_start_contract",
         "_start_quick",
         "_begin_drive",
@@ -525,6 +537,10 @@
         "_start_loading",
         "_step_dock",
         "_loading_done",
+        "_hand_over_count",
+        "_collected",
+        "_next_stop",
+        "_show_stop",
         "_hand_over",
         "_show_dock_goods",
         "_notify",
@@ -622,6 +638,9 @@
         "delivery_phase",
         "dock",
         "destination",
+        "created_job",
+        "stops",
+        "stop_index",
         "elapsed",
         "active_time",
         "camera_mode",

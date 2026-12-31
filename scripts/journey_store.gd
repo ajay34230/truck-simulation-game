@@ -283,5 +283,8 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	var camera: Variant = data.get("camera_mode",0)
 	if not _is_integer(camera,0,4): return {}
 	output["camera_mode"] = int(camera)
+	var stop: Variant = data.get("stop_index",0)
+	if not _is_integer(stop,0,64): return {}
+	output["stop_index"] = int(stop)
 	output["difficulty"] = difficulty_value
 	return output

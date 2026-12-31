@@ -1032,6 +1032,7 @@ func _show_load_plan(data: Dictionary) -> void:
 	_stat_line(facts,"Your truck carries","%d kg" % int(plan.get("capacity",0)),AMBER if full else INK)
 	_stat_line(facts,"Truck and load together","%.1f t" % (float(plan.get("gross",0))/1000.0))
 	_stat_line(facts,"Held by",str(plan.get("held","")).capitalize())
+	if int(plan.get("stops",1)) > 1: _stat_line(facts,"Stops on the way",str(int(plan.stops)))
 	if int(plan.get("weak_bridges",0)) > 0: _stat_line(facts,"Bridges too weak, take the bypass",str(int(plan.weak_bridges)),RED)
 	if bool(plan.get("fragile",false)): _stat_line(facts,"Handle with care","Fragile",AMBER)
 	if bool(plan.get("keep_dry",false)): _stat_line(facts,"In rain","Cover the load",AMBER)
