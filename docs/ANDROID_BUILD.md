@@ -24,3 +24,6 @@ The workflow uses a fresh temporary debug key per run; future differently signed
 
 ## v0.3 milestone
 The same Android workflow now builds `build/TruckSimulationGame-BeyondRoads.apk` and publishes a verified v0.3 pre-release only after all regression tests and signature/ABI checks succeed. It uses the new independent package ID `com.beyondroads.trucksimulation.trial03` to avoid an incompatible upgrade of the v0.2 APK signed with a different ephemeral key. App data are separate; old v0.2 may remain installed. For a production upgrade path, maintain an owner-controlled persistent signing key outside Git.
+
+## Building where Google's download host cannot be reached (v0.7.0, 2026-12-31)
+Ubuntu's own packages are enough for this export, because it does not use Gradle: `apt-get install apksigner aapt zipalign adb`. Godot 4.8 looks for fixed folder names, so make a folder of your own with links: `build-tools/36.1.0` to `/usr/lib/android-sdk/build-tools/debian`, `platform-tools` to `/usr/lib/android-sdk/platform-tools`, and an empty `cmdline-tools/latest`. Point `export/android/android_sdk_path` in the editor settings to it. Java 21 works. The export templates come from the Godot release page; their SHA256 is in the workflow file. The package is 64-bit only since v0.7.0. Copy the private animals in first (`tools/get_private_models.sh`).

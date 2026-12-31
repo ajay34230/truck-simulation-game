@@ -1,6 +1,6 @@
 # Skies for the realism phase
 
-> **LOCKED**, like everything in this folder: a list only, until the owner himself writes START FINAL REALISM PHASE in a new message.
+> A list. Work with it only through the steps of [PLAN.md](PLAN.md). The owner gave the start on 31 December 2026 ("After this start with the realism part"), after the v0.7 test app.
 
 ## The owner's ten HDR skies
 

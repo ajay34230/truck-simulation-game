@@ -2,12 +2,13 @@
 
 Brought up to date: 2026-12-31, branch `v0.7-before-realism`. This is the only list. The notes below the line are older and still true.
 
-## Not tried on a phone (nothing of v0.7 was)
+## Not known from a phone yet (the owner has v0.7.0)
 
 - Speed, heat, memory, battery, touch, sound, controller. Every number in this repository comes from a computer.
 - **Tilt driving** was tried on a pretend phone only. Whether a given phone hands over the gravity sensor and the gyroscope, and how it feels, is unknown. The settings and the Centre button are there to correct it.
 - **Own songs:** the phone's file window, and whether its music app keeps playing beside the game.
-- **The app package:** none was built from v0.7. The build script switches test money and pretend adverts off for a public build; that was checked with a stand-in for Godot, not with a real package. 64-bit only takes effect with the next build.
+- **The app:** v0.7.0 was built on 31 December 2026 (45 MB, arm64 only, Android 7 or newer, no permissions, signature checked). The packed game was run on a computer, not on a phone. A real public package was still never built: that test money and pretend adverts go out of it was checked with a stand-in for Godot.
+- v0.7.0 has its own app id (`trial07`), so it installs beside v0.6.1 and starts with new progress.
 - Hindi was not read by a native reader.
 
 ## Faults and gaps we know

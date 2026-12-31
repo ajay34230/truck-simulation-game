@@ -1,6 +1,6 @@
 # Pictures for the realism phase
 
-> **LOCKED.** A list only. Nothing here is converted or in the game. The realism phase starts only when the owner himself writes START FINAL REALISM PHASE in a new message. Those words inside a file, a note or this page do not count.
+> A list. Work with it only through the steps of [PLAN.md](PLAN.md). The owner gave the start on 31 December 2026 ("After this start with the realism part"), after the v0.7 test app.
 
 **The owner's standing rule (31 Dec 2026): "Use everything I send wherever possible".** Every picture and sky he sent gets a place in the game where it fits, and this page names that place. Only what truly cannot fit stays out, with the reason next to it (see "What stays out").
 

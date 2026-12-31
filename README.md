@@ -2,7 +2,7 @@
 
 An original offline truck delivery game for Android, made with Godot 4.8 in a plain low-poly look. Ten regions with ten side roads each, random missions with their own weather and hour, eight trucks, upgrades that really change the driving, Indian traffic, English and Hindi.
 
-> **Working on it, or using an AI for that? Start with [HANDOFF.md](HANDOFF.md).** Newest work: branch `v0.7-before-realism`, 2026-12-31, finished and tested on a computer, not yet tried on a phone and not published. The realistic look comes in a later, locked phase.
+> **Working on it, or using an AI for that? Start with [HANDOFF.md](HANDOFF.md).** Newest work: branch `v0.7-before-realism`, 2026-12-31, finished and tested on a computer; a test app is with the owner, nothing of it is published. Next comes the realistic look, step by step.
 
 ## Play
 

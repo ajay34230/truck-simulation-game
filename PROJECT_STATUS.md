@@ -2,7 +2,7 @@
 
 Brought up to date: 2026-12-31, branch `v0.7-before-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
 
-**In one line:** the whole game before realism is finished and tested on a computer. It has not been tried on a phone, no app was built from this branch, and the realism phase is locked until the owner writes START FINAL REALISM PHASE himself.
+**In one line:** the whole game before realism is finished and tested on a computer. A test app (v0.7.0) was built and given to the owner on 31 December 2026; his phone results are still open. The realism phase is divided into small steps and may start ("After this start with the realism part").
 
 ## What is in the game
 
@@ -22,16 +22,16 @@ Brought up to date: 2026-12-31, branch `v0.7-before-realism`. New here? Read [HA
 
 ## How it was checked
 
-- All 53 test groups pass on a computer: numbers in [TEST_RESULTS.md](TEST_RESULTS.md).
+- All 53 test groups pass on a computer (1428 checks): numbers in [TEST_RESULTS.md](TEST_RESULTS.md).
 - Robot players drove every kind of mission from the offer to the pay across all ten regions, with saving half way, a change of region, a closed road, a breakdown and a check post. One played a new career: refused hard job, upgrades, a bought truck and body, a hired driver, roadside help.
 - A save made with v0.6 opens and can be finished.
 
-## Never tried on a phone
+## Not known from a phone yet
 
-Speed, heat, battery, memory, touch, tilt, sound, the file window for own songs, and the app package itself. The last apps built are v0.6 and v0.6.1 (test apps, not published). The last public release is v0.5.
+Speed, heat, battery, memory, touch, tilt, sound, and the file window for own songs. The app itself was checked on a computer: package, signature, contents, and the packed game drives a whole fuel trip. The last test app is v0.7.0 (not published). The last public release is v0.5.
 
 ## Next
 
-1. Phone test, when the owner asks for an app.
-2. His painting pictures for buses and trucks, when he sends them.
-3. Realism, only after his start words. What is waiting for it: [docs/realism/](docs/realism/PICTURES.md).
+1. Realism, step by step: [docs/realism/PLAN.md](docs/realism/PLAN.md), first step P01.1.
+2. What the owner finds on his phone with v0.7.0.
+3. His painting pictures for buses and trucks, when he sends them.

@@ -2,7 +2,9 @@
 
 ## v0.7 before realism, 2026-12-31 (branch v0.7-before-realism)
 
-`bash tools/test_focus.sh all`: **53 of 53 groups passed, 1421 PASS lines, 0 failures.** Godot 4.8, headless, on a computer. No phone, no app package.
+`bash tools/test_focus.sh all`: **53 of 53 groups passed, 1428 PASS lines, 0 failures** (with the private animal files in place). Godot 4.8, headless, on a computer.
+
+**The app v0.7.0** (31 December 2026): signature schemes 2 and 3 valid, only `lib/arm64-v8a`, no permissions, turns sideways both ways (userLandscape), gravity sensor, accelerometer and gyroscope switched on, no source file of the game missing, no docs, tests, tools or picture masters inside. The packed game itself, unpacked on a computer, passed the groups stress (all ten regions), regions, simple_menu (Hindi) and extra_coins, and the robot drove a 6.2 km fuel round in it to the pay.
 
 | Group | Checks |
 |---|---:|
@@ -14,7 +16,7 @@
 | delivery | 56 |
 | delivery_stops | 26 |
 | driven_traction | 6 |
-| extra_coins | 22 |
+| extra_coins | 26 |
 | gates | 20 |
 | gear_shown | 4 |
 | gearbox_driving | 33 |
@@ -70,7 +72,7 @@
 
 After the weather change one snowy hill trip failed at first (Recover put the truck nose to nose with a bus). Fixed, then paid.
 
-**Not tested:** anything on a phone, and the app package of v0.7.
+**Not tested:** anything on a phone, and a public package.
 
 ---
 

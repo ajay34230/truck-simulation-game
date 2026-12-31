@@ -1,6 +1,6 @@
 # The owner's answers about the realism phase
 
-> **LOCKED.** These answers are not the start command. The phase starts only when the owner himself writes START FINAL REALISM PHASE in a new message.
+> His answers. Work with it only through the steps of [PLAN.md](PLAN.md). The owner gave the start on 31 December 2026 ("After this start with the realism part"), after the v0.7 test app.
 
 He filled in a form with 18 questions on 31 December 2026. His own words are in quotes, spelling his; the rest is what he ticked. Where this page and an older note differ, this page wins.
 
@@ -31,8 +31,8 @@ He filled in a form with 18 questions on 31 December 2026. His own words are in 
 
 His words: "These sew mostly references of what I want in the realism... I want graphics like that."
 
-They are references only. None is put into the game or into this repository. Only the owner has them; ask him to show them before the first realism step.
+They are references only. None is put into the game or into this repository. Only the owner has them; ask him to show them before step P03.3.
 
 ## What comes first
 
-The ordered steps for the desert, the cabin and the highway truck are in [PHASE_QUEUE.md](../../PHASE_QUEUE.md), group I, rows RD01 to RD24.
+All steps, from the first measurement to the last check, are in [PLAN.md](PLAN.md).

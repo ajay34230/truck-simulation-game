@@ -1,6 +1,6 @@
 # Free files chosen for the realism phase
 
-> **LOCKED**: a list only, until the owner himself writes START FINAL REALISM PHASE in a new message.
+> A list. Work with it only through the steps of [PLAN.md](PLAN.md). The owner gave the start on 31 December 2026 ("After this start with the realism part"), after the v0.7 test app.
 
 Picked and licence-checked on 31 Dec 2026. The files are not in this repository; download them again from the page named here. The plain models that the game uses today are listed in [../ASSET_LICENSES.md](../ASSET_LICENSES.md).
 The owner's rule: "No need to make any 3d model, first search on internet for free libraries if not then tell me I will tell you what to make or noy".
