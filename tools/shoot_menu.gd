@@ -35,13 +35,15 @@ func _run() -> void:
 		if take.call("settings_"+tab):
 			main.settings_ui._select_category(tab); await _shot("settings_"+tab)
 	main.settings_ui.go_back()
-	if take.call("driving") or take.call("pause") or take.call("trip") or take.call("done"):
+	if take.call("driving") or take.call("cabin") or take.call("pause") or take.call("trip") or take.call("done"):
 		main._menu_request("start_contract",{"index":0})
 		main.truck.reset_at(0.0); main._action()
 		main.set_physics_process(true)
 		main.ui._mouse_holds["throttle"] = true; main.ui._refresh_holds()
 		for i in 260: await physics_frame
 		if take.call("driving"): await _shot("driving")
+		if take.call("cabin"):
+			main.camera_mode = 1; await _shot("cabin")
 		main._toggle_pause()
 		if take.call("pause"): await _shot("pause")
 		if take.call("trip"):

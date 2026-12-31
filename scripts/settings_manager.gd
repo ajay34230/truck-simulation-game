@@ -60,6 +60,7 @@ func _build_schema() -> void:
 		]},
 		{"id":"controls","title":"Controls","description":"Steering, pedals and buttons.","note":"","options":[
 			_choice("steering_mode","Steering","How you turn the truck.",1,_choices(["Buttons","Steering wheel"])),
+			_choice("reverse_mode","Going back","D / N / R buttons, or hold the brake pedal.",0,_choices(["D / N / R","Hold brake"])),
 			_slider("steering_sensitivity","Steering strength","Higher turns faster.",1.0,0.5,1.5,0.05,"percent"),
 			_bool("left_handed","Left-handed layout","Pedals on the left, steering on the right.",false),
 			_bool("steering_assist","Auto-steer","The truck follows the road by itself. Hard jobs pay less with it.",false),

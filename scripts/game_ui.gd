@@ -15,13 +15,17 @@ signal upgrade_requested(index: int)
 signal action_requested
 signal menu_requested
 signal quality_requested(index: int)
+signal drive_mode_requested(mode: String)
 signal controls_requested(size_index: int, opacity_index: int, sensitivity_index: int)
 
 var throttle: float = 0.0
 var brake: float = 0.0
 var steering: float = 0.0
 var handbrake: bool = false
+## D, N or R. The game decides if a change is allowed, then calls set_drive_mode.
+var drive_mode: String = "D"
 
+const Kit = preload("res://scripts/menu_kit.gd")
 const INK := Color("#ecf4ed")
 const MUTED := Color("#a9b9ae")
 const ACCENT := Color("#e3b45d")
@@ -57,6 +61,10 @@ var _camera_touch: int = -1
 var _camera_mouse: bool = false
 var _camera_drag: Vector2 = Vector2.ZERO
 var _ui_blockers: Array[Control] = []
+## One-press controls. They are read from raw touches as well, because Godot
+## buttons only follow the first finger and a driver already holds a pedal.
+var _tap_controls: Dictionary = {}
+var _tap_touches: Dictionary = {}
 
 # Original vector-drawn cockpit wheel: an open three-spoke rim, leather grip,
 # metallic trim and an amber top-centre mark. No textures or extra sprites.
@@ -174,6 +182,8 @@ class DriveButton extends Button:
 		_box_off = _surface(Color("#1d2723b9"),Color("#404d45"),11,1,1)
 		_plate = _surface(Color("#333c37"),Color("#8a968a"),8,1,1)
 		_plate_active = _surface(Color("#45534a"),_accent,8,2,0)
+		if kind == "gear":
+			_box_active = _surface(Color("#f2b544"),Color("#ffe0a0"),10,2,1)
 		if kind == "action":
 			_box_normal = _surface(Color("#e8b966"),Color("#f9d493"),10,1,3)
 			_box_active = _surface(Color("#ffd68a"),Color("#fff0b9"),10,2,1)
@@ -256,7 +266,7 @@ class DriveButton extends Button:
 		var c := r.get_center()
 		draw_circle(c,minf(r.size.x,r.size.y)*0.28,Color("#19231ee5"))
 		_line_icon(c,minf(r.size.x,r.size.y)*0.54,_accent)
-		_text("ACCEL" if kind=="throttle" else "BRAKE / REV",Vector2(size.x*0.5,size.y-12.5),size.x-8.0,13,Color("#f2f5ef"))
+		_text(text,Vector2(size.x*0.5,size.y-12.5),size.x-8.0,13,Color("#f2f5ef"))
 
 	func _draw() -> void:
 		if _box_normal == null:
@@ -273,10 +283,40 @@ class DriveButton extends Button:
 		elif kind in ["left","right"]:
 			_line_icon(Vector2(size.x*0.5,size.y*0.39),minf(size.x,size.y)*0.48,icon_color)
 			_text(text.to_upper(),Vector2(size.x*0.5,size.y*0.76),size.x-10.0,12,bright)
+		elif kind == "gear":
+			_text(text,size*0.5,size.x-8.0,24,Color("#171e19") if status_on else bright)
 		else:
-			var icon_pos := Vector2(20.0,size.y*0.5)
-			_line_icon(icon_pos,minf(size.y*0.64,25.0),icon_color)
-			_text(text.to_upper(),Vector2((size.x+32.0)*0.5,size.y*0.5),size.x-38.0,11,bright)
+			_line_icon(Vector2(size.x*0.5,size.y*0.38),minf(size.x,size.y)*0.46,icon_color)
+			_text(text,Vector2(size.x*0.5,size.y-11.0),size.x-4.0,11,bright)
+
+## Round engine gauge. The needle is the truck's own RPM and the red part starts
+## at the truck's own redline.
+class Gauge extends Control:
+	const FROM := PI*0.75
+	const SWEEP := PI*1.5
+	var rpm: float = 0.0
+	var redline: float = 3000.0
+
+	func show_rpm(value: float, limit: float) -> void:
+		if absf(value-rpm) < 4.0 and is_equal_approx(limit,redline): return
+		rpm = value
+		redline = maxf(500.0,limit)
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := size*0.5
+		var radius := minf(size.x,size.y)*0.5-7.0
+		var full := redline*1.15
+		var red_from := FROM+SWEEP*redline/full
+		draw_arc(center,radius,FROM,FROM+SWEEP,48,Color("#3b474c"),8.0,true)
+		draw_arc(center,radius,red_from,FROM+SWEEP,12,Color("#d8553f"),8.0,true)
+		var now := FROM+SWEEP*clampf(rpm/full,0.0,1.0)
+		draw_arc(center,radius,FROM,now,40,Color("#f2b544") if rpm < redline else Color("#ff7a5c"),8.0,true)
+		for mark: int in range(0,int(full/500.0)+1):
+			var way := Vector2.from_angle(FROM+SWEEP*float(mark)*500.0/full)
+			draw_line(center+way*(radius-7.0),center+way*(radius-(13.0 if mark%2==0 else 10.0)),Color("#b3c0c2"),1.5,true)
+		var tip := Vector2.from_angle(now)
+		draw_line(center+tip*(radius-15.0),center+tip*(radius+4.0),Color("#f1f5f2"),3.0,true)
 
 # The navigation strip uses a real route-progress value. Actual route points
 # can be added later without changing the HUD data contract.
@@ -412,6 +452,7 @@ func _clear_screen() -> void:
 	_reset_holds()
 	_hold_controls.clear()
 	_ui_blockers.clear()
+	_tap_controls.clear()
 	_wheel = null
 	_hud.clear()
 	_pause_overlay = null
@@ -449,7 +490,7 @@ func suspend_input() -> void:
 
 func _label(value: String, font_size: int = 15, color: Color = INK, wrap: bool = false) -> Label:
 	var l := Label.new()
-	l.text = tr(value)
+	l.text = Kit.t(value)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_font_size_override("font_size", roundi(font_size*font_scale))
 	if wrap:
@@ -733,7 +774,7 @@ func _meter(parent: Node, key: String, caption: String, color: Color) -> void:
 
 func _drive_button(caption: String, key: String, min_size: Vector2, callback: Callable = Callable()) -> DriveButton:
 	var button := DriveButton.new()
-	button.text = tr(caption)
+	button.text = Kit.t(caption)
 	button.custom_minimum_size = min_size
 	button.setup(key,font_scale)
 	if callback.is_valid():
@@ -758,142 +799,179 @@ func show_hud() -> void:
 	_clear_screen()
 	_hud_visible = true
 	input_enabled = true
-	var dash := _hud_panel(0,0,0,0,10,10,198,138)
-	_hud["dash_panel"] = dash
-	_ui_blockers.append(dash)
-	var dash_v := _box(dash, true, 3)
-	var speed_row := _box(dash_v, false, 4)
-	var speed := _label("0", 30, INK)
-	speed_row.add_child(speed)
-	var speed_unit := _label("km/h", 11, MUTED)
-	speed_unit.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	speed_row.add_child(speed_unit)
-	var gear := _label("D", 18, ACCENT)
-	gear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	speed_row.add_child(gear)
-	_hud["speed_unit"] = speed_unit
-	_hud["speed"] = speed
-	_hud["gear"] = gear
-	_meter(dash_v, "fuel", "FUEL", ACCENT)
-	_meter(dash_v, "cargo_condition", "CARGO", Color("#77a780"))
-	_meter(dash_v, "damage", "HEALTH", Color("#9dc291"))
+	_build_hud()
+	set_drive_mode(drive_mode)
 
-	var nav := _hud_panel(0.5,0,0.5,0,-220,10,220,109)
-	_hud["nav_panel"] = nav
-	_ui_blockers.append(nav)
-	var nav_row := _box(nav, false, 8)
+func set_drive_mode(mode: String) -> void:
+	drive_mode = mode
+	for key: String in ["R","N","D"]:
+		if _hud.has("gear_"+key): _hud["gear_"+key].status_on = key == mode
+
+func _tap_button(parent: Node, caption: String, key: String, icon_name: String, side: float, action: Callable) -> DriveButton:
+	var node := _drive_button(caption,icon_name,Vector2(side,side),action)
+	parent.add_child(node)
+	_tap_controls[key] = node
+	return node
+
+func _build_hud() -> void:
+	var cs: float = [0.85,1.0,1.15][control_size_index]
+	var alpha: float = [0.45,0.70,1.0][control_opacity_index]
+	var left_handed: bool = bool(settings_options.get("left_handed",false))
+	var contrast: bool = bool(settings_options.get("high_contrast",false))
+	var glass := _style(Color("#000000") if contrast else Color("#141d22d9"),Color("#f1f5f2") if contrast else Color("#53636a"),12,2 if contrast else 1,8)
+
+	# Top left: where am I. Top centre: what to do. Top right: pause and view.
+	var info := _panel(_screen)
+	info.add_theme_stylebox_override("panel",glass)
+	_place(info,0,0,0,0,12,10,164,12)
+	_hud["info_panel"] = info
+	_ui_blockers.append(info)
+	var info_box := _box(info,true,2)
 	var mini := MiniMap.new()
-	mini.custom_minimum_size = Vector2(104, 62)
+	mini.custom_minimum_size = Vector2(136,92)
 	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mini.hide()
-	nav_row.add_child(mini)
+	info_box.add_child(mini)
 	_hud["minimap"] = mini
-	var nav_v := _box(nav_row, true, 1)
-	_expand(nav_v, true, true)
-	var head := _box(nav_v, false, 4)
-	var objective := _label("Mountain delivery", 17, ACCENT, true)
-	_expand(objective)
-	head.add_child(objective)
-	var distance := _label("0.0 / 10.0 km", 12, MUTED)
-	distance.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(distance)
-	var status := _label("Collect cargo and follow the road.", 12, INK, true)
-	nav_v.add_child(status)
+	var purse := _box(info_box,false,4)
+	var coin := _label("0 coins",13,ACCENT)
+	_expand(coin)
+	purse.add_child(coin)
+	var fps := _label("30 FPS",12,MUTED)
+	purse.add_child(fps)
+	_hud["coins"] = coin
+	_hud["frame_rate"] = fps
+
+	var nav := _panel(_screen)
+	nav.add_theme_stylebox_override("panel",glass)
+	_place(nav,0.5,0,0.5,0,-230,10,230,12)
+	_hud["nav_panel"] = nav
+	_ui_blockers.append(nav)
+	var nav_v := _box(nav,true,2)
+	var objective := _label("",17,INK,true)
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nav_v.add_child(objective)
+	var line := _box(nav_v,false,8)
+	var status := _label("",13,ACCENT)
+	line.add_child(status)
 	var route := RouteStrip.new()
-	route.custom_minimum_size = Vector2(0, 15)
-	nav_v.add_child(route)
+	route.custom_minimum_size = Vector2(0,18)
+	_expand(route)
+	line.add_child(route)
+	var distance := _label("",13,MUTED)
+	line.add_child(distance)
 	_hud["objective"] = objective
 	_hud["distance"] = distance
 	_hud["status"] = status
 	_hud["route_progress"] = route
 
-	var upper_right := _box(_screen, true, 5)
-	_place(upper_right,1,0,1,0,-188,10,-10,146)
-	_ui_blockers.append(upper_right)
-	var info := _panel(upper_right, Color("#1c2420ee"), 7)
-	info.add_theme_stylebox_override("panel",_style(Color("#1c2420ee"),Color("#727e72"),10,1,7))
-	_hud["info_panel"] = info
-	var info_row := _box(info, false, 3)
-	var coin := _label("0 coins", 14, ACCENT)
-	_expand(coin)
-	info_row.add_child(coin)
-	var fps := _label("30 FPS", 11, MUTED)
-	info_row.add_child(fps)
-	_hud["coins"] = coin
-	_hud["frame_rate"] = fps
-	var top_actions := _box(upper_right, false, 5)
-	var pause := _drive_button("Pause","pause",Vector2(86,42),func(): pause_requested.emit())
-	var cam := _drive_button("Camera","camera",Vector2(86,42),func(): camera_requested.emit())
-	_expand(pause)
-	_expand(cam)
-	top_actions.add_child(pause)
-	top_actions.add_child(cam)
-	var secondary := _box(upper_right, false, 5)
-	var light := _drive_button("Lights","lights",Vector2(86,42),func(): headlights_requested.emit())
-	var horn := _drive_button("Horn","horn",Vector2(86,42),func(): horn_requested.emit())
-	_hud["light_button"] = light
-	_expand(light)
-	_expand(horn)
-	secondary.add_child(light)
-	secondary.add_child(horn)
+	var top := _box(_screen,false,10)
+	_place(top,1,0,1,0,-12-138,10,-12,74)
+	_ui_blockers.append(top)
+	_tap_button(top,"View","camera","camera",64,func(): camera_requested.emit())
+	_tap_button(top,"Pause","pause","pause",64,func(): pause_requested.emit())
 
-	var cs: float = [0.85,1.0,1.15][control_size_index]
-	var alpha: float = [0.45,0.70,1.0][control_opacity_index]
-	var drive_left := _box(_screen, false, 8)
-	drive_left.modulate.a = alpha
-	if bool(settings_options.get("left_handed",false)):
-		_place(drive_left,1,1,1,1,-12-210*cs,-102*cs,-12,-12)
-	else:
-		_place(drive_left,0,1,0,1,12,-102*cs,12+210*cs,-12)
-	_hold_button(drive_left, "LEFT", "left", Vector2(98,86)*cs)
-	_hold_button(drive_left, "RIGHT", "right", Vector2(98,86)*cs)
-	drive_left.visible = not _wheel_mode
-	_ui_blockers.append(drive_left)
+	# Bottom centre: the gauge, with the action button above it when it can be used.
+	var dash := _panel(_screen)
+	dash.add_theme_stylebox_override("panel",glass)
+	_place(dash,0.5,1,0.5,1,-146,-146,146,-10)
+	_hud["dash_panel"] = dash
+	_ui_blockers.append(dash)
+	var dash_row := _box(dash,false,10)
+	var gauge := Gauge.new()
+	gauge.custom_minimum_size = Vector2(120,118)
+	dash_row.add_child(gauge)
+	_hud["gauge"] = gauge
+	var speed := _label("0",32,INK)
+	var speed_unit := _label("km/h",12,MUTED)
+	var rpm := _label("0 RPM",12,MUTED)
+	for item: Array in [[speed,-0.36,0.06],[speed_unit,0.02,0.2],[rpm,0.32,0.5]]:
+		var node: Label = item[0]
+		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		gauge.add_child(node)
+		_place(node,0,0.5+float(item[1]),1,0.5+float(item[2]),0,0,0,0)
+	speed.add_theme_font_override("font",Kit.new().bold())
+	_hud["speed"] = speed
+	_hud["speed_unit"] = speed_unit
+	_hud["rpm"] = rpm
+	var bars := _box(dash_row,true,3)
+	_expand(bars)
+	bars.alignment = BoxContainer.ALIGNMENT_CENTER
+	var gear_row := _box(bars,false,6)
+	gear_row.add_child(_label("Gear",13,MUTED))
+	var gear := _label("N",24,ACCENT)
+	gear.add_theme_font_override("font",Kit.new().bold())
+	_expand(gear)
+	gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gear_row.add_child(gear)
+	_hud["gear"] = gear
+	_meter(bars,"fuel","Fuel",ACCENT)
+	_meter(bars,"cargo_condition","Cargo",Color("#86cf9c"))
+	_meter(bars,"damage","Truck",Color("#9dc2d6"))
+	var action := _drive_button("COLLECT / DELIVER","action",Vector2(292,64),func(): action_requested.emit())
+	_screen.add_child(action)
+	_place(action,0.5,1,0.5,1,-146,-220,146,-156)
+	_tap_controls["action"] = action
+	_ui_blockers.append(action)
+	_hud["action"] = action
+
+	# Two small columns between the gauge and the thumbs.
+	var stop_column := _box(_screen,true,10)
+	var signal_column := _box(_screen,true,10)
+	for item: Array in [[stop_column,left_handed],[signal_column,not left_handed]]:
+		item[0].modulate.a = maxf(alpha,0.6)
+		_ui_blockers.append(item[0])
+		if item[1]: _place(item[0],0.5,1,0.5,1,156,-150,220,-12)
+		else: _place(item[0],0.5,1,0.5,1,-220,-150,-156,-12)
+	_tap_button(stop_column,"Recover","recover","recover",64,func(): recover_requested.emit())
+	_hold_button(stop_column,"Handbrake","handbrake",Vector2(64,64))
+	var light := _tap_button(signal_column,"Lights","lights","lights",64,func(): headlights_requested.emit())
+	_hud["light_button"] = light
+	_tap_button(signal_column,"Horn","horn","horn",64,func(): horn_requested.emit())
+
+	# Steering in one corner, pedals in the other.
+	var steer := _box(_screen,false,10)
+	steer.modulate.a = alpha
+	var steer_width := 206.0*cs
+	if left_handed: _place(steer,1,1,1,1,-12-steer_width,-12-116*cs,-12,-12)
+	else: _place(steer,0,1,0,1,12,-12-116*cs,12+steer_width,-12)
+	_hold_button(steer,"Left","left",Vector2(98,116)*cs)
+	_hold_button(steer,"Right","right",Vector2(98,116)*cs)
+	steer.visible = not _wheel_mode
+	_ui_blockers.append(steer)
 	_wheel = WheelControl.new()
 	_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wheel.modulate.a = alpha
 	_screen.add_child(_wheel)
-	var wheel_side := 158.0*cs
-	if bool(settings_options.get("left_handed",false)):
-		_place(_wheel,1,1,1,1,-wheel_side-12,-wheel_side-12,-12,-12)
-	else:
-		_place(_wheel,0,1,0,1,12,-wheel_side-12,12+wheel_side,-12)
+	var wheel_side := 200.0*cs
+	if left_handed: _place(_wheel,1,1,1,1,-wheel_side-12,-wheel_side-12,-12,-12)
+	else: _place(_wheel,0,1,0,1,12,-wheel_side-12,12+wheel_side,-12)
 	_wheel.visible = _wheel_mode
 	_hold_controls["wheel"] = _wheel
 	_ui_blockers.append(_wheel)
 
-	var drive_right := _box(_screen, false, 8)
-	drive_right.modulate.a = alpha
-	_ui_blockers.append(drive_right)
-	var left_handed: bool = bool(settings_options.get("left_handed",false))
-	if left_handed:
-		_place(drive_right,0,1,0,1,12,-143*cs,12+218*cs,-12)
-	else:
-		_place(drive_right,1,1,1,1,-12-218*cs,-143*cs,-12,-12)
-	# Real pedal silhouettes: wider cross-rib brake, taller accelerator.
-	# Both remain full rectangular touch targets, including the relief area.
-	var reverse: Button
-	var gas: Button
-	if left_handed:
-		gas = _hold_button(drive_right, "ACCEL", "throttle", Vector2(91,128)*cs)
-		reverse = _hold_button(drive_right, "BRAKE / REV", "brake", Vector2(112,97)*cs)
-	else:
-		reverse = _hold_button(drive_right, "BRAKE / REV", "brake", Vector2(112,97)*cs)
-		gas = _hold_button(drive_right, "ACCEL", "throttle", Vector2(91,128)*cs)
-	reverse.size_flags_vertical = Control.SIZE_SHRINK_END
-	gas.size_flags_vertical = Control.SIZE_SHRINK_END
-
-	var center := _box(_screen, true, 6)
-	center.modulate.a = alpha
-	_ui_blockers.append(center)
-	_place(center,0.5,1,0.5,1,-125*cs,-120*cs,125*cs,-12)
-	var action := _drive_button("COLLECT / DELIVER","action",Vector2(244,49)*cs,func(): action_requested.emit())
-	center.add_child(action)
-	_hud["action"] = action
-	var util := _box(center, false, 6)
-	_hold_button(util, "HANDBRAKE", "handbrake", Vector2(128,49)*cs)
-	util.add_child(_drive_button("Recover","recover",Vector2(104,49)*cs,func(): recover_requested.emit()))
+	var use_lever: bool = int(settings_options.get("reverse_mode",0)) == 0
+	var pedals := _box(_screen,false,10)
+	pedals.modulate.a = alpha
+	_ui_blockers.append(pedals)
+	var pedal_width := 206.0*cs
+	if left_handed: _place(pedals,0,1,0,1,12,-12-150*cs,12+pedal_width,-12)
+	else: _place(pedals,1,1,1,1,-12-pedal_width,-12-150*cs,-12,-12)
+	var pedal_order := [["throttle","Gas",Vector2(90,150)],["brake","Brake" if use_lever else "Brake / back",Vector2(106,116)]]
+	if not left_handed: pedal_order.reverse()
+	for item: Array in pedal_order:
+		_hold_button(pedals,str(item[1]),str(item[0]),item[2]*cs).size_flags_vertical = Control.SIZE_SHRINK_END
+	if use_lever:
+		var lever := _box(_screen,false,8)
+		lever.modulate.a = maxf(alpha,0.7)
+		_ui_blockers.append(lever)
+		var lift := 12.0+150.0*cs+12.0
+		if left_handed: _place(lever,0,1,0,1,12,-lift-64,12+208,-lift)
+		else: _place(lever,1,1,1,1,-12-208,-lift-64,-12,-lift)
+		for key: String in ["R","N","D"]:
+			var node := _tap_button(lever,key,"gear_"+key,"gear",64,func(): drive_mode_requested.emit(key))
+			_hud["gear_"+key] = node
 
 func show_pause() -> void:
 	if is_instance_valid(_pause_overlay):
@@ -938,20 +1016,22 @@ func update_hud(data: Dictionary) -> void:
 		_hud[panel_key].modulate.a = float(settings_options.get("hud_opacity",1.0))
 	_hud["frame_rate"].visible = bool(settings_options.get("fps_counter",true))
 	_hud["speed"].text = str(roundi(speed))
+	_hud["rpm"].text = "%d RPM" % (roundi(float(data.get("rpm",0.0))/10.0)*10)
+	_hud["gauge"].show_rpm(float(data.get("rpm",0.0)),float(data.get("redline",3000.0)))
 	_hud["gear"].text = str(data.get("gear", "D"))
-	_hud["coins"].text = "%d coins" % int(data.get("coins", 0))
+	_hud["coins"].text = Kit.t("%d coins" % int(data.get("coins", 0)))
 	_hud["frame_rate"].text = "%d FPS" % int(data.get("frame_rate", 30))
 	var distance := float(data.get("distance", 0.0))
 	var total := maxf(1.0, float(data.get("total", 10000.0)))
 	var miles: bool = int(settings_options.get("distance_units",0)) == 1
 	var divisor: float = 1609.344 if miles else 1000.0
 	_hud["distance"].text = "%.1f / %.1f %s" % [distance/divisor,total/divisor,"mi" if miles else "km"]
-	_hud["objective"].text = str(data.get("objective", "Mountain delivery"))
+	_hud["objective"].text = Kit.t(str(data.get("objective", "Mountain delivery")))
 	var status_text := str(data.get("status", "Follow the route."))
 	for key: String in ["region", "bridge_status"]:
 		if data.has(key) and not str(data[key]).is_empty():
 			status_text += " · " + str(data[key])
-	_hud["status"].text = status_text
+	_hud["status"].text = Kit.t(status_text)
 	_hud["route_progress"].progress = float(data.get("route_progress", distance / total))
 	_hud["route_progress"].visible = bool(settings_options.get("progress_visible",true))
 	if data.has("minimap_points") and bool(settings_options.get("minimap_visible",true)):
@@ -965,8 +1045,8 @@ func update_hud(data: Dictionary) -> void:
 			action_default = "DELIVER CARGO"
 		"complete":
 			action_default = "RETURN TO GARAGE"
-	_hud["action"].text = str(data.get("action_label", action_default))
-	_hud["action"].disabled = not bool(data.get("action_available", true))
+	_hud["action"].text = Kit.t(str(data.get("action_label", action_default)))
+	_hud["action"].visible = bool(data.get("action_available", true))
 	_hud["light_button"].status_on = bool(data.get("headlights",false))
 	for key: String in ["fuel", "cargo_condition", "damage"]:
 		var visible_key: String = "cargo_visible" if key == "cargo_condition" else key+"_visible"
@@ -985,6 +1065,7 @@ func consume_camera_drag() -> Vector2:
 func _reset_holds() -> void:
 	_mouse_holds.clear()
 	_touch_holds.clear()
+	_tap_touches.clear()
 	_camera_touch = -1
 	_camera_mouse = false
 	_camera_drag = Vector2.ZERO
@@ -1011,6 +1092,14 @@ func _refresh_holds() -> void:
 		var control: Control = _hold_controls[key]
 		if control is DriveButton:
 			control.held = active.has(key)
+	for key: String in _tap_controls:
+		_tap_controls[key].held = _tap_touches.values().has(key)
+
+func _tap_at(point: Vector2) -> String:
+	for key: String in _tap_controls:
+		var control: Control = _tap_controls[key]
+		if control.is_visible_in_tree() and control.get_global_rect().has_point(point): return key
+	return ""
 
 func _action_at(point: Vector2) -> String:
 	for key: String in _hold_controls:
@@ -1047,6 +1136,9 @@ func _release_touch(index: int) -> bool:
 	if index == _camera_touch:
 		_camera_touch = -1
 		return true
+	if _tap_touches.erase(index):
+		_refresh_holds()
+		return true
 	if _touch_holds.has(index):
 		if index == _wheel_touch:
 			_wheel_touch = -1
@@ -1059,6 +1151,10 @@ func _release_touch(index: int) -> bool:
 func _input(event: InputEvent) -> void:
 	if not _hud_visible or not input_enabled or is_instance_valid(_pause_overlay):
 		return
+	# Every finger is handled below; the mouse copy of the first one would press twice.
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.canceled:
@@ -1067,7 +1163,13 @@ func _input(event: InputEvent) -> void:
 			return
 		if touch.pressed:
 			var action := _action_at(touch.position)
-			if action == "wheel" and _wheel_touch < 0 and not _wheel_mouse:
+			var tap := _tap_at(touch.position) if action.is_empty() else ""
+			if not tap.is_empty():
+				_tap_touches[touch.index] = tap
+				_refresh_holds()
+				get_viewport().set_input_as_handled()
+				_tap_controls[tap].pressed.emit()
+			elif action == "wheel" and _wheel_touch < 0 and not _wheel_mouse:
 				_wheel_touch = touch.index
 				_touch_holds[touch.index] = action
 				_start_wheel(touch.position)

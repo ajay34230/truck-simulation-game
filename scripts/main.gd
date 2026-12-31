@@ -17,6 +17,7 @@ var cargo_manifest= CargoLedger.new()
 var weather=WeatherScript.new()
 var cargo_visuals: Node3D
 const ENGINE_SOUND = preload("res://assets/audio/engine.wav")
+const Pedals = preload("res://scripts/drive_input.gd")
 const HORN_SOUND = preload("res://assets/audio/horn.wav")
 
 var economy = EconomyScript.new()
@@ -66,8 +67,10 @@ var message_timer: float = 0.0
 var last_reward: int = 0
 var free_orbit: float = 0.0
 var last_recovery_distance: float = 0.0
+var brake_hold_time: float = 0.0
 var headless: bool = false
 var minimap_points: PackedVector2Array = PackedVector2Array()
+var minimap_branches: Array = []
 
 func _ready() -> void:
 	Engine.max_fps = 30
@@ -123,6 +126,7 @@ func _ready() -> void:
 	if ui.has_signal("quality_requested"):
 		ui.connect("quality_requested", _set_quality)
 	ui.controls_requested.connect(_set_controls)
+	ui.drive_mode_requested.connect(_set_drive_mode)
 	front = FrontMenuScript.new()
 	front.layer = 5
 	add_child(front)
@@ -388,6 +392,11 @@ func _build_minimap() -> void:
 		minimap_points.append(Vector2(route_pos.x,route_pos.z))
 	var end_pos: Vector3 = world.pose(destination).position
 	minimap_points.append(Vector2(end_pos.x,end_pos.z))
+	# Bypasses beyond the delivery point would shrink the part that matters.
+	minimap_branches.clear()
+	var ways: Array = world.bridges()
+	for i in range(mini(ways.size(),route_branches.size())):
+		if float(ways[i].branch_end) <= destination: minimap_branches.append(route_branches[i])
 
 func _oldest_slot() -> int:
 	var oldest: int = 0
@@ -471,6 +480,8 @@ func _begin_drive(phase: String, start: float) -> void:
 	paused = false; message = ""; last_completion = {}; failure_reason = ""
 	menu_page = "driving"
 	front.hide_menu(); settings_ui.hide_settings(); is_settings_open = false
+	ui.visible = true
+	ui.set_drive_mode("D"); brake_hold_time = 0.0
 	ui.configure_settings(settings_values); ui.show_hud()
 	_update_camera(1.0,true)
 	engine_audio.stream_paused = false
@@ -821,6 +832,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	_set_checkpoint(-1.0,false)
 	if is_instance_valid(engine_audio): engine_audio.stop()
 	ui.suspend_input()
+	ui.visible = false
 	if is_instance_valid(cockpit): cockpit.set_active(false)
 	var result: Dictionary = last_completion.duplicate(true)
 	var career_info: Dictionary = economy.career_data()
@@ -849,12 +861,14 @@ func _toggle_pause() -> void:
 	if is_instance_valid(cockpit): cockpit.set_active(false)
 	ui.suspend_input()
 	engine_audio.stream_paused = true
+	ui.visible = false
 	_open_page("pause")
 
 func _resume() -> void:
 	if not delivery_phase in ["pickup","drive","quick"]: return
 	paused = false; is_settings_open = false; menu_page = "driving"
 	front.hide_menu(); settings_ui.hide_settings()
+	ui.visible = true
 	ui.configure_settings(settings_values); ui.show_hud()
 	engine_audio.stream_paused = false
 	_update_dashboard()
@@ -865,6 +879,14 @@ func _switch_camera() -> void:
 	camera_yaw=0.0; camera_pitch=0.0
 	if camera_mode != 1 and is_instance_valid(cockpit): cockpit.set_active(false)
 	_notify(["Chase camera","Cabin camera","Bumper camera","Wide camera","Parked orbit camera"][camera_mode],1.5)
+
+func _set_drive_mode(mode: String) -> void:
+	if paused or not delivery_phase in ["pickup","drive","quick"] or mode == ui.drive_mode: return
+	if not Pedals.can_change(mode,float(truck.speed_mps)):
+		_notify("Stop the truck first, then change direction.",2.0); return
+	ui.set_drive_mode(mode)
+	brake_hold_time = 0.0
+	_notify({"D":"Drive: go forward","N":"Neutral","R":"Reverse: go back"}[mode],1.5)
 
 func _toggle_headlights() -> void:
 	headlights = not headlights
@@ -959,7 +981,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.physical_keycode == KEY_L and not paused and delivery_phase != "menu": _toggle_headlights()
 	elif event.physical_keycode == KEY_R and not paused and delivery_phase != "menu": _recover()
 	elif event.physical_keycode == KEY_H and not paused and delivery_phase != "menu": _horn()
-	elif event.physical_keycode == KEY_E: _action()
+	elif event.physical_keycode == KEY_X and not paused and delivery_phase != "menu": _set_drive_mode("D" if ui.drive_mode == "R" else "R")
+	elif event.physical_keycode == KEY_E and delivery_phase != "menu": _action()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(truck) or paused or delivery_phase == "menu" or delivery_phase == "complete": return
@@ -970,6 +993,13 @@ func _physics_process(delta: float) -> void:
 	steer = clampf(steer * float(settings_values.get("steering_sensitivity",1.0)) * (-1.0 if settings_values.get("invert_steering",false) else 1.0),-1.0,1.0)
 	throttle = clampf(throttle*float(settings_values.get("accelerator_sensitivity",1.0)),0.0,1.0)
 	brake = clampf(brake*float(settings_values.get("brake_sensitivity",1.0)),0.0,1.0)
+	if int(settings_values.get("reverse_mode",0)) == 0:
+		if brake > 0.055 and absf(float(truck.speed_mps)) < 0.12:
+			brake_hold_time += delta
+			if brake_hold_time >= 2.0 and brake_hold_time-delta < 2.0 and ui.drive_mode == "D" and bool(settings_values.get("tutorial_hints",true)): _notify("To go back, press R and then the gas.",4.0)
+		else: brake_hold_time = 0.0
+		var mapped: Dictionary = Pedals.pedals(ui.drive_mode,throttle,brake,float(truck.speed_mps),hb)
+		throttle = mapped.throttle; brake = mapped.brake; hb = mapped.handbrake
 	var previous_fuel: float = float(truck.fuel)
 	var previous_damage: float = float(truck.damage)
 	var previous_cargo: float = float(truck.cargo_condition)
@@ -1020,6 +1050,7 @@ func _process(delta: float) -> void:
 			camera_yaw=clampf(camera_yaw-drag.x*0.006,-1.50 if camera_mode==1 else -PI,1.50 if camera_mode==1 else PI)
 			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)
 		_update_camera(delta,false)
+		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
 		if not headless: cockpit.update_view(camera_mode==1,truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 		if is_instance_valid(engine_audio):
 			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.throttle) * 0.24,0.7,2.0)
@@ -1109,18 +1140,18 @@ func _camera_clearance(pivot: Vector3, desired: Vector3) -> Vector3:
 
 func _update_dashboard() -> void:
 	var hints: bool = bool(settings_values.get("tutorial_hints",true))
-	var objective := "Collect cargo: stop in green zone, then ACTION." if hints else "Cargo pickup"
+	var objective := "Stop in the green zone, then press COLLECT CARGO." if hints else "Cargo pickup"
 	var status_text := "PICKUP"
 	if delivery_phase == "drive":
 		var remaining := maxf(0.0,destination-float(truck.distance_m))
 		var miles: bool = int(settings_values.get("distance_units",0)) == 1
-		objective = "%.2f %s to %s" % [remaining/(1609.344 if miles else 1000.0),"mi" if miles else "km",EconomyScript.CONTRACTS[economy.selected_contract].name]
+		objective = "%s · %.2f %s" % [EconomyScript.CONTRACTS[economy.selected_contract].name,remaining/(1609.344 if miles else 1000.0),"mi" if miles else "km"]
 		if absf(float(truck.distance_m)-destination) < 45.0:
-			objective = "Stop inside delivery zone and press ACTION." if hints else "Delivery zone"
+			objective = "Stop inside the yellow zone, then press DELIVER CARGO." if hints else "Delivery zone"
 		status_text = "DELIVERY"
 	elif delivery_phase == "quick":
-		objective = "Explore %s. No career rewards." % str(Regions.REGIONS[int(world.region_id)].name)
-		status_text = "QUICK DRIVE"
+		objective = "%s · Drive where you like" % str(Regions.REGIONS[int(world.region_id)].name)
+		status_text = "FREE DRIVE"
 	elif delivery_phase == "complete":
 		objective = "Delivery complete · +%d coins · ACTION: garage" % last_reward
 		status_text = "SUCCESS"
@@ -1149,4 +1180,8 @@ func _update_dashboard() -> void:
 	if delivery_phase in ["drive","quick"] and bridge.is_empty() and int(truck.branch_id)==0 and not world.turning_bay_info(float(truck.distance_m)).is_empty():
 		status_text = "TURNING BAY · LOW SPEED"
 	if message_timer > 0.0 and bool(settings_values.get("notifications",true)): objective = message
-	ui.update_hud({"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":route_branches,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("PAUSE" if delivery_phase=="quick" else "DELIVER CARGO"))),"cargo":EconomyScript.CONTRACTS[economy.selected_contract].cargo})
+	# The action button appears only where it does something.
+	var can_act: bool = not action_override.is_empty()
+	if delivery_phase == "pickup": can_act = absf(float(truck.distance_m)) <= 15.0
+	elif delivery_phase == "drive" and not can_act: can_act = absf(float(truck.distance_m)-destination) <= 16.0
+	ui.update_hud({"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else "DELIVER CARGO")),"cargo":EconomyScript.CONTRACTS[economy.selected_contract].cargo})
