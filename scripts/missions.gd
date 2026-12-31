@@ -4,7 +4,8 @@ extends RefCounted
 ## A mission ("job") is a dictionary that can be stored in a save:
 ##   type, name, cargo, cargo_kg, region, start {region,road,s,side,kind,name},
 ##   stops [{region,road,s,side,kind,name,action,items}], distance (m), reward, difficulty,
-##   fast, time_limit_s, body ("" or a body it needs), back {cargo,cargo_kg} for a return load.
+##   fast, time_limit_s, climb_kmh and stop_m (a mountain load: speed to keep on the steepest
+##   part, and metres to stop from 40 km/h there), body ("" or a body it needs), back {cargo,cargo_kg} for a return load.
 ## action: "deliver", "collect", or "reload" (take the return load where the first one went).
 ## New kinds of job need only a line in TYPES; new goods a line in Places.KINDS and
 ## CargoManifest.PROFILES. Every job is checked before it is shown.
@@ -43,8 +44,6 @@ const CAREER_REACH := Vector2(2500.0,13000.0)
 const QUICK_REACH := Vector2(1300.0,5000.0)
 const LONG_REACH := Vector2(9000.0,30000.0)
 const HILL_GRADE: float = 0.055
-const HILL_KMH: float = 34.0 # speed a mountain load has to keep on its steepest part
-const HILL_STOP_M: float = 19.0 # and stop within, from 40 km/h, on the same slope
 const FAST_SPARE: float = 1.18 # a fast job gives this much more than the plain driving time
 const FAST_START: float = 80.0
 
@@ -170,8 +169,8 @@ static func lacks(job: Dictionary, info: Dictionary) -> Array:
 		var tests: Dictionary = {}
 		if bool(job.get("fast",false)): tests["engine"] = func(l: Dictionary) -> bool: return trip_seconds(parts,truck,l,kg)+FAST_START<=float(job.time_limit_s)
 		else:
-			tests["engine"] = func(l: Dictionary) -> bool: return climb_speed(truck,l,kg,h.up)*3.6>=HILL_KMH
-			tests["brakes"] = func(l: Dictionary) -> bool: return stop_metres(truck,l,kg,h.down,h.grip)<=HILL_STOP_M
+			tests["engine"] = func(l: Dictionary) -> bool: return climb_speed(truck,l,kg,h.up)*3.6>=float(job.climb_kmh)-0.01
+			tests["brakes"] = func(l: Dictionary) -> bool: return stop_metres(truck,l,kg,h.down,h.grip)<=float(job.stop_m)+0.001
 		for part: String in tests:
 			var level: int = roundi(_part(levels,part)); var trial: Dictionary = levels.duplicate()
 			while level<=5:
@@ -239,7 +238,7 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 	var goods: Array = [rule.goods] if rule.has("goods") else Places.KINDS[from.kind].gives
 	var cargo: String = str(goods[rng.randi_range(0,goods.size()-1)])
 	if type=="fragile" and not fragile(cargo): return {}
-	var who: Dictionary = _carrier(ctx,rng,cargo,str(rule.get("body","")),doable)
+	var who: Dictionary = _carrier(ctx,rng,cargo,str(rule.get("body","")),doable or type in ["fast","hill"])
 	if who.is_empty(): return {}
 	var there: int = region
 	if type=="long":
@@ -276,9 +275,15 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 	job.distance = roundf(metres(parts))
 	if float(job.distance)<reach.x or float(job.distance)>reach.y*(2.0 if type in ["return"] else 1.35): return {}
 	if type=="hill" and maxf(hills(parts).up,hills(parts).down)<HILL_GRADE: return {}
+	# Hard jobs are set by the same numbers as driving: what a truck with these upgrades can do.
+	# A job for later asks for one or two levels more than the truck has now.
+	var tuned: Dictionary = who.levels.duplicate()
+	if not doable:
+		for part: String in ["engine","brakes"]: tuned[part] = minf(5.0,_part(tuned,part)+float(rng.randi_range(1,2)))
+	if type=="hill":
+		var h: Dictionary = hills(parts)
+		job.climb_kmh = floorf(climb_speed(int(who.truck),tuned,float(job.cargo_kg),h.up)*3.6); job.stop_m = ceilf(stop_metres(int(who.truck),tuned,float(job.cargo_kg),h.down,h.grip)*10.0)/10.0
 	if type=="fast":
-		# The limit fits an engine this many levels better than none.
-		var tuned: Dictionary = who.levels.duplicate() if doable else {"engine":float(rng.randi_range(1,3))}
 		job.time_limit_s = ceilf((trip_seconds(parts,int(who.truck),tuned,float(job.cargo_kg))+FAST_START)*(FAST_SPARE if doable else 1.0)/5.0)*5.0
 	job.name = title(job); job.reward = pay(job,quick); job.difficulty = difficulty(job); job.quick = quick
 	if recent.has(pair_of(job)): return {}
@@ -418,6 +423,10 @@ static func validate(raw: Variant) -> Dictionary:
 		var limit: float = _num(raw.get("time_limit_s"),60.0,20000.0)
 		if is_nan(limit): return {}
 		out.time_limit_s = limit
+	if type=="hill":
+		var climb: float = _num(raw.get("climb_kmh"),5.0,150.0); var stop: float = _num(raw.get("stop_m"),4.0,200.0)
+		if is_nan(climb) or is_nan(stop): return {}
+		out.climb_kmh = climb; out.stop_m = stop
 	out.distance_km = float(out.distance)/1000.0
 	out.reward = pay(out,out.quick); out.difficulty = difficulty(out)
 	return out

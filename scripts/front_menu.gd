@@ -486,6 +486,9 @@ func _offer_detail(detail: BoxContainer, quick: bool) -> void:
 	_stat_line(facts,"Pay","%d coins" % int(pick.reward),AMBER)
 	if bool(pick.get("fast",false)): _stat_line(facts,"Time limit",_duration(float(pick.time_limit_s)),RED)
 	else: _stat_line(facts,"Takes about",Kit.t("%d min" % int(pick.minutes)))
+	if pick.has("climb_kmh"):
+		_stat_line(facts,"Uphill at least","%d km/h" % int(pick.climb_kmh),RED)
+		_stat_line(facts,"Stop downhill within","%.0f m" % ceilf(float(pick.stop_m)),RED)
 	_stat_line(facts,"Road level","●".repeat(int(pick.difficulty))+"○".repeat(maxi(0,3-int(pick.difficulty))),AMBER)
 	var ready: bool = int(pick.truck) >= 0
 	var truck_row := kit.box(detail,false,8)

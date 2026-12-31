@@ -7,13 +7,13 @@ extends RefCounted
 
 const TRUCKS: Array[Dictionary] = [
 	{"name":"Trail Pickup","description":"Light • agile • ideal for local supplies","price":0,"capacity_kg":600,"color":"#e6ab53","frame":0,"body":"open"},
-	{"name":"Cargo 4×2","description":"Balanced • medium cargo","price":6500,"capacity_kg":2500,"color":"#5289af","frame":1,"body":"open"},
-	{"name":"Summit Hauler","description":"Heavy 6×4 • steep mountain routes","price":21000,"capacity_kg":5500,"color":"#b86c51","frame":2,"body":"open"},
-	{"name":"Fuel Tanker","description":"Fuel tank • from the fuel company to the pumps","price":12000,"capacity_kg":3200,"color":"#d7d8d0","frame":1,"body":"fuel_tank","model":"fuel_tanker_small"},
-	{"name":"Dairy Truck","description":"Cool milk tank • collects from dairies","price":11000,"capacity_kg":3000,"color":"#6b79aa","frame":1,"body":"milk_tank","model":"milk_tanker_small"},
-	{"name":"Animal Food Truck","description":"Closed box • keeps feed and goods dry","price":10000,"capacity_kg":3000,"color":"#587b63","frame":1,"body":"box","model":"box_truck_small"},
-	{"name":"Mini Truck","description":"Small • high sides • the first step up","price":4200,"capacity_kg":1200,"color":"#e8b430","frame":0,"body":"open","model":"mini_truck_yellow"},
-	{"name":"Water Truck","description":"Drinking water tank • camps, schools and villages","price":10500,"capacity_kg":3100,"color":"#5aa0d8","frame":1,"body":"water_tank","model":"water_tanker_small"}
+	{"name":"Cargo 4×2","description":"Balanced • medium cargo","price":16000,"capacity_kg":2500,"color":"#5289af","frame":1,"body":"open"},
+	{"name":"Summit Hauler","description":"Heavy 6×4 • steep mountain routes","price":48000,"capacity_kg":5500,"color":"#b86c51","frame":2,"body":"open"},
+	{"name":"Fuel Tanker","description":"Fuel tank • from the fuel company to the pumps","price":28000,"capacity_kg":3200,"color":"#d7d8d0","frame":1,"body":"fuel_tank","model":"fuel_tanker_small"},
+	{"name":"Dairy Truck","description":"Cool milk tank • collects from dairies","price":25000,"capacity_kg":3000,"color":"#6b79aa","frame":1,"body":"milk_tank","model":"milk_tanker_small"},
+	{"name":"Animal Food Truck","description":"Closed box • keeps feed and goods dry","price":22000,"capacity_kg":3000,"color":"#587b63","frame":1,"body":"box","model":"box_truck_small"},
+	{"name":"Mini Truck","description":"Small • high sides • the first step up","price":12000,"capacity_kg":1200,"color":"#e8b430","frame":0,"body":"open","model":"mini_truck_yellow"},
+	{"name":"Water Truck","description":"Drinking water tank • camps, schools and villages","price":24000,"capacity_kg":3100,"color":"#5aa0d8","frame":1,"body":"water_tank","model":"water_tanker_small"}
 ]
 
 const SPECS: Array[Dictionary] = [
@@ -32,14 +32,17 @@ const SPECS: Array[Dictionary] = [
 ## model = the free model that shows the truck with this body.
 const BODIES: Dictionary = {
 	"open":{"name":"Open bed","room":1.0,"price":0,"model":""},
-	"fuel_tank":{"name":"Fuel tank","room":0.88,"price":4200,"model":"fuel_tanker_small"},
-	"milk_tank":{"name":"Milk tank","room":0.88,"price":3800,"model":"milk_tanker_small"},
-	"box":{"name":"Closed box","room":0.90,"price":3200,"model":"box_truck_small"},
-	"water_tank":{"name":"Water tank","room":0.88,"price":3600,"model":"water_tanker_small"}
+	"fuel_tank":{"name":"Fuel tank","room":0.88,"price":9500,"model":"fuel_tanker_small"},
+	"milk_tank":{"name":"Milk tank","room":0.88,"price":8500,"model":"milk_tanker_small"},
+	"box":{"name":"Closed box","room":0.90,"price":7000,"model":"box_truck_small"},
+	"water_tank":{"name":"Water tank","room":0.88,"price":8000,"model":"water_tanker_small"}
 }
 const BODY_PRICE: Array[float] = [0.45,1.0,1.8] # by frame
 
 static func count() -> int: return TRUCKS.size()
+
+## What repairs, service and roadside help are reckoned from: less than the price of a big truck.
+static func care_value(truck: int) -> float: return 900.0+float(TRUCKS[truck].price)*0.25
 
 static func frame(truck: int) -> int: return int(TRUCKS[clampi(truck,0,TRUCKS.size()-1)].frame)
 

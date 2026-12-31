@@ -79,6 +79,7 @@ var checkpoint: Node3D
 const Dock = preload("res://scripts/dock.gd")
 const Missions = preload("res://scripts/missions.gd")
 const DockView = preload("res://scripts/dock_view.gd")
+const RoadLife = preload("res://scripts/road_life.gd")
 const Guide = preload("res://scripts/trip_guide.gd")
 const TestTools = preload("res://scripts/test_tools.gd")
 const ExtraCoins = preload("res://scripts/extra_coins.gd")
@@ -101,6 +102,7 @@ var offers: Array[Dictionary] = [] # missions on the job page
 var quick_offers: Array[Dictionary] = []
 var chosen_offer: int = 0 # place in offers, or -1 when a fixed job is chosen
 var _guide_timer: float = 0.0
+var life: RoadLife
 var test_money: bool = false
 var _garage_gift: bool = true # the garage advert is open once after every delivery
 var _delivery_gift: int = 0
@@ -148,6 +150,7 @@ func _ready() -> void:
 	traffic = TrafficScript.new()
 	add_child(traffic)
 	traffic.setup(world)
+	life = RoadLife.new(); life.name = "RoadLife"; add_child(life); life.setup(world)
 	truck = TruckScript.new()
 	truck.name = "Truck"
 	add_child(truck)
@@ -246,6 +249,7 @@ func _set_region(id: int) -> void:
 		world.configure_region(id)
 		_refresh_route_map()
 		if is_instance_valid(traffic): traffic.setup(world)
+		if is_instance_valid(life): life.setup(world)
 	last_region = id
 	if is_instance_valid(truck) and delivery_phase == "menu":
 		truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
@@ -619,7 +623,7 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	if ahead < 0.0:
 		truck.heading_error = PI; truck.settle(_road().pose(truck.distance_m))
 	cargo_work.clear(); _cargo_told.clear(); dock.cancel(); filling = -1.0; _fresh_load=false
-	traffic.reset(start,road)
+	traffic.reset(start,road); life.clear()
 	traffic.density = int(run_rules.get("traffic_density",2))
 	truck.steering_assist = bool(run_rules.get("steering_assist",false))
 	truck.easy = bool(run_rules.get("easy_driving",false))
@@ -1351,6 +1355,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	front.show_completion(result)
 
 func _return_to_menu(page: String = "home") -> void:
+	life.clear()
 	quick_config.clear(); created_job = {}; stops.clear(); stop_index = 0
 	weather.reset(int(world.region_id),0)
 	cargo_manifest=CargoLedger.new()
@@ -1428,7 +1433,7 @@ func _recover() -> void:
 
 func _horn() -> void:
 	if not headless: horn_audio.play()
-	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck)
+	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck); life.horn(truck)
 
 ## Speed limit, red light, a hit: said at once, and a small fine on a paid trip.
 func _traffic_events() -> void:
@@ -1440,6 +1445,10 @@ func _traffic_events() -> void:
 			economy.pay_fine(fine); trip_fines += fine; front.trip_fines = trip_fines
 			_notify("%s · %s" % [tr("Fine %d coins") % fine,tr(str(event.text))],4.0)
 	traffic.events.clear()
+	for event: Dictionary in life.events:
+		if delivery_phase == "drive": economy.pay_fine(int(event.fine)); trip_fines += int(event.fine); front.trip_fines = trip_fines
+		_notify("Animals go first. Slow down and use the horn.",4.0)
+	life.events.clear()
 
 func _set_controls(size_index: int, opacity_index: int, sensitivity_index: int) -> void:
 	# Legacy v0.1 integration API; preferences are now managed centrally.
@@ -1461,7 +1470,7 @@ func _apply_smooth() -> void:
 	truck.set_realtime_shadows(sun.shadow_enabled)
 	world.set_thinning(mini(at,2))
 	get_viewport().scaling_3d_scale = maxf(0.5,float(_chosen.scale)*0.82) if at >= 2 else float(_chosen.scale)
-	traffic.share = Smooth.TRAFFIC[at]
+	traffic.share = Smooth.TRAFFIC[at]; life.share = Smooth.TRAFFIC[at]
 	if at < 3: camera.far = float(_chosen.far); _view_m = float(_chosen.far); weather.set_view_limit(0.0)
 
 ## The far edge moves with the speed, a little at a time, and fog hides it.
@@ -1599,6 +1608,7 @@ func _physics_process(delta: float) -> void:
 	weather.apply_rules(run_rules)
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
+	life.step(delta,truck,traffic,_target_spot() if _is_mission() else {})
 	_traffic_events()
 	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
 	var impact_factor: float = [0.72,1.0,1.25,1.5][d]
@@ -1653,7 +1663,7 @@ func _ask_for_help() -> void:
 	front.show_help_call({"kind":kind,"price":_help_price(kind),"coins":economy.coins,"extra":ExtraCoins.available()})
 
 func _help_price(kind: String) -> int:
-	return TripRules.help_price(kind,float(EconomyScript.TRUCKS[truck.model_id].price),delivery_phase == "drive")
+	return TripRules.help_price(kind,float(Trucks.TRUCKS[truck.model_id].price)*0.25,delivery_phase == "drive")
 
 func _call_help(free: bool = false) -> void:
 	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
@@ -1785,6 +1795,7 @@ func _update_dashboard() -> void:
 			objective = "Stop inside the yellow zone, then press DELIVER CARGO." if hints else "Delivery zone"
 			if str(_stop().action) != "deliver": objective = "Stop in the green zone, then press LOAD HERE." if hints else "Cargo pickup"
 		status_text = "DELIVERY"
+		if bool(_job().get("fast",false)): status_text = TripRules.time_text(_job(),elapsed)
 	elif delivery_phase == "quick":
 		objective = "%s · Drive where you like" % str(Regions.REGIONS[int(world.region_id)].name)
 		status_text = "FREE DRIVE"
@@ -1908,7 +1919,7 @@ func _watch_gate() -> void:
 
 func _enter_region(to: int) -> void:
 	var from: int = int(world.region_id); var speed: float = absf(float(truck.speed_mps))
-	world.configure_region(to); _refresh_route_map(); traffic.setup(world); last_region = to
+	world.configure_region(to); _refresh_route_map(); traffic.setup(world); life.setup(world); last_region = to
 	var gate: Dictionary = world.map.gate_to(from)
 	truck.set_road(int(gate.road))
 	truck.reset_at(float(world.map.length(int(gate.road)))-52.0)

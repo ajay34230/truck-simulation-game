@@ -127,7 +127,7 @@ func _run() -> void:
 	var saved = E.new()
 	saved.load_progress()
 	check(saved.coins == main.economy.coins,"saved coins reload: %d" % saved.coins)
-	main.economy.coins = 9000
+	main.economy.coins = 19000
 	check(main.economy.buy(1) and main.economy.owned[1],"garage purchase")
 	check(main.economy.upgrade(1) and main.economy.upgrades[1] == 1,"garage upgrade")
 	main._action()

@@ -68,7 +68,14 @@ func needs(rng: RandomNumberGenerator) -> void:
 	check(not job.is_empty(),"a mountain load is found")
 	if job.is_empty(): return
 	var bare: Dictionary = garage([2])[0]; var lack: Array = M.lacks(job,bare)
-	print("INFO mountain load of %d kg: without upgrades it lacks %s"%[int(job.cargo_kg),str(lack)])
+	check(not lack.is_empty() and lack[0].part in ["engine","brakes","cargo_capacity"],"made for strong parts, a bare truck lacks "+str(lack))
+	var later: int = 0; var parts: Dictionary = {}
+	for i in 1500:
+		var j: Dictionary = M.make(i%10,{"level":4,"trucks":garage([0,1]),"recent":[]},rng,false,false)
+		if j.is_empty() or not j.type in ["fast","hill"]: continue
+		later += 1
+		for l: Dictionary in M.missing(j,garage([0,1])).lacks: parts[l.part] = int(parts.get(l.part,0))+1
+	check(int(parts.get("engine",0))>0 and int(parts.get("brakes",0))>0,"%d hard jobs for later ask for %s"%[later,str(parts)])
 	var fuel: Dictionary = one("fuel_round",-1,garage([3]),rng)
 	check(M.lacks(fuel,garage([0])[0])==[{"part":"truck"}],"a pickup can't do a fuel round")
 	var flat: Dictionary = garage([1])[0]; var with_tank: Array = M.lacks(fuel,flat)
@@ -96,7 +103,7 @@ func work() -> void:
 
 func fuel_round(rng: RandomNumberGenerator) -> void:
 	await open_game()
-	var e = main.economy; e.coins = 20000; e.buy(3); check(e.selected_truck==3 and e.body(3)=="fuel_tank","the fuel tanker is bought and used")
+	var e = main.economy; e.coins = 40000; e.buy(3); check(e.selected_truck==3 and e.body(3)=="fuel_tank","the fuel tanker is bought and used")
 	var job: Dictionary = one("fuel_round",0,garage([3]),rng); var purse: int = e.coins
 	main._start_contract({"job":job})
 	check(main.delivery_phase=="pickup" and int(main.truck.road_id)==int(job.start.road) and absf(main.truck.distance_m-float(job.start.s))<40.0,"the trip starts at the fuel company, not at the old depot")
@@ -125,7 +132,7 @@ func fuel_round(rng: RandomNumberGenerator) -> void:
 const EconomyScript = preload("res://scripts/economy.gd")
 
 func there_and_back(rng: RandomNumberGenerator) -> void:
-	var e = main.economy; e.coins = 50000; e.buy(1)
+	var e = main.economy; e.coins = 60000; e.buy(1)
 	var job: Dictionary = one("return",-1,garage([1]),rng); check(not job.is_empty(),"a there-and-back job is found")
 	if job.is_empty(): return
 	main._start_contract({"job":job}); park(); main._action(); main._start_loading(); work(); check(main.delivery_phase=="drive","first load is on")

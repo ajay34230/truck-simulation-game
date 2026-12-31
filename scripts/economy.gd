@@ -321,7 +321,7 @@ func body_room(i: int) -> float: return 1.0 if body(i) == str(TRUCKS[i].body) el
 
 func component_price(i: int, component: String) -> int:
 	if not _valid_truck(i) or not COMPONENTS.has(component): return 0
-	return int(COMPONENT_BASE_PRICE[component]) + component_level(i,component)*110 + Fleet.frame(i)*35
+	return roundi(float(int(COMPONENT_BASE_PRICE[component])+component_level(i,component)*110)*[1.0,1.7,2.6][Fleet.frame(i)]/5.0)*5
 
 func truck_catalog() -> Array:
 	var result: Array = []
@@ -420,6 +420,7 @@ func resale_price(i: int) -> int:
 	if not _valid_truck(i) or i == 0 or not owned[i]: return 0
 	var value: float = float(TRUCKS[i].price)*0.62+float(upgrade_investments[i])*0.25
 	value*=1.0-clampf(float(truck_damage[i]),0.0,100.0)*0.006
+	value-=float(repair_price(i))
 	# Never cheaper to sell a tired truck and buy it again than to repair it.
 	value=minf(value,float(TRUCKS[i].price)-float(repair_price(i)))
 	return maxi(1,roundi(maxf(value,float(TRUCKS[i].price)*0.05)))
@@ -442,7 +443,7 @@ func sell(i: int) -> bool:
 
 func upgrade_price(i: int) -> int:
 	if not _valid_truck(i): return 0
-	return 200 + int(upgrades[i]) * 150
+	return roundi(float(200+int(upgrades[i])*150)*[1.0,1.7,2.6][Fleet.frame(i)])
 
 func upgrade(i: int) -> bool:
 	# Legacy bulk upgrade for callers and tests predating the component GUI.
@@ -498,7 +499,7 @@ func record_component_wear(i: int, state: Dictionary) -> bool:
 
 func component_repair_price(i: int,key: String) -> int:
 	if not _valid_truck(i) or not WearTruck.WEAR_COMPONENTS.has(key):return 0
-	return Parts.price(float(truck_wear[i].get(key,0.0)),float(TRUCKS[i].price))
+	return Parts.price(float(truck_wear[i].get(key,0.0)),Fleet.care_value(i))
 
 func repair_component(i: int,key: String) -> bool:
 	if not _valid_truck(i) or not owned[i]:return false
@@ -522,7 +523,7 @@ func repair_price(i: int) -> int:
 	var wear_cost:=0
 	for key in WearTruck.WEAR_COMPONENTS: wear_cost+=component_repair_price(i,key)
 	if float(truck_damage[i])<=0.01:return wear_cost
-	var body_value: float = maxf(900.0,float(TRUCKS[i].price))
+	var body_value: float = Fleet.care_value(i)
 	return maxi(10,ceili(body_value*0.28*clampf(float(truck_damage[i]),0.0,100.0)/100.0))+wear_cost
 
 func repair(i: int) -> bool:
