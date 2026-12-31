@@ -34,12 +34,11 @@ var weather=WeatherScript.new()
 var cargo_visuals: Node3D
 var cargo_work: Dictionary = {} # tightening or covering in progress: kind, seconds left
 var _cargo_told: Dictionary = {}
-const ENGINE_SOUND = preload("res://assets/audio/engine.wav")
 const Pedals = preload("res://scripts/drive_input.gd")
+const TrafficKinds = preload("res://scripts/traffic_fleet.gd")
 const AudioScript = preload("res://scripts/game_audio.gd")
 const Kit = preload("res://scripts/menu_kit.gd")
 const Hindi = preload("res://scripts/hindi_text.gd")
-const HORN_SOUND = preload("res://assets/audio/horn.wav")
 
 var economy = EconomyScript.new()
 var settings = SettingsManagerScript.new()
@@ -287,20 +286,9 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _build_audio() -> void:
-	engine_audio = AudioStreamPlayer.new()
-	engine_audio.stream = ENGINE_SOUND.duplicate()
-	if engine_audio.stream is AudioStreamWAV:
-		engine_audio.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		engine_audio.stream.loop_begin = 0
-		engine_audio.stream.loop_end = 22050
-	engine_audio.volume_db = -22
-	add_child(engine_audio)
-	horn_audio = AudioStreamPlayer.new()
-	horn_audio.stream = HORN_SOUND
-	horn_audio.volume_db = -12
-	add_child(horn_audio)
 	sounds = AudioScript.new()
 	add_child(sounds)
+	engine_audio = sounds.idle; horn_audio = sounds.horn
 
 func _show_menu(page: String = "home") -> void:
 	delivery_phase = "menu"
@@ -310,7 +298,7 @@ func _show_menu(page: String = "home") -> void:
 	ui.hide_hud()
 	if is_instance_valid(cockpit): cockpit.set_active(false)
 	_set_checkpoint(-1.0, false)
-	if is_instance_valid(engine_audio): engine_audio.stop()
+	if is_instance_valid(sounds): sounds.stop_engine()
 	_open_page(page)
 
 func _open_page(page: String) -> void:
@@ -661,8 +649,7 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	ui.set_drive_mode("D"); brake_hold_time = 0.0; ui.tilt.centre()
 	ui.configure_settings(settings_values); ui.show_hud()
 	_update_camera(1.0,true)
-	engine_audio.stream_paused = false
-	if not headless: engine_audio.play()
+	sounds.stop_engine(); sounds.prepare(int(truck.model_id),int(world.region_id)); _hear_truck(); sounds.start_engine(settings_values)
 
 ## Goods count for a save only when loading is finished, and until unloading is.
 func _owned_cargo_kg() -> float:
@@ -817,7 +804,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"extra":
 			if economy.fit_extra(index,str(payload.get("part","")),str(payload.get("id",""))):
 				if delivery_phase == "menu": _preview_truck(index)
-				if str(payload.part) == "horn" and not headless: horn_audio.stream = HORNS[economy.extra(index,"horn")]; horn_audio.play()
+				if str(payload.part) == "horn": sounds.blow(index,economy.extra(index,"horn"),settings_values)
 				_open_page(menu_page)
 			else: _feedback("Not enough coins")
 		"fit_body":
@@ -1199,7 +1186,7 @@ func _action() -> void:
 		if not block.is_empty(): _notify(_dock_reason(block)); return
 		paused = true
 		if is_instance_valid(cockpit): cockpit.set_active(false)
-		ui.suspend_input(); engine_audio.stream_paused = true; ui.visible = false
+		ui.suspend_input(); ui.visible = false
 		_open_page("load_plan")
 		return
 	elif delivery_phase == "drive":
@@ -1386,7 +1373,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	failure_reason = reason
 	_remove_journey_copies(journey_id)
 	_set_checkpoint(-1.0,false)
-	if is_instance_valid(engine_audio): engine_audio.stop()
+	if is_instance_valid(sounds): sounds.stop_engine()
 	ui.suspend_input()
 	ui.visible = false
 	if is_instance_valid(cockpit): cockpit.set_active(false)
@@ -1420,7 +1407,6 @@ func _toggle_pause() -> void:
 	paused = true
 	if is_instance_valid(cockpit): cockpit.set_active(false)
 	ui.suspend_input()
-	engine_audio.stream_paused = true
 	ui.visible = false
 	_open_page("pause")
 
@@ -1430,7 +1416,6 @@ func _resume() -> void:
 	front.hide_menu(); settings_ui.hide_settings()
 	ui.visible = true
 	ui.configure_settings(settings_values); ui.show_hud(); ui.tilt.centre()
-	engine_audio.stream_paused = false
 	_update_dashboard()
 
 func _switch_camera() -> void:
@@ -1512,12 +1497,9 @@ func _recover() -> void:
 	_update_camera(1.0,true)
 	_notify("Back on the road. The cargo got a little damage.")
 
-const HORNS: Dictionary = {"plain":HORN_SOUND,"deep":preload("res://assets/audio/horn_deep.wav"),"tune":preload("res://assets/audio/horn_tune.wav")}
-
 func _horn() -> void:
-	horn_audio.stream = HORNS[economy.extra(truck.model_id,"horn")]
-	if not headless: horn_audio.play()
-	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck); life.horn(truck)
+	sounds.blow(int(truck.model_id),economy.extra(truck.model_id,"horn"),settings_values)
+	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck); life.horn(truck); sounds.road.answer(truck,traffic,life)
 
 var _driver_clock: float = 0.0
 var _driver_rng := RandomNumberGenerator.new()
@@ -1645,14 +1627,9 @@ func _set_journey_assist(enabled: bool) -> void:
 	run_rules.steering_assist=enabled
 
 func _apply_audio() -> void:
-	if not is_instance_valid(engine_audio): return
-	if is_instance_valid(sounds): sounds.choose_music(int(settings_values.get("music_source",0)))
-	var master: float = float(settings_values.get("master_volume",1.0))
-	if bool(settings_values.get("mute",false)): master=0.0
-	var engine: float = master*float(settings_values.get("engine_volume",1.0))
-	var horn: float = master*float(settings_values.get("horn_volume",1.0))
-	engine_audio.volume_db = -26.0 + linear_to_db(maxf(engine,0.00001))
-	horn_audio.volume_db = -12.0 + linear_to_db(maxf(horn,0.00001))
+	if not is_instance_valid(sounds): return
+	sounds.choose_music(int(settings_values.get("music_source",0)))
+	sounds.set_horn_volume(settings_values)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
@@ -1808,10 +1785,19 @@ func _step_sounds() -> void:
 	var working: bool = live and dock.busy() and dock.kind in ["load","unload"]
 	var tank: bool = working and CargoLedger.TANKS.has(str(_job().cargo))
 	sounds.pouring = tank or live and filling >= 0.0
-	if working and not tank and dock.moved() != _crates_heard: sounds.cue("crate",0.55,settings_values)
+	if working and not tank and dock.moved() != _crates_heard: sounds.cue("crate",0.55,settings_values); sounds.road.call_out("worker",truck.global_position+truck.global_transform.basis.z*float(truck.get_vehicle_length())*0.5,0.7)
 	_crates_heard = dock.moved() if working else 0
 
 var _crates_heard: int = 0
+
+const LOOSE: Array[String] = ["gravel","dirt","mud","sand","snow","rocky"]
+## Tells the sounds what the truck does and where it is.
+func _hear_truck() -> void:
+	var loose: float = maxf(float(truck.off_road),1.0 if str(truck.road_profile.get("name","")) in LOOSE else 0.0)
+	sounds.listen(truck,float(ui.gas_wanted()),camera_mode == 1,int(world.region_id),_heard_area(),loose,int(weather.time_of_day)==3)
+
+func _heard_area() -> String:
+	return TrafficKinds.area(int(world.region_id),str(world.map.roads[int(truck.road_id)].scenery))
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera): return
@@ -1825,7 +1811,8 @@ func _process(delta: float) -> void:
 	if _turn_timer <= 0.0:
 		_turn_timer = 0.4
 		if SafeArea.refresh(get_tree()): ui.screen_turned()
-	_step_sounds()
+	_step_sounds(); _hear_truck()
+	if not paused and delivery_phase in ["pickup","drive","quick"]: sounds.road.step(delta,truck,traffic,life,_heard_area())
 	sounds.update(delta,settings_values,not paused and delivery_phase in ["pickup","drive","quick"],float(truck.speed_mps),int(weather.target))
 	if not paused and delivery_phase not in ["menu","complete"]:
 		var drag: Vector2 = ui.consume_camera_drag()
@@ -1836,10 +1823,6 @@ func _process(delta: float) -> void:
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
 		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < 3 and not is_settings_open
 		if not headless: cockpit.update_view(camera_mode==1,truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
-		if is_instance_valid(engine_audio):
-			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.gas_wanted()) * 0.24,0.7,2.0)
-			var master: float = float(settings_values.get("master_volume",1.0)) if not bool(settings_values.get("mute",false)) else 0.0
-			engine_audio.volume_db = -26.0 + float(ui.gas_wanted())*6.0 + linear_to_db(maxf(0.00001,master*float(settings_values.get("engine_volume",1.0))))
 	if delivery_phase in ["pickup","drive","quick"] and not paused:
 		autosave_timer += delta
 		if bool(settings_values.get("autosave",true)) and autosave_timer >= float(settings_values.get("autosave_interval",60)): _save_journey(journey_slot,false)

@@ -353,7 +353,7 @@
       ]
     },
     "scripts/fleet.gd": {
-      "sha256": "efe26315e6b6a56607fb465a072ae1b4cd89990692a068d3fe0f3e5de1806305",
+      "sha256": "4b5f4977324b380f96c9efe04ca14aab8c2236c114e3a3acb790f84bd1645a24",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -362,7 +362,7 @@
       "uses": []
     },
     "scripts/front_menu.gd": {
-      "sha256": "d14d42f536fb890ff5cb6f2ef8a8afeea2aaa6366e5b523c0bc017355e9ae70a",
+      "sha256": "3d0825623164a587626e2b3fdf445dc5b9a053621cc7962781d4bb39c1d2e0a7",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -467,49 +467,64 @@
         "NetMap",
         "PartHeat",
         "PartService",
-        "Roadside"
+        "Roadside",
+        "SoundBank"
       ]
     },
     "scripts/game_audio.gd": {
-      "sha256": "e6d34400a862b996b66a42ad8f8b86e095f500378f305e184e59da8970be4fc2",
+      "sha256": "ee5359d62c62c5b74c9102691be07263538f9256af4d546b6870028049e18e12",
       "class": "GameAudio",
       "functions": [
         "_ready",
-        "_player",
+        "_room",
+        "tunnel",
+        "playing",
         "cue",
         "hit",
+        "workshop",
+        "workshop_stop",
+        "horn_stream",
+        "blow",
+        "set_horn_volume",
         "choose_music",
         "_next_song",
         "song_count",
-        "update"
+        "prepare",
+        "start_engine",
+        "stop_engine",
+        "listen",
+        "_place",
+        "_happenings",
+        "update",
+        "_seat_faults",
+        "_give",
+        "_mix"
       ],
       "signals": [],
-      "preloads": [
-        "assets/audio/music_road.wav",
-        "assets/audio/wind.wav",
-        "assets/audio/rain.wav",
-        "assets/audio/hit_light.wav",
-        "assets/audio/hit_heavy.wav",
-        "assets/audio/hit_plastic.wav",
-        "assets/audio/crate.wav",
-        "assets/audio/paid.wav",
-        "assets/audio/scrape.wav",
-        "assets/audio/pour.wav"
-      ],
+      "preloads": [],
       "public_state": [
+        "bank",
+        "road",
         "music",
-        "wind",
-        "rain",
-        "scrape",
-        "pour",
+        "horn",
+        "idle",
         "rubbing",
         "pouring",
         "played",
         "levels",
-        "silent"
+        "pitches",
+        "silent",
+        "in_cabin",
+        "in_tunnel",
+        "state",
+        "heard"
       ],
       "uses": [
-        "OwnMusic"
+        "OwnMusic",
+        "RoadSounds",
+        "SoundBank",
+        "TruckPowertrain",
+        "TruckVoice"
       ]
     },
     "scripts/game_ui.gd": {
@@ -612,7 +627,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "7419cb0ec8e393b73d3d3e879e6d0fe7ac0db63059d852cea1b4674fc3ed67dd",
+      "sha256": "a35e1278410c39b90fcaa82436fd635db0d3b514382590d24d64cfffd3487bfa",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -703,7 +718,7 @@
       ]
     },
     "scripts/main.gd": {
-      "sha256": "9368fc5237d7d2ab06cbb42d558be59b35720b8e40519cc3bcab02e09ff93071",
+      "sha256": "172a3177c31e0bc5296e51b5d0004554983d03305e919f55f57dfb0868f56220",
       "class": null,
       "functions": [
         "_ready",
@@ -830,6 +845,8 @@
         "_help_price",
         "_call_help",
         "_step_sounds",
+        "_hear_truck",
+        "_heard_area",
         "_process",
         "_update_camera",
         "_camera_clearance",
@@ -863,12 +880,11 @@
         "scripts/weather_manager.gd",
         "scripts/part_service.gd",
         "scripts/safe_area.gd",
-        "assets/audio/engine.wav",
         "scripts/drive_input.gd",
+        "scripts/traffic_fleet.gd",
         "scripts/game_audio.gd",
         "scripts/menu_kit.gd",
         "scripts/hindi_text.gd",
-        "assets/audio/horn.wav",
         "scripts/dock.gd",
         "scripts/missions.gd",
         "scripts/dock_view.gd",
@@ -880,9 +896,7 @@
         "scripts/places.gd",
         "scripts/fleet.gd",
         "scripts/roadside.gd",
-        "scripts/cargo_visuals.gd",
-        "assets/audio/horn_deep.wav",
-        "assets/audio/horn_tune.wav"
+        "scripts/cargo_visuals.gd"
       ],
       "public_state": [
         "trip_fines",
@@ -1351,7 +1365,7 @@
       ]
     },
     "scripts/road_life.gd": {
-      "sha256": "57c56ff93c3e553dce4eff4d90da6c5afea828d765eb54183c98209d5d0265d2",
+      "sha256": "1e6aeb7202206b74c65c061181280da9c08aaf1bfc61ef83247b8755bc68ae4f",
       "class": "RoadLife",
       "functions": [
         "setup",
@@ -1419,6 +1433,35 @@
       ],
       "uses": [
         "RegionCatalog"
+      ]
+    },
+    "scripts/road_sounds.gd": {
+      "sha256": "aeeb4ac789b2d118da786c97e811076176f11e7b2f7413bed6885a481b2c6254",
+      "class": "RoadSounds",
+      "functions": [
+        "setup",
+        "_player",
+        "stop",
+        "playing",
+        "call_out",
+        "step",
+        "_engines",
+        "_horns",
+        "_beep",
+        "answer",
+        "_talk"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "bank",
+        "silent",
+        "level",
+        "played",
+        "most_shots"
+      ],
+      "uses": [
+        "SoundBank"
       ]
     },
     "scripts/road_surface.gd": {
@@ -1530,7 +1573,7 @@
       ]
     },
     "scripts/settings_manager.gd": {
-      "sha256": "47bf0dcbf23817eb529f5a709b35713b9d8427bf0c5786bac6373021e02ec07b",
+      "sha256": "b309a2f4bdf0f41f895dd285dd022f35481e92edff5c2260720f241cea6d8b30",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -1697,8 +1740,27 @@
       "public_state": [],
       "uses": []
     },
+    "scripts/sound_bank.gd": {
+      "sha256": "82aac2e3adc673c232e2412f5af0d19dcff39729b024cd1c2370fa018a7f16f2",
+      "class": "SoundBank",
+      "functions": [
+        "sound",
+        "cue",
+        "prepare",
+        "count",
+        "paths",
+        "missing",
+        "bytes"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": [
+        "TruckVoice"
+      ]
+    },
     "scripts/test_tools.gd": {
-      "sha256": "205c7852a24828ba128f9ab544c413b6db7dcb7c774efab7919ae32aff6d90d3",
+      "sha256": "832eeaf89a15ee1ec2417d06c20ab035d44f2c27852b35f1ce5d3ab90de31611",
       "class": "TestTools",
       "functions": [],
       "signals": [],
@@ -2109,6 +2171,17 @@
         "VehicleLoads"
       ]
     },
+    "scripts/truck_voice.gd": {
+      "sha256": "0c6430fcdc556467a5cdf3d77605049f2b5bd8a68ebc3f6e0a84a1bc60ae5de9",
+      "class": "TruckVoice",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": [
+        "PartService"
+      ]
+    },
     "scripts/vehicle_loads.gd": {
       "sha256": "204806cef744d47deb41d38d7d32d789f88d206e92f7bc91f5a18c63551051f4",
       "class": "VehicleLoads",
@@ -2128,7 +2201,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "be0ba75fab17ecca97d579d2c42e48f16130f1cf0874b8a2be8bfa088cd7977f",
+      "sha256": "f7356b9243dee90a67af1bcd815fff5d3f9a5b00d47bfe847747e71c80814257",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2147,7 +2220,7 @@
       "signals": [],
       "preloads": [
         "assets/environment/cloud_layer.png",
-        "assets/environment/thunder.wav"
+        "assets/audio/places/thunder.ogg"
       ],
       "public_state": [
         "target",

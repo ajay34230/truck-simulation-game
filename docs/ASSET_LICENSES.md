@@ -1,8 +1,8 @@
 # Asset and dependency provenance
 
-All project-specific meshes/materials, icon SVG, game code and engine/horn waveform samples were created for this project. Vehicles, people, animals, goods, buildings and roadside things are free models, listed below. There are no imported music or font files. The interface uses the Godot engine's built-in default font and theme system. Godot Engine itself is MIT-licensed; see the license included with your Godot installation and distribute Godot's required notices when exporting. No paid assets or third-party libraries are embedded. The project-specific code and art are delivered for the user's project; no external asset license claim is required.
+All project-specific meshes/materials, icon SVG and game code were created for this project. Vehicles, people, animals, goods, buildings and roadside things are free models, listed below. All sounds and the music are real recordings, listed under Sounds. There are no imported font files. The interface uses the Godot engine's built-in default font and theme system. Godot Engine itself is MIT-licensed; see the license included with your Godot installation and distribute Godot's required notices when exporting. No paid assets or third-party libraries are embedded. The project-specific code and art are delivered for the user's project; no external asset license claim is required.
 
-Music (`music_road.wav`), wind and rain loops are original: `tools/generate_audio.py` builds them from math, with no samples or downloads. The hit, scrape, crate, pouring and horn sounds come from the same script. Menu icons are original line drawings written as SVG text in `scripts/menu_kit.gd`.
+Menu icons are original line drawings written as SVG text in `scripts/menu_kit.gd`.
 
 ## Free models
 
@@ -12,3 +12,108 @@ Music (`music_road.wav`), wind and rain loops are original: `tools/generate_audi
 | `assets/models/people`, `buildings`, `cargo`, `nature`, `roadside` | Kayque Rotondo | CC0 |
 | `assets/models/herd/`, `assets/vehicles/forklift.glb`, `hindu_temple_*`, `indian_*` | Mint (mint.gg) | CC0 |
 | `assets/models/animals/` (not in this repository) | Quaternius | Free to use in games. Not published here as separate files, so Git ignores the folder. Copy them in with `tools/get_private_models.sh` before a build. Without them no animals cross. |
+
+## Sounds
+
+Real recordings by people, from freesound.org; none made by code or by an AI tool. Only two licences are used, and both allow a paid game: CC0 (no conditions) and CC BY (the maker is named, here and on the game's About page). All were cut, joined into loops, filtered and levelled by `tools/cut_sounds.py`. What each sound does in the game: [SOUNDS.md](SOUNDS.md).
+
+<!-- sounds -->
+| Recording | Maker | Licence | Used for |
+| --- | --- | --- | --- |
+| [Renault Master F3500 dCi135 Engine RPM Ramp 2 Mono.wav](https://freesound.org/s/425846/) | Soundholder | CC BY 3.0 | engines/dairy_pull |
+| [Renault Master F3500 dCi135 Exterior Engine Start Up Idle And Drive Away Mono Follow.wav](https://freesound.org/s/425844/) | Soundholder | CC BY 3.0 | engines/mini_idle |
+| [audi a4 b8 20tdi update engine set1 idle acceleration early gear shifting mono.wav](https://freesound.org/s/425397/) | Soundholder | CC BY 3.0 | engines/mini_pull |
+| [Motorcycle-horn.wav](https://freesound.org/s/153049/) | Xampi8 | CC BY 3.0 | horns/scooter |
+| [Truck Starting 001.wav](https://freesound.org/s/174618/) | yottasounds | CC BY 3.0 | engines/start_diesel, traffic/motor_van |
+| [Bus horn long.wav](https://freesound.org/s/403981/) | arundasstp | CC BY 4.0 | horns/bus_long |
+| [Bus horn short.wav](https://freesound.org/s/403980/) | arundasstp | CC BY 4.0 | horns/bus_1 |
+| [Metal Scrape 3.wav](https://freesound.org/s/78488/) | Benboncan | CC BY 4.0 | hits/scrape |
+| [Gentle Sea On Flat Beach.wav](https://freesound.org/s/43760/) | digifishmusic | CC BY 4.0 | places/sea |
+| [Cash Register](https://freesound.org/s/360453/) | GowlerMusic | CC BY 4.0 | work/paid |
+| [Heavy bag drop](https://freesound.org/s/545476/) | IENBA | CC BY 4.0 | hits/light_1, hits/plastic, work/crate_2 |
+| [Whistle, Finger, Short, A.wav](https://freesound.org/s/423285/) | InspectorJ | CC BY 4.0 | people/man_2 |
+| [Moped Motor.wav](https://freesound.org/s/78651/) | JustinBW | CC BY 4.0 | traffic/scooter |
+| [Auto Rickshaw - Start Lever (One), Idling, Gain Change (Pretty Unusable), Engine Off.wav](https://freesound.org/s/261055/) | kalhan | CC BY 4.0 | traffic/auto |
+| [Children Playing.wav](https://freesound.org/s/353052/) | murkertrer | CC BY 4.0 | places/children |
+| [Child Laughing (wav file)](https://freesound.org/s/242932/) | OBXJohn | CC BY 4.0 | people/child_3 |
+| [Heavy Impacts](https://freesound.org/s/232358/) | RICHERlandTV | CC BY 4.0 | hits/light_2, work/crate_1 |
+| [Bleating goats](https://freesound.org/s/427814/) | seenms | CC BY 4.0 | animals/goat_2 |
+| [Spray Paint.wav](https://freesound.org/s/90187/) | therentcollector | CC BY 4.0 | shop/spray |
+| [truck brakes.flac](https://freesound.org/s/22885/) | tim.kahn | CC BY 4.0 | faults/brake_squeal |
+| [old Eicher tractor.wav](https://freesound.org/s/157822/) | viertelnachvier | CC BY 4.0 | traffic/tractor |
+| [auto-rickshaw-trip.wav](https://freesound.org/s/161817/) | xserra | CC BY 4.0 | horns/auto |
+| [Traktori, vipu, vanha / Lever sounds of an old tractor, e.g. switch, accelerator, choke, metal creaking and clunking, clicks, Fordson Major, a 1928-1951 model, exterior](https://freesound.org/s/333999/) | YleArkisto | CC BY 4.0 | cab/gear_1, cab/gear_2 |
+| [augarten_crows.wav](https://freesound.org/s/156227/) | akame | CC0 | places/crows |
+| [Female voice - cartoon - huh / question / aham](https://freesound.org/s/202880/) | andrutzab | CC0 | people/woman_1, people/woman_3 |
+| [Indian Street traffic Ambience 1.WAV](https://freesound.org/s/585569/) | Athul_PR | CC0 | places/city |
+| [Air (or steam) pressure release](https://freesound.org/s/457294/) | brunoboselli | CC0 | cab/air_brake |
+| [Diesel idle 1.wav](https://freesound.org/s/565598/) | C-V | CC0 | engines/cargo_idle |
+| [Young girl laughing uncontrollably.mp3](https://freesound.org/s/164243/) | caculo | CC0 | people/child_1 |
+| [Tools Ratchet.wav](https://freesound.org/s/181634/) | CapsLok | CC0 | shop/ratchet |
+| [truck horn idling.wav](https://freesound.org/s/537583/) | cognito perceptu | CC0 | horns/cargo, horns/truck_2 |
+| [chugging diesel (bus) and rev.MP3](https://freesound.org/s/418436/) | CraftyIndividual | CC0 | engines/tanker_pull |
+| [R03-29-Large Truck Constant Engine.wav](https://freesound.org/s/487151/) | craigsmith | CC0 | engines/cargo_pull |
+| [R03-32-Old Truck Engine Working Hard.wav](https://freesound.org/s/487152/) | craigsmith | CC0 | engines/feed_pull |
+| [R19-48-Old Large Truck Start Idle Out.wav](https://freesound.org/s/487161/) | craigsmith | CC0 | engines/start_heavy |
+| [R04-13-Noisy Engine Sputtering.wav](https://freesound.org/s/481707/) | craigsmith | CC0 | faults/sputter |
+| [R22-03-Wagon Rolls with Rattles.wav](https://freesound.org/s/480035/) | craigsmith | CC0 | faults/body_rattle |
+| [R20-30-Truck Drives in Low Gear.wav](https://freesound.org/s/487162/) | craigsmith | CC0 | traffic/truck |
+| [Truck Horn](https://freesound.org/s/513741/) | danlucaz | CC0 | horns/water |
+| [20120720Thunder.wav](https://freesound.org/s/161519/) | daveincamas | CC0 | places/thunder |
+| [Grunting effort pushing something.wav](https://freesound.org/s/680135/) | DeqstersLab | CC0 | people/worker_1, people/worker_2, people/worker_3 |
+| [Male Laughter.wav](https://freesound.org/s/119459/) | Eneasz | CC0 | people/man_1, people/man_3 |
+| [Toddler hey.WAV](https://freesound.org/s/170786/) | esperar | CC0 | people/child_2 |
+| [Dog Bark 4.wav](https://freesound.org/s/118964/) | esperri | CC0 | animals/dog_2 |
+| [Honk Honk High Pitched Car Horn](https://freesound.org/s/721413/) | FartMuffin | CC0 | horns/mini |
+| [Automatic Garage Roller Door Closing.wav](https://freesound.org/s/202667/) | freesoundjon01 | CC0 | shop/door_down |
+| [acoustic guitar melody picking relaxing](https://freesound.org/s/523825/) | Garuda1982 | CC0 | music/road |
+| [honk2.mp3](https://freesound.org/s/178402/) | genel | CC0 | horns/car_1 |
+| [air horn close and loud.WAV](https://freesound.org/s/174819/) | goose278 | CC0 | horns/air, horns/hauler |
+| [horn.wav](https://freesound.org/s/54086/) | guitarguy1985 | CC0 | horns/car_2 |
+| [Diesel Truck Idling Front.wav](https://freesound.org/s/128160/) | ibirdfilm | CC0 | engines/water_idle |
+| [Impact_Wrench.wav](https://freesound.org/s/644986/) | jfmc | CC0 | shop/air_gun_2 |
+| [engine-knock.aif](https://freesound.org/s/535073/) | jlstaples | CC0 | faults/knock |
+| [Cars - truck idling and revving.wav](https://freesound.org/s/433866/) | jodybruchon | CC0 | engines/pickup_idle, engines/pickup_pull |
+| [Claxon de camión - efecto de sonido.mp3](https://freesound.org/s/691712/) | juani_00 | CC0 | horns/truck_1 |
+| [car horn.wav](https://freesound.org/s/182474/) | keweldog | CC0 | horns/tractor |
+| [general birdsong.wav](https://freesound.org/s/223127/) | keweldog | CC0 | places/birds, places/village |
+| [Single Goat Bleating 2x](https://freesound.org/s/581240/) | Kinoton | CC0 | animals/goat_1 |
+| [winter wind 01a.aiff](https://freesound.org/s/117504/) | klangfabrik | CC0 | places/wind |
+| [car-horn.wav](https://freesound.org/s/125520/) | krissyeliot | CC0 | horns/pickup |
+| [Crickets and Other Insects](https://freesound.org/s/155766/) | kslagerman | CC0 | places/forest |
+| [Cows muing.wav](https://freesound.org/s/104877/) | Kulanen | CC0 | animals/cow_1, animals/cow_2 |
+| [engine big truck diesel combine steady or idle.flac](https://freesound.org/s/637514/) | kyles | CC0 | engines/hauler_idle |
+| [truck big diesel engine work up a hill sustained rev and pass by2.flac](https://freesound.org/s/637914/) | kyles | CC0 | engines/hauler_pull |
+| [bus coach ext diesel truck engine idle throaty.flac](https://freesound.org/s/453415/) | kyles | CC0 | engines/tanker_idle |
+| [engine idle van diesel exhaust CBC microwave truck side4 nearby.flac](https://freesound.org/s/453995/) | kyles | CC0 | engines/dairy_idle |
+| [auto int real rattly driving bumpy road fast speed 50kmph rear.flac](https://freesound.org/s/362045/) | kyles | CC0 | faults/tyre_hum |
+| [truck large diesel real pass medium speed honk horn doppler echo Gaza 2016.wav](https://freesound.org/s/406884/) | kyles | CC0 | horns/feed |
+| [bus coach ext pull up brake air release idle.wav](https://freesound.org/s/454420/) | kyles | CC0 | traffic/bus |
+| [Filling Teapot](https://freesound.org/s/182839/) | LanDub | CC0 | work/pour |
+| [Starting Truck Engine.mp3](https://freesound.org/s/530052/) | Legnalegna55 | CC0 | engines/start_pickup |
+| [LBS_FX DOG Small Alert Bark001.wav](https://freesound.org/s/163459/) | LittleBigSounds | CC0 | animals/dog_1 |
+| [India outdoor crowd.WAV](https://freesound.org/s/423510/) | Martin.Sadoux | CC0 | places/crowd |
+| [Industrial Air Horn](https://freesound.org/s/131930/) | mcpable | CC0 | horns/deep, horns/tanker |
+| [tire_rolling_1.wav](https://freesound.org/s/390798/) | mhad | CC0 | cab/gravel |
+| [Car Not Starting](https://freesound.org/s/216531/) | Moondogg | CC0 | engines/start_hard |
+| [Soft, Chilled Crickets Field Recording](https://freesound.org/s/202749/) | moto_harmony | CC0 | places/night |
+| [laugh5_woman.wav](https://freesound.org/s/72695/) | moxobna | CC0 | people/woman_2 |
+| [Garage Door Open.wav](https://freesound.org/s/200981/) | NHumphrey | CC0 | shop/door_up |
+| [Car rolling on asphalt .wav](https://freesound.org/s/591079/) | orlandorizo | CC0 | cab/road |
+| [bus.WAV](https://freesound.org/s/238965/) | Pixanaut | CC0 | engines/water_pull, faults/gear_whine |
+| [Car/Auto Mechanic Shop](https://freesound.org/s/266626/) | producerdan | CC0 | places/works |
+| [Truck Engine Idle Loops.flac](https://freesound.org/s/187564/) | qubodup | CC0 | engines/feed_idle |
+| [Klakson Telolet (Indonesian Big Bus Custom Horn)](https://freesound.org/s/371450/) | redafs | CC0 | horns/bus_2, horns/tune |
+| [Heavy rain.wav](https://freesound.org/s/161127/) | reelworldstudio | CC0 | places/rain |
+| [toolbox automobile workshop.wav](https://freesound.org/s/143906/) | ruicustodio | CC0 | shop/tools |
+| [Rain over a car](https://freesound.org/s/140774/) | Sam80 | CC0 | places/rain_roof |
+| [Scrap metal dropping / crashing](https://freesound.org/s/587443/) | SamsterBirdies | CC0 | hits/heavy_1, hits/heavy_2 |
+| [DEFLATING TYRE](https://freesound.org/s/457443/) | SamuelGremaud | CC0 | faults/air_hiss |
+| [Air Impact Wrench](https://freesound.org/s/349398/) | sevenbsb | CC0 | shop/air_gun_1 |
+| [Squeaky Wheels.wav](https://freesound.org/s/389687/) | Shamewap | CC0 | faults/spring_squeak |
+| [horn, hooter.WAV](https://freesound.org/s/571317/) | specrad1 | CC0 | horns/dairy |
+| [truck backup beeps](https://freesound.org/s/196567/) | tambascot | CC0 | cab/reverse_beep |
+| [Grinding Gears and Steady Clinking.wav](https://freesound.org/s/535021/) | Ted_Erski | CC0 | faults/gear_grind |
+| [120621 Car engine idle variations, 'turn it off', Blyth.wav](https://freesound.org/s/616598/) | TRP | CC0 | traffic/car |
+| [Garage Door Opening & Closing.wav](https://freesound.org/s/572097/) | twickabrick | CC0 | shop/lift |
+<!-- /sounds -->
