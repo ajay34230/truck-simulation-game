@@ -11,6 +11,7 @@ func _initialize()->void:call_deferred("_run")
 func _begin(index:int=1)->void:
 	main._menu_request("start_contract",{"index":index});await process_frame;main.set_physics_process(false)
 func _run()->void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main=M.instantiate();root.add_child(main);for i in 4: await process_frame
 	main.set_physics_process(false);var e=main.economy;e.reset_career()
 	for i in 3: main.journeys.delete_slot(i)

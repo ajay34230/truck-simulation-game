@@ -8,3 +8,6 @@
 - English only; unsupported settings remain hidden. Engine and synthetic horn are the only sound layers. No paid assets or online dependency.
 - Different debug-signing keys require v0.3's independent test package ID to avoid removing the installed v0.2. Existing app-private saves do not transfer between package IDs; save formats are backward compatible when transferred appropriately.
 - Keep realistic graphics disabled until user approval.
+- Tilt driving was tried on a pretend phone only. Whether Godot hands over the gyroscope and the gravity sensor on a given phone, and how it feels, needs the phone test (G04).
+- After a hard push two traffic vehicles can stand inside each other until they drive on. Recover clears them away.
+- A public package itself was never built or opened here: the build script switches the test money and pretend ads off for it (`PUBLIC_BUILD=true` or the publish tick), checked with a stand-in for Godot.

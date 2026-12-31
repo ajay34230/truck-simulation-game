@@ -37,6 +37,7 @@ func steer(gravity: Vector3) -> float:
 	return main.ui.steering
 
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = M.instantiate(); root.add_child(main); root.size = Vector2i(960,540); await process_frame
 	main.set_process(false); main.set_physics_process(false)
 	for i in 3: main.journeys.delete_slot(i)

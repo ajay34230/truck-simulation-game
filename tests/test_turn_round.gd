@@ -6,6 +6,7 @@ var main
 func check(ok: bool, what: String) -> void: print(("PASS " if ok else "FAIL ")+what); fails += 0 if ok else 1
 func _init() -> void: _run()
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = load("res://scenes/main.tscn").instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false); var rng := RandomNumberGenerator.new(); rng.seed = 5
 	for i in 3: main.journeys.delete_slot(i)
@@ -45,6 +46,12 @@ func _run() -> void:
 	# Recover points the truck along the way too.
 	t.heading_error = PI if dir>0.0 else 0.0; t.settle(t._pose(s)); main._recover()
 	check(signf(cos(t.heading_error))==dir,"Recover puts the truck back facing the next stop")
+	# Nose to nose with a bus on a narrow road: Recover gets the truck out of it.
+	t.reset_at(s); t.heading_error = 0.0 if dir>0.0 else PI; t.lateral_m = 0.0; t.settle(t._pose(s)); tr.active_count = 1; tr._full = 1
+	tr._dress(0,"indian_bus"); tr.roads[0] = 0; tr.directions[0] = -int(dir); tr.positions[0] = s+dir*9.0; tr.waiting[0] = 0.0; tr.speeds[0] = 0.0; tr.lanes[0] = tr._lane_at(tr.positions[0],-int(dir),0)
+	main._recover()
+	check((tr.waiting[0]>0.0 or absf(tr.positions[0]-t.distance_m)>24.0) and t.lateral_m*dir<-0.8,"Recover clears the road in front and stands in its own lane, %.1f m"%t.lateral_m)
+	tr.active_count = 0; tr._full = 0
 	# Badly damaged but not broken down: nobody comes to help yet, so the truck still climbs.
 	var weak: Array = []
 	for model in 8:

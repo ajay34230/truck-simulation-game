@@ -332,6 +332,11 @@ func _clear(road: int, s: float, direction: int, reach: float, skip: int, truck:
 			if gap>-12.0 and gap<reach and (absf(float(truck.speed_mps))>0.6 or absf(gap)<14.0): return false
 	return true
 
+## The truck is put back on the road here: whoever stands close by drives on somewhere else.
+func make_room(road: int, s: float, reach: float) -> void:
+	for j in range(active_count):
+		if waiting[j]<=0.0 and roads[j]==road and absf(positions[j]-s)<reach+lengths[j]*0.5: _hide(j,3.0)
+
 ## Room for the truck to swing into the lane of this direction at s. Whoever comes and can still
 ## stop does so for a few seconds after the truck asked.
 func room_to_turn(road: int, s: float, direction: int, lane: float) -> bool:
@@ -654,7 +659,9 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 	# Longitudinal closing dominates a nose/tail impact; otherwise use the
 	# minimum penetration axis for a side scrape. Prevents the two shapes tunneling.
 	var long_closing: float=-relative.x*signf(ds) if absf(ds)>0.01 else absf(relative.x)
-	if (long_closing>0.8 and absf(relative.x)>absf(relative.y)*1.35) or long_overlap<=side_overlap:
+	# Only the corners touch and the first hit is over: slide past instead of hooking on.
+	var graze: bool=side_overlap<minf(truck_width,car_wide)*0.5 and absf(relative.x)<3.5 and absf(sin(heading))<0.5
+	if not graze and ((long_closing>0.8 and absf(relative.x)>absf(relative.y)*1.35) or long_overlap<=side_overlap):
 		normal=Vector2(signf(ds) if absf(ds)>0.01 else -signf(relative.x),0.0)
 		if normal.x==0.0: normal.x=1.0
 		penetration=long_overlap
@@ -666,7 +673,7 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 	var inv_sum: float=1.0/mass_truck+1.0/masses[i]
 	var closing: float=maxf(0.0,-relative.dot(normal))
 	var impulse: float=(1.0+0.12)*closing/inv_sum
-	var correction: Vector2=normal*(penetration+0.03)
+	var correction: Vector2=normal*(minf(0.08,penetration+0.03) if graze else penetration+0.03)
 	var truck_share: float=(1.0/mass_truck)/inv_sum if same else 1.0
 	var truck_dv: Vector2=normal*(impulse/mass_truck)
 	var car_dv: Vector2=-normal*(impulse/masses[i])

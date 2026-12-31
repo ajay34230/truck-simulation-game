@@ -30,6 +30,7 @@ func drive(speed: float, seconds: float) -> void:
 	main.truck.speed_mps = speed
 	for i in int(seconds*60.0): main.truck.step(1.0/60.0,0.35,0.0,0.0,false); main.happenings.step(1.0/60.0,main.truck,main.traffic,false)
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = load("res://scenes/main.tscn").instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false); rng.seed = 11
 	var count: Dictionary = {}; var made: int = 0; var begun: int = Time.get_ticks_msec()

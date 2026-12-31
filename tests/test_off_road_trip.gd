@@ -8,6 +8,7 @@ func check(ok:bool,label:String)->void:
 	if not ok:failures+=1
 func _initialize()->void:call_deferred("_run")
 func _run()->void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	var main=M.instantiate();root.add_child(main)
 	for i in 3:await process_frame
 	main.set_physics_process(false)
@@ -24,7 +25,7 @@ func _run()->void:
 	t.reset_at(0.0);main._load_journey(0)
 	check(absf(t.lateral_m-lat)<0.02 and t.global_position.distance_to(place)<0.12 and t.off_road>0.5,"it goes on there: %.2f m from the saved place"%t.global_position.distance_to(place))
 	main._recover()
-	check(t.lateral_m==0.0 and t.lift==0.0 and t.off_road==0.0 and t.ground_roll==0.0,"Recover puts the truck back on the road")
+	check(t.lateral_m<-0.5 and t.lateral_m>-2.3 and absf(t.lift)<0.05 and t.off_road==0.0 and absf(t.ground_roll)<0.03,"Recover puts the truck back on the road in its own lane, %.1f m, lift %.2f, roll %.2f"%[t.lateral_m,t.lift,t.ground_roll])
 	t.reset_at(0.0)
 	for i in 150:t.step(DT,0,1.0,0,false)
 	var behind:float=t.distance_m;snap=main._snapshot()

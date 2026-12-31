@@ -642,7 +642,7 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	_service_states.clear(); _service_timer = 6.0
 	_slow_told = false; _slow_seconds = 0.0; smooth.pause(5.0)
 	truck.road_sim_enabled=bool(run_rules.get("road_condition_sim",true))
-	weather.reset(int(world.region_id),int(quick_config.get("weather",0)) if phase=="quick" else WeatherScript.career_weather(int(world.region_id),int(run_rules.get("difficulty",1))))
+	weather.reset(int(world.region_id),int(quick_config.get("weather",0)) if phase=="quick" else _trip_weather(int(world.region_id)))
 	if phase != "quick": weather.set_time(TripRules.time_of_day(journey_id))
 	truck.weather_grip=1.0;truck.weather_wind=0.0
 	truck.set_realtime_shadows(sun.shadow_enabled)
@@ -668,6 +668,9 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 func _owned_cargo_kg() -> float:
 	if delivery_phase == "pickup": return 0.0
 	return cargo_manifest.loaded_mass() if cargo_manifest.original > 0 else float(truck.cargo_kg)
+
+func _trip_weather(region: int) -> int:
+	return WeatherScript.mission_weather(journey_id,region,int(run_rules.get("difficulty",1)),TripRules.time_of_day(journey_id),bool(_job().get("fast",false)))
 
 func _snapshot() -> Dictionary:
 	if not delivery_phase in ["pickup","drive","quick"]: return {}
@@ -1488,8 +1491,15 @@ func _recover() -> void:
 	var cargo := float(truck.cargo_condition)
 	var fuel := float(truck.fuel)
 	truck.reset_at(safe)
-	if facing: truck.heading_error = PI; truck.settle(_road().pose(truck.distance_m))
-	if safe_branch>0: truck.restore_branch(safe_branch)
+	if facing: truck.heading_error = PI
+	if safe_branch>0:
+		if facing: truck.settle(_road().pose(truck.distance_m))
+		truck.restore_branch(safe_branch)
+	else:
+		# In its own lane, with nobody standing nose to nose.
+		var pose: Dictionary = _road().pose(truck.distance_m)
+		truck.lateral_m = (1.0 if facing else -1.0)*minf(float(pose.width)*0.25,2.2); truck.settle(pose)
+		traffic.make_room(int(truck.road_id),float(truck.distance_m),26.0)
 	truck.damage = clampf(maxf(float(truck.damage),dmg) + (3.0 if run_rules.get("vehicle_damage",true) else 0.0),0.0,100.0)
 	truck.cargo_condition = clampf(minf(float(truck.cargo_condition),cargo) - (2.0 if run_rules.get("cargo_damage",true) else 0.0),0.0,100.0)
 	if cargo_manifest.original>0 and bool(run_rules.get("cargo_damage",true)):
@@ -2060,7 +2070,7 @@ func _enter_region(to: int) -> void:
 	truck.reset_at(float(world.map.length(int(gate.road)))-52.0)
 	truck.heading_error = PI; truck.settle(_road().pose(truck.distance_m)); truck.speed_mps = minf(speed,8.0)
 	traffic.reset(float(truck.distance_m),int(gate.road)); traffic.density = int(run_rules.get("traffic_density",2))
-	weather.reset(to,int(quick_config.get("weather",0)) if delivery_phase == "quick" else WeatherScript.career_weather(to,int(run_rules.get("difficulty",1))))
+	weather.reset(to,int(quick_config.get("weather",0)) if delivery_phase == "quick" else _trip_weather(to))
 	if delivery_phase != "quick": weather.set_time(TripRules.time_of_day(journey_id))
 	world.follow(int(gate.road),float(truck.distance_m),true)
 	guide.clear(); smooth.pause(5.0); _build_minimap(); _show_cargo()

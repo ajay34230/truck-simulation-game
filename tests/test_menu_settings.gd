@@ -21,6 +21,7 @@ func click(label: String, layer: Node = null) -> bool:
 			b.pressed.emit(); return true
 	return false
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = M.instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false)
 	check(click("Drive") and main.delivery_phase=="menu" and main.menu_page=="contracts","DRIVE opens the job list without a valid snapshot")

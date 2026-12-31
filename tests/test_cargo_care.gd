@@ -20,6 +20,7 @@ func run(c, seconds: float, ax: float, ay: float, rain: float = 0.0, metres: flo
 func counts(c) -> bool: return c.good+c.partial+c.ruined+c.lost == c.original and mini(mini(c.good,c.partial),mini(c.ruined,c.lost)) >= 0
 
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	_data(); _tie_downs(); _sliding(); _liquid(); _rain(); _saves(); _pay()
 	main = Game.instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false)

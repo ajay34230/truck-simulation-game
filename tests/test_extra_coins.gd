@@ -11,6 +11,7 @@ func check(ok: bool, what: String) -> void: print(("PASS " if ok else "FAIL ")+w
 func _init() -> void: _run()
 func buttons(node: Node) -> Array: return node.find_children("*","Button",true,false).map(func(b: Node) -> String: return b.text)
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = load("res://scenes/main.tscn").instantiate(); root.add_child(main); await process_frame
 	for i in 3: main.journeys.delete_slot(i)
 	main.economy.reset_career(); var own: int = main.economy.coins

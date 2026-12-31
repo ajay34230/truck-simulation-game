@@ -11,6 +11,7 @@ func check(ok:bool,what:String)->void:
 	if not ok: failures+=1
 func _initialize()->void:call_deferred("_run")
 func _run()->void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	_time();_hours()
 	main=M.instantiate();root.add_child(main);for i in 4: await process_frame
 	main.set_physics_process(false);main.economy.reset_career()

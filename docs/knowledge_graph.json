@@ -468,7 +468,7 @@
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "a8c3062b0143f7afa3aafa7580831641b28760d0e717ebca0ced7546b839414e",
+      "sha256": "8a10d4cc317022b40afbb8a319dfed910df2f9712632de7586c90d27e47d30df",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -512,9 +512,11 @@
         "_tap_at",
         "_action_at",
         "_free_look_area",
-        "_upright",
         "screen_turned",
         "apply_tilt",
+        "tilting",
+        "gas_wanted",
+        "brake_wanted",
         "apply_pad",
         "_start_wheel",
         "_drag_wheel",
@@ -523,6 +525,7 @@
       ],
       "signals": [
         "camera_requested",
+        "centre_requested",
         "headlights_requested",
         "pause_requested",
         "recover_requested",
@@ -554,11 +557,12 @@
         "settings_options",
         "input_enabled",
         "font_scale",
-        "pad"
+        "pad",
+        "tilt"
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "ea189e4b476fca107bb36cfc10ddd77768081bc3dbab757fac6e0d5394a08004",
+      "sha256": "7419cb0ec8e393b73d3d3e879e6d0fe7ac0db63059d852cea1b4674fc3ed67dd",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -631,7 +635,7 @@
       ]
     },
     "scripts/main.gd": {
-      "sha256": "2186c937fb3eb5911db08d3bafda7368e65776ae5096cbab94e1f33a6906610a",
+      "sha256": "9368fc5237d7d2ab06cbb42d558be59b35720b8e40519cc3bcab02e09ff93071",
       "class": null,
       "functions": [
         "_ready",
@@ -673,6 +677,7 @@
         "_start_quick",
         "_begin_drive",
         "_owned_cargo_kg",
+        "_trip_weather",
         "_snapshot",
         "_save_journey",
         "_autosave_now",
@@ -733,6 +738,7 @@
         "_set_drive_mode",
         "_toggle_headlights",
         "_can_turn_round",
+        "_step_turn",
         "_turn_round",
         "_recover",
         "_horn",
@@ -882,7 +888,8 @@
         "brake_hold_time",
         "headless",
         "minimap_points",
-        "minimap_branches"
+        "minimap_branches",
+        "tilt_source"
       ]
     },
     "scripts/menu_kit.gd": {
@@ -1369,7 +1376,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "c80ef9fcfbd57e7194b049ee3d9db9becac83d4b0123d5fb9fcf68797fd8686f",
+      "sha256": "47bf0dcbf23817eb529f5a709b35713b9d8427bf0c5786bac6373021e02ec07b",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -1404,7 +1411,7 @@
       ]
     },
     "scripts/settings_ui.gd": {
-      "sha256": "41a2ff221895121bfc7829ac5123fce3e230a572c341bcf552fa17dfb7419ce0",
+      "sha256": "f66cbda39fb18f0265919e2ee150461132293d34de978de43bcddb3e58f3ce7e",
       "class": "SettingsUI",
       "functions": [
         "_ready",
@@ -1432,6 +1439,7 @@
         "_select_category",
         "_entry",
         "_build_page",
+        "_build_tilt_test",
         "_build_songs",
         "_option_row",
         "_build_option",
@@ -1457,7 +1465,8 @@
         "scripts/safe_area.gd"
       ],
       "public_state": [
-        "kit"
+        "kit",
+        "tilt_source"
       ]
     },
     "scripts/side_road.gd": {
@@ -1525,8 +1534,30 @@
       "preloads": [],
       "public_state": []
     },
+    "scripts/tilt_drive.gd": {
+      "sha256": "f864fb900d9b1f7d917fdaf7e5632dcee38d97802e9c6ce0a65dad8c9208d2c5",
+      "class": "TiltDrive",
+      "functions": [
+        "setup",
+        "centre",
+        "let_go",
+        "trusts_gyro",
+        "lean",
+        "_upright",
+        "step",
+        "_ease"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "steer",
+        "gas",
+        "brake",
+        "turned_over"
+      ]
+    },
     "scripts/traffic.gd": {
-      "sha256": "580a17f0920c1644456450f1af260a9c4c94e68bf98a30e38cf937020de1ee0a",
+      "sha256": "ac46d09beae9f68a59cb77f8a34f00ae7680ece9ce4cb53c06cfbf3947cf9a73",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -1556,6 +1587,7 @@
         "_may_enter",
         "_speed_to_stop",
         "_clear",
+        "make_room",
         "room_to_turn",
         "_overlap",
         "_leader",
@@ -1616,6 +1648,7 @@
         "active_count",
         "events",
         "share",
+        "turn_asked",
         "still",
         "clock"
       ]
@@ -1888,7 +1921,7 @@
       "public_state": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "97de1612af627b655bf39365d6eca39c1571b3889e323dde508fc31d4b372d3a",
+      "sha256": "be0ba75fab17ecca97d579d2c42e48f16130f1cf0874b8a2be8bfa088cd7977f",
       "class": "WeatherManager",
       "functions": [
         "setup",

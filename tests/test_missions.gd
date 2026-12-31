@@ -11,6 +11,7 @@ static func garage(list: Array, levels: Dictionary = {}) -> Array:
 	return list.map(func(i: int) -> Dictionary: return {"truck":i,"levels":levels,"body":str(Trucks.TRUCKS[i].body),"room":1.0,"capacity":float(Trucks.TRUCKS[i].capacity_kg)})
 
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
 	var began: int = Time.get_ticks_msec(); var made: int = 0; var types: Dictionary = {}; var goods: Dictionary = {}; var regions: Dictionary = {}
 	var bad: Array = []; var locked: int = 0; var recent: Array = []; var twice: int = 0

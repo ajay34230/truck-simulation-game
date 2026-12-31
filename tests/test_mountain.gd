@@ -16,6 +16,7 @@ func check(ok: bool, label: String) -> void:
 	if not ok: failures += 1
 
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	var start_ms := Time.get_ticks_msec()
 	var world = W.new()
 	root.add_child(world)

@@ -37,6 +37,7 @@ func climb(seconds:float)->void:
 func top(headwind:float,drag:float)->float:
 	fresh(1,0.5);t.weather_headwind=headwind;t.weather_drag=drag;climb(70.0);return t.speed_mps*3.6
 func _run()->void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	w=Road.new();root.add_child(w);t=T.new();root.add_child(t)
 	for m in 3:
 		var n:String=T.TRUCK_NAMES[m]

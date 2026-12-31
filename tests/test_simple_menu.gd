@@ -84,6 +84,7 @@ func press_all(open: Callable, skip: Array = []) -> void:
 			answers[-1].pressed.emit()
 
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = M.instantiate(); root.add_child(main); root.size = Vector2i(960,540); await process_frame
 	main.set_process(false); main.set_physics_process(false)
 	main.front.request.connect(note); main.settings_ui.request.connect(note)

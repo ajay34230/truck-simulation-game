@@ -18,7 +18,7 @@ func _open(region:int)->void:
 	t=Truck.new();root.add_child(t);t.setup(w,0,{},300.0)
 	c=Traffic.new();root.add_child(c);c.setup(w)
 func _run()->void:
-	_fleet();_rules();_flow();_bridge();_meet();_passing();_horn();_lights()
+	_fleet();_rules();_flow();_bridge();_glance();_meet();_passing();_horn();_lights()
 	print("traffic failures=%d"%failures);quit(1 if failures else 0)
 func _fleet()->void:
 	var f:=Fleet.new();var bad:=[];var most:=0
@@ -161,6 +161,20 @@ func _bridge()->void:
 	_alone([{"kind":"car_sedan","dir":-1,"s":3428.0,"v":0.0},{"kind":"car_estate","dir":1,"s":3380.0,"v":12.0,"at":6.0}]);c.step(DT,t,1)
 	check(int(c.bridge_locks.get(1,0))==1,"the bridge belongs to the one on it %s"%str(c.bridge_locks))
 	check(c._off_bridge(3432.0,0,-1)>=3485.0 and c._off_bridge(3300.0,0,1)<=3255.0,"nobody starts too close to a narrow bridge to stop for it")
+## Two that touch at the corner only slide past each other, they do not hook on for minutes.
+func _glance()->void:
+	var slow:=[]
+	for part in [0.3,0.6,0.85]:
+		_open(5);t.reset_at(1200.0);t.steering_assist=false
+		_alone([{"kind":"truck_red_white" if Fleet.TYPES.has("truck_red_white") else "indian_truck","dir":-1,"s":1212.0,"v":0.0}])
+		t.lateral_m=c.lanes[0]-(c.widths[0]+t.get_vehicle_width())*0.5+part;t._place(t._pose(1200.0))
+		var past:=-1.0;var jump:=0.0
+		for n in 600:
+			c.speeds[0]=0.0;var was:float=t.lateral_m
+			t.step(DT,1.0,0.0,0.0,false);t.heading_error=clampf(t.heading_error,-0.02,0.02);c.step(DT,t,1);jump=maxf(jump,absf(t.lateral_m-was))
+			if t.distance_m>1212.0+c.lengths[0]+4.0: past=n*DT;break
+		if past<0.0 or past>12.0 or jump>0.15: slow.append([part,past,jump,t.distance_m,t.speed_mps])
+	check(slow.is_empty(),"a corner that only grazes slides past %s"%str(slow))
 ## The truck waits in front of a narrow bridge while each kind of vehicle comes over it, then drives on.
 func _meet()->void:
 	var stuck:=[]

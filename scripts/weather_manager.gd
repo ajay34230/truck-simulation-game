@@ -51,12 +51,42 @@ var _headless: bool
 var _particle_kind: int = -1
 var _particle_budget: int = 0
 
-static func career_weather(region:int,difficulty:int) -> int:
-	# Stable profiles make contracts repeatable; transitions always blend from clear.
-	var normal:Array[int]=[0,11,0,1,5,8,8,9,0,2]
-	var hard:Array[int]=[10,6,1,4,7,1,9,6,2,3]
-	if difficulty<=0: return 0
-	return int(hard[clampi(region,0,9)] if difficulty>=2 else normal[clampi(region,0,9)])
+## What the sky of each region does, as shares: normal difficulty, and what is added on hard.
+const SKIES: Array = [
+	[{0:40,8:22,10:16,9:10,1:8,5:4},{5:10,10:14,2:8,3:4}],
+	[{0:44,11:32,9:12,8:8,6:4},{6:28,9:10}],
+	[{0:40,8:28,1:18,2:7,4:7},{2:16,3:10,4:8}],
+	[{0:28,8:24,1:24,10:14,2:10},{2:18,3:14,4:8}],
+	[{0:24,8:20,5:42,9:8,4:6},{7:22,5:10,4:8}],
+	[{0:42,8:26,1:16,4:9,9:7},{2:16,4:10,3:8}],
+	[{0:36,8:24,1:18,9:14,2:8},{3:16,2:14,9:8}],
+	[{0:42,9:26,8:22,1:10},{9:16,2:12,3:10}],
+	[{0:30,8:32,1:18,4:12,2:8},{2:16,4:12,3:8}],
+	[{0:28,8:18,1:24,2:18,10:12},{2:16,3:18,10:6}]
+]
+static var always: int = -1 # tests put a kind here to get the same sky every time
+const SEVERE: Array = [3,4,6,7]
+## Share of a kind at day, sunrise, sunset and night. Mist lies in the morning, sand flies by day.
+const HOURS: Dictionary = {4:[0.3,2.4,0.7,1.5],10:[0.6,2.0,0.9,1.4],6:[1.0,0.6,1.0,0.0],11:[1.2,0.7,1.0,0.0],3:[0.8,0.6,1.4,1.3]}
+
+## The weather of one trip. The trip's own id decides, so every trip has its own and a saved
+## trip comes back in the same weather. Easy stays mild; a job against the clock is never severe.
+static func mission_weather(journey_id: String, region: int, difficulty: int, hour: int, fast: bool = false) -> int:
+	if always >= 0: return always
+	if journey_id.is_empty(): return 0
+	var sky: Array = SKIES[clampi(region,0,9)]; var shares: Dictionary = {}
+	for part: int in (2 if difficulty >= 2 else 1):
+		for kind: int in sky[part]:
+			if difficulty <= 0 and not kind in [0,1,5,8,11] or fast and kind in SEVERE: continue
+			shares[kind] = float(shares.get(kind,0.0))+float(sky[part][kind])*float(HOURS[kind][clampi(hour,0,3)] if HOURS.has(kind) else 1.0)
+	var all: float = 0.0
+	for kind: int in shares: all += shares[kind]
+	var dice := RandomNumberGenerator.new(); dice.seed = hash("sky %d %s"%[region,journey_id])
+	var roll: float = dice.randf()*all
+	for kind: int in shares:
+		roll -= shares[kind]
+		if roll < 0.0: return kind
+	return 0
 
 func setup(game,world,truck,camera: Camera3D) -> void:
 	_game=game; _world=world; _truck=truck; _camera=camera

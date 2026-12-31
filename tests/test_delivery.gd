@@ -15,6 +15,7 @@ func fresh(job:int=0)->void:
 	main._start_contract({"index":job});main.truck.reset_at(0.0)
 func button()->Node:return main.ui._hud["action"]
 func _run()->void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	# Rules without a scene.
 	check(Dock.blocked(4.0,0.0,0.5,0.1,0.05,0,false)=="","stopped inside the zone is accepted")
 	check(Dock.blocked(4.0,0.0,0.5,0.1,PI-0.05,0,false)=="","backing in is accepted too")
@@ -99,4 +100,11 @@ func _run()->void:
 	main._start_quick({"truck":0,"region":1,"start":0,"cargo_kg":0,"weather":6,"time_of_day":3});var at:int=main.journey_slot;main._save_journey(at,false)
 	main._return_to_menu();check(main.weather.target==0 and main.weather.dust==0.0,"the menu is clear again after a dust storm trip")
 	main._load_journey(at);check(main.weather.target==6 and main.weather.time_of_day==3,"the dust storm and the night come back with the saved trip")
+	var skies:Dictionary={};load("res://scripts/weather_manager.gd").always=-1
+	for k in 14:
+		main._return_to_menu();for i in 3:main.journeys.delete_slot(i)
+		main._menu_request("start_contract",{"index":0});var had:int=main.weather.target;skies[had]=true;var hour:int=main.weather.time_of_day
+		if k%5==0:
+			var place:int=main.journey_slot;main._save_journey(place,false);main._return_to_menu();main._load_journey(place);check(main.weather.target==had and main.weather.time_of_day==hour,"a saved trip keeps its weather, %s"%main.weather.NAMES[had])
+	check(skies.size()>=2,"the same job comes in different weather: %s"%str(skies.keys()));load("res://scripts/weather_manager.gd").always=0
 	print("DELIVERY RESULT failures=",failures);main.free();quit(1 if failures else 0)

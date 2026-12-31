@@ -50,6 +50,7 @@ func commute(t,km:float)->void:
 			if t.speed_mps<0.4:leg=t.distance_m
 		else:t.step(DT,0.8 if t.speed_mps<15.0 else 0.15,0,0,false)
 func _run()->void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	w=Road.new();root.add_child(w)
 	var t:=T.new();root.add_child(t)
 	for m in 3:

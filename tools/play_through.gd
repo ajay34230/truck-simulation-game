@@ -94,7 +94,7 @@ func play(job: Dictionary) -> void:
 	var problem: String = "" if main.delivery_phase=="complete" and main.failure_reason=="" else "NOT finished, phase %s stop %d of %d, page %s"%[main.delivery_phase,main.stop_index,main.stops.size(),main.menu_page]
 	if main.delivery_phase=="complete" and main.last_reward<=0: problem += " no pay"
 	var late: String = " limit %d s"%int(job.time_limit_s) if job.fast else ""
-	label += " | %d s%s, top %d km/h, turned round %d, hits %d, damage %.0f, cargo %.0f %%, fuel %.0f, pay %d of %d, coins %+d, fines %d, event %s, step at most %.0f ms"%[main.elapsed,late,most,notes_turns,t.hits-hits,t.damage,t.cargo_condition,t.fuel,main.last_reward,job.reward,e.coins-purse,main.trip_fines,str(main.happenings.event.get("kind","none")),worst]
+	label += " | %d s%s, top %d km/h, turned round %d, hits %d, damage %.0f, cargo %.0f %%, fuel %.0f, pay %d of %d, coins %+d, fines %d, event %s, step at most %.0f ms"%[main.elapsed,late,most,notes_turns,t.hits-hits,t.damage,t.cargo_condition,t.fuel,main.last_reward,job.reward,e.coins-purse,main.trip_fines,str(main.happenings.event.get("kind","none"))+", sky "+str(main.weather.NAMES[main.weather.target]),worst]
 	_end(label,problem)
 	main._return_to_menu(); for i in 3: await process_frame
 

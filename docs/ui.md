@@ -1,6 +1,6 @@
 # Mobile UI
 
-> Driving screen (v0.6): map top left, task top centre, View and Pause top right; steering and pedals in the lower corners, D / N / R above the pedals, gauge bottom centre with `rpm`, `redline`, `gear`, `speed_kmh`. `scripts/drive_input.gd` maps pedals plus D / N / R to `truck.step()` inputs. The action button shows only when `action_available` is true. One-press controls read raw touches (`_tap_controls`), so they work while another finger holds a pedal. `apply_tilt()` and `apply_pad()` feed tilt and controller steering.
+> Driving screen (v0.6): map top left, task top centre, View and Pause top right; steering and pedals in the lower corners, D / N / R above the pedals, a small gauge in the top row beside the task with `rpm`, `redline`, `gear`, `speed_kmh`; the lower middle is free and holds only the action button. `scripts/drive_input.gd` maps pedals plus D / N / R to `truck.step()` inputs. The action button shows only when `action_available` is true. One-press controls read raw touches (`_tap_controls`), so they work while another finger holds a pedal. `apply_tilt()` and `apply_pad()` feed tilt and controller steering.
 
 `scripts/game_ui.gd` implements the responsive 960×540 landscape menu and HUD using native Godot Control nodes and primitive drawings. No font/image dependencies are required.
 
@@ -44,3 +44,13 @@ Godot 4.8 headless syntax checks and runtime smoke tests passed for:
 - Four shared-World3D camera viewports, cabin visibility, reverse-only display, and immediate render disable on deactivation.
 
 Headless mode deliberately schedules no auxiliary GPU renders; actual mirror picture quality, Android multitouch ergonomics and sustained physical-device frame rate must be checked on-device.
+
+## Tilt driving
+
+Settings, Controls, Steering "Tilt phone". `scripts/tilt_drive.gd` (`TiltDrive`) turns the gravity sensor (or accelerometer) and the gyroscope into `steer`, `gas` and `brake`. Right side down steers right, the top edge away from the driver is gas, towards the driver is the brake.
+
+- The hold at the start of a trip, after a pause or on the Centre button is the middle, at any angle from 5 to 78 degrees.
+- The gyroscope follows quick moves, the pull corrects slowly. Its signs are compared with the pull first; a gyroscope that disagrees is left out, and without one the filter is a little slower.
+- Settings: `tilt_pedals`, `tilt_sensitivity`, `tilt_pedal_sensitivity`, `tilt_smooth`, `tilt_still`. "Try it" on the same page shows live bars.
+- A finger on the wheel or a pedal counts more. Leaning back holds a standing truck and never drives it backwards.
+- `tests/test_tilt.gd` turns a pretend phone. The feel in the hand, and the sensors of a real phone, are not tested.

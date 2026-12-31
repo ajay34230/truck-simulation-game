@@ -12,6 +12,7 @@ func check(ok:bool,msg:String) -> void:
 	print(("PASS " if ok else "FAIL ")+msg)
 	if not ok:failures+=1
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	var main=Game.instantiate();root.add_child(main)
 	await process_frame
 	main.set_physics_process(false);main.set_process(false)

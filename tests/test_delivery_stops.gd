@@ -22,6 +22,7 @@ func at(s:float)->void:
 func serve()->void:
 	main._action();Help.wait(main)
 func _run()->void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	# Rules without a scene.
 	var one:=Dock.stops({"name":"A","distance":2500.0},14)
 	check(one.size()==1 and one[0].items==14 and one[0].s==2500.0 and one[0].action=="deliver","an ordinary job is one stop with everything")
