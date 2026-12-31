@@ -180,7 +180,7 @@ func _ready() -> void:
 	add_child(ui)
 	ui.camera_requested.connect(_switch_camera)
 	ui.centre_requested.connect(func(): _notify("Hold the phone as you like. This is the middle now.",2.5))
-	ui.headlights_requested.connect(_toggle_headlights)
+	ui.headlights_requested.connect(_toggle_headlights); ui.signal_requested.connect(_signal)
 	ui.pause_requested.connect(_toggle_pause)
 	ui.recover_requested.connect(_recover)
 	ui.horn_requested.connect(_horn)
@@ -1456,6 +1456,20 @@ func _toggle_headlights() -> void:
 	truck.set_headlights(headlights)
 	_notify("Lights on" if headlights else "Lights off",1.5)
 
+## way: -1 left, 1 right, 0 = both sides (hazard lights).
+func _signal(way: int) -> void:
+	if not delivery_phase in ["pickup","drive","quick"] or paused: return
+	if way == 0: truck.set_hazard(not bool(truck.hazard))
+	else: truck.set_signal(way)
+	_update_dashboard()
+
+## Slow at a junction with the right indicator on: the first one who comes and can still stop lets the truck turn.
+func _step_indicator() -> void:
+	if int(truck.signal_way) != 1 or bool(truck.hazard) or absf(float(truck.speed_mps)) > 7.0 or int(truck.branch_id) != 0: return
+	var road: Node = _road(); var s: float = float(truck.distance_m); var dir: int = 1 if cos(float(truck.heading_error)) >= 0.0 else -1
+	if not road.has_method("in_junction") or not bool(road.in_junction(s)): return
+	traffic.room_to_turn(int(truck.road_id),s+8.0*float(dir),-dir,float(dir)*minf(float(road.pose(s).width)*0.25,2.2))
+
 ## Standing with the next stop behind the truck: one press turns it round on the spot, free.
 func _can_turn_round() -> bool:
 	if not delivery_phase in ["pickup","drive"] or not _is_mission() or absf(float(truck.speed_mps)) > 0.6 or int(truck.branch_id) != 0 or bool(truck.rolled_over): return false
@@ -1663,6 +1677,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_go_back()
 	elif event.physical_keycode == KEY_C and not paused and delivery_phase != "menu": _switch_camera()
 	elif event.physical_keycode == KEY_L and not paused and delivery_phase != "menu": _toggle_headlights()
+	elif event.physical_keycode == KEY_COMMA: _signal(-1)
+	elif event.physical_keycode == KEY_PERIOD: _signal(1)
+	elif event.physical_keycode == KEY_SLASH: _signal(0)
 	elif event.physical_keycode == KEY_R and not paused and delivery_phase != "menu": _recover()
 	elif event.physical_keycode == KEY_H and not paused and delivery_phase != "menu": _horn()
 	elif event.physical_keycode == KEY_X and not paused and delivery_phase != "menu": _set_drive_mode("D" if ui.drive_mode == "R" else "R")
@@ -1852,6 +1869,7 @@ func _process(delta: float) -> void:
 	_turn_timer -= delta
 	if _turn_timer <= 0.0:
 		_turn_timer = 0.4
+		if not paused and delivery_phase in ["pickup","drive","quick"]: _step_indicator()
 		if SafeArea.refresh(get_tree()): ui.screen_turned()
 	_step_sounds(); _hear_truck()
 	if not paused and delivery_phase in ["pickup","drive","quick"]: sounds.road.step(delta,truck,traffic,life,_heard_area())
@@ -2027,7 +2045,7 @@ func _update_dashboard() -> void:
 		if CargoLedger.TANKS.has(str(_job().cargo)): objective = "%s %d%%" % [Kit.t("Filling the tank" if dock.kind == "load" else ("Emptying the tank" if dock.kind == "unload" else "Checking the load")),roundi(dock.share()*100.0)]
 		elif dock.kind == "load": objective = "Loading %d of %d. Stay stopped." % [dock.moved(),dock.items]
 		elif dock.kind == "unload" and dock.share() > 0.45: objective = "Unloading %d of %d. Stay stopped." % [dock.moved(),dock.items]
-	ui.update_hud({"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line if service.goal.is_empty() else service.line(),"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
+	ui.update_hud({"signal":int(truck.signal_way),"hazard":bool(truck.hazard),"signal_lit":bool(truck.signal_lit),"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line if service.goal.is_empty() else service.line(),"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
 
 # --- Fuel pumps ---------------------------------------------------------------
 

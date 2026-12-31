@@ -27,6 +27,33 @@ var _poses: Dictionary = {} # pose -> [{bone: Quaternion} right, {...} left]
 var _palming: bool = false
 var _gear: String = ""
 var _shift: float = 9.0 # seconds since the last gear change
+## Skin and sleeve. Shade in a cabin is lit by roof, seats and dashboard, not by the open blue sky, so the even light
+## here has its own warm colour; without that brown skin turned purple in the shade.
+const SKIN: String = "shader_type spatial; render_mode ambient_light_disabled;
+uniform sampler2D colour : source_color, filter_linear_mipmap; uniform sampler2D bumps : hint_normal, filter_linear_mipmap; uniform sampler2D orm : filter_linear_mipmap;
+uniform vec3 shade = vec3(0.3); uniform float flesh = 0.0;
+void fragment() {
+	vec3 c = texture(colour, UV).rgb; vec3 o = texture(orm, UV).rgb;
+	ALBEDO = c; NORMAL_MAP = texture(bumps, UV).rgb; NORMAL_MAP_DEPTH = 0.9; ROUGHNESS = clamp(o.g, 0.45, 1.0); SPECULAR = 0.18; METALLIC = 0.0;
+	// Light from above and in front is stronger than from below; blood under the skin keeps thin edges warm.
+	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float open = 0.72 + 0.28 * dot(NORMAL, up);
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * flesh;
+	EMISSION = c * shade * open * o.r + vec3(0.30, 0.09, 0.04) * shade * rim * 0.35;
+}"
+static var _shader: Shader
+var _materials: Array[ShaderMaterial] = []
+var _shade: Vector3 = Vector3(-1,-1,-1)
+
+## Even light of the hour, taken from the world's own; warm by day, a little cool at night.
+func light(env: Environment) -> void:
+	if env==null: return
+	var c: Color = env.ambient_light_color.srgb_to_linear()*env.ambient_light_energy
+	var much: float = Vector3(c.r,c.g,c.b).dot(Vector3(0.2126,0.7152,0.0722)); var tint: Vector3 = Vector3(0.99,1.0,0.99) if c.b<c.r*1.25 else Vector3(0.92,0.98,1.16)
+	var now: Vector3 = tint*much*1.9
+	if now.is_equal_approx(_shade): return
+	_shade = now
+	for m: ShaderMaterial in _materials: m.set_shader_parameter("shade",now)
+
 var _time: float = 0.0
 ## 0 to 1 to 0 while the lever moves; the cabin moves its lever by it.
 var lever: float = 0.0
@@ -87,8 +114,13 @@ func _hub() -> Transform3D: return Transform3D(Basis(Vector3.RIGHT,-TILT),wheel_
 
 ## The left arm has no pictures of its own (tools/strip_pictures.py): it wears the right arm's.
 func _share_materials() -> void:
+	for m: Node in _arms[0].root.find_children("*","MeshInstance3D",true,false):
+		var own := (m as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D; var mat := ShaderMaterial.new()
+		if _shader==null: _shader = Shader.new(); _shader.code = SKIN
+		mat.shader = _shader; mat.set_shader_parameter("colour",own.albedo_texture); mat.set_shader_parameter("bumps",own.normal_texture); mat.set_shader_parameter("orm",own.roughness_texture)
+		mat.set_shader_parameter("flesh",1.0 if str(m.name).begins_with("Hand") else 0.0); _materials.append(mat); (m as MeshInstance3D).material_override = mat
 	var right: Array[Node] = _arms[0].root.find_children("*","MeshInstance3D",true,false); var left: Array[Node] = _arms[1].root.find_children("*","MeshInstance3D",true,false)
-	for i in mini(right.size(),left.size()): (left[i] as MeshInstance3D).material_override = (right[i] as MeshInstance3D).mesh.surface_get_material(0)
+	for i in mini(right.size(),left.size()): (left[i] as MeshInstance3D).material_override = (right[i] as MeshInstance3D).material_override
 
 ## Where a hand belongs at a station: [wrist in the cabin, fingers]. `turn` is the wheel's angle, left is positive.
 func station(hand: int, which: int, turn: float) -> Array:

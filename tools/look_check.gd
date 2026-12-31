@@ -110,6 +110,8 @@ func _run() -> void:
 			for name: String in (arg.places.split(",") if arg.has("places") else PLACES):
 				if arg.has("left"): main.cockpit.wheel_side = -1.0; main.truck.wheel_side = -1.0
 				_place(name)
+				if arg.has("signal"): main.truck.signal_way = int(arg.signal); main.truck.hazard = int(arg.signal)==0; main.truck._show_signals()
+				if arg.has("ui"): main.ui.visible = true; main._update_dashboard()
 				if arg.has("yaw"): main.camera_yaw = float(arg.yaw); main._update_camera(0.1,true)
 				if name.begins_with("run:"): await _run_up()
 				var cab: bool = name.begins_with("cabin")

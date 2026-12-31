@@ -3,9 +3,10 @@
   "update": "Rehash scripts; parse symbols only when hash changes.",
   "files": {
     "scripts/cabin_hands.gd": {
-      "sha256": "94da2e70bb1b3dd3da16b07476cf2ec3ba0d5012e1c21f924e3d04dae4d2b9de",
+      "sha256": "ba24b2708fdfaff98b532a73686532738a1368a52acee77009716b693937a195",
       "class": "CabinHands",
       "functions": [
+        "light",
         "setup",
         "_place",
         "_fingers",
@@ -135,7 +136,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "bfbea391d74f033491473e2f9792434d715147ddc6d6ca19cfae6ee48f1e8b5a",
+      "sha256": "79c137d0b373200ce5c41be32620247632ae20764f3e53213b38d7b73e1d405d",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -581,7 +582,7 @@
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "8a10d4cc317022b40afbb8a319dfed910df2f9712632de7586c90d27e47d30df",
+      "sha256": "70b792a6adb22a138005dfb872b5182cc10cc8bf80a4f55405c696ebaacdcc1d",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -640,6 +641,7 @@
         "camera_requested",
         "centre_requested",
         "headlights_requested",
+        "signal_requested",
         "pause_requested",
         "recover_requested",
         "horn_requested",
@@ -680,7 +682,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "2fc002462bbe6173dbfc1410b67e5a96f1c2649bcfa8fa4b83e644ce5d49e3af",
+      "sha256": "93766f0991c30888a51b8715742f940755ef9258c48aa1e703da7f0732c6aff8",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -689,7 +691,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "9a5737c810993eff6789fd0014747da230801075af82061503ba89edc4740d42",
+      "sha256": "80e2f4a55c6504a9d40b7c4dbf63a9d704300d4021389ca13cc5c365b2af2fb2",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -792,7 +794,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "882877d98128c2136ed9d3f900d5578252aa00077fe36f90d4464e96a0f3c2bb",
+      "sha256": "065762d5ddc687a1a337930c99a2a0aa2212450eaf8e958bea07a11d4a85d443",
       "class": null,
       "functions": [
         "_ready",
@@ -894,6 +896,8 @@
         "_switch_camera",
         "_set_drive_mode",
         "_toggle_headlights",
+        "_signal",
+        "_step_indicator",
         "_can_turn_round",
         "_step_turn",
         "_turn_round",
@@ -1148,7 +1152,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "7df7466fbc4750e039fd92a225a38106fbeb5aa855dab01cc21dc020930eb1db",
+      "sha256": "6112d1fffc95c0c10f7003feff7e3dd6898d0f61010ad451ee6670cd73228bcd",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1240,6 +1244,8 @@
         "_add_river_section",
         "_triangle",
         "_land_quad",
+        "_bank_quad",
+        "_yard_quad",
         "_road_edges",
         "_road_worn",
         "_road_quad",
@@ -2323,7 +2329,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "84de45e57183cc9281d3ae11c46d35a508d8ff0def1f86de8a53f4a99ab2972d",
+      "sha256": "26e9c7727d836838839e55b98cd3dd9564d1b4600705d9940428cd5110417954",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2384,6 +2390,12 @@
         "set_body_color",
         "set_realtime_shadows",
         "set_headlights",
+        "set_signal",
+        "set_hazard",
+        "signals",
+        "_step_signals",
+        "_show_signals",
+        "_build_signals",
         "_route_length",
         "_level",
         "get_redline_rpm",
@@ -2435,6 +2447,9 @@
         "rpm",
         "engine_stress",
         "headlights_on",
+        "signal_way",
+        "hazard",
+        "signal_lit",
         "steering_assist",
         "branch_id",
         "bridge_status",

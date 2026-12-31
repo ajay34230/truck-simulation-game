@@ -55,6 +55,7 @@ var sway: float = 1.0
 var _pane: MeshInstance3D
 var _warning: Label3D
 var _number: Label3D
+var _arrows: Array[MeshInstance3D] = [] # left, right: green arrows between the dials
 const WHEEL := Vector3(0,-0.385,-0.655)
 var wheel_side: float = 1.0
 var show_hands: bool = true
@@ -279,6 +280,21 @@ static func warning(fuel: float, truck: Node3D) -> String:
 	if fuel<15.0: return "LOW FUEL"
 	return "SERVICE" if float(truck.get("damage"))>65.0 else ""
 
+## The painted shell: its openings are cut with the distance to the edge (tools/smooth_cabin_edges.py), which gives a
+## fine line on every screen, also with edge smoothing off.
+const SHELL: String = "shader_type spatial; render_mode depth_draw_always, cull_disabled;
+uniform sampler2D colour : source_color, filter_linear_mipmap, repeat_disable;
+varying flat int sheet;
+void vertex() { sheet = UV.x * 2048.0 < 682.0 ? 0 : (UV.y < 0.5 ? 1 : (UV.x * 2048.0 < 1364.0 ? 2 : 3)); }
+void fragment() {
+	// The picture holds separate sheets side by side: never read over the border between them.
+	vec4 r = sheet == 0 ? vec4(0.5, 0.5, 680.5, 1023.5) : (sheet == 1 ? vec4(684.0, 0.5, 2047.5, 510.5) : (sheet == 2 ? vec4(684.5, 513.5, 1361.5, 1023.5) : vec4(1366.5, 513.5, 2047.5, 1023.5)));
+	vec2 q = clamp(UV * vec2(2048.0, 1024.0), r.xy, r.zw) / vec2(2048.0, 1024.0);
+	vec4 c = textureGrad(colour, q, dFdx(UV), dFdy(UV)); float a = clamp((c.a - 0.56) / clamp(fwidth(c.a), 0.002, 0.11) + 0.5, 0.0, 1.0); // the cap hides seams between the sheets of the picture
+	if (a < 0.04) discard;
+	ALBEDO = c.rgb; ALPHA = a; ROUGHNESS = 0.92; SPECULAR = 0.25;
+}"
+
 static func has_real() -> bool: return ResourceLoader.exists(REAL%"right")
 
 func _build_real(truck: Node3D) -> void:
@@ -286,6 +302,8 @@ func _build_real(truck: Node3D) -> void:
 	_real = (load(REAL%("right" if wheel_side>0.0 else "left")) as PackedScene).instantiate(); _real.name = "ClosedCabin"; _real.position = -EYE; _interior.add_child(_real)
 	for m: Node in _real.find_children("*","MeshInstance3D",true,false):
 		(m as MeshInstance3D).layers = CABIN_MASK; (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shell: MeshInstance3D = _real.find_child("cabin_shell",true,false); var skin := ShaderMaterial.new(); skin.shader = Shader.new(); skin.shader.code = SHELL
+	skin.set_shader_parameter("colour",(shell.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture); shell.material_override = skin
 	var hub: Node3D = _real.find_child("steering",true,false); _steering_wheel = _real.find_child("steering_rim",true,false); _lever = _real.find_child("gear_lever",true,false)
 	if hub==null: hub = _steering_wheel
 	var move := Vector3(GEAR_SHIFT.x*wheel_side,GEAR_SHIFT.y,GEAR_SHIFT.z)
@@ -302,6 +320,10 @@ func _build_real(truck: Node3D) -> void:
 	_number = Label3D.new(); _number.name = "SpeedNumber"; _number.position = Vector3(0.5032*wheel_side,0.784,-0.386); _number.pixel_size = 0.00042; _number.font_size = 64; _number.outline_size = 0
 	_number.modulate = Color(0.62,0.60,0.54); _number.layers = CABIN_MASK; _number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED; _real.add_child(_number)
 	_warning = Label3D.new(); _warning.name = "WarningLamp"; _warning.position = Vector3(0.5032*wheel_side,0.812,-0.386); _warning.pixel_size = 0.00030; _warning.font_size = 64; _warning.outline_size = 0; _warning.layers = CABIN_MASK; _warning.modulate = Color(0.95,0.42,0.05); _warning.visible = false; _real.add_child(_warning)
+	_arrows.clear()
+	for way: float in [-1.0,1.0]:
+		var arrow := MeshInstance3D.new(); arrow.name = "SignalLeft" if way<0.0 else "SignalRight"; var tip := PrismMesh.new(); tip.size = Vector3(0.013,0.012,0.001); arrow.mesh = tip; var green := StandardMaterial3D.new(); green.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; green.albedo_color = Color(0.10,0.80,0.22); arrow.material_override = green
+		arrow.position = Vector3(0.5032*wheel_side+way*0.036,0.786,-0.386); arrow.rotation.z = -way*PI*0.5; arrow.layers = CABIN_MASK; arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arrow.visible = false; _real.add_child(arrow); _arrows.append(arrow)
 	_pane = MeshInstance3D.new(); _pane.name = "Windscreen"; var quad := QuadMesh.new(); quad.size = Vector2(2.12,0.76); _pane.mesh = quad; _pane.position = Vector3(0,1.41,-0.74); _pane.rotation.x = deg_to_rad(-17.0); _pane.layers = CABIN_MASK; _pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var dirt := ShaderMaterial.new(); dirt.shader = Shader.new(); dirt.shader.code = GLASS; dirt.set_shader_parameter("grain",load(RealModels.KIT+"kit_c.webp")); _pane.material_override = dirt; _real.add_child(_pane)
 	# The rear camera is a screen in the dashboard, the side views are the glass of the door mirrors.
@@ -402,13 +424,14 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	var ms: int = Time.get_ticks_msec(); var step: float = clampf((ms-_last_ms)/1000.0,0.0,0.1); _last_ms = ms; horn_s = maxf(0.0,horn_s-step)
 	if _hands!=null:
 		_hands.visible = show_hands
-		if show_hands: _hands.update(step,_steering_wheel.rotation.z,gear,horn_s>0.0); _lever.rotation.x = 0.12*_hands.lever
+		if show_hands: _hands.light(camera.get_world_3d().environment); _hands.update(step,_steering_wheel.rotation.z,gear,horn_s>0.0); _lever.rotation.x = 0.12*_hands.lever
 	if _shape==1 and is_instance_valid(_real):
 		var near: float = minf(1.0,step*7.0)
 		for i in 2:
 			var part: float = clampf(absf(speed_kmh)/120.0,0.0,1.0) if i==0 else clampf(float(truck.get("rpm"))/3200.0,0.0,1.0)
 			_needles[i].rotation.z = lerpf(_needles[i].rotation.z,lerpf(SWEEP,-SWEEP,part),near)
 		_pane.visible = glass; if glass: (_pane.material_override as ShaderMaterial).set_shader_parameter("dust",dust)
+		for i in 2: _arrows[i].visible = truck.has_method("signals") and bool(truck.signal_lit) and bool(truck.signals(-1 if i==0 else 1))
 		var alarm: String = warning(fuel,truck); _warning.visible = alarm!=""; if _warning.text!=alarm: _warning.text = alarm
 		# The cabin gives a little with the springs, the driver's head stays calmer.
 		var springs: Object = truck.get("suspension"); var lean := Vector3.ZERO

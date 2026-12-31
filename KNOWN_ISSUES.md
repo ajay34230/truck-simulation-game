@@ -17,7 +17,7 @@ Also open:
 ## Cabin, open points (31 December 2026)
 
 - The windscreen has dirt but no reflection; the side windows have no glass; rain on the glass and wipers come with P08.9.
-- Indicators and hazard lights are open (P05.9).
+- The indicators have no click sound: only recordings the owner approved go in. Traffic itself has no indicators yet (P17.9).
 - All eight trucks share this one cabin; the off-road truck gets its own with P17.4.
 - Three live pictures cost speed: one is drawn at a time, smaller on lower levels. Not measured on a phone.
 

@@ -5,6 +5,7 @@ extends CanvasLayer
 signal camera_requested
 signal centre_requested
 signal headlights_requested
+signal signal_requested(way: int) # -1 left, 1 right, 0 both sides
 signal pause_requested
 signal recover_requested
 signal horn_requested
@@ -213,6 +214,11 @@ class DriveButton extends Button:
 			"left", "right":
 				var sign_n := -1.0 if kind=="left" else 1.0
 				draw_polyline(PackedVector2Array([c+Vector2(-sign_n*s*0.32,-s*0.33),c+Vector2(sign_n*s*0.35,0),c+Vector2(-sign_n*s*0.32,s*0.33)]),tint,w*1.8,true)
+			"signal_left", "signal_right":
+				var q := -1.0 if kind=="signal_left" else 1.0
+				draw_colored_polygon(PackedVector2Array([c+Vector2(q*s*0.44,0),c+Vector2(q*s*0.02,-s*0.36),c+Vector2(q*s*0.02,-s*0.15),c+Vector2(-q*s*0.40,-s*0.15),c+Vector2(-q*s*0.40,s*0.15),c+Vector2(q*s*0.02,s*0.15),c+Vector2(q*s*0.02,s*0.36)]),tint)
+			"hazard":
+				for k: float in [0.46,0.20]: draw_polyline(PackedVector2Array([c+Vector2(0,-s*k),c+Vector2(s*k*0.95,s*k*0.72),c+Vector2(-s*k*0.95,s*k*0.72),c+Vector2(0,-s*k)]),tint,w,true)
 			"pause":
 				draw_rect(Rect2(c+Vector2(-s*0.30,-s*0.40),Vector2(s*0.22,s*0.80)),tint)
 				draw_rect(Rect2(c+Vector2(s*0.08,-s*0.40),Vector2(s*0.22,s*0.80)),tint)
@@ -987,6 +993,12 @@ func _build_hud() -> void:
 	_hud["light_button"] = light
 	_tap_button(signal_column,"Horn","horn","horn",64,func(): horn_requested.emit())
 
+	# Indicators outside the small columns; the hazard button only shows while the truck is slow or it is on.
+	for item: Array in [["signal_left","Left",-1,-278,-64],["signal_right","Right",1,226,-64],["hazard","Hazard",0,226,-126]]:
+		var holder := _box(_screen,true,0); holder.modulate.a = maxf(alpha,0.6); _ui_blockers.append(holder)
+		_place(holder,0.5,1,0.5,1,item[3],item[4],int(item[3])+52,int(item[4])+52)
+		_hud[item[0]] = _tap_button(holder,str(item[1]),str(item[0]),str(item[0]),52,func(): signal_requested.emit(int(item[2])))
+
 	# Steering in one corner, pedals in the other.
 	var steer := _box(_screen,false,10)
 	steer.modulate.a = alpha
@@ -1107,6 +1119,9 @@ func update_hud(data: Dictionary) -> void:
 	_hud["action"].text = Kit.t(str(data.get("action_label", action_default)))
 	_hud["action"].visible = bool(data.get("action_available", true))
 	_hud["light_button"].status_on = bool(data.get("headlights",false))
+	var both: bool = bool(data.get("hazard",false)); var way: int = int(data.get("signal",0)); var lit: bool = bool(data.get("signal_lit",false))
+	_hud["signal_left"].status_on = way<0 and lit; _hud["signal_right"].status_on = way>0 and lit; _hud["hazard"].status_on = both and lit
+	_hud["hazard"].get_parent().visible = both or float(data.get("speed_kmh",0.0))<8.0
 	for key: String in ["fuel", "cargo_condition", "damage"]:
 		var visible_key: String = "cargo_visible" if key == "cargo_condition" else key+"_visible"
 		_hud[key+"_row"].visible = bool(settings_options.get(visible_key,true))

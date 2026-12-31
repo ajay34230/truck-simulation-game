@@ -45,4 +45,14 @@ func _run() -> void:
 	# The outside view keeps its own small mirrors in their old shape.
 	main.camera_mode = 0; view.outside = true; view.update_view(false,truck,main.camera,false,2); check(view._outside_box.visible and view._views[0].size.x>view._views[0].size.y,"outside view: wide mirror pictures as before")
 	view.update_view(true,truck,main.camera,false,2,0.0,"1",80.0,0.0); view.update_view(true,truck,main.camera,false,2,0.0,"1",80.0,0.0); check(view._views[0].size.x<view._views[0].size.y and not view._outside_box.visible,"back in the cabin: upright mirror pictures")
+	# Indicators: lamps, arrows between the dials, off by themselves after the turn, hazard lights on both sides.
+	var lamps := func() -> Array: return truck._signal_materials.map(func(m: StandardMaterial3D) -> bool: return m.emission_enabled)
+	truck.set_signal(1); check(lamps.call()==[false,true],"right indicator: only the right lamps shine"); view.update_view(true,truck,main.camera,false,2,0.0,"1",80.0,0.0); check(view._arrows[1].visible and not view._arrows[0].visible,"and only the right arrow between the dials")
+	for i in 14: truck.step(0.03,0.0,0.0,0.0,false)
+	check(lamps.call()==[false,false] and truck.signal_way==1,"it blinks")
+	for i in 30: truck.step(0.03,0.0,0.0,1.0,false)
+	check(truck.signal_way==1,"it stays on while the wheel is turned")
+	for i in 30: truck.step(0.03,0.0,0.0,0.0,false)
+	check(truck.signal_way==0 and lamps.call()==[false,false],"and goes off when the wheel comes back")
+	truck.set_hazard(true); check(lamps.call()==[true,true],"hazard lights: both sides"); truck.set_hazard(false); check(lamps.call()==[false,false],"a second press ends them")
 	print("RESULT %d failed"%failed); quit(1 if failed>0 else 0)

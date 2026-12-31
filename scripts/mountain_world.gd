@@ -962,6 +962,12 @@ func _natural_point(p: Dictionary, s: float, side: float, distance_index: int) -
 	var y: float = land.height(at.x,at.z)-[0.0,0.0,0.0,0.15,0.7,2.2][distance_index]
 	at.y = lerpf(level-0.18,y+0.10*sin(s/18.6+side*2.5+distance),smoothstep(0.8,13.0,distance))
 	if _is_bridge(s): at.y = level-14.0-distance*0.20
+	if GroundLook.has(region_id):
+		# Sand slides: at both ends of a bridge the land runs down to the river in a slope, without a cut.
+		for b: Dictionary in _bridges:
+			var inside: float = minf(s-float(b.start),float(b.end)-s)
+			if inside>0.0: at.y = level-lerpf(1.2,14.0+distance*0.20,smoothstep(0.0,20.0,inside+distance*0.35))
+			elif inside>-28.0: at.y = lerpf(at.y,minf(at.y,level-7.0-distance*0.12),smoothstep(-28.0,0.0,inside)*smoothstep(2.0,16.0,distance))
 	# Keep the hillside underneath the alternate road corridor rather than
 	# letting the main terrain cross through its rendered road surface.
 	var branch: Dictionary = _branch_at(s)
@@ -1052,6 +1058,18 @@ func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color_value:
 func _land_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color) -> void:
 	_quad(st,a,b,c,d,GroundLook.land(color_value))
 
+## The cut bank behind a strip: a and c are its foot. The surface knows how high it is, for the sand on it.
+func _bank_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color) -> void:
+	st.set_color(color_value)
+	for v: Array in [[a,0.0],[c,0.0],[b,1.0],[b,1.0],[c,0.0],[d,1.0]]: st.set_uv(Vector2(1.0,v[1])); st.add_vertex(v[0])
+	st.set_uv(Vector2.ZERO)
+
+## Trodden ground of a yard; at both ends of the yard it runs out into the land without a line.
+func _yard_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color, strip: Roadside.Strip, i: int) -> void:
+	var one := Color(color_value.r,color_value.g,color_value.b,GroundLook.YARD if i>strip.first else 0.0); var two := Color(one.r,one.g,one.b,GroundLook.YARD if i+1<strip.last else 0.0)
+	if not GroundLook.has(region_id): one.a = GroundLook.YARD; two.a = GroundLook.YARD
+	for v: Array in [[a,one],[c,two],[b,one],[b,one],[c,two],[d,two]]: st.set_color(v[1]); st.add_vertex(v[0])
+
 ## 1 where the road has edges to gather sand at, 0 in a crossing.
 func _road_edges(s: float) -> float:
 	var open: float = 1.0
@@ -1099,7 +1117,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED_VALUE + chunk_index * 1931 + region_id * 105563
 	var geometry := SurfaceTool.new()
-	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	geometry.begin(Mesh.PRIMITIVE_TRIANGLES); geometry.set_uv(Vector2.ZERO)
 	var road_top:=SurfaceTool.new()
 	road_top.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var posts: Array[Transform3D] = []
@@ -1159,7 +1177,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 				_land_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
 			else:
 				var e0: Vector3 = _terrain_point(s0,side,0); var e1: Vector3 = _terrain_point(s1,side,0)
-				if near_strip.yard: _quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,GroundLook.yard(_strip_color(near_strip,0,mid)))
+				if near_strip.yard: _yard_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,_strip_color(near_strip,0,mid),near_strip,i0)
 				else: _land_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,Color(_region.shoulder))
 			if not _is_bridge(mid):
 				for layer_index in range(5):
@@ -1170,7 +1188,8 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 					var noise: float = 0.91 + 0.13 * rng.randf()
 					var terrain_color: Color = _terrain_color(mid,side,layer_index)
 					if near_strip!=null: terrain_color = _strip_color(near_strip,layer_index,mid)
-					if near_strip!=null and near_strip.yard and layer_index<2: _quad(geometry, a, b, c, d, GroundLook.yard(terrain_color * noise))
+					if near_strip!=null and near_strip.yard and layer_index<2: _yard_quad(geometry,a,b,c,d,terrain_color*noise,near_strip,i0)
+					elif near_strip!=null and layer_index==2: _bank_quad(geometry,a,b,c,d,GroundLook.land(terrain_color*noise))
 					else: _land_quad(geometry, a, b, c, d, terrain_color * noise)
 			else:
 				# Visible deck side / structure without collision overhead.

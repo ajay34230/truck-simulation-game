@@ -40,6 +40,13 @@ var heading_error: float = 0.0
 var rpm: float = 850.0
 var engine_stress: float = 0.0
 var headlights_on: bool = false
+var signal_way: int = 0 # indicator: -1 left, 1 right, 0 off; goes off by itself after the turn
+var hazard: bool = false # both sides blink
+const BLINK: float = 0.36 # s on, s off
+var signal_lit: bool = false # the lamps are bright right now
+var _blink: float = 0.0
+var _signal_turned: bool = false
+var _signal_materials: Array[StandardMaterial3D] = [] # left, right
 var steering_assist: bool = false
 var branch_id: int = 0
 var bridge_status: String = ""
@@ -165,7 +172,7 @@ func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_carg
 	weather_grip=1.0; weather_wind=0.0; wear_enabled=true; road_sim_enabled=true
 	weather_headwind=0.0; weather_drag=0.0; weather_dust=0.0; heat=Heat.start(_region())
 	road_profile={}; road_warning=""; bump_g=0.0; cargo_shift=Vector2.ZERO; cargo_rise=0.0; load_push=Vector2.ZERO; _cargo_look={}; _cargo_securement="straps"
-	headlights_on = false
+	headlights_on = false; signal_way=0; hazard=false; signal_lit=false
 	_build_visual()
 	reset_at(0.0)
 
@@ -246,7 +253,7 @@ func reset_at(s: float) -> void:
 	if not is_instance_valid(_world):
 		return
 	distance_m = clampf(s, 0.0, _route_length())
-	branch_id = 0
+	branch_id = 0; signal_way=0; _signal_turned=false; _show_signals()
 	bridge_status = ""
 	traffic_status = ""
 	_traffic_limit_mps = -1.0
@@ -702,6 +709,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_runtime += dt
 	_impact_cooldown = maxf(0.0,_impact_cooldown-dt)
 	_slam_wait = maxf(0.0,_slam_wait-dt)
+	_step_signals(dt)
 	if _impact_cooldown<=0.0: _hit_counted=0.0
 	var current: Dictionary = _pose(distance_m)
 	if rolled_over:
@@ -1022,6 +1030,36 @@ func set_headlights(enabled: bool) -> void:
 	if is_instance_valid(_headlight_material):
 		_headlight_material.emission_enabled = enabled
 
+## way: -1 left, 1 right. A second press on the same side turns it off.
+func set_signal(way: int) -> void:
+	signal_way=0 if way==signal_way else clampi(way,-1,1); _signal_turned=false; _blink=0.0; _show_signals()
+
+func set_hazard(on: bool) -> void: hazard=on; _blink=0.0; _show_signals()
+
+func signals(side: int) -> bool: return hazard or signal_way==side
+
+func _step_signals(dt: float) -> void:
+	if signal_way==0 and not hazard:
+		if signal_lit: _show_signals()
+		return
+	_blink=fposmod(_blink+dt,BLINK*2.0)
+	if signal_way!=0:
+		# Like the lever beside a real wheel: once the wheel has been turned that way and comes back, it goes off.
+		if _steer*float(signal_way)>0.32: _signal_turned=true
+		elif _signal_turned and _steer*float(signal_way)<0.06: signal_way=0; _signal_turned=false
+	_show_signals()
+
+func _show_signals() -> void:
+	signal_lit=(signal_way!=0 or hazard) and _blink<BLINK
+	for i in _signal_materials.size(): _signal_materials[i].emission_enabled=signal_lit and signals(-1 if i==0 else 1)
+
+func _build_signals(width: float, length: float, height: float) -> void:
+	_signal_materials.clear()
+	for side: float in [-1.0,1.0]:
+		var amber: StandardMaterial3D=_material(Color("#c4701a"),0.35); amber.emission=Color("#ff7a08"); amber.emission_energy_multiplier=1.1; _signal_materials.append(amber)
+		for end: float in [-1.0,1.0]: _box(_visual,"Indicator",Vector3(side*(width*0.5-0.045),height,end*(length*0.5+0.01)),Vector3(0.10,0.13,0.10),amber)
+	_show_signals()
+
 func _route_length() -> float:
 	return float(_world.get("total_length"))
 
@@ -1187,6 +1225,7 @@ func _build_visual() -> void:
 		lamp.visible = headlights_on
 		_visual.add_child(lamp)
 		lamp.light_cull_mask &= ~(1<<19); _head_lights.append(lamp) # not into its own cabin (CockpitView.CABIN_LAYER)
+	_build_signals(width,length,base_y+0.17)
 	_box(_visual, "FrontBumper", Vector3(0, base_y - 0.06, -length * 0.5 - 0.045), Vector3(width * 1.06, 0.20, 0.22), _mat_steel)
 	_box(_visual, "Grille", Vector3(0, base_y + 0.19, -length * 0.5 - 0.06), Vector3(width * 0.40, 0.33, 0.045), panel_material)
 	_box(_visual, "RearBumper", Vector3(0, base_y - 0.04, length * 0.5), Vector3(width, 0.19, 0.21), panel_material)
@@ -1269,6 +1308,7 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 		lamp.position = Vector3(side*width*0.34,radius*1.8,-length*0.5-0.08); lamp.rotation.x = -0.105
 		lamp.light_color = Color("#fff3cc"); lamp.light_energy = BEAM.x*_lamp_share; lamp.spot_range = BEAM.y; lamp.spot_angle = BEAM.z; lamp.spot_attenuation = 0.7; lamp.spot_angle_attenuation = 1.6; lamp.shadow_enabled = false; lamp.visible = headlights_on
 		_visual.add_child(lamp); lamp.light_cull_mask &= ~(1<<19); _head_lights.append(lamp) # not into its own cabin (CockpitView.CABIN_LAYER)
+	_build_signals(width,length,radius*1.75)
 	# Goods stand inside the tank or box; only the open mini truck shows them on its bed.
 	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,radius*1.9,length*0.20); _cargo_rest = _cargo_visual.position
 	_cargo_visual.visible = body=="open"

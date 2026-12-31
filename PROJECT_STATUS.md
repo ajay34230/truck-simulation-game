@@ -10,6 +10,10 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 18:58 | His wish "make desert edges natural Luke sand": sand lies over the road edge and the white line, the red bank has sand at its foot and on top, the land slopes to the river at bridges |
+| 18:55 | The three cabin points he asked for: clean window edges, natural skin in the shade, indicators and hazard lights with buttons, green arrows on the dials |
+| 18:50 | He says about 75 dollars are left: stop after each step (fixes and app, highway truck, villages) and wait for his word |
+| 18:46 | He said "Yes, send the new app" (one app, after these fixes) and "All 5 bridges" (196 to 200) |
 | 18:43 | The owner approved the desert and the cabin: "Both look good". The desert is the base for the other nine regions. Next: highway truck with trailer (P06), then the villages with rain (P08) |
 | 18:42 | Cabin complete but for indicators: dusty windscreen, warning word, seat settings. Six pictures sent to the owner |
 | 18:35 | The approved closed cabin is in the game: rear camera on its dashboard, side views in the door mirrors, moving needles, hand on the gear lever in view |
