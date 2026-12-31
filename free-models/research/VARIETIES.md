@@ -178,3 +178,12 @@ Found because Sketchfab needs a sign-in and Ajay wrote "Download whatever you re
 | 193 | Guard rail | https://mint.gg/free-3d-models/steel-highway-guardrail |
 | 194 | Flyover | https://mint.gg/free-3d-models/flyover-bridge |
 | 195 | Wooden crate | https://mint.gg/free-3d-models/wooden-crate |
+
+## 196 to 200, bridges, approved 31 December 2026, 18:45 ("All 5 bridges")
+His wish at 18:00: "Use bridges in the game downloaded from the internet...in the game where required". Pictures: `pictures/b1-bridges-196-200.jpg`, b2, b3. Pages and licences: `../approved/LICENCES.csv`.
+
+- 196 Long concrete bridge
+- 197 Steel bridge
+- 198 Big cable bridge
+- 199 Wooden bridge
+- 200 Rope footbridge

@@ -1,4 +1,4 @@
-# Light versions of numbers 39 to 195
+# Light versions of numbers 39 to 200
 
 Made by the scripts in `tools/`. Size is length x width x height in metres. People and animals stand still for now, they have no bones yet.
 
@@ -168,3 +168,8 @@ Made by the scripts in `tools/`. Size is length x width x height in metres. Peop
 | 193 | Guard rail | goods/steel_highway_guardrail.glb | 600 | 97 | 0.28 x 2.26 x 0.85 |  |  |
 | 194 | Flyover | houses/flyover_bridge.glb | 3,998 | 431 | 63.89 x 68.88 x 6.90 |  |  |
 | 195 | Wooden crate | goods/wooden_crate.glb | 2,598 | 277 | 0.93 x 1.07 x 0.79 |  |  |
+| 196 | Long concrete bridge | bridges/river_bridge_20m.glb | 922 | 664 | 20.00 x 10.40 x 9.97 |  |  |
+| 197 | Steel bridge | bridges/steel_bridge_24m.glb | 7,014 | 865 | 24.00 x 8.62 x 7.16 |  |  |
+| 198 | Big cable bridge | bridges/cable_bridge_180m.glb | 6,994 | 819 | 181.90 x 24.14 x 69.11 |  |  |
+| 199 | Wooden bridge | bridges/timber_bridge_7m.glb | 8,198 | 844 | 7.56 x 4.39 x 5.94 |  |  |
+| 200 | Rope footbridge | bridges/rope_footbridge_17m.glb | 4,500 | 476 | 17.10 x 9.53 x 7.94 |  |  |

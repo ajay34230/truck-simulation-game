@@ -92,8 +92,11 @@ func go():
 			water(-5); bank(-140,-36,-.05); bank(12,60,-.05); for i in 2: put("b/steel_bridge_24m",0,-i*24)
 			put("indian_decorated_truck",-1.9,-14,180); put("jacaranda_tree",-15,-44,0); put("island_tree_01",12,-46,0,1.5); c.position=Vector3(11,3.4,24); c.rotation_degrees=Vector3(-5,25,0); c.fov=60; plane(7.5,40,-.03,"asphalt_01.jpg",Vector3(2,10,1)).position.z=32
 		if a[0]=="br_cable":
-			water(-20); bank(-260,-86,.2); bank(86,190,.2); plane(8.6,60,.45,"asphalt_01.jpg",Vector3(2,16,1)).position.z=119; put("b/cable_bridge_180m",0,0); put("container_truck",-2,10,180); put("cargo_lorry",2,40,0); put("indian_tourist_bus",-2,-30,180)
+			water(-20); bank(-260,-86,-.1); bank(86,190,-.1); plane(8.6,60,-.02,"asphalt_01.jpg",Vector3(2,16,1)).position.z=119; put("b/cable_bridge_180m",0,0); put("container_truck",-2,10,180); put("cargo_lorry",2,40,0); put("indian_tourist_bus",-2,-30,180)
 			c.position=Vector3(46,9,104); c.rotation_degrees=Vector3(1,30,0); c.fov=70
+		if a[0]=="br_ontop":
+			water(-20); bank(-260,-86,-.1); bank(86,190,-.1); put("b/cable_bridge_180m",0,0); put("container_truck",-2,-20,180); put("semi_truck_tractor",2,30,0); put("semi_box_trailer",2,38.6,0)
+			c.position=Vector3(-2.0,3.0,84); c.rotation_degrees=Vector3(-2,-2,0); c.fov=60
 		if a[0]=="br_timber":
 			water(-3.6); bank(-90,-24,-.1); bank(4,40,-.1); for i in 4: put("b/timber_bridge_7m",0,-i*7)
 			put("mini_cargo_truck",0,-10,180); for q in [["tree_small_02",-8,-29,0,1.4],["jacaranda_tree",9,-34,0,.9],["island_tree_02",-13,-36,0,2],["searsia_lucida_a",-5.5,5.5,0,1.2],["didelta_spinosa_a",-3.6,-25,0,1],["wild_rooibos_bush_a",4.5,-25,0,1.5]]: put(q[0],q[1],q[2],q[3],q[4])

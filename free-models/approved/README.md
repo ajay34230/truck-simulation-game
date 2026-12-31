@@ -1,6 +1,6 @@
 # Approved models, made ready for the phone
 
-Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more at 16:14, the hands at 16:49, 25 more at 17:49). Lists: `research/ASSET_SHORTLIST.md` (1 to 38) and `research/VARIETIES.md` (39 to 195). Made on a computer in Blender; loaded together in Godot 4.8 on a computer (Compatibility renderer, pictures l8 and l9): sizes, directions and see-through leaves are right. Not tried on a phone. Nothing here is in the game yet: the realism work brings it in.
+Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more at 16:14, the hands at 16:49, 25 more at 17:49, five bridges at 18:45). Lists: `research/ASSET_SHORTLIST.md` (1 to 38) and `research/VARIETIES.md` (39 to 200). Made on a computer in Blender; loaded together in Godot 4.8 on a computer (Compatibility renderer, pictures l8 and l9): sizes, directions and see-through leaves are right. Not tried on a phone. Nothing here is in the game yet: the realism work brings it in.
 
 ## How the files are built
 - Real metres, Y up, standing on the ground. Vehicles face minus Z.
@@ -21,6 +21,7 @@ Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more 
 | 171 | vehicles/semi_truck_tractor.glb | Highway truck 7.9 m, pulls trailer no. 8 | 12,598 |
 | 172 to 175 | truck-cabin | Closed cabin in one file, for right and left drive, with door mirrors and dashboard screen: read the README there | 31,152 |
 | 176 to 195 | vehicles, houses, nature, goods | 20 more, list in LIGHT_MODELS.md | 600 to 9,100 |
+| 196 to 200 | bridges | Five bridges: read the README there | 900 to 8,200 |
 
 Clouds: 4 to 6 in the sky at most, because big see-through pictures cost speed. Tint them with the hour of the day. If the frame rate drops, clouds are not drawn (his rule).
 
