@@ -2,7 +2,7 @@
 - All vehicle values are game estimates, not a real truck. Rear pairs and tandems count as one wheel; no anti-roll bar.
 - Phone frame rate, memory, touch feel, tilt, controller and sound are untested. Hindi needs a native reader. 3D road signs stay English.
 - Potholes at the posted 18 km/h can shake the suspension as much as slightly faster crossings, because of its natural rhythm; damage still falls with speed.
-- Turning the phone is tested with stand-in sensor and cutout values only; a real phone must confirm the flip, the tilt direction after it and the camera hole side. The game does not turn upright.
+- Turning the phone is tested with stand-in sensor and cutout values only; a real phone must confirm the flip, the tilt direction after it and the camera hole side. The game does not turn upright. Android's own Auto-rotate must be on: the packed app asks for userLandscape, which obeys the phone's rotation lock.
 - How fast each graphics level runs on a phone is not measured.
 - Each build is signed with a temporary key and has its own app ID, so v0.6 installs beside v0.5 and starts with new progress.
 
