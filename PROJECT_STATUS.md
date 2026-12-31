@@ -6,7 +6,7 @@ Focused response to the v0.4 phone test: steering autonomy, camera penetration, 
 - Original vector dashboard wheel, pedals and buttons with amber focus state, independent touch pointers and cancellation/focus reset, left-handed mode, size and opacity retained.
 - Opposing-direction traffic and bridge gates account for vehicle heading; reverse-direction bypass selection enabled. Save restore preserves turning heading and lateral position within current road.
 - No high-detail graphics or external assets. Headless automated checks passed; physical Android input feel, visual appearance and sustained performance still require device testing.
-- Android build milestone v0.5.0, separate trial05 package; earlier installations and their app-private saves are not overwritten. CI export/release verification pending at source checkpoint.
+- Android build milestone v0.5.0, separate trial05 package; earlier installations and their app-private saves are not overwritten. CI export, regression, signature, packaging and publish succeeded. [Direct APK](https://github.com/ajay34230/truck-simulation-game/releases/download/v0.5-beyond-roads/Truck_Simulation_Game_Beyond_Roads_v0.5.apk) · [Release](https://github.com/ajay34230/truck-simulation-game/releases/tag/v0.5-beyond-roads) · [CI](https://github.com/ajay34230/truck-simulation-game/actions/runs/52869769879). 56,189,368 bytes, Android API 24+, ARM64 + ARMv7, SHA256 c9e202fc344f90b1cf3ae7b4feb2d63f7802c5f07fff32256b19539711f8c2f9.
 
 ## Previous verified milestone
 

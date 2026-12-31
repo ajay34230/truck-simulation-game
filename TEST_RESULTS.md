@@ -1,11 +1,11 @@
 # v0.5 driving update — automated checks
-- Existing regression suite plus new manual-driving, camera and HUD checks run with Godot 4.8.
+- Existing regression suite plus new manual-driving, camera and HUD checks ran with Godot 4.8: 279 PASS lines plus separate bay, HUD and route geometry checks. Final assist-reward persistence correction passed focused menu, cargo/save and manual reruns.
 - Heavy truck with 3,500 kg cargo completed a U-turn: 169.5° heading before final straightening; zero damage. Positive gear subsequently decreased route distance. Neutral steering retained the commanded world heading on the straight test section.
 - Camera clearance prevented below-road and solid-box penetration in headless ray tests.
 - All 61 bays checked for slope (0), 24 m core, flat approach geometry and separation from bridges. All ten routes retained maximum curvature below 0.04 rad/m; one concave camera shape per streamed chunk and correct layer/mask verified.
 - All 12 HUD size/handedness/steering combinations passed no-overlap, simultaneous input, control release, pointer cancel, focus loss and app pause checks.
 - Reverse-direction bypass selection and staying selected on approach passed. No physical-device rendering, latency, or FPS verified.
-- Raw evidence: docs/v05-local-test.txt. CI reruns the full suite before signing.
+- Raw evidence: docs/v05-local-test.txt. GitHub [CI run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52869769879) passed the complete final regression suite, APK export, signature/package verification and release publication.
 
 ## Historical v0.4 evidence
 
