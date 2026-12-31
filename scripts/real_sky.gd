@@ -148,8 +148,10 @@ func light(env: Environment, sun: DirectionalLight3D, hour: int, dark: float, br
 	var full: float = ENERGY[hour]*float(LookCatalogue.DIM.get(name,1.0))*(1.0-dark*0.35); var parts: Array = info.get("sky_light",[0.45,0.45,0.45])
 	var even := Vector3(float(parts[0]),float(parts[1]),float(parts[2]))*full
 	if hour==3: even *= Vector3(0.72,0.88,1.25)
+	# By day the ground throws warm light back, so shade is not as blue as the sky: walls stay white, skin stays skin.
+	if hour!=3: even = even.lerp(Vector3(1.06,1.0,0.90)*even.dot(Vector3(0.2126,0.7152,0.0722)),0.7)
 	env.ambient_light_energy = clampf(FILL[hour]*(1.0-dark*0.3)/maxf(0.01,even.dot(Vector3(0.2126,0.7152,0.0722))),0.3,14.0)
-	env.ambient_light_color = Color(even.x*SPARE,even.y*SPARE,even.z*SPARE).linear_to_srgb(); env.ambient_light_sky_contribution = [1.0,0.8,0.85,0.45][hour]
+	env.ambient_light_color = Color(even.x*SPARE,even.y*SPARE,even.z*SPARE).linear_to_srgb(); env.ambient_light_sky_contribution = [0.35,0.5,0.5,0.45][hour]
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; env.tonemap_exposure = 1.0
 	env.fog_light_color = haze(hour); env.fog_light_energy = SPARE; env.adjustment_enabled = true; env.adjustment_color_correction = curve(); env.adjustment_saturation = 0.7 if hour==3 else 0.92; env.fog_aerial_perspective = lerpf(0.75,0.1,sand); env.fog_sky_affect = sand*0.75; env.fog_sun_scatter = 0.08 if hour in [1,2] else 0.0
 	if sun==null: return

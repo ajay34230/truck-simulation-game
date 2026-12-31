@@ -201,7 +201,7 @@ func _scatter(_i: int, _s0: float, _mid: float, _out: Dictionary, _rng: RandomNu
 
 func _surroundings(chunk: Node3D, start: float, end: float) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE+road_id*7717+int(start)*13+region_id*99991
-	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; var others: Array[Vector3] = _roads_near(start,end)
+	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); var others: Array[Vector3] = _roads_near(start,end)
 	var clear: Callable = func(s: float, x: float, z: float, reach: float) -> bool:
 		if s>drawn_length()-6.0 or not _bridge.is_empty() and absf(s-float(info.bridge))<34.0: return false
 		for q: Vector3 in others:

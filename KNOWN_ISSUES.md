@@ -1,5 +1,11 @@
 # Known issues and limits
 
+## Cabin and hands, open until the real cabin is in (31 December 2026)
+
+- When the gear changes, the hand on the lever is below the picture in the straight view. The lever and the driver's eye must be placed in the real cabin so that the hand can be seen.
+- The skin looked purple in the shade of the cabin; the light of the day is warmer now and it looks natural at noon. Compare again with the picture the owner approved (research/shortlist/7-hands-new-grip.jpg) when the real cabin is in.
+- The cabin round the hands is still the simple one. Truck 1 with its closed cabin waits for the owner's download.
+
 Brought up to date: 2026-12-31, branch `v0.7-before-realism`. This is the only list. The notes below the line are older and still true.
 
 ## Not known from a phone yet (the owner has v0.7.0)

@@ -98,6 +98,7 @@ static func house(k: SceneKit, w: float, h: float, d: float, wall: Color, top: C
 
 static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGenerator) -> void:
 	var u: float = 0.8+pick*0.6
+	if k.real.has("shape:"+what): k.model("shape:"+what,0,0,0,pick*0.9-0.45,1.0); return
 	match what:
 		"pine","snow pine": k.model("nature/"+("pine_tree_snowy" if what=="snow pine" else ("pine_tree" if pick<0.6 else "pine_tree_tall")),0,0,0,pick*6.0,u)
 		"round": k.model("nature/"+("broadleaf_tree" if pick<0.5 else "broadleaf_tree_large"),0,0,0,pick*6.0,u)

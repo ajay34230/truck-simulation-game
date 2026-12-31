@@ -94,5 +94,14 @@ func _run() -> void:
 		var mat: ShaderMaterial = GroundLook.material(region,"asphalt"); GroundLook.set_detail(0)
 		check(mat.get_shader_parameter("pic_n")==null and mat.get_shader_parameter("pic_orm")==null and mat.get_shader_parameter("pic_c")!=null,"plain land needs one picture"); GroundLook.set_detail(2)
 		check(mat.get_shader_parameter("pic_n")!=null and mat.get_shader_parameter("pic_orm")!=null,"full land has bumps and shine")
+	# Approved models in place of the plain ones: every name leads to a file, near and far.
+	var lost: Array = []
+	for region: int in RealModels.REGIONS:
+		for old: String in RealModels.REGIONS[region]:
+			for v: Array in RealModels.REGIONS[region][old]:
+				if SceneKit.parts("real:"+str(v[0])).is_empty(): lost.append(v[0])
+			if not old.begins_with("shape:") and not ResourceLoader.exists("res://assets/models/%s.glb"%old): lost.append(old)
+		for what: String in RealModels.STRIP[region]: if RealModels.strip(region,what)==null: lost.append(what)
+	check(lost.is_empty(),"every plain model that is replaced has its realistic one: %s"%[lost]); SceneKit.forget()
 	check(GroundLook.material(0)==null and GroundLook.land(Color.RED).a==0.0,"other regions stay plain, land is marked")
 	print("RESULT %d failed"%failed); quit(1 if failed>0 else 0)

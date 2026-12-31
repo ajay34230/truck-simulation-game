@@ -9,7 +9,7 @@ const DESERT := [["asphalt",3.5,Vector3(0.101,0.081,0.062)],["asphalt_worn",5.0,
 	["sandy_gravel",4.0,Vector3(0.325,0.174,0.087)],["sand",7.0,Vector3(0.227,0.174,0.110)],["cracked_earth",5.0,Vector3(0.634,0.405,0.225)],["red_rock",9.0,Vector3(0.232,0.146,0.084)]]
 ## By region: file, layers, land (most of it, between, patches, steep), how much the old colour still tints it,
 ## colour of the land in light, and how much loose sand lies on the road.
-const SETS := {1:{"file":"desert","layers":DESERT,"land":["sandy_gravel","sand","cracked_earth","red_rock"],"tint":0.18,"earth":Vector3(0.56,0.375,0.235),"rock":Vector3(0.50,0.285,0.175),"loose":1.0}}
+const SETS := {1:{"file":"desert","layers":DESERT,"land":["sandy_gravel","sand","cracked_earth","red_rock"],"tint":0.18,"earth":Vector3(0.56,0.405,0.280),"rock":Vector3(0.50,0.285,0.175),"loose":1.0}}
 ## What each driving surface looks like: the layer, its colour in light, how much of it is worn, and how much sand lies on it.
 const ROADS := {"asphalt":["asphalt",Vector3(0.235,0.228,0.218),0.35,0.6],"damaged_asphalt":["asphalt_worn",Vector3(0.200,0.190,0.176),1.0,0.8],"sand":["asphalt",Vector3(0.250,0.228,0.198),0.55,1.3],
 	"concrete":["asphalt",Vector3(0.440,0.420,0.385),0.15,0.5],"gravel":["gravel_road",Vector3(0.360,0.262,0.180),0.0,0.7],"dirt":["gravel_road",Vector3(0.420,0.285,0.180),0.0,0.8],"rocky":["gravel_road",Vector3(0.340,0.245,0.170),0.0,0.5]}

@@ -66,3 +66,61 @@ skies/rosendal_park_sunset,sky,2048,sky:rosendal_park_sunset_puresky_2k.hdr,"Dim
 skies/scythian_tombs,sky,2048,sky:scythian_tombs_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/scythian_tombs_puresky,CC0
 skies/snow_field,sky,2048,sky:snow_field_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/snow_field_puresky,CC0
 skies/sunflowers,sky,2048,sky:sunflowers_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/sunflowers_puresky,CC0
+models/mudbrick_house.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/mudbrick-house/,CC0
+models/mudbrick_house_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/mudbrick-house/,CC0
+models/mudbrick_house_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/mudbrick-house/,CC0
+models/mudbrick_courtyard_wall.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/mudbrick-courtyard-wall/,CC0
+models/mudbrick_courtyard_wall_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/mudbrick-courtyard-wall/,CC0
+models/mudbrick_courtyard_wall_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/mudbrick-courtyard-wall/,CC0
+models/desert_nomad_tent.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/desert-nomad-tent/,CC0
+models/desert_nomad_tent_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/desert-nomad-tent/,CC0
+models/desert_nomad_tent_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/desert-nomad-tent/,CC0
+models/wind_turbine.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/wind-turbine/,CC0
+models/wind_turbine_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/wind-turbine/,CC0
+models/wind_turbine_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/wind-turbine/,CC0
+models/power_line_tower.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/power-line-tower/,CC0
+models/power_line_tower_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/power-line-tower/,CC0
+models/power_line_tower_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/power-line-tower/,CC0
+models/market_stall.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/market-stall/,CC0
+models/market_stall_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/market-stall/,CC0
+models/market_stall_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/market-stall/,CC0
+models/date_palm_tree.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/nature/date-palm-tree/,CC0
+models/date_palm_tree_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/nature/date-palm-tree/,CC0
+models/date_palm_tree_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/nature/date-palm-tree/,CC0
+models/highway_guardrail.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/highway-guardrail/,CC0
+models/highway_guardrail_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/highway-guardrail/,CC0
+models/highway_guardrail_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/highway-guardrail/,CC0
+models/dead_tree.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/nature/dead-tree/,CC0
+models/dead_tree_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/nature/dead-tree/,CC0
+models/dead_tree_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/nature/dead-tree/,CC0
+models/factory.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/factory/,CC0
+models/factory_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/factory/,CC0
+models/factory_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/factory/,CC0
+models/fuel_tank.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/fuel-tank/,CC0
+models/fuel_tank_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/fuel-tank/,CC0
+models/fuel_tank_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/fuel-tank/,CC0
+models/bazaar_awning_stall.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bazaar-awning-stall/,CC0
+models/bazaar_awning_stall_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bazaar-awning-stall/,CC0
+models/bazaar_awning_stall_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bazaar-awning-stall/,CC0
+models/adobe_house.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/adobe-house/,CC0
+models/adobe_house_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/adobe-house/,CC0
+models/adobe_house_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/adobe-house/,CC0
+models/desert_adobe_house.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/desert-adobe-house,CC0
+models/indian_haveli_mansion.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/indian-haveli-mansion,CC0
+models/pakistani_village_house.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/pakistani-village-house,CC0
+models/petrol_pump_station.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/petrol-pump-station,CC0
+models/industrial_metal_warehouse.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/industrial-metal-warehouse,CC0
+models/dairy_cow_shed.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/dairy-cow-shed,CC0
+models/roadside_dhaba_restaurant.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/roadside-dhaba-restaurant,CC0
+models/town_house.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/5-marla-house,CC0
+models/dromedary_camel.glb,model,1024,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/dromedary-camel,CC0
+models/namaqualand_boulder_04.glb,model,1024,approved:v0.8-free-models,"Jenelle van Heerden",https://polyhaven.com/a/namaqualand_boulder_04,CC0
+models/boulder_01.glb,model,1024,approved:v0.8-free-models,"Rico Cilliers",https://polyhaven.com/a/boulder_01,CC0
+models/searsia_lucida_a.glb,model,1024,approved:v0.8-free-models,"James Ray Cock, Jenelle van Heerden",https://polyhaven.com/a/searsia_lucida,CC0
+models/searsia_lucida_b.glb,model,1024,approved:v0.8-free-models,"James Ray Cock, Jenelle van Heerden",https://polyhaven.com/a/searsia_lucida,CC0
+models/island_tree_02.glb,model,1024,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers",https://polyhaven.com/a/island_tree_02,CC0
+models/wild_rooibos_bush_a.glb,model,1024,approved:v0.8-free-models,"James Ray Cock, Jenelle van Heerden",https://polyhaven.com/a/wild_rooibos_bush,CC0
+models/wild_rooibos_bush_b.glb,model,1024,approved:v0.8-free-models,"James Ray Cock, Jenelle van Heerden",https://polyhaven.com/a/wild_rooibos_bush,CC0
+models/wild_rooibos_bush_c.glb,model,1024,approved:v0.8-free-models,"James Ray Cock, Jenelle van Heerden",https://polyhaven.com/a/wild_rooibos_bush,CC0
+ground/kit_c.webp,model,512,docs/free_models/surface_kit on v0.8-model-textures: 27 photo surfaces,"Poly Haven, ambientCG",https://polyhaven.com/textures,CC0
+ground/kit_n.webp,model,512,docs/free_models/surface_kit on v0.8-model-textures: 27 photo surfaces,"Poly Haven, ambientCG",https://polyhaven.com/textures,CC0

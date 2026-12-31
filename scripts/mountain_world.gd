@@ -87,9 +87,9 @@ var _density_override: int = -1
 var _geometry_material: Material
 var _road_material: Material
 var _pine_impostor: ArrayMesh
-var _foliage_mesh: CylinderMesh
+var _foliage_mesh: Mesh
 var _trunk_mesh: CylinderMesh
-var _rock_mesh: SphereMesh
+var _rock_mesh: Mesh
 var _post_mesh: BoxMesh
 var _peak_mesh: ArrayMesh
 var _wood_material: StandardMaterial3D
@@ -807,13 +807,13 @@ func _ensure_resources() -> void:
 	_building_material = _material(Color("#7e99a1") if region_id == 2 else (Color("#858b84") if region_id == 8 else Color("#b4a182")))
 	_roof_material = _material(Color("#485c64") if region_id in [2,8] else Color("#735647"))
 	_sign_material = _material(Color(0.12, 0.47, 0.33))
-	_foliage_mesh = CylinderMesh.new()
-	_foliage_mesh.top_radius = 0.55 if region_id in [6,9] else 0.05
-	_foliage_mesh.bottom_radius = 1.4 if region_id in [6,9] else 0.9
-	_foliage_mesh.height = 1.8 if region_id in [6,9] else 3.3
-	_foliage_mesh.radial_segments = 5
-	_foliage_mesh.rings = 1
-	_foliage_mesh.material = _leaf_material
+	var crown := CylinderMesh.new(); _foliage_mesh = crown
+	crown.top_radius = 0.55 if region_id in [6,9] else 0.05
+	crown.bottom_radius = 1.4 if region_id in [6,9] else 0.9
+	crown.height = 1.8 if region_id in [6,9] else 3.3
+	crown.radial_segments = 5
+	crown.rings = 1
+	crown.material = _leaf_material
 	if region_id==0: _pine_impostor=_make_pine_impostor()
 	_trunk_mesh = CylinderMesh.new()
 	_trunk_mesh.top_radius = 0.10
@@ -822,12 +822,12 @@ func _ensure_resources() -> void:
 	_trunk_mesh.radial_segments = 5
 	_trunk_mesh.rings = 1
 	_trunk_mesh.material = _wood_material
-	_rock_mesh = SphereMesh.new()
-	_rock_mesh.radius = 1.0
-	_rock_mesh.height = 2.0
-	_rock_mesh.radial_segments = 6
-	_rock_mesh.rings = 2
-	_rock_mesh.material = _rock_material
+	var stone := SphereMesh.new(); _rock_mesh = stone
+	stone.radius = 1.0
+	stone.height = 2.0
+	stone.radial_segments = 6
+	stone.rings = 2
+	stone.material = _rock_material
 	_post_mesh = BoxMesh.new()
 	_post_mesh.size = Vector3(0.11, 0.91, 0.12)
 	_post_mesh.material = _post_material
@@ -837,6 +837,7 @@ func _ensure_resources() -> void:
 	_water_material = WaterLook.material(0)
 	_crate_mesh = BoxMesh.new(); _crate_mesh.size=Vector3.ONE; _crate_mesh.material=_material(Color("#b98a4e"))
 	_tuft_mesh = _make_tuft_mesh()
+	if RealModels.STRIP.has(region_id): _rock_mesh = RealModels.strip(region_id,"rock"); _tuft_mesh = RealModels.strip(region_id,"tuft"); _foliage_mesh = RealModels.strip(region_id,"tree")
 
 func _make_tuft_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1298,7 +1299,7 @@ func _add_place(chunk: Node3D, place: Dictionary) -> void:
 	var s: float = float(place.s); var side: float = float(place.side)
 	if str(place.kind)=="gate": _add_gate(chunk,s); return
 	var own := Node3D.new(); own.name = "Place_%d"%int(place.id); own.set_meta("place",int(place.id)); chunk.add_child(own); chunk = own
-	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
+	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
 	if str(place.kind)=="service": kit.basis = ServiceHall.frame(self,place).basis
 	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
 	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4 if str(place.kind)!="service" else 7.6),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
@@ -1317,7 +1318,7 @@ func _add_gate(chunk: Node3D, _s: float) -> void:
 	var mouth: float = drawn_length(); var p: Dictionary = pose(mouth)
 	var name_value: String = str(Catalog.REGIONS[int(map.roads[road_id].gate)].name)
 	_add_label(chunk,_point(mouth-0.75,0.0,TunnelPortal.SIGN_Y),name_value,Color("#f4f1e4"),0.0,-Vector3(p.forward),0.030)
-	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; var s: float = mouth-150.0; var q: Dictionary = pose(s); var side: float = -(float(q.width)*0.5+2.6)
+	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); var s: float = mouth-150.0; var q: Dictionary = pose(s); var side: float = -(float(q.width)*0.5+2.6)
 	kit.spot(_point(s,side),Vector3(q.forward))
 	for x: float in [-1.9,1.9]: kit.pole(x,-0.6,0,0.16,3.2,Color("#8d9497"))
 	kit.box(0,2.1,0,5.2,1.9,0.12,Color("#1f5fa8")); kit.flush(chunk,"Gate",400.0)

@@ -54,17 +54,19 @@ static func build(k: SceneKit, place: Dictionary) -> void:
 	if str(look[0])!="":
 		var file: String = look[0]
 		if kind=="house": file = "buildings/"+["house_roof_terrace","indian_village_house","house_flat_roof","indian_house","mud_house","houses_stacked","small_farmhouse_blue"][pick%7]
-		k.box(0,-3.2,back+float(look[1]),22,3.15,float(look[1])*2.0,Color("#8d8b84")) # level ground under it
+		k.slab(0,-3.2,back+float(look[1]),22,3.15,float(look[1])*2.0,Color("#8d8b84")) # level ground under it
 		k.model(file,0,-0.05,back+float(look[1]))
 	match kind:
 		"camp":
-			for q: float in [-7.0,0.0,7.0]: k.roof(q,0,back+4.0+absf(q)*0.2,4.6,2.8,5.4,Color(["#c46a3a","#6d8a5a","#d9c48a"][int(q/7.0)+1]))
-			k.model("cargo/timber_stack",4.0,0,back+1.0); k.model("cargo/plastic_drum",-3.6,0,back+1.0); k.box(0,-3.2,back+6,24,3.15,12,Color("#7f8a5c"))
+			for q: float in [-7.0,0.0,7.0]:
+				if k.real.has("shape:tent"): k.model("shape:tent",q,0,back+4.0+absf(q)*0.2,q*0.05); continue
+				k.roof(q,0,back+4.0+absf(q)*0.2,4.6,2.8,5.4,Color(["#c46a3a","#6d8a5a","#d9c48a"][int(q/7.0)+1]))
+			k.model("cargo/timber_stack",4.0,0,back+1.0); k.model("cargo/plastic_drum",-3.6,0,back+1.0); k.slab(0,-3.2,back+6,24,3.15,12,Color("#7f8a5c"))
 		"farm":
-			k.box(0,-3.2,back+8,26,3.15,16,Color("#8a7a55")); k.box(-6,0,back+7,9,4.2,8,Color("#a5402f")); k.roof(-6,4.2,back+7,10,2.8,8.8,Color("#5b5f62")); k.model("buildings/small_farmhouse",6.5,0,back+6)
+			k.slab(0,-3.2,back+8,26,3.15,16,Color("#8a7a55")); k.box(-6,0,back+7,9,4.2,8,Color("#a5402f")); k.roof(-6,4.2,back+7,10,2.8,8.8,Color("#5b5f62")); k.model("buildings/small_farmhouse",6.5,0,back+6)
 			for i in 3: k.model("cargo/round_hay_bale",0.0,0,back+3.0+i*1.6)
 		"pump": k.box(-9.5,0,back-1.0,0.3,6.5,0.3,Color("#54595c")); k.box(-9.5,5.2,back-1.0,2.6,1.7,0.3,Color("#c4463a"))
-		"fuel_co": k.model("buildings/gas_depot",22,-0.05,back+12.0); k.box(22,-3.2,back+12,24,3.15,24,Color("#8d8b84"))
+		"fuel_co": k.model("buildings/gas_depot",22,-0.05,back+12.0); k.slab(22,-3.2,back+12,24,3.15,24,Color("#8d8b84"))
 		"clinic": k.box(0,5.4,back+1.4,2.2,2.2,0.3,Color.WHITE); k.box(0,5.7,back+1.2,1.5,0.5,0.2,Color("#c43c33")); k.box(0,5.2,back+1.2,0.5,1.5,0.2,Color("#c43c33"))
 		"market":
 			for q: float in [-2.0,2.0]: k.model("roadside/market_stall",q,0,back+1.0)

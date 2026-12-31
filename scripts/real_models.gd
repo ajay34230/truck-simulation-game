@@ -1,0 +1,115 @@
+class_name RealModels
+extends RefCounted
+## Approved realistic models in place of the plain ones (steps P02.7, P07.8, P07.11), region by region. The names of
+## the old models and shapes stay in places.gd and scenery.gd; this table says what stands there instead.
+## Two kinds of files: Grab3D models share one shader and two stacks of 27 photo surfaces (ground/kit_c, kit_n) and
+## have a far version; Mint models bring their own small pictures.
+const FOLDER := "res://assets/realism/models/"
+const KIT := "res://assets/realism/ground/"
+## Metres from which a building shows its far version.
+const FAR: float = 95.0
+## Per region: old model or "shape:" of scenery.gd -> variants of [file, size, turn, height]. A file with "_far" is
+## light enough to stand in hundreds.
+const DESERT := {
+	"nature/rock_large":[["namaqualand_boulder_04",1.1,0.0,-0.15],["boulder_01",1.7,1.0,-0.1],["namaqualand_boulder_04",0.7,2.4,-0.15]],
+	"nature/bush_dry":[["wild_rooibos_bush_a",3.4,0.0,-0.02],["wild_rooibos_bush_b",3.6,0.0,-0.02],["wild_rooibos_bush_c",3.8,0.0,-0.02],["searsia_lucida_b",1.0,0.0,-0.03]],
+	"nature/bush_green":[["searsia_lucida_a",1.5,0.0,-0.03],["searsia_lucida_b",1.6,1.0,-0.03]],
+	"nature/palm_tree":[["date_palm_tree_far",1.25,0.0,-0.1]],"nature/coconut_palm":[["date_palm_tree_far",1.4,1.0,-0.1]],
+	"nature/dead_tree":[["dead_tree_far",1.1,0.0,-0.1],["island_tree_02",1.5,0.0,-0.05]],"nature/cactus":[["island_tree_02",1.3,0.0,-0.05],["searsia_lucida_a",1.3,0.0,-0.03]],
+	"nature/pine_tree":[["island_tree_02",1.6,0.0,-0.05]],"nature/broadleaf_tree":[["island_tree_02",1.7,0.0,-0.05]],"nature/broadleaf_tree_large":[["island_tree_02",2.1,0.0,-0.05]],
+	"roadside/market_stall":[["market_stall",1.0,0.0,0.0],["bazaar_awning_stall",1.0,0.0,0.0]],"roadside/indian_tea_stall":[["bazaar_awning_stall",1.0,0.0,0.0]],
+	"buildings/mud_house":[["mudbrick_house",1.35,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],"buildings/house_flat_roof":[["adobe_house",1.0,0.0,-0.05],["pakistani_village_house",1.2,0.0,-0.05]],
+	"buildings/house_roof_terrace":[["town_house",1.0,0.0,-0.05]],"buildings/indian_village_house":[["pakistani_village_house",1.2,0.0,-0.05]],"buildings/indian_house":[["indian_haveli_mansion",1.0,0.0,-0.05]],
+	"buildings/houses_stacked":[["mudbrick_house",1.5,0.0,-0.05]],"buildings/small_farmhouse_blue":[["desert_adobe_house",1.4,0.0,-0.05]],"buildings/small_farmhouse":[["desert_adobe_house",1.4,0.0,-0.05]],
+	"buildings/tin_shed":[["industrial_metal_warehouse",1.0,0.0,-0.05]],"buildings/fuel_station":[["petrol_pump_station",1.45,0.0,-0.05]],"buildings/flats_cream":[["indian_haveli_mansion",1.25,0.0,-0.05]],
+	"buildings/row_houses":[["indian_haveli_mansion",1.1,0.0,-0.05]],"buildings/dairy_farm_yard":[["dairy_cow_shed",1.6,0.0,-0.05]],
+	"shape:turbine":[["wind_turbine",2.6,0.0,-0.3]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],
+	"shape:tent":[["desert_nomad_tent",1.2,0.0,-0.05]],"shape:broken wall":[["mudbrick_courtyard_wall",1.6,0.0,-0.1]]
+}
+const REGIONS := {1:DESERT}
+## More or less sand on a model than the usual 0.35, how high up it lies, and its colour there.
+const SANDY := {"dead_tree":[0.25,2.0],"date_palm_tree":[0.3,1.0]}
+const DUST := Vector3(0.70,0.50,0.35)
+static var _shader: Shader
+
+static func table(region: int) -> Dictionary: return REGIONS.get(region,{})
+
+## The variant that stands at a place: the same one every time.
+static func pick(list: Array, at: Vector3) -> Array: return list[posmod(roundi(at.x*1.7)+roundi(at.z*2.3),list.size())]
+
+## Gives the meshes of a model their surfaces. Files that bring their own pictures stay as they are.
+static func dress(file: String, parts: Array) -> void:
+	var shade: String = FOLDER+file.trim_suffix("_far")+"_shade.png"
+	if not ResourceLoader.exists(shade): return
+	if _shader==null: _shader = Shader.new(); _shader.code = CODE
+	var mat := ShaderMaterial.new(); mat.shader = _shader; mat.set_shader_parameter("surface_albedo",load(KIT+"kit_c.webp")); mat.set_shader_parameter("surface_normal_rough",load(KIT+"kit_n.webp")); mat.set_shader_parameter("shade",load(shade))
+	var sand: Array = SANDY.get(file.trim_suffix("_far"),[0.35,1.4]); mat.set_shader_parameter("dust",sand[0]); mat.set_shader_parameter("dust_height",sand[1]); mat.set_shader_parameter("dust_colour",DUST)
+	for part: Array in parts:
+		var mesh: Mesh = part[0]
+		for k in mesh.get_surface_count():
+			var own: Material = mesh.surface_get_material(k)
+			if own==null or own.resource_name!="world_glass": mesh.surface_set_material(k,mat)
+
+## Small things of the road strip (mountain_world.gd): what -> [file, size, height of its foot].
+const STRIP := {1:{"rock":["namaqualand_boulder_04",0.62,-0.40],"tuft":["wild_rooibos_bush_a",1.9,-0.02],"tree":["island_tree_02",1.35,-2.45]}}
+
+## One mesh at the size of the plain thing it replaces, so that all places and sizes stay. Null: no real one yet.
+static func strip(region: int, what: String) -> Mesh:
+	if not STRIP.has(region): return null
+	var v: Array = STRIP[region][what]; var part: Array = SceneKit.parts("real:"+str(v[0]))[0]; var source: Mesh = part[0]
+	var to: Transform3D = Transform3D(Basis.from_scale(Vector3.ONE*float(v[1])),Vector3(0,float(v[2]),0))*Transform3D(part[1])
+	var arrays: Array = source.surface_get_arrays(0); var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]; arrays[Mesh.ARRAY_VERTEX] = to*points
+	var made := ArrayMesh.new(); made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays); made.surface_set_material(0,source.surface_get_material(0)); return made
+
+## Made by the texture work (surface_kit/world_surface.gdshader on branch v0.8-model-textures); here its colours are
+## turned into light, as the sky and the land have it.
+const CODE := "shader_type spatial;
+// One material for every model: colour comes from the mesh, detail from one shared picture stack.
+// UV = metres / tile size, UV2 = the model's own shade picture (below 0: none), COLOR.rgb = paint, COLOR.a = surface * 8 + wear.
+render_mode cull_disabled;
+uniform sampler2DArray surface_albedo : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray surface_normal_rough : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D shade : repeat_disable, filter_linear_mipmap;
+uniform float dust : hint_range(0.0, 1.0) = 0.35;
+uniform float dust_height = 1.4;
+uniform vec3 dust_colour = vec3(0.60, 0.51, 0.40);
+const float METAL[27] = float[](0.000, 1.000, 0.350, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.250, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000);
+varying flat float layer;
+varying flat float wear;
+varying float height;
+void vertex() {
+	float a = floor(COLOR.a * 255.0 + 0.5);
+	layer = floor(a / 8.0);
+	wear = (a - layer * 8.0) / 7.0;
+	height = VERTEX.y;
+}
+void fragment() {
+	// all colours are handled as screen (sRGB) values, the way the Compatibility renderer lights them
+	vec3 tint = COLOR.rgb;
+	vec3 d = texture(surface_albedo, vec3(UV, layer)).rgb * 1.648;
+	vec3 nr = texture(surface_normal_rough, vec3(UV, layer)).rgb;
+	vec3 own = UV2.x < 0.0 ? vec3(1.0) : texture(shade, UV2).rgb * 1.878;
+	// slow, soft pattern against repeats; the sharp one places chips and rust on edges
+	float soft = clamp(texture(surface_albedo, vec3(UV * 0.23 + 0.17, 2.0), 4.0).b * 1.648, 0.5, 1.3);
+	float r = nr.b;
+	float m = METAL[int(layer)];
+	vec3 c = tint * d * own * mix(1.0, soft, 0.16 * (1.0 - m));
+	if (wear > 0.0) {
+		float chip = texture(surface_albedo, vec3(UV * 1.9 + 0.31, 2.0)).b * 1.648;
+		float bare = 1.0 - smoothstep(wear * 0.55 - 0.05, wear * 0.55 + 0.05, chip);
+		c = mix(c, mix(vec3(0.34, 0.21, 0.14), vec3(0.52, 0.51, 0.50), step(0.5, wear) * soft * 0.6), bare * 0.9);
+		r = mix(r, 0.72, bare);
+		m = mix(m, 0.35, bare);
+	}
+	float dusty = dust * clamp(1.0 - height / dust_height, 0.0, 1.0) * clamp(soft, 0.35, 1.0);
+	c = mix(c, dust_colour, dusty);
+	r = mix(r, 0.95, dusty);
+	m *= 1.0 - dusty;
+	c = clamp(c, vec3(0.0), vec3(1.0));
+	ALBEDO = pow(c, vec3(1.4)); // between screen and light values: as bright as on the sheets the owner approved
+	ROUGHNESS = r;
+	METALLIC = m;
+	SPECULAR = 0.5;
+	NORMAL_MAP = vec3(nr.rg, 1.0);
+	NORMAL_MAP_DEPTH = 0.9;
+}"

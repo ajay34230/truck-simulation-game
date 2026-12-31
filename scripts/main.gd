@@ -1630,7 +1630,7 @@ func _apply_settings(values: Dictionary) -> void:
 	if picture != _picture: smooth.reset(); _slow_told = false; _picture = picture
 	_chosen = chosen
 	camera.fov = float(values.get("fov",67.0))
-	var fine: int = int(values.get("surface_detail",1)); GroundLook.set_detail(fine); RealismKit.set_detail(fine)
+	var fine: int = int(values.get("surface_detail",1)); GroundLook.set_detail(fine); WaterLook.set_plain(int(values.get("reflections",1))==0); RealismKit.set_detail(fine)
 	_apply_smooth()
 	sun.light_energy = float(values.get("brightness",1.0))*(WeatherScript.SHADOW_LIGHT if sun.shadow_enabled else 1.0)
 	world.set_quality(quality); world.set_vegetation_density(mini(1,int(values.get("vegetation_density",1))) if bool(values.get("battery_saver",false)) else int(values.get("vegetation_density",1)))

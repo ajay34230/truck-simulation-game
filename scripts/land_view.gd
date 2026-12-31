@@ -159,7 +159,10 @@ func _make_plants(key: Vector2i, open: Array[Vector2i], parent: Node3D) -> void:
 		if _in_water(x,z,y) or land.in_dig(x,z): continue
 		list.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(0.8,1.5)),Vector3(x,y-0.35,z)))
 	if list.is_empty(): return
-	var part: Array = SceneKit.parts("nature/"+str(pick[0]))[0]
+	var file: String = "nature/"+str(pick[0]); var real: Dictionary = RealModels.table(int(region.id)); var part: Array = []
+	if real.has(file):
+		var v: Array = RealModels.pick(real[file],Vector3(key.x*31.0,0,key.y*17.0)); part = SceneKit.parts("real:"+str(v[0]))[0].duplicate(); part[1] = Transform3D(Basis.from_scale(Vector3.ONE*float(v[1])),Vector3(0,0.3,0))*Transform3D(part[1])
+	else: part = SceneKit.parts(file)[0]
 	var batch := MultiMesh.new(); batch.transform_format = MultiMesh.TRANSFORM_3D; batch.mesh = part[0]; batch.instance_count = list.size()
 	for i in list.size(): batch.set_instance_transform(i,list[i]*Transform3D(part[1]))
 	var item := MultiMeshInstance3D.new(); item.name = "Plants"; item.multimesh = batch; item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
