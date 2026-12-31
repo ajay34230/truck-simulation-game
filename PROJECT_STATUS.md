@@ -10,7 +10,9 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
-| 22:25 | City footpaths: raised path with yellow and black kerb and a low compound wall on both sides, let down and led round the corner at every junction, street lamps and trees; barriers only on bridges and above steep drops. 71 km of path in the city region, also on city roads of other regions |
+| 22:20 | Paintings on the truck itself: roof, wall behind the cab, cab sides and cab roof, and a painted board over the windscreen; every truck can wear one, eight trucks come with one, put back for free |
+| 22:10 | His words: "Finish credit here first", "25 dollar left". Plan: paintings on roof and cab, small look-around joystick, then stop here; the work carries on in Claude Code from HANDOFF.md |
+| 22:05 | City footpaths: raised path with yellow and black kerb and a low compound wall on both sides, let down and led round the corner at every junction, street lamps and trees; barriers only on bridges and above steep drops. 71 km of path in the city region, also on city roads of other regions |
 | 22:01 | Wish: "Add similar textures too above the truck too like beautiful painting and all": paintings also on the roof and on the cab, with a painted board over the windscreen |
 | 21:58 | He keeps the American highway truck: "A, keep it as it is" (stop P06.13 passed) |
 | 21:55 | All 63 test groups pass with the real truck bodies; windows of the Summit Hauler are glass again; pictures of every truck and of an Indian highway truck to choose from sent to him |

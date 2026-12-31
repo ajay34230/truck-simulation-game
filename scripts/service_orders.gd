@@ -35,7 +35,7 @@ static func lines(economy: MountainEconomy, truck: int, order: Dictionary, state
 		if MountainEconomy.COMPONENTS.has(c) and economy.component_level(truck,c) < MountainEconomy.MAX_LEVEL: out.append([str(MountainEconomy.COMPONENT_NAMES[c]),economy.component_price(truck,c),"wheel" if c == "tyres" else "tool",economy.component_level(truck,c)+1])
 	for part: String in order.looks:
 		var id: String = str(order.looks[part]); var price: int = Fleet.extra_price(part,id)
-		if price >= 0 and economy.extra(truck,part) != id: out.append([Fleet.extra_name(part,id),0 if economy.has_extra(part,id) else price,"paint" if part in ["stripe","art"] else "tool"])
+		if price >= 0 and economy.extra(truck,part) != id: out.append([Fleet.extra_name(part,id),0 if economy.has_extra(part,id,truck) else price,"paint" if part in ["stripe","art"] else "tool"])
 	if not str(order.color).is_empty() and str(order.color) != str(economy.truck_colors[truck]): out.append(["Paint",0,"paint"])
 	return out
 

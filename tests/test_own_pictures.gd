@@ -17,7 +17,10 @@ func _run() -> void:
 	check(wide.is_empty(),"no picture of the road is wider than 1024: %s"%[wide])
 	for one: String in ["sign_direction_green","sign_place_name","sign_km_stone","sign_small","menu_background"]: check(OwnPicture.get_picture(one)!=null,one+" is there")
 	for id: String in ["peacock","sunrise","tigers"]: check(Fleet.art(id)!=null and Fleet.extra_price("art",id)>0,"truck painting "+id)
-	check(Fleet.art("plain")==null and not Fleet.extras_for("open").has("art") and Fleet.extras_for("box").has("art") and Fleet.extras_for("trailer").has("art"),"a painting is offered only where there are flat sides for it")
+	check(Fleet.art("plain")==null and Fleet.extras_for("open").has("art") and Fleet.extras_for("trailer").has("art"),"every truck can wear a painting: cab, roof and the board over the windscreen")
+	var bank: RefCounted = load("res://scripts/economy.gd").new(); bank.save_path="user://own_pictures_test.cfg"; var money: int = bank.coins
+	check(bank.extra(0,"art")=="elephants" and bank.fit_extra(0,"art","plain") and bank.extra(0,"art")=="plain" and bank.fit_extra(0,"art","elephants") and bank.coins==money,"the painting a truck comes with can be taken off and put back for free")
+	check(not bank.has_extra("art","elephants",1),"another truck has to buy that painting")
 	var traffic: RefCounted = load("res://scripts/traffic_fleet.gd").new()
 	check(traffic._sheets("city_bus").size()==4 and traffic._sheets("box_truck_small").size()==14,"four painted buses and fourteen painted trucks drive in the traffic")
 	var main: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(main); await process_frame

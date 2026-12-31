@@ -8,24 +8,25 @@ const FOLDER: String = "res://assets/vehicles/"
 ## area; lamp and signal = where the right head lamp and front indicator are, in metres of the drawn truck.
 const REAL_FOLDER: String = "res://assets/realism/trucks/"
 const REAL: Dictionary = {
-	"semi_truck_tractor":{"mean":0.054,"lamps":[Vector3(0.93,1.11,-3.90),Vector3(0.77,1.11,-3.90)],"signal":Vector3(0.98,1.37,-3.33)},
+	"semi_truck_tractor":{"mean":0.054,"lamps":[Vector3(0.93,1.11,-3.90),Vector3(0.77,1.11,-3.90)],"signal":Vector3(0.98,1.37,-3.33),"cab":Vector4(-1.45,1.75,1.25,3.0)},
 	"semi_box_trailer":{"mean":0.6985,"panel":Vector4(-6.03,6.03,1.18,3.86)}, # flat sides: from, to along the length, bottom, top
 	# The next ones give their places in metres of the model file ("own"), because several trucks of other lengths wear them.
 	# split = z behind the cab; behind it "second" is painted (without it the model's own colour stays), mean_2 = brightness there.
 	# points = where bought parts go, see truck_parts.gd. bed = floor height, middle and length of an open bed, where the goods stand. covered = the goods are not seen.
-	"single_cab_pickup_truck":{"own":true,"mean":0.672,"lamps":[Vector3(0.61,0.83,-2.19)],"signal":Vector3(0.71,0.85,-2.05),"bed":Vector3(0.78,1.24,1.9),
+	"single_cab_pickup_truck":{"own":true,"mean":0.672,"lamps":[Vector3(0.61,0.83,-2.19)],"signal":Vector3(0.71,0.85,-2.05),"cab":Vector4(-2.3,2.35,0.45,1.70),"bed":Vector3(0.78,1.24,1.9),
 		"points":{"roof":1.68,"front_top":-0.66,"cab_half":0.62,"cab_back":0.16,"nose":-2.32,"bumper":0.55}},
 	"indian_decorated_truck":{"own":true,"mean":0.222,"lamps":[Vector3(0.75,1.22,-3.58)],"signal":Vector3(0.93,0.92,-3.70),"split":-1.08,"covered":true,
 		"points":{"roof":2.98,"front_top":-2.95,"cab_half":0.95,"cab_back":-1.12,"nose":-3.74,"visor_y":2.58,"visor_z":-3.42}},
-	"cargo_lorry":{"own":true,"mean":0.115,"lamps":[Vector3(0.74,0.89,-3.88)],"signal":Vector3(0.88,0.89,-3.84),"bed":Vector3(1.26,1.20,5.0)},
-	"mini_cargo_truck":{"own":true,"mean":0.618,"mean_2":0.166,"lamps":[Vector3(0.495,0.80,-2.07)],"signal":Vector3(0.49,0.60,-2.08),"split":-0.50,"bed":Vector3(0.90,0.80,2.4)},
-	"refrigerated_truck":{"own":true,"mean":0.713,"split":-1.62,"lamps":[Vector3(0.84,0.97,-3.38)],"signal":Vector3(0.97,0.99,-3.25),"panel":Vector4(-1.58,3.40,0.92,3.20),
+	"cargo_lorry":{"own":true,"mean":0.115,"lamps":[Vector3(0.74,0.89,-3.88)],"signal":Vector3(0.88,0.89,-3.84),"cab":Vector4(-3.75,-1.5,0.95,2.75),"bed":Vector3(1.26,1.20,5.0)},
+	"mini_cargo_truck":{"own":true,"mean":0.618,"mean_2":0.166,"lamps":[Vector3(0.495,0.80,-2.07)],"signal":Vector3(0.49,0.60,-2.08),"cab":Vector4(-2.05,-0.5,0.4,1.95),"split":-0.50,"bed":Vector3(0.90,0.80,2.4),
+		"points":{"roof":1.86,"front_top":-1.42,"cab_half":0.68,"cab_back":-0.5,"nose":-2.1}},
+	"refrigerated_truck":{"own":true,"mean":0.713,"split":-1.62,"lamps":[Vector3(0.84,0.97,-3.38)],"signal":Vector3(0.97,0.99,-3.25),"cab":Vector4(-3.4,-1.62,0.75,2.42),"panel":Vector4(-1.58,3.40,0.92,3.20),
 		"points":{"roof":2.38,"front_top":-3.0,"cab_half":0.95,"cab_back":-1.72,"nose":-3.46}},
 	"red_cargo_truck":{"own":true,"mean":0.064}, # traffic only
 	"water_tanker":{"file":"water_tanker_truck"},
 	"milk_tanker":{"file":"water_tanker_truck","second":Color("#f2f4f0")},
 	"fuel_tanker":{"file":"water_tanker_truck","second":Color("#d8652a")},
-	"water_tanker_truck":{"own":true,"mean":0.789,"mean_2":0.178,"lamps":[Vector3(0.50,0.81,-3.87)],"signal":Vector3(0.58,0.81,-3.84),"split":-2.17,
+	"water_tanker_truck":{"own":true,"mean":0.789,"mean_2":0.178,"lamps":[Vector3(0.50,0.81,-3.87)],"signal":Vector3(0.58,0.81,-3.84),"cab":Vector4(-3.8,-2.17,1.1,2.68),"split":-2.17,
 		"points":{"roof":2.66,"front_top":-3.52,"cab_half":0.62,"cab_back":-2.26,"nose":-3.87,"stripe":-2.1}}
 }
 const PAINT: Shader = preload("res://scripts/truck_paint.gdshader")
@@ -88,7 +89,7 @@ static func build(name: String, color: Color, length: float, width: float, radiu
 	# The player's colour goes on the painted area; tank or box keep the model's own.
 	if REAL.has(file):
 		for n: Node in root.find_children("*","MeshInstance3D",true,false):
-			var m: MeshInstance3D = n; m.material_override = _coat(file); _coat(file).set_shader_parameter("art",art); _coat(file).set_shader_parameter("has_art",art!=null and REAL[file].has("panel"))
+			var m: MeshInstance3D = n; m.material_override = _coat(file); _coat(file).set_shader_parameter("art",art); _coat(file).set_shader_parameter("has_art",art!=null and (REAL[file].has("panel") or REAL[file].has("cab"))); _coat(file).set_shader_parameter("cab",REAL[file].get("cab",Vector4.ZERO))
 			if REAL[file].has("panel"): _coat(file).set_shader_parameter("panel",REAL[file].panel)
 			var rolls: bool = REAL[file].has("own") and m.name!="body" # wheels keep their own steel
 			m.set_instance_shader_parameter("paint_1",Color(color,0.0 if rolls else 1.0)); m.set_instance_shader_parameter("paint_2",Color(0,0,0,0) if rolls else REAL[name].get("second",Color(0,0,0,0)))

@@ -258,7 +258,7 @@
       "uses": []
     },
     "scripts/economy.gd": {
-      "sha256": "261ebaebfa62d63b9633866db40bfb9cf24d157a3c7194747910cc5428bc8126",
+      "sha256": "611e089eae7ac1a55a5ce438e7d0b1d3c4859ce3abe7e2232819bed1c5fe59f5",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -406,7 +406,7 @@
       "uses": []
     },
     "scripts/fleet.gd": {
-      "sha256": "918c3fa21679473a45d9fc9820477484d64e4dd5ec872f5caf3f107703d15d6c",
+      "sha256": "8d0e94461406b928d33dc610e4ff3671875e8a76ba3c598b02d2e516aa9a2c58",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -1996,7 +1996,7 @@
       ]
     },
     "scripts/service_orders.gd": {
-      "sha256": "8a185eedb5873e493b3c8460d70f08cd1c9ad34273cfc522e8540f05b03158ef",
+      "sha256": "153c9efbaaca3403efa1a4e0bb4891c098e50cb4778e875083f474879cd7cbd8",
       "class": "ServiceOrders",
       "functions": [],
       "signals": [],
@@ -2466,7 +2466,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "61d161f5a3b3bfc127b36f0ea3405b416bac804b292a38987f4bccf181b223c4",
+      "sha256": "5669e83e258e0b73e0bf79751ca26029053105f52150f9921919f9f1f73c44de",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2678,7 +2678,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "033e72b3d2f92dcf2682c04995d0a6f112ee3ee1505e34d7639265c20cb00cf5",
+      "sha256": "8f5cb95ad644f6d34d6979a03c724f5f8be9d0336c01386c6d09cbb00af9c704",
       "class": "TruckModel",
       "functions": [],
       "signals": [],
@@ -2691,7 +2691,7 @@
       ]
     },
     "scripts/truck_parts.gd": {
-      "sha256": "131da773e000b942ed2a47e6c42794cf491df7b321c493ed8671cfefd481d915",
+      "sha256": "022a6b9cabd16e699a5c1855eee2fc16cce3ab4a8f75d58534e55147959f61c9",
       "class": "TruckParts",
       "functions": [],
       "signals": [],

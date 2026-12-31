@@ -95,6 +95,7 @@ static func fit(truck: Node3D, visual: Node3D, pivots: Array[Node3D]) -> void:
 	var level := func(c: String) -> int: return clampi(roundi(float(truck.upgrades.get(c,0))),0,5)
 	var parts: Array = []
 	for c: String in SHOWN: parts.append_array(shown(c,level.call(c)))
+	var art: Texture2D = Fleet.art(str(look.get("art","plain")))
 	if parts.is_empty() and look.is_empty(): return
 	var p: Dictionary = points(truck,visual); var size: float = [0.8,0.95,1.1][int(truck.frame)]
 	var root := Node3D.new(); root.name = "Parts"; visual.add_child(root)
@@ -127,10 +128,25 @@ static func fit(truck: Node3D, visual: Node3D, pivots: Array[Node3D]) -> void:
 	for i in lamps:
 		var x: float = (float(i)-float(lamps-1)*0.5)*float(p.cab_half)*(0.42 if lamps==4 else 1.0)
 		_put(root,"RoofLamp","spot_lamp",Vector3(x,roof+0.13*size,top+0.22),Vector3.ONE*0.23*size)
+	if art!=null: _crown(root,art,Vector3(0,roof+(0.10 if lamps==0 else 0.42)*size,top+(0.10 if lamps==0 else 0.52)),float(p.cab_half)*1.9,0.42*size)
 	var horns: int = {"deep":1,"tune":2}.get(str(look.get("horn","plain")),0)
 	for i in horns:
 		var x: float = 0.0 if horns==1 else (float(i)-0.5)*float(p.cab_half)*0.75
 		_put(root,"AirHorn","air_horn",Vector3(x,roof+0.10*size,top+0.95),Vector3(0.20,0.20,0.52+0.12*float(i))*size,Vector3.ZERO,"chrome")
+
+## The painted board over the windscreen, higher in the middle, with the owner's picture on both faces and a gold foot.
+static func _crown(root: Node3D, art: Texture2D, at: Vector3, wide: float, tall: float) -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for face: float in [-1.0,1.0]:
+		st.set_normal(Vector3(0,0,face))
+		for k in 12:
+			var u0: float = float(k)/12.0; var u1: float = float(k+1)/12.0; var h: Callable = func(u: float) -> float: return tall*(0.62+0.38*sin(u*PI))
+			var p: Array[Vector3] = [Vector3((u0-0.5)*wide,0,face*0.025),Vector3((u0-0.5)*wide,h.call(u0),face*0.025),Vector3((u1-0.5)*wide,0,face*0.025),Vector3((u1-0.5)*wide,h.call(u1),face*0.025)]
+			for q: int in ([0,1,2,2,1,3] if face<0.0 else [0,2,1,1,2,3]):
+				var x: float = p[q].x/wide; var y: float = p[q].y/tall; st.set_uv(Vector2(0.5+face*x*0.96,lerpf(0.36,0.12,y))); st.add_vertex(p[q])
+	var item := MeshInstance3D.new(); item.name = "CrownBoard"; item.mesh = st.commit(); item.position = at-Vector3.UP*tall*0.35; item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := StandardMaterial3D.new(); m.albedo_texture = art; m.roughness = 0.4; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.texture_repeat = false; item.material_override = m; root.add_child(item)
+	_bar(root,"CrownFoot",item.position+Vector3(-wide*0.5,0,0),item.position+Vector3(wide*0.5,0,0),0.05,"gold")
 
 ## New tyres, rims and the brake discs behind them. pivot = what rolls; a pivot in the middle carries a whole axle.
 static func _wheels(pivots: Array[Node3D], radius: float, tyre_width: float, width: float, parts: Array, rim: String, tyres: int, brakes: int) -> void:

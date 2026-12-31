@@ -13,6 +13,7 @@ instance uniform vec4 dirt = vec4(0.45, 0.36, 0.26, 0.0); // colour of the dirt,
 uniform bool has_art = false;
 uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_disable; // sides above, back below left (tools/make_own_pictures.py)
 uniform vec4 panel = vec4(0.0); // along the length from, to, bottom, top
+uniform vec4 cab = vec4(0.0); // painted part of the cab: along the length from, to, bottom, top; only where body paint is
 varying vec3 place;
 varying vec3 out_way;
 
@@ -37,6 +38,24 @@ void fragment() {
 		} else if (out_way.z > 0.8 && place.z > panel.y - 0.12 && abs(place.x) < 1.05) {
 			at = vec2(place.x / 2.1 + 0.5, (mix(panel.z, panel.w, 0.91) - place.y) / 2.1);
 			if (at.y > 0.0 && at.y < 1.0) { c = texture(art, clamp(at, 0.005, 0.995) * 0.5 + vec2(0.0, 0.5)).rgb * clamp(mix(1.0, light, 0.55), 0.3, 1.2); drawn = 1.0; }
+		}
+	}
+	if (has_art && drawn < 0.5) {
+		vec2 at = vec2(-1.0); float much = 1.0;
+		if (panel.y > panel.x && place.z > panel.x - 0.12 && place.z < panel.y + 0.12) {
+			float tall = panel.w - panel.z; float copies = max(1.0, round((panel.y - panel.x) / tall / 2.25)); float x = clamp(place.x / 2.5 + 0.5, 0.0, 1.0);
+			if (out_way.y > 0.8 && place.y > panel.w - 0.12) at = vec2(fract((place.z - panel.x) / (panel.y - panel.x) * copies), x); // roof
+			else if (out_way.z < -0.8 && place.z < panel.x + 0.12 && place.y > panel.z) at = vec2(0.75 - 0.5 * x, clamp((panel.w - place.y) / tall, 0.0, 1.0)); // wall behind the cab
+		}
+		if (cab.y > cab.x && place.z > cab.x && place.z < cab.y) {
+			float wide = cab.y - cab.x; float tall = cab.w - cab.z; float along = (place.z - cab.x) / wide;
+			if (abs(out_way.x) > 0.7 && place.y > cab.z && place.y < cab.w) { along = out_way.x > 0.0 ? 1.0 - along : along; at = vec2(0.5 + (along - 0.5) * min(1.0, wide / tall * 0.5), (cab.w - place.y) / tall); }
+			else if (out_way.y > 0.6 && place.y > cab.w - 0.5) at = vec2(0.5 - (place.x / 2.3) * 0.96, along);
+			much = smoothstep(0.35, 0.75, orm.r);
+		}
+		if (at.x >= 0.0) {
+			vec2 dx = dFdx(place.xy + place.zz) * 0.12, dy = dFdy(place.xy + place.zz) * 0.12;
+			vec3 p = textureGrad(art, vec2(clamp(at.x, 0.004, 0.996), clamp(at.y, 0.004, 0.996) * 0.5), dx, dy).rgb; drawn = much; c = mix(c, p * clamp(mix(1.0, light, 0.5), 0.35, 1.25), much);
 		}
 	}
 	// Dirt lies thick near the ground and in streaks further up.

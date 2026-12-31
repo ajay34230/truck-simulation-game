@@ -65,7 +65,7 @@ var truck_wear: Array = _fill({})
 var truck_dirt: Array = _fill(0.0) # 0 clean to 1, only looks
 var upgrade_investments: Array = _fill(0)
 var bodies: Array = _fill([]) # extra bodies bought for each truck
-var extras: Array = _fill({}) # what is on each truck, by part, see Fleet.EXTRAS
+var extras: Array = _first_looks() # what is on each truck, by part, see Fleet.EXTRAS
 var extras_owned: Array = [] # "part/id"
 var drivers: Array = _fill({}) # hired driver of each truck, see Company
 var fitted: Array = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
@@ -181,7 +181,7 @@ func load_progress() -> void:
 		drivers[i] = Company.valid(at.call("drivers",i,{}))
 		var look: Variant = at.call("extras",i,{})
 		if look is Dictionary:
-			for part: String in Fleet.EXTRAS: if look.get(part,"") is String and has_extra(part,str(look.get(part,""))): extras[i][part] = str(look[part])
+			for part: String in Fleet.EXTRAS: if look.get(part,"") is String and has_extra(part,str(look.get(part,"")),i): extras[i][part] = str(look[part])
 		var stamp: Variant = at.call("service_stamps",i,{})
 		if stamp is Dictionary and stamp.get("trip","") is String and valid_journey_id(str(stamp.get("trip",""))): service_stamps[i] = {"trip":str(stamp.trip),"count":int(_num(stamp.get("count",0),0,0,100000))}
 		var extra_bodies: Variant = at.call("bodies",i,[])
@@ -267,7 +267,7 @@ func own(first: int) -> void:
 	for i in TRUCKS.size(): owned[i] = i < maxi(1,first)
 
 func _empty_garage() -> void:
-	service_stamps = _fill({}); truck_fuel = _fill(100.0); extras = _fill({}); extras_owned = []; drivers = _fill({})
+	service_stamps = _fill({}); truck_fuel = _fill(100.0); extras = _first_looks(); extras_owned = []; drivers = _fill({})
 	owned = _fill(false,true); upgrades = _fill(0); component_upgrades = _fill({}); truck_damage = _fill(0.0); truck_wear = _fill({}); truck_dirt = _fill(0.0); upgrade_investments = _fill(0); bodies = _fill([])
 	truck_colors = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color)); fitted = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
 
@@ -321,7 +321,13 @@ func buy_body(i: int, name: String) -> bool:
 	save_progress()
 	return true
 
-func has_extra(part: String, id: String) -> bool: return Fleet.extra_price(part,id)==0 or extras_owned.has(part+"/"+id)
+static func _first_looks() -> Array:
+	var out: Array = []
+	for i in TRUCKS.size(): out.append(Fleet.first_look(i))
+	return out
+
+## Bought, free, or the painting that this truck came with.
+func has_extra(part: String, id: String, truck: int = -1) -> bool: return Fleet.extra_price(part,id)==0 or extras_owned.has(part+"/"+id) or (id!="" and str(Fleet.first_look(truck).get(part,""))==id)
 
 func extra(i: int, part: String) -> String: return str(extras[i].get(part,"plain")) if _valid_truck(i) else "plain"
 
@@ -329,7 +335,7 @@ func extra(i: int, part: String) -> String: return str(extras[i].get(part,"plain
 func fit_extra(i: int, part: String, id: String) -> bool:
 	var price: int = Fleet.extra_price(part,id)
 	if not _valid_truck(i) or not owned[i] or price < 0: return false
-	if not has_extra(part,id):
+	if not has_extra(part,id,i):
 		if coins < price: return false
 		_spend(price); extras_owned.append(part+"/"+id)
 	extras[i][part] = id; save_progress()
@@ -366,6 +372,7 @@ func truck_catalog() -> Array:
 		t.body = body(i); t.can_change_body = Fleet.can_change(i); t.body_name = str(Fleet.BODIES[body(i)].name)
 		t.bodies = Fleet.bodies().map(func(b: String) -> Dictionary: return {"id":b,"name":str(Fleet.BODIES[b].name),"owned":has_body(i,b),"on":b==body(i),"price":Fleet.body_price(i,b),"kg":roundi(float(TRUCKS[i].capacity_kg)*(1.0 if b==str(TRUCKS[i].body) else float(Fleet.BODIES[b].room)))})
 		t.extras = extras[i].duplicate(); t.extras_owned = extras_owned.duplicate()
+		for part: String in Fleet.first_look(i): t.extras_owned.append(part+"/"+str(Fleet.first_look(i)[part]))
 		t.color = str(truck_colors[i])
 		t.colors = COLORS.duplicate()
 		t.damage = float(truck_damage[i])
@@ -472,7 +479,7 @@ func sell(i: int) -> bool:
 	truck_damage[i] = 0.0
 	truck_wear[i]={}; truck_dirt[i]=0.0
 	upgrade_investments[i] = 0
-	service_stamps[i] = {}; extras[i] = {}; drivers[i] = {}; bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
+	service_stamps[i] = {}; extras[i] = Fleet.first_look(i); drivers[i] = {}; bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
 	truck_colors[i] = TRUCKS[i].color
 	if selected_truck == i: selected_truck = 0
 	drivers[selected_truck] = {} # the player always has a truck to drive
