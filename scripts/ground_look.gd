@@ -1,0 +1,130 @@
+class_name GroundLook
+extends RefCounted
+## Real land and road surfaces of a region (steps P07.2 to P07.7). A region without a line in SETS keeps its plain
+## colours. The meshes only say what is land: `land()` puts that into the alpha of the vertex colour; everything
+## else in the same mesh (lines, barriers) stays painted. The picture never decides the grip: that is RoadSurface.
+const FOLDER := "res://assets/realism/ground/"
+## Layers in the order of tools/make_ground_set.py: name, metres one picture covers, mean colour in light.
+const DESERT := [["asphalt",3.5,Vector3(0.101,0.081,0.062)],["asphalt_worn",5.0,Vector3(0.068,0.041,0.027)],["gravel_road",3.5,Vector3(0.192,0.099,0.051)],
+	["sandy_gravel",4.0,Vector3(0.325,0.174,0.087)],["sand",7.0,Vector3(0.227,0.174,0.110)],["cracked_earth",5.0,Vector3(0.634,0.405,0.225)],["red_rock",9.0,Vector3(0.232,0.146,0.084)]]
+## By region: file, layers, land (most of it, between, patches, steep), how much the old colour still tints it,
+## colour of the land in light, and how much loose sand lies on the road.
+const SETS := {1:{"file":"desert","layers":DESERT,"land":["sandy_gravel","sand","cracked_earth","red_rock"],"tint":0.18,"earth":Vector3(0.56,0.375,0.235),"rock":Vector3(0.50,0.285,0.175),"loose":1.0}}
+## What each driving surface looks like: the layer, its colour in light, how much of it is worn, and how much sand lies on it.
+const ROADS := {"asphalt":["asphalt",Vector3(0.235,0.228,0.218),0.35,0.6],"damaged_asphalt":["asphalt_worn",Vector3(0.200,0.190,0.176),1.0,0.8],"sand":["asphalt",Vector3(0.250,0.228,0.198),0.55,1.3],
+	"concrete":["asphalt",Vector3(0.440,0.420,0.385),0.15,0.5],"gravel":["gravel_road",Vector3(0.360,0.262,0.180),0.0,0.7],"dirt":["gravel_road",Vector3(0.420,0.285,0.180),0.0,0.8],"rocky":["gravel_road",Vector3(0.340,0.245,0.170),0.0,0.5]}
+const CODE := "shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2DArray pic_c : repeat_enable, filter_linear_mipmap_anisotropic; // turned into light by to_light: this renderer does not do it for stacked pictures
+uniform sampler2DArray pic_n : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray pic_orm : repeat_enable, filter_linear_mipmap;
+uniform vec4 kinds[8]; // mean colour, metres
+uniform bool is_road = false;
+uniform int road = 0;
+uniform vec3 road_colour = vec3(0.1);
+uniform float worn = 0.0;
+uniform float loose = 0.0;
+uniform ivec4 land = ivec4(0);
+uniform vec3 earth = vec3(0.4);
+uniform vec3 rock = vec3(0.3);
+uniform float tint = 0.2;
+uniform float wet = 0.0;
+uniform int detail = 2;
+varying vec3 at;
+varying vec3 up;
+varying vec4 paint;
+vec3 to_light(vec3 c) { return mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))); }
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; mat3 m = mat3(MODEL_MATRIX); up = m * (NORMAL / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))); // right for flattened heaps too
+	paint = vec4(to_light(COLOR.rgb), COLOR.a);
+}
+// Colour of a layer over its mean, so that every surface can take the colour of the place.
+vec3 grain(vec2 p, int k) { return to_light(texture(pic_c, vec3(p / kinds[k].w, float(k))).rgb) / kinds[k].rgb; }
+void fragment() {
+	vec3 n = normalize(up); if (!FRONT_FACING) n = -n;
+	vec3 face = abs(normalize(cross(dFdx(at), dFdy(at)))); // the real slope, without the soft shading
+	if (!is_road && paint.a > 0.5) { ALBEDO = paint.rgb; ROUGHNESS = 0.9; }
+	else {
+		// Big soft patches out of the pictures themselves: no two places repeat within sight.
+		float big = to_light(textureLod(pic_c, vec3(at.xz / 163.0, float(land.y)), 4.5).rgb).g / kinds[land.y].g;
+		float mid = to_light(textureLod(pic_c, vec3(at.zx / 47.0, float(land.x)), 4.0).rgb).g / kinds[land.x].g;
+		float far = length(at - CAMERA_POSITION_WORLD);
+		vec3 colour; vec3 shine = vec3(1.0, 0.9, 0.0); float soft = 1.0; int kind; vec2 p = at.xz; bool wall = false;
+		if (is_road) {
+			kind = road;
+			float side = abs(UV.x);
+			vec3 g = grain(p, road);
+			float old = max(worn * smoothstep(0.86, 1.12, big * 0.6 + mid * 0.4), UV.y * smoothstep(0.70, 0.95, mid * 0.5 + 0.5 * smoothstep(1.0, 0.4, side)));
+			g = mix(g, grain(p, 1), old); g = mix(g, vec3(dot(g, vec3(0.333))), 0.75);
+			// Two darker lines where tyres roll, in each lane.
+			float lane = abs(side - 0.5); float rolled = 1.0 - smoothstep(0.05, 0.17, abs(lane - 0.21));
+			colour = road_colour * g * (1.0 - 0.13 * rolled) * mix(1.0, mid, 0.25) * (1.0 - 0.22 * old);
+			// Sand blown in from both edges and lying in thin veils.
+			float veil = loose * clamp(smoothstep(0.87, 1.04, side + (mid - 1.05) * 0.9 + (g.r - 1.0) * 0.06) * 0.92 + smoothstep(1.12, 1.45, big) * 0.22 * (1.0 - rolled), 0.0, 0.95);
+			colour = mix(colour, earth * grain(p, land.y), veil);
+			if (veil > 0.6) kind = land.y;
+			soft = smoothstep(0.0, 0.25, abs(veil - 0.6));
+		} else {
+			float steep = 1.0 - smoothstep(0.66, 0.82, face.y + (mid - 1.0) * 0.12);
+			wall = steep > 0.5;
+			float between = smoothstep(0.90, 1.12, big + (mid - 1.0) * 0.5);
+			vec3 g = mix(grain(p, land.x), grain(p, land.y), between);
+			// Further off a second, much larger print of the same ground takes over, so that no pattern shows.
+			if (detail > 0 && far > 18.0) g = mix(g, grain(p.yx * 0.173, land.x), smoothstep(18.0, 70.0, far) * 0.8);
+			float dry = smoothstep(1.06, 1.26, big * 0.5 + (2.0 - mid) * 0.5) * 0.7;
+			g = mix(g, grain(p, land.z), dry);
+			kind = between > 0.5 ? land.y : land.x; if (dry > 0.4) kind = land.z;
+			colour = earth * g * mix(0.86, 1.14, clamp(big - 0.5, 0.0, 1.0));
+			if (steep > 0.01) {
+				vec2 q = face.x > face.z ? at.zy : at.xy;
+				if (wall) { kind = land.w; p = q; }
+				colour = mix(colour, rock * grain(q, land.w), steep);
+			}
+			colour = mix(colour, colour * paint.rgb / max(dot(paint.rgb, vec3(0.333)), 0.02), tint);
+		}
+		if (detail > 0 && far < 90.0) {
+			vec3 b = texture(pic_n, vec3(p / kinds[kind].w, float(kind))).rgb * 2.0 - 1.0;
+			float k = 1.0 - smoothstep(45.0, 90.0, far);
+			vec3 push = wall ? (face.x > face.z ? vec3(0.0, b.y, b.x) : vec3(b.x, b.y, 0.0)) : vec3(b.x, 0.0, -b.y);
+			n = normalize(n + push * k * soft);
+		}
+		if (detail > 1 && far < 60.0) shine = mix(texture(pic_orm, vec3(p / kinds[kind].w, float(kind))).rgb, shine, smoothstep(30.0, 60.0, far));
+		ALBEDO = colour * mix(vec3(1.0), is_road ? vec3(0.45, 0.48, 0.52) : vec3(0.72), wet);
+		AO = shine.r; ROUGHNESS = mix(shine.g, is_road ? 0.12 : 0.55, wet); SPECULAR = 0.4;
+	}
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+}"
+static var _shader: Shader
+static var detail: int = 2
+static var _in_use: Array[WeakRef] = []
+
+static func has(region: int) -> bool: return SETS.has(region) and ResourceLoader.exists(FOLDER+str(SETS[region].file)+"_c.webp")
+
+## A vertex colour that means: this is land.
+static func land(c: Color) -> Color: return Color(c.r,c.g,c.b,0.0)
+
+static func material(region: int, road_surface: String = "") -> ShaderMaterial:
+	if not has(region): return null
+	if _shader==null: _shader = Shader.new(); _shader.code = CODE
+	var set: Dictionary = SETS[region]; var names: Array = set.layers.map(func(l: Array) -> String: return l[0]); var mat := ShaderMaterial.new(); mat.shader = _shader
+	mat.set_shader_parameter("pic_c",load(FOLDER+str(set.file)+"_c.webp")); mat.resource_name = str(set.file); _dress(mat); _in_use.append(weakref(mat))
+	var kinds := PackedVector4Array()
+	for l: Array in set.layers: kinds.append(Vector4(l[2].x,l[2].y,l[2].z,l[1]))
+	while kinds.size()<8: kinds.append(Vector4(1,1,1,4))
+	mat.set_shader_parameter("kinds",kinds); mat.set_shader_parameter("land",Vector4i(names.find(set.land[0]),names.find(set.land[1]),names.find(set.land[2]),names.find(set.land[3])))
+	mat.set_shader_parameter("earth",set.earth); mat.set_shader_parameter("rock",set.rock); mat.set_shader_parameter("tint",set.tint)
+	if not road_surface.is_empty():
+		var road: Array = ROADS.get(road_surface,ROADS.asphalt)
+		mat.set_shader_parameter("is_road",true); mat.set_shader_parameter("road",maxi(0,names.find(road[0]))); mat.set_shader_parameter("road_colour",road[1]); mat.set_shader_parameter("worn",road[2]); mat.set_shader_parameter("loose",float(set.loose)*float(road[3]))
+	return mat
+
+## 0 colour alone, 1 with bumps, 2 with shine and dark corners too. Pictures that are not drawn leave the memory.
+static func set_detail(level: int) -> void:
+	detail = clampi(level,0,2)
+	_in_use = _in_use.filter(func(w: WeakRef) -> bool: return w.get_ref()!=null)
+	for w: WeakRef in _in_use: _dress(w.get_ref())
+
+static func _dress(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("detail",detail)
+	mat.set_shader_parameter("pic_n",load(FOLDER+mat.resource_name+"_n.webp") if detail>0 else null)
+	mat.set_shader_parameter("pic_orm",load(FOLDER+mat.resource_name+"_orm.webp") if detail>1 else null)

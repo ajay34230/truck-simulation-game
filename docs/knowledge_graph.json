@@ -354,6 +354,21 @@
         "TestTools"
       ]
     },
+    "scripts/far_ring.gd": {
+      "sha256": "7ff09f4ddd3b3ec31f0a74a264b8b4e7b22a49fac9ceb5e89892dcd50230531c",
+      "class": "FarRing",
+      "functions": [
+        "_init",
+        "show_region",
+        "light"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "region"
+      ],
+      "uses": []
+    },
     "scripts/fleet.gd": {
       "sha256": "9f2e44a77e378e3dfb0e097144813d8ac236a3dfe9ccfb3595079de3c99a7c55",
       "class": "Fleet",
@@ -629,8 +644,17 @@
         "TiltDrive"
       ]
     },
+    "scripts/ground_look.gd": {
+      "sha256": "5dde65510a0310c20ff75e3ee3e14c0d78f16316db8d28469754768bf3a5cbb1",
+      "class": "GroundLook",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
     "scripts/hindi_text.gd": {
-      "sha256": "2cd6403e2583e00639199090a0ebc1fa41fa8ae7b94b6dfe209d1c2901ff4d71",
+      "sha256": "8941a55ba94ef23fab311475d32a65b7bd3e87f6891ece25e822f62ae0db6a5b",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -684,7 +708,7 @@
       ]
     },
     "scripts/land_view.gd": {
-      "sha256": "2a2043e460c2574382f09d19c95f00fe32f423ea193c3666ab6478fa6e81c11c",
+      "sha256": "a1a2636d307745c5792596ef4dd09a0463f51e5447a6834798bcb7ca1b63d52e",
       "class": "LandView",
       "functions": [
         "setup",
@@ -731,7 +755,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "e6aee821e9714b8ae49980a9b55475c15d1922e7016f675f0d46fb47988cd090",
+      "sha256": "116d2ff435c65f6780f8b4e150fda2e8d6cc5d4f1cc4a56f6430755c55676a10",
       "class": null,
       "functions": [
         "_ready",
@@ -1003,6 +1027,7 @@
         "FrontMenu",
         "GameAudio",
         "GameUI",
+        "GroundLook",
         "HindiText",
         "JourneyStore",
         "MenuKit",
@@ -1014,6 +1039,7 @@
         "OwnMusic",
         "PartService",
         "Places",
+        "RealismKit",
         "RegionCatalog",
         "RegionSwap",
         "RoadEvents",
@@ -1084,7 +1110,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "dacfeeb3d558b9a95ca348bdec1ac28b88e7aeaa26ca070d6814a8142a4f3ba3",
+      "sha256": "5127ee015eb9219e5d17b145f420821c60b11e0a35ce7bef30684a43329b42fd",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1175,6 +1201,10 @@
         "_add_bypass_section",
         "_add_river_section",
         "_triangle",
+        "_land_quad",
+        "_road_edges",
+        "_road_worn",
+        "_road_quad",
         "_quad",
         "_offset_range_quad",
         "_new_chunk",
@@ -1185,6 +1215,7 @@
         "_surroundings",
         "_half_at",
         "_add_place",
+        "rebuild_place",
         "_add_gate",
         "_add_label",
         "_add_junction_sign",
@@ -1233,6 +1264,7 @@
         "slowest_slice_usec"
       ],
       "uses": [
+        "GroundLook",
         "LandView",
         "Places",
         "RegionCatalog",
@@ -1522,7 +1554,7 @@
       "uses": []
     },
     "scripts/road_map.gd": {
-      "sha256": "70985fddbeab0f98f470e5073b9d8d4baa35157bd8eb726407ad9bdcbce00202",
+      "sha256": "b25c4db98fcb829b64930e8426c30749741e0ff27e9daaac2d095805bdc63f0d",
       "class": "RoadMap",
       "functions": [
         "_read",
@@ -1563,11 +1595,13 @@
       "public_state": [
         "region",
         "roads",
-        "places"
+        "places",
+        "sites"
       ],
       "uses": [
         "RegionCatalog",
-        "TunnelShape"
+        "TunnelShape",
+        "WorkSites"
       ]
     },
     "scripts/road_sounds.gd": {
@@ -1674,7 +1708,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "22c4893dc9c11a8575534b63320d61af34beeb794f6b417e2d2045857bca37e2",
+      "sha256": "d6a64da94b698e634f638772a4fb26b0c0004eafeecd0bd83bf7ab7350f9fdac",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -1684,6 +1718,7 @@
         "pole",
         "cone",
         "ball",
+        "mound",
         "roof",
         "log",
         "lean",
@@ -1697,12 +1732,15 @@
         "basis",
         "shade",
         "models",
+        "ground",
         "lists"
       ],
-      "uses": []
+      "uses": [
+        "GroundLook"
+      ]
     },
     "scripts/scenery.gd": {
-      "sha256": "93d61a50f6c57f78a62ea192176c282680d6e8addc00d1d2f67beb8a08f205b7",
+      "sha256": "e40e35dc4188f8ad575f5d1a4f7065bcce0271d3edab0068ace5f74235f09f2f",
       "class": "Scenery",
       "functions": [],
       "signals": [],
@@ -1833,7 +1871,7 @@
       ]
     },
     "scripts/settings_manager.gd": {
-      "sha256": "c7a6ea4e9363336e61151ff7d754742f523a12d1923fad141fa00950bc1c0406",
+      "sha256": "72860fbb59b06cf5665a8b251b7ee4d0443da2b83d1c36ac23d92736e7ad3cfa",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -1935,7 +1973,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "1bce021126b47e8932b2090652f1951cc3c2359ee403a63fac3b0ec2fcb4bdd6",
+      "sha256": "f5d8a66cefaf6774d8b7fd914eaff5779c74a42b72aafb6134c9f9243534b286",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -1943,6 +1981,7 @@
         "_is_paved",
         "drawn_length",
         "_main_pose",
+        "_road_edges",
         "has_start_wall",
         "has_end_wall",
         "yard_spans",
@@ -1972,6 +2011,7 @@
         "info"
       ],
       "uses": [
+        "GroundLook",
         "MountainWorld",
         "RoadSurface",
         "Roadside",
@@ -2541,7 +2581,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "142579c56cc427b97076c157fff90968dd6c11cd3a5f081e5cab9391d4736b69",
+      "sha256": "00a3c561747a1c3e75f134e14276258c09379d76b6f75b6c809471f712032d6c",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2586,9 +2626,19 @@
         "view_limit_m"
       ],
       "uses": [
+        "FarRing",
         "LookCatalogue",
         "RealSky"
       ]
+    },
+    "scripts/work_sites.gd": {
+      "sha256": "5bde69e073584a308e40d63fd0219b7c87428fd1e543ff3f54916b0ea88119d7",
+      "class": "WorkSites",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
     }
   },
   "relations": [

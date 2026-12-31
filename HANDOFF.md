@@ -6,6 +6,14 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 
 > **The realism phase may start.** On 31 December 2026 the owner asked for a test app and wrote about it: "After this start with the realism part". The app was delivered the same day. Work only by [docs/realism/PLAN.md](docs/realism/PLAN.md), one step at a time, in its order, and stop at the points that are his.
 
+## Where it stands, what comes next (31 December 2026)
+
+- **Done on this branch:** real light and skies, tunnels, service centres and sounds joined, and the first half of the desert (phase P07): real asphalt, gravel, sand, red rock, dunes and canyon views on the horizon.
+- **Doing now:** P07.8 plants and stones, then P07.11 stops, P07.12 boards and barriers, P07.13 dust, then the desert check and the owner's word.
+- **Then, in his order:** the cabin with the driver's hands (P05), the highway truck with trailer (P06), before anything else.
+- **Approved by him and waiting to be used:** 38 models (docs/realism/ASSET_SHORTLIST.md), 132 more free models, 290 Grab3D models (houses, shops, fuel and truck places, farm, industry, road, goods, plants) and the driver's arms (Godot XR Tools hands with sleeves). Light phone versions and the arms are made outside this branch: branches `v0.8-model-textures` (Grab3D) and `v0.8-free-models` keep their own notes. Trucks, traffic, people and animals of the Grab3D set are **not** approved. Nothing he has not seen goes into the game.
+- He watches usage closely: small steps, only the touched test groups per step, all groups at the end of a phase, few pictures, push after every finished step.
+
 ## 1. Which branch
 
 **Realism work: `v0.8-realism`**, started on 31 December 2026 from `v0.7-before-realism` (6df1844) after the owner's words "After this start with the realism part". The plain game and its phone fixes stay on `v0.7-before-realism`; join those fixes into `v0.8-realism` at the end of a phase.

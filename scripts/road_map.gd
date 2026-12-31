@@ -23,6 +23,7 @@ static var _made: Dictionary = {}
 var region: int = 0
 var roads: Array[Dictionary] = [] # id, name, hi, scenery, surface, length, start, end, bridge, gate, portal
 var places: Array[Dictionary] = [] # id, kind, road, s, side
+var sites: Array[Dictionary] = [] # id, road, s, side, length, depth, place: see work_sites.gd, empty today
 var _joins: Array[Array] = [] # per road: {"s","side","other","tail"}; tail = the other road ends here
 var _lines: Dictionary = {}
 
@@ -60,6 +61,7 @@ func _read(id: int) -> void:
 	# Service centres come last, so the numbers of the other places stay as saves know them.
 	for raw: Array in SERVICE.SPOTS[id]:
 		places.append({"id":places.size(),"kind":"service","road":int(raw[0]),"s":float(raw[1]),"side":float(raw[2])})
+	sites = WorkSites.read(WorkSites.MARKS[id],roads,places)
 
 ## Roads that begin or end beside this road.
 func joins(road: int) -> Array:

@@ -3,7 +3,7 @@ extends RefCounted
 ## Collects simple coloured shapes for one road chunk and draws them as a few batches.
 ## Coordinates are local to a spot: x along the road, y up from the ground, z away from the road.
 
-const NAMES: Array[String] = ["Boxes","Cylinders","Cones","Balls","Roofs"]
+const NAMES: Array[String] = ["Boxes","Cylinders","Cones","Balls","Roofs","Mounds"]
 static var _meshes: Array[Mesh] = []
 static var _parts: Dictionary = {}
 static var _lock := Mutex.new() # the next region is made on another core
@@ -15,7 +15,8 @@ var origin: Vector3
 var basis: Basis # x along, y up, z away
 var shade: float = 1.0
 var models: Dictionary = {} # file -> [Transform3D, Color, ...]
-var lists: Array = [[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
+var ground: Material # what a mound of this region's own soil wears; none: its plain colour
+var lists: Array = [[],[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
 
 static func meshes() -> Array[Mesh]:
 	if not _meshes.is_empty(): return _meshes
@@ -26,7 +27,8 @@ static func meshes() -> Array[Mesh]:
 	var cone := CylinderMesh.new(); cone.top_radius = 0.02; cone.bottom_radius = 0.5; cone.height = 1.0; cone.radial_segments = 6; cone.rings = 0; cone.cap_top = false
 	var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0; ball.radial_segments = 7; ball.rings = 3
 	var roof := PrismMesh.new(); roof.size = Vector3.ONE
-	for m: PrimitiveMesh in [box,pole,cone,ball,roof]: m.material = mat; list.append(m)
+	var mound := SphereMesh.new(); mound.radius = 0.5; mound.height = 1.0; mound.radial_segments = 18; mound.rings = 9
+	for m: PrimitiveMesh in [box,pole,cone,ball,roof,mound]: m.material = mat; list.append(m)
 	_meshes = list
 	return _meshes
 
@@ -62,6 +64,10 @@ func box(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color
 func pole(x: float, y: float, z: float, d: float, h: float, c: Color) -> void: _put(1,x,y,z,Vector3(d,h,d),c,Basis.IDENTITY)
 func cone(x: float, y: float, z: float, d: float, h: float, c: Color) -> void: _put(2,x,y,z,Vector3(d,h,d),c,Basis.IDENTITY)
 func ball(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color) -> void: _put(3,x,y,z,Vector3(sx,sy,sz),c,Basis.IDENTITY)
+## A smooth round heap. `soil`: made of the ground it stands on.
+func mound(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color, soil: bool = false) -> void:
+	_put(5,x,y,z,Vector3(sx,sy,sz),c,Basis.IDENTITY)
+	if soil and ground!=null: lists[5][-1] = GroundLook.land(lists[5][-1])
 func roof(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color, yaw: float = 0.0) -> void: _put(4,x,y,z,Vector3(sx,sy,sz),c,Basis(Vector3.UP,yaw))
 ## A pole lying along the road (side false) or away from it (side true), its middle at x, y, z.
 func log(x: float, y: float, z: float, d: float, length: float, c: Color, side: bool = false) -> void:
@@ -72,19 +78,19 @@ func lean(k: int, x: float, y: float, z: float, size: Vector3, c: Color, turn: B
 
 func flush(parent: Node3D, prefix: String, reach: float) -> void:
 	var shapes: Array[Mesh] = meshes()
-	for k in lists.size(): _batch(parent,prefix+NAMES[k],shapes[k],Transform3D.IDENTITY,lists[k],reach)
+	for k in lists.size(): _batch(parent,prefix+NAMES[k],shapes[k],Transform3D.IDENTITY,lists[k],reach,ground if k==5 else null)
 	for path: String in models:
 		var n: int = 0
 		# The detailed models (about 2500 triangles) end sooner; small ones are not seen far away.
 		var far: float = minf(reach,140.0 if path.begins_with("roadside/indian") or path.ends_with("grocery_shop") else (230.0 if path.contains("/indian_") else reach))
 		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],far); n += 1
-	lists = [[],[],[],[],[]]; models.clear()
+	lists = [[],[],[],[],[],[]]; models.clear()
 
-func _batch(parent: Node3D, label: String, mesh: Mesh, inner: Transform3D, list: Array, reach: float) -> void:
+func _batch(parent: Node3D, label: String, mesh: Mesh, inner: Transform3D, list: Array, reach: float, wear: Material = null) -> void:
 	if list.is_empty(): return
 	var batch := MultiMesh.new(); batch.transform_format = MultiMesh.TRANSFORM_3D; batch.use_colors = true; batch.mesh = mesh
 	batch.instance_count = list.size()/2
 	for i in list.size()/2: batch.set_instance_transform(i,Transform3D(list[i*2])*inner); batch.set_instance_color(i,list[i*2+1])
-	var item := MultiMeshInstance3D.new(); item.name = label; item.multimesh = batch
+	var item := MultiMeshInstance3D.new(); item.name = label; item.multimesh = batch; item.material_override = wear
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; item.visibility_range_end = reach
 	parent.add_child(item)

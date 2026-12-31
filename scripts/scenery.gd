@@ -124,7 +124,7 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 			for i in 3: k.lean(0,(i-1)*4.5,-3.0,rng.randf_range(-1.0,1.5),Vector3(5.2,rng.randf_range(9.0,17.0)*u,5.0),c("#7d7466").darkened(i*0.05),Basis(Vector3.UP,rng.randf_range(-0.3,0.3))*Basis(Vector3.RIGHT,0.08))
 		"mesa": k.pole(0,-6,0,30*u,16*u,c("#a5603f")); k.pole(0,-6+16*u,0,28*u,3.0,c("#b8724c")); k.cone(0,-9,0,46*u,14,c("#99583b"))
 		"arch": k.box(-6,-3,0,4.5,13,4.5,c("#a9623f")); k.box(6,-3,0,4.0,12,4.0,c("#a05b3b")); k.box(0,8.4,0,17,3.4,4.2,c("#b46b45"))
-		"dune": k.ball(0,-6.5,0,34*u,13,20*u,c("#d6b679")); k.ball(9,-5.5,5,20*u,9,15,c("#cfae70"))
+		"dune": k.mound(0,-7.5,0,38*u,13,23*u,c("#d6b679"),true); k.mound(10,-5.6,5,24*u,8.6,17,c("#cfae70"),true)
 		"gravel heap","salt heap":
 			var heap: Color = c("#9a9184") if what=="gravel heap" else c("#eef0ec")
 			k.cone(0,-0.6,0,9*u,4.4*u,heap); k.cone(4.5,-0.6,1.5,6*u,3.0*u,heap.darkened(0.06))

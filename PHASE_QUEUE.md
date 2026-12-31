@@ -205,7 +205,7 @@ Owner's rules of the same day that bind these groups:
 | P04 | A different look for every mission, kept in the save | 5 | ACTIVE | P04.1 | P04.2 |
 | P05 | The cabin | 19 | OWNER | P05.1, P05.2 | truck 1 with its closed cabin is approved and waits for his download; then he sees its inside |
 | P06 | The highway truck with trailer | 13 | WAITS | - | - |
-| P07 | Desert, the pattern region | 17 | WAITS | - | - |
+| P07 | Desert, the pattern region | 17 | ACTIVE | P07.1 to P07.7, P07.10 | P07.8 with the light models, P07.13 |
 | P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
 | P09 | Rocky Canyon | 10 | WAITS | - | - |
 | P10 | Coastal Region | 11 | WAITS | - | - |
@@ -334,6 +334,9 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P05.1 DONE: docs/realism/TRUCK_MODELS.md. Free hands found (CC0). No realistic free cabin; the owner was asked on 2026-12-31: his own cabin picture laid over simple shapes, or a free stylised 3D cabin.
 - P02.1 to P02.5 DONE 2026-12-31: tools/make_phone_copy.py and tools/pack_plants.py make every copy named in docs/realism/PHONE_COPIES.csv (28 skies, 7 desert cliffs, 13 surfaces, dust, rain on glass, 4 trees: 24 MB). P02.6 DONE: scripts/realism_kit.gd, one shared material per surface, three amounts of detail, leaves the memory when unused; no surface is on the road yet (that is P07). P02.8 DONE: tests/test_realism_files.gd.
 - P03 DONE 2026-12-31: scripts/real_sky.gd and look_catalogue.gd. One sky per trip chosen by its id, one in memory; sun, haze and even light follow it; a film curve in one colour step gives real whites at every level (before it, the two low levels showed a flat grey sky, because a scaled picture holds nothing brighter than 1); shadows from Medium up; new settings Sky, Reflections, Smooth edges; automatic graphics in his order, clouds first. The cloud picture is the old one until the approved one (shortlist no. 7) is ready.
+- P07.1 to P07.3 DONE 2026-12-31: scripts/work_sites.gd (empty lists, marks are checked), a grip table (road_surface.gd) and a look table (ground_look.gd ROADS) side by side, every stop under its own node `Place_<id>` with `rebuild_place(id)`; tests/test_room_for_later.gd.
+- P07.4 to P07.7 DONE 2026-12-31: scripts/ground_look.gd, one shader for land and roads with seven stacked surfaces (tools/make_ground_set.py). Sand gathers at the edges, crossings are joined without a seam, worn asphalt lies where the grip table makes it worn, slopes get red rock, dunes are smooth. Setting "Land and road": plain, bumps, bumps and shine.
+- P07.10 DONE 2026-12-31: scripts/far_ring.gd and tools/make_far_ring.py, the owner's seven canyon pictures as one strip round the horizon, coloured by the haze of the hour, hidden by thick weather.
 - P05.2 DONE 2026-12-31: he approved all 38 of docs/realism/ASSET_SHORTLIST.md. Not in the game yet.
 - Service centres (S01 to S05) joined into this branch, 2026-12-31. Sounds approved by the owner and joined, 2026-12-31: `sounds.tunnel` follows the tunnel, the workshop plays door, tools, air gun, spray and lift. P23 is done but for a listen on a phone.
 - RT01 DONE, 2026-12-31, on the owner's request ("Region comes when we cross tunnels"): tunnels between the ten regions, branch v0.8-region-tunnels from v0.7-before-realism (6df1844). Ways, missions, guide, pay, saves, traffic and turning round go through them; the old region leaves memory inside. 53 groups, 1441 PASS lines, 20 crossings with level memory, change 0.6 to 1.5 ms (docs/ROAD_NETWORK.md, TEST_RESULTS.md, PERFORMANCE_REPORT.md). Not tried on a phone.

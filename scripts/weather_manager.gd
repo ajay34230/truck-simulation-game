@@ -62,6 +62,7 @@ var _sun: DirectionalLight3D
 var _sky: ProceduralSkyMaterial
 var _particles: CPUParticles3D
 var _cloud: MeshInstance3D
+var _horizon: FarRing
 ## The real sky picture. The painted sky below it stays for the setting "Painted" and for missing files.
 var real: RealSky = null
 var _painted: Sky
@@ -131,6 +132,7 @@ func setup(game,world,truck,camera: Camera3D) -> void:
 	_cloud_mat.set_shader_parameter("pic",CLOUD); _cloud_mat.render_priority=-100
 	_cloud.material_override=_cloud_mat
 	game.add_child(_cloud)
+	_horizon=FarRing.new(); game.add_child(_horizon)
 	_particles=CPUParticles3D.new()
 	_particles.local_coords=true; _particles.amount=70; _particles.lifetime=0.8
 	_particles.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
@@ -361,6 +363,7 @@ func _apply_visuals() -> void:
 	if is_instance_valid(_truck) and _truck.has_method("set_lamp_share"): _truck.set_lamp_share(lamp_share())
 	if _headless or not is_instance_valid(_particles): return
 	var lit: Color=horizon if real==null or not real.on else real.haze(time_of_day)
+	_horizon.show_region(_region); _horizon.light(lit,lamp_share(),clampf((minf(sight_m,visibility_m)-250.0)/1100.0,0.0,1.0)*(1.0-darkness*0.5))
 	_cloud_mat.set_shader_parameter("colour",_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)))
 	var kind: int=1 if target in [1,2,3] else (2 if target in [5,7] else (3 if target==6 else 0))
 	var budget: int=0 if effects==0 else ([0,80,150][effects] if target in [1,5] else [0,150,280][effects])

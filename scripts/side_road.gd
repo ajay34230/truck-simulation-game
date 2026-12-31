@@ -36,6 +36,12 @@ func _main_pose(s: float) -> Dictionary:
 	if _is_tunnel(s): p.surface = "asphalt"; p.friction = 0.92
 	return p
 
+func _road_edges(s: float) -> float:
+	var open: float = super._road_edges(s)
+	if not info.start.is_empty(): open = minf(open,clampf((s-18.0)/12.0,0.0,1.0))
+	if not info.end.is_empty(): open = minf(open,clampf((total_length-18.0-s)/12.0,0.0,1.0))
+	return open
+
 func has_start_wall() -> bool: return info.start.is_empty()
 func has_end_wall() -> bool: return info.end.is_empty()
 
@@ -168,10 +174,10 @@ func _add_mouth(st: SurfaceTool, top: SurfaceTool, posts: Array[Transform3D], ta
 		var reach: Vector3 = on._point(float(k0)*SAMPLE_STEP,float(at[2])*(on._widths[k0]*0.5+LAYERS[2]))
 		var corner := Vector3(reach.x,b[3].y-0.22,reach.z)
 		for k in a.size()-1:
-			_quad(st,a[k],b[k]+Vector3.DOWN*0.16,a[k+1],b[k+1]+Vector3.DOWN*0.16,Color(_region.shoulder))
-			_triangle(st,b[k]+Vector3.DOWN*0.16,b[k+1]+Vector3.DOWN*0.16,corner,Color(_region.earth))
+			_quad(st,a[k],b[k]+Vector3.DOWN*0.16,a[k+1],b[k+1]+Vector3.DOWN*0.16,GroundLook.land(Color(_region.shoulder)))
+			_triangle(st,b[k]+Vector3.DOWN*0.16,b[k+1]+Vector3.DOWN*0.16,corner,GroundLook.land(Color(_region.earth)))
 			_mouth_edge_piece(st,posts,b[k],b[k+1],side)
-		_triangle(st,b[6]+Vector3.DOWN*0.16,Vector3(far.x,b[6].y-0.3,far.z),corner,Color(_region.earth))
+		_triangle(st,b[6]+Vector3.DOWN*0.16,Vector3(far.x,b[6].y-0.3,far.z),corner,GroundLook.land(Color(_region.earth)))
 
 func _mouth_edge_piece(st: SurfaceTool, posts: Array[Transform3D], a: Vector3, b: Vector3, side: float) -> void:
 	# Same look as the straight edges: a low solid block or a rail on posts.
@@ -195,7 +201,7 @@ func _scatter(_i: int, _s0: float, _mid: float, _out: Dictionary, _rng: RandomNu
 
 func _surroundings(chunk: Node3D, start: float, end: float) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE+road_id*7717+int(start)*13+region_id*99991
-	var kit := SceneKit.new(); var others: Array[Vector3] = _roads_near(start,end)
+	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; var others: Array[Vector3] = _roads_near(start,end)
 	var clear: Callable = func(s: float, x: float, z: float, reach: float) -> bool:
 		if s>drawn_length()-6.0 or not _bridge.is_empty() and absf(s-float(info.bridge))<34.0: return false
 		for q: Vector3 in others:

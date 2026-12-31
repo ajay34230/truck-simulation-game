@@ -31,6 +31,14 @@ func _stand(road: int, s: float, mode: int, yaw: float = 0.0, pitch: float = 0.0
 	main._update_camera(1.0,true); main.camera.make_current()
 
 func _place(name: String) -> void:
+	# "at:ROAD:METRE" stands there, "over:ROAD:METRE" looks down on it from 30 m, "side:ROAD:METRE" from the roadside.
+	if name.contains(":"):
+		var part: PackedStringArray = name.split(":"); _stand(int(part[1]),float(part[2]),0)
+		if part[0]!="at":
+			var road: Dictionary = main.world.pose(float(part[2]),int(part[1])); var high: bool = part[0]=="over"
+			eye.global_position = road.position+road.right*(22.0 if high else float(road.width)*0.5+4.0)+Vector3.UP*(30.0 if high else 1.7)
+			eye.look_at(road.position-road.right.cross(Vector3.UP)*(30.0 if not high else 6.0)+Vector3.UP,Vector3.UP); eye.make_current()
+		return
 	match name:
 		"cabin": _stand(0,START,1)
 		"cabin_side": _stand(0,START,1,-0.75,-0.12)

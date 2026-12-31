@@ -19,9 +19,9 @@ var _by_tile: Dictionary = {} # Vector2i -> [[road, sample], ...] every 4th samp
 var _share: float = 0.68
 var _at := Vector2(1.0e9,0.0)
 var _wanted: Array[Vector2i] = []
-var _material: StandardMaterial3D
+var _material: Material
 
-func setup(own_land: RegionLand, info: Dictionary, road_map: RoadMap, all_lines: Array[PackedVector3Array], material: StandardMaterial3D) -> void:
+func setup(own_land: RegionLand, info: Dictionary, road_map: RoadMap, all_lines: Array[PackedVector3Array], material: Material) -> void:
 	land = own_land; region = info; map = road_map; lines = all_lines; _material = material
 	half = float(info.width)*0.5
 	for r in lines.size():
@@ -88,7 +88,7 @@ func _cells(list: Array[Vector2i], step: int, drop: float) -> ArrayMesh:
 		var e := Vector3(x,_low(c.x,c.y+step,step)-drop,z+d); var f := Vector3(x+d,_low(c.x+step,c.y+step,step)-drop,z+d)
 		for t: Array in [[a,b,e],[b,f,e]]:
 			var up: Vector3 = (t[2]-t[0]).cross(t[1]-t[0]).normalized()
-			var shade: Color = _color((t[0].y+t[1].y+t[2].y)/3.0,sqrt(maxf(0.0,1.0-up.y*up.y))/maxf(0.2,up.y),x+d*0.5,z+d*0.5); shade.a = 1.0
+			var shade: Color = _color((t[0].y+t[1].y+t[2].y)/3.0,sqrt(maxf(0.0,1.0-up.y*up.y))/maxf(0.2,up.y),x+d*0.5,z+d*0.5); shade.a = 0.0 # land, see GroundLook
 			for p: Vector3 in t: v.append(p); n.append(up); col.append(shade)
 	return _mesh(v,n,col)
 

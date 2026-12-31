@@ -1,5 +1,9 @@
 # Test results
 
+## Desert land, roads and horizon (P07.1 to P07.7, P07.10), 2026-12-31
+
+`bash tools/test_focus.sh all` after the land and the roads: **57 of 57 groups passed, 0 failures**. After the horizon the touched groups again: realism_files, weather, region_tunnels, smooth_play, room_for_later, all passed. Only on a computer.
+
 ## v0.8 joined: light, tunnels, service centres, sounds, 2026-12-31 (branch v0.8-realism)
 
 `bash tools/test_focus.sh all`: **56 of 56 groups passed, 1641 PASS lines, 0 failures**, after each join. Only on a computer.

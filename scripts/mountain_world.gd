@@ -84,8 +84,8 @@ var _slice_start: int = 0
 var _building: Dictionary = {}
 var _quality_index: int = 1
 var _density_override: int = -1
-var _geometry_material: StandardMaterial3D
-var _road_material: StandardMaterial3D
+var _geometry_material: Material
+var _road_material: Material
 var _pine_impostor: ArrayMesh
 var _foliage_mesh: CylinderMesh
 var _trunk_mesh: CylinderMesh
@@ -791,11 +791,14 @@ func _material(color_value: Color) -> StandardMaterial3D:
 func _ensure_resources() -> void:
 	if _geometry_material != null:
 		return
-	_geometry_material = _material(Color.WHITE)
-	_geometry_material.vertex_color_use_as_albedo = true
-	_geometry_material.vertex_color_is_srgb = true
-	_geometry_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_road_material = _geometry_material.duplicate() as StandardMaterial3D
+	if GroundLook.has(region_id):
+		_geometry_material = GroundLook.material(region_id); _road_material = GroundLook.material(region_id,str(_region.surface))
+	else:
+		var plain: StandardMaterial3D = _material(Color.WHITE)
+		plain.vertex_color_use_as_albedo = true
+		plain.vertex_color_is_srgb = true
+		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_geometry_material = plain; _road_material = plain.duplicate()
 	_wood_material = _material(Color(0.23, 0.16, 0.10))
 	_leaf_material = _material(Color(_region.leaf))
 	_rock_material = _material(Color(_region.rock))
@@ -849,6 +852,8 @@ func set_wetness(wet: float) -> void:
 	for other: MountainWorld in _others.values(): other.set_wetness(wet)
 	if not is_instance_valid(_road_material): return
 	var value:float=clampf(wet,0.0,1.0)
+	if _road_material is ShaderMaterial:
+		_road_material.set_shader_parameter("wet",value); _geometry_material.set_shader_parameter("wet",value); return
 	_road_material.roughness=lerpf(1.0,0.48,value)
 	_road_material.albedo_color=Color.WHITE.lerp(Color(0.66,0.72,0.78),value)
 
@@ -1029,10 +1034,32 @@ func _add_river_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) 
 
 func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color_value: Color) -> void:
 	var safe_color := color_value
-	safe_color.a = 1.0
+	safe_color.a = 0.0 if color_value.a==0.0 else 1.0 # 0: land, see GroundLook
 	st.set_color(safe_color); st.add_vertex(a)
 	st.set_color(safe_color); st.add_vertex(b)
 	st.set_color(safe_color); st.add_vertex(c)
+
+## A piece of land: a real surface where the region has one (GroundLook), the plain colour elsewhere.
+func _land_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color) -> void:
+	_quad(st,a,b,c,d,GroundLook.land(color_value))
+
+## 1 where the road has edges to gather sand at, 0 in a crossing.
+func _road_edges(s: float) -> float:
+	var open: float = 1.0
+	for m: Dictionary in mouths: open = minf(open,clampf((absf(s-float(m.s))-22.0)/12.0,0.0,1.0))
+	return open
+
+## How broken the road looks: the same places where RoadSurface makes it feel broken.
+func _road_worn(s: float) -> float:
+	return 1.0 if GroundLook.has(region_id) and str(SurfaceProfile.sample(_main_pose(s),s,region_id,0).name)=="damaged_asphalt" else 0.0
+
+## A piece of road from edge to edge: the surface knows how far it is to the side, -1 to 1, and how worn it is.
+func _road_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color, s0: float, s1: float) -> void:
+	st.set_color(color_value)
+	var e0: float = _road_edges(s0); var e1: float = _road_edges(s1); var w0: float = _road_worn(s0); var w1: float = _road_worn(s1)
+	var sides: Array[float] = [-1.0,-1.0,1.0,1.0,-1.0,1.0]; var k: int = 0
+	for p: Vector3 in [a,c,b,b,c,d]: var start: bool = k in [0,2,3]; st.set_uv(Vector2(sides[k]*(e0 if start else e1),w0 if start else w1)); st.add_vertex(p); k += 1
+	st.set_uv(Vector2.ZERO)
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color) -> void:
 	# Godot's front-face winding is clockwise. Culling is intentionally off
@@ -1088,7 +1115,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		var p1: Dictionary = pose(s1)
 		var w0: float = float(p0["width"]) * 0.5
 		var w1: float = float(p1["width"]) * 0.5
-		_quad(road_top, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), _road_color(mid))
+		_road_quad(road_top, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), _road_color(mid), s0, s1)
 		var hazard:Dictionary=hazard_at(mid)
 		if not hazard.is_empty() and float(hazard.center)>=s0 and float(hazard.center)<s1 and not _is_bridge(float(hazard.center)):
 			var hs:float=float(hazard.center)
@@ -1118,10 +1145,11 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 			# Shoulder and layered low-poly terrain. Bridge shoulders stay on the deck.
 			var near_strip: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
 			if near_strip==null:
-				_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
+				_land_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
 			else:
 				var e0: Vector3 = _terrain_point(s0,side,0); var e1: Vector3 = _terrain_point(s1,side,0)
-				_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,_strip_color(near_strip,0,mid) if near_strip.yard else Color(_region.shoulder))
+				if near_strip.yard: _quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,_strip_color(near_strip,0,mid))
+				else: _land_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,Color(_region.shoulder))
 			if not _is_bridge(mid):
 				for layer_index in range(5):
 					var a: Vector3 = _terrain_point(s0, side, layer_index)
@@ -1131,7 +1159,8 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 					var noise: float = 0.91 + 0.13 * rng.randf()
 					var terrain_color: Color = _terrain_color(mid,side,layer_index)
 					if near_strip!=null: terrain_color = _strip_color(near_strip,layer_index,mid)
-					_quad(geometry, a, b, c, d, terrain_color * noise)
+					if near_strip!=null and near_strip.yard and layer_index<2: _quad(geometry, a, b, c, d, terrain_color * noise)
+					else: _land_quad(geometry, a, b, c, d, terrain_color * noise)
 			else:
 				# Visible deck side / structure without collision overhead.
 				_quad(geometry, _point(s0, side * (w0 + 0.8), -0.18), _point(s0, side * (w0 + 0.8), -0.9), _point(s1, side * (w1 + 0.8), -0.18), _point(s1, side * (w1 + 0.8), -0.9), Color(0.5, 0.49, 0.44))
@@ -1264,20 +1293,31 @@ func _half_at(s: float) -> float:
 	return _widths[clampi(roundi(s/SAMPLE_STEP),0,_widths.size()-1)]*0.5
 
 ## The building and the yard goods of a stop, and its name on a board.
+## Everything of one place hangs under its own node, named by the id of the place, so that it can be changed alone.
 func _add_place(chunk: Node3D, place: Dictionary) -> void:
 	var s: float = float(place.s); var side: float = float(place.side)
 	if str(place.kind)=="gate": _add_gate(chunk,s); return
-	var kit := SceneKit.new(); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
+	var own := Node3D.new(); own.name = "Place_%d"%int(place.id); own.set_meta("place",int(place.id)); chunk.add_child(own); chunk = own
+	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
 	if str(place.kind)=="service": kit.basis = ServiceHall.frame(self,place).basis
 	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
 	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4 if str(place.kind)!="service" else 7.6),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
+
+## Takes one place away and, unless `gone`, builds it again. False when its piece of road is not drawn now.
+func rebuild_place(id: int, gone: bool = false) -> bool:
+	var place: Dictionary = map.places[id]; var chunk: Node = _active_chunks.get(int(float(place.s)/CHUNK_LENGTH)) if int(place.road)==road_id else null
+	var old: Node = chunk.get_node_or_null("Place_%d"%id) if chunk!=null else null
+	if old==null: return false
+	chunk.remove_child(old); old.free()
+	if not gone: _add_place(chunk,place)
+	return true
 
 ## The board over the mouth of a tunnel, with the region that lies behind it, and one on the way there.
 func _add_gate(chunk: Node3D, _s: float) -> void:
 	var mouth: float = drawn_length(); var p: Dictionary = pose(mouth)
 	var name_value: String = str(Catalog.REGIONS[int(map.roads[road_id].gate)].name)
 	_add_label(chunk,_point(mouth-0.75,0.0,TunnelPortal.SIGN_Y),name_value,Color("#f4f1e4"),0.0,-Vector3(p.forward),0.030)
-	var kit := SceneKit.new(); var s: float = mouth-150.0; var q: Dictionary = pose(s); var side: float = -(float(q.width)*0.5+2.6)
+	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; var s: float = mouth-150.0; var q: Dictionary = pose(s); var side: float = -(float(q.width)*0.5+2.6)
 	kit.spot(_point(s,side),Vector3(q.forward))
 	for x: float in [-1.9,1.9]: kit.pole(x,-0.6,0,0.16,3.2,Color("#8d9497"))
 	kit.box(0,2.1,0,5.2,1.9,0.12,Color("#1f5fa8")); kit.flush(chunk,"Gate",400.0)

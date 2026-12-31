@@ -4,8 +4,8 @@ extends SceneTree
 const FOLDER := "res://assets/realism/"
 const LIST := "res://docs/realism/PHONE_COPIES.csv"
 ## Most bytes a file may have in the app, by folder.
-const MOST := {"surfaces":1_300_000,"far":700_000,"fx":500_000,"trees":1_500_000,"skies":800_000,"trucks":6_000_000,"cabin":6_000_000,"models":3_000_000}
-const ENDINGS := {"surface":["_c.webp","_n.webp","_orm.webp"],"sky":[".webp",".json"],"plants":[".webp",".json"]}
+const MOST := {"surfaces":1_300_000,"ground":3_200_000,"far":700_000,"fx":500_000,"trees":1_500_000,"skies":800_000,"trucks":6_000_000,"cabin":6_000_000,"models":3_000_000}
+const ENDINGS := {"ground":["_c.webp","_n.webp","_orm.webp"],"surface":["_c.webp","_n.webp","_orm.webp"],"sky":[".webp",".json"],"plants":[".webp",".json"]}
 const MAY_BE_SOLD := ["CC0","his own","Public domain"]
 var failed: int = 0
 func check(ok: bool, label: String) -> void:
@@ -38,7 +38,7 @@ func _run() -> void:
 			if not listed.has(path): stray.append(path)
 			if size>int(MOST.get(folder,0)): heavy.append([path,size])
 			if right.search(f)==null: names.append(path)
-			if f.ends_with(".webp"):
+			if f.ends_with(".webp") and folder!="ground":
 				var pic: Texture2D = load(FOLDER+path)
 				if pic==null or maxi(pic.get_width(),pic.get_height())>(4096 if folder=="far" else 2048): wide.append(path)
 	check(stray.is_empty(),"no file without a line in the list: %s"%[stray])
@@ -83,4 +83,15 @@ func _run() -> void:
 	RealismKit.set_detail(RealismKit.BUMPS); check(a.normal_texture!=null and a.orm_texture==null,"middle detail adds bumps")
 	RealismKit.set_detail(RealismKit.FULL); check(a.normal_texture!=null and a.orm_texture!=null,"full detail adds shine")
 	check(RealismKit.surface("no_such_surface")==null,"no surface of that name, no material")
+	# Land and road of a region: seven layers in one picture, less of it on demand.
+	for region: int in GroundLook.SETS:
+		var set: Dictionary = GroundLook.SETS[region]; var stack: TextureLayered = load(GroundLook.FOLDER+str(set.file)+"_c.webp")
+		check(GroundLook.has(region) and stack.get_layers()==set.layers.size() and stack.get_width()==1024,"region %d has its ground, %d layers"%[region,stack.get_layers()])
+		var layers: Array = set.layers.map(func(l: Array) -> String: return l[0])
+		check(set.land.all(func(n: String) -> bool: return n in layers) and GroundLook.ROADS.values().all(func(r: Array) -> bool: return r[0] in layers),"every land and road look has its layer")
+		check(RoadMap.of(region).roads.all(func(r: Dictionary) -> bool: return GroundLook.ROADS.has(str(r.surface)) and RoadSurface.PROFILES.has(str(r.surface))),"every road there has a grip and a look")
+		var mat: ShaderMaterial = GroundLook.material(region,"asphalt"); GroundLook.set_detail(0)
+		check(mat.get_shader_parameter("pic_n")==null and mat.get_shader_parameter("pic_orm")==null and mat.get_shader_parameter("pic_c")!=null,"plain land needs one picture"); GroundLook.set_detail(2)
+		check(mat.get_shader_parameter("pic_n")!=null and mat.get_shader_parameter("pic_orm")!=null,"full land has bumps and shine")
+	check(GroundLook.material(0)==null and GroundLook.land(Color.RED).a==0.0,"other regions stay plain, land is marked")
 	print("RESULT %d failed"%failed); quit(1 if failed>0 else 0)
