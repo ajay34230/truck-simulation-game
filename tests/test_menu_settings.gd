@@ -13,8 +13,8 @@ func buttons(node: Node, label: String) -> Array:
 	if node is Button and str(node.text).strip_edges().to_lower() == label.to_lower(): found.append(node)
 	for child in node.get_children(): found.append_array(buttons(child,label))
 	return found
-func click(label: String) -> bool:
-	var list: Array = buttons(main.front,label)
+func click(label: String, layer: Node = null) -> bool:
+	var list: Array = buttons(layer if layer else main.front,label)
 	for b in list:
 		if not b.disabled and b.is_visible_in_tree():
 			b.pressed.emit(); return true
@@ -22,9 +22,8 @@ func click(label: String) -> bool:
 func _run() -> void:
 	main = M.instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false)
-	var initial_continue: Array = buttons(main.front,"Continue  ·  No Save")
-	if initial_continue.is_empty(): initial_continue=buttons(main.front,"Continue Journey")
-	check(not initial_continue.is_empty() and initial_continue[0].disabled,"Continue disabled without valid snapshot")
+	check(click("Drive") and main.delivery_phase=="menu" and main.menu_page=="contracts","DRIVE opens the job list without a valid snapshot")
+	main._open_page("home")
 	for page: String in ["career","contracts","map","garage","quick_drive","achievements","profile","help","credits","privacy"]:
 		main._menu_request("navigate",{"page":page}); await process_frame
 		check(main.menu_page == page,"page navigation: "+page)
@@ -69,8 +68,8 @@ func _run() -> void:
 	main._menu_request("navigate",{"page":"truck_status"}); main._menu_request("navigate",{"page":"pause"}); main._menu_request("resume",{})
 	check(not main.paused,"pause submenu and resume")
 	main._menu_request("main_menu",{})
-	var continue_buttons: Array = buttons(main.front,"Continue Journey")
-	check(not continue_buttons.is_empty() and not continue_buttons[0].disabled,"Continue enabled with valid snapshot")
+	check(click("Drive") and main.delivery_phase=="drive" and main.journey_id==identifier,"DRIVE continues the valid snapshot")
+	main._menu_request("main_menu",{})
 	main._load_journey(1)
 	check(main.delivery_phase=="drive" and absf(main.truck.distance_m-1000.0)<0.01 and absf(main.elapsed-63.0)<0.01 and main.journey_id==identifier,"load restores saved route distance, elapsed and ID")
 	check(main.ui._hud["speed_unit"].text=="mph" and not main.ui._hud["minimap"].visible and not main.ui._hud["fuel_row"].visible,"HUD live settings applied")
@@ -101,8 +100,10 @@ func _run() -> void:
 	check(main.delivery_phase=="menu","abandon returns to main menu")
 	main._open_page("home")
 	var before_reset: int = main.economy.coins
-	check(click("New Game") and main.economy.coins==before_reset,"new-game confirmation prevents immediate deletion")
-	check(click("Reset career"),"confirm reset button")
+	check(click("Settings"),"settings open for new game")
+	main.settings_ui._select_category("storage")
+	check(click("New game",main.settings_ui) and main.economy.coins==before_reset,"new-game confirmation prevents immediate deletion")
+	check(click("Delete all and start",main.settings_ui),"confirm reset button")
 	check(main.economy.coins==400 and main.economy.xp==0 and main.economy.completed==0,"confirmed career reset resets progress")
 	print("RESULT failures=%d" % failures)
 	main.free(); quit(1 if failures else 0)

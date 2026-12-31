@@ -164,6 +164,11 @@ func _process(delta: float) -> void:
 		_countdown_label.text = "Automatically reverting in %d seconds." % maxi(0,int(ceil(_risk_remaining)))
 	if _risk_remaining <= 0.0: rollback_preview()
 
+## Closes an open question first, then the settings screen.
+func go_back() -> void:
+	if is_instance_valid(_modal) and not _risk_pending: _remove_modal()
+	else: _go_back()
+
 func _go_back() -> void:
 	if _risk_pending: rollback_preview()
 	# Draft edits are discarded; only applied settings survive a close/cancel.
@@ -550,8 +555,8 @@ func _build_storage() -> void:
 	var bytes: float = maxf(0.0,float(_context.get("storage_bytes",0)))
 	var usage: String = "%.1f KB" % (bytes/1024.0) if bytes < 1024.0*1024.0 else "%.1f MB" % (bytes/(1024.0*1024.0))
 	_content.add_child(_label("Local game storage: " + usage,13,MUTED,true))
-	var danger := _option_row("Reset career","Permanently deletes coins, truck ownership, upgrades and all journey snapshots.")
-	var wipe := _button("Reset career",func(): _show_confirm("Reset entire career?","This permanently deletes all career progress, coins, unlocked trucks, upgrades and every saved journey slot. This cannot be undone.","Delete all progress",func(): request.emit("reset_career",{})))
+	var danger := _option_row("New game","Permanently deletes coins, truck ownership, upgrades and all journey snapshots.")
+	var wipe := _button("New game",func(): _show_confirm("Reset entire career?","This permanently deletes all career progress, coins, unlocked trucks, upgrades and every saved journey slot. This cannot be undone.","Delete all and start",func(): request.emit("reset_career",{})))
 	wipe.add_theme_color_override("font_color",RED)
 	danger.add_child(wipe)
 

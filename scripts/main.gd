@@ -71,6 +71,10 @@ var minimap_points: PackedVector2Array = PackedVector2Array()
 
 func _ready() -> void:
 	Engine.max_fps = 30
+	# Android back moves through the menu instead of closing the game, and long
+	# phones show more of the road instead of black side bars.
+	get_tree().quit_on_go_back = false
+	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	headless = DisplayServer.get_name() == "headless"
 	economy.load_progress()
 	settings.load_settings()
@@ -131,6 +135,28 @@ func _ready() -> void:
 	_apply_settings(settings_values)
 	_update_camera(1.0, true)
 	_show_menu()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST: _go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(front) and delivery_phase in ["pickup","drive","quick"] and not paused:
+		# A phone call or the home button: pause and keep the trip.
+		_autosave_now(); _toggle_pause()
+
+## One step back, the same for the Android button, Escape, the controller and
+## the arrow on screen. The first level asks before the game closes.
+func _go_back() -> void:
+	if is_settings_open:
+		settings_ui.go_back()
+	elif front.close_dialog(): return
+	elif delivery_phase == "complete": _return_to_menu()
+	elif delivery_phase != "menu":
+		if not paused: _toggle_pause()
+		elif menu_page == "pause": _resume()
+		elif menu_page in ["help","credits","privacy"]: _open_settings("info")
+		else: _open_page("pause")
+	elif menu_page == "home": front.confirm_exit()
+	elif menu_page in ["help","credits","privacy"]: _open_settings("info")
+	else: _open_page("home")
 
 func _refresh_route_map() -> void:
 	route_full.clear()
@@ -214,8 +240,8 @@ func _show_menu(page: String = "home") -> void:
 
 func _open_page(page: String) -> void:
 	menu_page = page
-	if front.has_method("set_text_size"):
-		front.call("set_text_size",int(settings_values.get("text_size",1)))
+	front.set_text_size(int(settings_values.get("text_size",1)))
+	front.set_high_contrast(bool(settings_values.get("high_contrast",false)))
 	var data: Dictionary = _menu_data()
 	if page == "home" and delivery_phase == "menu":
 		front.show_home(data)
@@ -226,6 +252,7 @@ func _open_page(page: String) -> void:
 	if delivery_phase == "menu" and page in ["garage","truck_garage"]:
 		if int(truck.model_id) != economy.selected_truck: _preview_truck(economy.selected_truck)
 		_garage_camera()
+	elif delivery_phase == "menu" and page == "home": _home_camera()
 	elif delivery_phase == "menu":
 		_update_camera(1.0,true)
 
@@ -233,6 +260,9 @@ func _menu_data() -> Dictionary:
 	var data: Dictionary = economy.career_data()
 	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"can_secure":_can_secure()},true)
 	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].name,"cargo":"Free drive cargo" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
+	data["continue_slot"] = _valid_slot()
+	data["route_stops"] = _route_stops()
+	data["version"] = str(ProjectSettings.get_setting("application/config/version",""))
 	data["regions"] = Regions.REGIONS
 	data["route_branches"] = route_branches
 	data["region_id"] = int(world.region_id)
@@ -240,13 +270,39 @@ func _menu_data() -> Dictionary:
 	data["region_length"] = float(world.total_length)
 	return data
 
+## Real places on the current road: depot, weight-limited bridges, delivery
+## points of the jobs in this region, and the end of the road.
+func _route_stops() -> Array:
+	var length: float = float(world.total_length)
+	var stops: Array = [{"name":"Depot","distance":0.0}]
+	for bridge: Dictionary in world.bridges():
+		stops.append({"name":"Bridge, limit %.1f t" % (float(bridge.max_mass_kg)/1000.0),"distance":float(bridge.start)})
+	for job: Dictionary in EconomyScript.CONTRACTS:
+		if int(job.get("region",0)) == int(world.region_id): stops.append({"name":str(job.name),"distance":float(job.distance)})
+	stops.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	if float(stops[-1].distance) < length-20.0: stops.append({"name":"End of the road","distance":length})
+	for stop: Dictionary in stops: stop["progress"] = float(stop.distance)/maxf(1.0,length)
+	return stops
+
+func _home_camera() -> void:
+	var basis: Basis = truck.global_transform.basis
+	var forward: Vector3 = -basis.z.normalized()
+	var right: Vector3 = basis.x.normalized()
+	var reach: float = 1.0+0.28*float(truck.model_id)
+	camera.global_position = truck.global_position + (forward*5.6 + right*3.6)*reach + Vector3.UP*2.0*reach
+	camera.look_at(truck.global_position+Vector3.UP*1.05*reach,Vector3.UP)
+
 func _garage_camera() -> void:
 	var origin: Vector3 = truck.global_position
 	var basis: Basis = truck.global_transform.basis
 	var forward: Vector3 = -basis.z.normalized()
 	var right: Vector3 = basis.x.normalized()
-	camera.global_position = origin + forward*7.0 + right*9.0 + Vector3.UP*4.7
-	camera.look_at(origin+Vector3.UP*1.6,Vector3.UP)
+	# Aim beside the truck so it stands in the free area left of the work panel.
+	var reach: float = 1.0+0.22*float(truck.model_id)
+	camera.global_position = origin + (forward*6.4 + right*6.4)*reach + Vector3.UP*3.4*reach
+	camera.look_at(origin+Vector3.UP*0.4,Vector3.UP)
+	var screen_right: Vector3 = camera.global_transform.basis.x
+	camera.global_position += screen_right*2.0*reach
 
 func _preview_truck(index: int) -> void:
 	truck.setup(world,index,economy.upgrade_stats(index),0.0)
@@ -256,6 +312,7 @@ func _preview_truck(index: int) -> void:
 	world.update_stream(0.0)
 	truck.set_realtime_shadows(bool(settings_values.get("shadows",false)))
 	if menu_page in ["garage","truck_garage"]: _garage_camera()
+	elif menu_page == "home": _home_camera()
 	else: _update_camera(1.0,true)
 
 func _select_truck(index: int) -> void:
@@ -332,14 +389,28 @@ func _build_minimap() -> void:
 	var end_pos: Vector3 = world.pose(destination).position
 	minimap_points.append(Vector2(end_pos.x,end_pos.z))
 
-func _start_contract() -> void:
-	if delivery_phase != "menu" or not economy.can_start():
-		front.show_feedback("Select an owned truck with enough cargo capacity.")
-		return
+func _oldest_slot() -> int:
+	var oldest: int = 0
+	var stamp: float = INF
+	for i in range(3):
+		var saved_at: float = float(journeys.load_snapshot(i).get("saved_at",0))
+		if saved_at < stamp: oldest = i; stamp = saved_at
+	return oldest
+
+## True when a slot is free, or was freed because the player agreed to it.
+func _claim_slot(action: String, payload: Dictionary) -> bool:
+	if _free_slot() < 0 and bool(payload.get("replace_oldest",false)): journeys.delete_slot(_oldest_slot())
 	journey_slot = _free_slot()
-	if journey_slot < 0:
-		front.show_feedback("All save slots are occupied. Delete a saved journey in Settings first.")
+	if journey_slot >= 0: return true
+	journey_slot = 0
+	front.ask_replace_trip(action,payload,str(journeys.slot_info()[_oldest_slot()].name))
+	return false
+
+func _start_contract(payload: Dictionary = {}) -> void:
+	if delivery_phase != "menu" or not economy.can_start():
+		front.show_feedback("Repair this truck first." if float(economy.truck_damage[economy.selected_truck]) >= 100.0 else "This truck cannot carry the load. Change truck.")
 		return
+	if not _claim_slot("start_contract",payload if payload.has("index") else {"index":economy.selected_contract}): return
 	journey_id = _new_id()
 	quick_config.clear()
 	cargo_manifest=CargoLedger.new()
@@ -365,8 +436,7 @@ func _start_quick(payload: Dictionary) -> void:
 	var region := clampi(int(payload.get("region",0)),0,Regions.REGIONS.size()-1)
 	_set_region(region)
 	var start := clampf(float(payload.get("start",0)),0.0,float(world.total_length)-20.0)
-	journey_slot = _free_slot()
-	if journey_slot < 0: front.show_feedback("All save slots occupied. Delete a saved journey first."); return
+	if not _claim_slot("quick_start",payload): return
 	journey_id = _new_id()
 	quick_config = {"truck":ti,"region":region,"start":start,"cargo_kg":cargo,"traffic":clampi(int(payload.get("traffic",2)),0,3),"fuel":bool(payload.get("fuel",true)),"damage":bool(payload.get("damage",true)),"weather":clampi(int(payload.get("weather",0)),0,11),"time_of_day":clampi(int(payload.get("time_of_day",0)),0,3)}
 	run_rules = _make_rules({"traffic_density":quick_config.traffic,"fuel_sim":quick_config.fuel,"vehicle_damage":quick_config.damage,"cargo_damage":quick_config.damage})
@@ -505,6 +575,7 @@ func _feedback(value: String) -> void:
 func _menu_request(action: String, payload: Dictionary) -> void:
 	var index := int(payload.get("index",economy.selected_truck))
 	match action:
+		"back": _go_back()
 		"navigate": _open_page(str(payload.get("page","home")))
 		"continue": _load_journey(int(payload.get("slot",-1)))
 		"new_game":
@@ -514,7 +585,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 			if delivery_phase == "menu": _set_region(index); _open_page("map")
 		"start_contract":
 			economy.selected_contract = clampi(int(payload.get("index",economy.selected_contract)),0,EconomyScript.CONTRACTS.size()-1)
-			_start_contract()
+			_start_contract(payload)
 		"select_contract": _select_contract(index)
 		"difficulty":
 			if delivery_phase == "menu":
@@ -558,7 +629,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"exit":
 			_autosave_now()
 			get_tree().quit()
-		_: _feedback("Unsupported action: "+action)
+		_: push_error("Menu action has no handler: "+action)
 
 func _truck_has_saved_journey(index: int) -> bool:
 	for slot in range(3):
@@ -585,12 +656,14 @@ func _restart() -> void:
 	if was_quick: _start_quick(config)
 	else: _start_contract()
 
-func _open_settings() -> void:
-	settings_return_page = menu_page
+func _open_settings(category: String = "") -> void:
+	# Help and About open from settings, so they are never the way out of it.
+	if not menu_page in ["help","credits","privacy"]: settings_return_page = menu_page
 	is_settings_open = true
 	ui.suspend_input()
 	front.hide_menu()
 	_show_settings_screen()
+	if not category.is_empty(): settings_ui._select_category(category)
 
 func _show_settings_screen() -> void:
 	settings_ui.show_settings(settings,{"in_game":delivery_phase in ["pickup","drive","quick"],"slots":journeys.slot_info(),"current_slot":journey_slot,"storage_bytes":_storage_bytes()})
@@ -627,9 +700,10 @@ func _settings_request(action: String,payload: Dictionary) -> void:
 				var imported: bool = journeys.import_slot(slot)==OK
 				_show_settings_screen(); _feedback("Imported local journey file." if imported else "No valid local exchange file.")
 		"reset_career": _reset_career()
-		"credits","privacy":
+		"help","credits","privacy":
 			settings_ui.hide_settings(); is_settings_open=false; _open_page(action)
-		_: _feedback("This feature is unavailable in Mountain Edition.")
+		"exit": _menu_request("exit",{})
+		_: push_error("Settings action has no handler: "+action)
 
 func _set_checkpoint(s: float, pickup: bool) -> void:
 	if is_instance_valid(checkpoint):
@@ -880,9 +954,7 @@ func _apply_audio() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	if event.physical_keycode == KEY_ESCAPE:
-		if is_settings_open: _settings_request("back",{})
-		elif delivery_phase == "menu": _open_page("home")
-		else: _toggle_pause()
+		_go_back()
 	elif event.physical_keycode == KEY_C and not paused and delivery_phase != "menu": _switch_camera()
 	elif event.physical_keycode == KEY_L and not paused and delivery_phase != "menu": _toggle_headlights()
 	elif event.physical_keycode == KEY_R and not paused and delivery_phase != "menu": _recover()
