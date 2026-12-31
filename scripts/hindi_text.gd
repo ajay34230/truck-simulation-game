@@ -56,6 +56,7 @@ const TEXT := {
 	"You can change how the cargo is held only while stopped at the pickup.":"माल का बंधन सिर्फ़ पिकअप पर रुककर बदल सकते हैं।", "Rope":"रस्सी", "Straps":"पट्टे", "Chains":"ज़ंजीर", "Net":"जाल", "Container":"कंटेनर",
 	"Fuel":"ईंधन", "Truck health":"ट्रक की हालत", "Delivery":"डिलीवरी",
 	# Weather and heat while driving
+	"Brakes now":"ब्रेक अभी", "Engine now":"इंजन अभी", "# °C":"# °C",
 	"Lightning flashes":"बिजली की चमक", "The sky lights up in a storm. Thunder stays.":"तूफ़ान में आसमान चमकता है। गरज बनी रहती है।",
 	"Fog • keep under # km/h":"कोहरा • # किमी/घंटा से कम रखें", "Heavy rain • keep under # km/h":"तेज़ बारिश • # किमी/घंटा से कम रखें",
 	"Dust storm • keep under # km/h":"धूल भरी आँधी • # किमी/घंटा से कम रखें", "Snow • keep under # km/h":"बर्फ़ • # किमी/घंटा से कम रखें",

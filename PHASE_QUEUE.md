@@ -91,11 +91,11 @@ Owner's rules of the same day that bind these groups:
 |---|---|---|
 | B01 | DONE | Audit existing surface definitions; list only missing physical parameters/shared data. |
 | B02 | DONE | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
-| B03 | ACTIVE | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
+| B03 | DONE | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
 | B04 | DONE | Road hazard visual and physical locations agree; all 10 region seed determinism. |
-| B05 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
-| B06 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
-| B07 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
+| B05 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
+| B06 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
+| B07 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
 
 ## C — cargo simulation
 | ID | State | Task / acceptance gate |
@@ -152,12 +152,12 @@ Owner's rules of the same day that bind these groups:
 | F01 | REALISM | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
 | F02 | REALISM | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
 | F03 | REALISM | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
-| F04 | ACTIVE | Rain visibility, grip, local particles and wet surface consistency. |
-| F05 | ACTIVE | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
-| F06 | ACTIVE | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
-| F07 | ACTIVE | Wind variation depending on truck/cargo profile, quality-independent simulation. |
-| F08 | ACTIVE | Dust/sandstorm visibility and traction, desert compatibility. |
-| F09 | ACTIVE | Snow/snowstorm visibility and ice traction, snow region compatibility. |
+| F04 | DONE | Rain visibility, grip, local particles and wet surface consistency. |
+| F05 | DONE | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
+| F06 | DONE | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
+| F07 | DONE | Wind variation depending on truck/cargo profile, quality-independent simulation. |
+| F08 | DONE | Dust/sandstorm visibility and traction, desert compatibility. |
+| F09 | DONE | Snow/snowstorm visibility and ice traction, snow region compatibility. |
 | F10 | REALISM | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
 | F11 | REALISM | Mountain visual/performance review approval before further individual regional imagery upgrade. |
 | F12–F20 | REALISM | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
@@ -267,3 +267,5 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - G01, G02, G03 DONE: every rule switch acts on a real system and lowers the pay as before; new Lightning flashes and Tie down by itself; warnings on and off, tie-down on and off and saved weather tested in tests/test_delivery.gd (51 checks). No separate switch for heat: it follows Part wear, to keep the settings short.
 - Several stops in one trip DONE (Ajay's fuel, feed and milk trucks, rules only): 26 checks in tests/test_delivery_stops.gd. The trucks, their jobs, the road network, junctions, side roads and the loading and unloading animations (D03, D04, E01 to E03, E08 to E17) moved to branch v0.7-routes-and-missions, before realism. E04 to E07 and E18 stay here and wait for its road network.
 - O01 to O06 DONE (branch v0.7-off-road from ebd1998): 29 of 29 suites, 774 PASS lines, 0 failures. A mechanical-engineer review found 5 faults (open edge at bypass ends, repeat hit after a car touch, digging ignored the pedal, assisted steering on the way back, saving behind the start line); all fixed and covered by tests. No APK was built, as the owner asked.
+- Off-road branch v0.7-off-road (7e907a6) joined: 35 suites, 987 PASS lines, 0 failures (commit 5733126).
+- B03, B05, B06, B07 and F04 to F09 DONE: connected in truck.gd, 26 checks in tests/test_truck_heat_weather.gd. Fully loaded, 5 minutes on the brakes down 9 %: 304, 373, 405 C and a stop from 50 km/h in 19, 33, 44 m instead of 17, 20, 22 m; slowly with the engine holding the brakes stay cold. An overheated engine still climbs our steepest 9.5 % at 23 km/h or more. Normal driving in the hottest regions stays below every warning (93 C, 178 C). Pothole and breaker act wheel by wheel. Headwind, tailwind, deep snow and dust act on speed and engine wear. Temperatures are saved with the trip and shown in Pause, Truck. No phone was used.

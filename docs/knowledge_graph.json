@@ -235,7 +235,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "599949f64f09640c8f26ce70f9bc1d6738eeeddaaac8647e3bad00c2ec11e155",
+      "sha256": "c9fadaf04b4cd49b243c935f83721b450ac533dafc4b3f6da3cf5746275bb05d",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -310,6 +310,7 @@
         "scripts/menu_kit.gd",
         "scripts/part_service.gd",
         "scripts/cargo_manifest.gd",
+        "scripts/part_heat.gd",
         "scripts/safe_area.gd"
       ],
       "public_state": [
@@ -429,7 +430,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "cecffe55302883b38bb17d2228396ce292afe41a2eb73a760818893bb6ec8dcc",
+      "sha256": "48cc09e4d6b453c4e32684fd252b743fc8f0bca503b8df8971c93695da196bcc",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -437,7 +438,7 @@
       "public_state": []
     },
     "scripts/journey_store.gd": {
-      "sha256": "056b12ad06780aa3027dc3d2ec2af500e72d09b0824366db1a59f1aafe6e8928",
+      "sha256": "66171edeb8a5d599c09fffa1b943c1c99284966d814cf761628f0d7d7c847e7b",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -458,6 +459,7 @@
       ],
       "signals": [],
       "preloads": [
+        "scripts/part_heat.gd",
         "scripts/cargo_manifest.gd",
         "scripts/economy.gd",
         "scripts/region_catalog.gd"
@@ -465,7 +467,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "aa4fa460cb3706a3627957bdaa8b894510c75175c7d04c68bc885ed64dfd27e5",
+      "sha256": "0b87b597d8bcba3f81f0c5e1f44e6432543eb7d51bedbba258be9418f1d14482",
       "class": null,
       "functions": [
         "_ready",
@@ -786,7 +788,7 @@
       ]
     },
     "scripts/part_heat.gd": {
-      "sha256": "b8197e0c295f29bca644816ee02350ffc198e22fb2d384c20d1197e916376925",
+      "sha256": "9f02aa25e65acbb57f9328a8d1b2004861daecba22b09c7307a2a6354da0cd99",
       "class": "PartHeat",
       "functions": [],
       "signals": [],
@@ -810,7 +812,7 @@
       "public_state": []
     },
     "scripts/road_surface.gd": {
-      "sha256": "2feb6de9fdab1d123353b56f96e4ef7c6c0f0d57d965f3e5b076977a65ae5276",
+      "sha256": "0a17a4a2b0617faea0fc3cb25bb25a7af0ca043476026bb771b289c9944ba98d",
       "class": "RoadSurface",
       "functions": [],
       "signals": [],
@@ -1012,10 +1014,11 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "588bd50fc2395d6cbc7236d987aaa60fd84c2e02074f6fbc25b244d56a553c68",
+      "sha256": "f9ef7c7d367ff7db86ad8de2a803cfa6acf91a4323ad282b7e3d18f0bdf9ccee",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
+        "_region",
         "set_cargo",
         "wear_state",
         "add_wear",
@@ -1063,6 +1066,7 @@
         "settle",
         "_slam",
         "step",
+        "_step_heat",
         "set_body_color",
         "set_realtime_shadows",
         "set_headlights",
@@ -1088,6 +1092,7 @@
         "scripts/truck_powertrain.gd",
         "scripts/truck_suspension.gd",
         "scripts/part_service.gd",
+        "scripts/part_heat.gd",
         "scripts/cargo_body.gd",
         "scripts/solid_contact.gd",
         "scripts/roadside.gd"
@@ -1115,6 +1120,10 @@
         "speed_limit_kmh",
         "weather_grip",
         "weather_wind",
+        "weather_headwind",
+        "weather_drag",
+        "weather_dust",
+        "heat",
         "component_wear",
         "wear_enabled",
         "road_sim_enabled",
@@ -1156,7 +1165,7 @@
       ]
     },
     "scripts/truck_powertrain.gd": {
-      "sha256": "43f359b8d71d8349a80a2d26f8b9b8468236c2432b2d88b114fb3514fa026eec",
+      "sha256": "b6848677192229ba7d5ad21fa108bb5cad687e34ec6dd81b45fc221ea62bb01d",
       "class": "TruckPowertrain",
       "functions": [],
       "signals": [],

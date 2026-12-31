@@ -298,7 +298,7 @@ func _open_page(page: String) -> void:
 
 func _menu_data() -> Dictionary:
 	var data: Dictionary = economy.career_data()
-	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"can_secure":_can_secure(),"can_work":_can_work_on_cargo()},true)
+	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"heat":truck.heat.duplicate(),"can_secure":_can_secure(),"can_work":_can_work_on_cargo()},true)
 	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else _job().name,"cargo":"Free drive cargo" if delivery_phase=="quick" else _job().cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
 	data["continue_slot"] = _valid_slot()
 	if delivery_phase == "pickup": data["load_plan"] = _load_plan()
@@ -563,6 +563,7 @@ func _snapshot() -> Dictionary:
 	if not delivery_phase in ["pickup","drive","quick"]: return {}
 	var snap: Dictionary={"journey_id":journey_id,"region_id":int(world.region_id),"branch_id":int(truck.get("branch_id")),"phase":delivery_phase,"truck_id":truck.model_id,"contract_idx":-1 if delivery_phase=="quick" else economy.selected_contract,"distance_m":clampf(truck.distance_m,0.0,float(world.total_length)),"lateral_m":truck.lateral_m,"speed_mps":truck.speed_mps,"fuel":truck.fuel,"damage":truck.damage,"cargo_condition":truck.cargo_condition,"cargo_kg":_owned_cargo_kg(),"elapsed":elapsed,"destination":destination,"active_time":active_time,"heading_error":truck.heading_error,"rolled_over":truck.rolled_over,"headlights":headlights,"camera_mode":camera_mode,"difficulty":int(run_rules.get("difficulty",1)),"simulation_multiplier":float(run_rules.get("reward_multiplier",1)),"last_recovery_distance":last_recovery_distance,"stop_index":stop_index,"run_rules":run_rules,"quick_config":quick_config}
 	snap.component_wear=truck.component_wear.duplicate()
+	snap.heat=truck.heat.duplicate()
 	if cargo_manifest.original>0:snap.cargo_manifest=cargo_manifest.snapshot()
 	return snap
 
@@ -611,6 +612,7 @@ func _load_journey(slot: int = -1) -> void:
 	_begin_drive(phase,float(snap.distance_m))
 	truck.fuel = float(snap.fuel); truck.damage = float(snap.damage); truck.cargo_condition = float(snap.cargo_condition)
 	truck.wear_state(snap.get("component_wear",{}) if truck.wear_enabled else {})
+	truck.heat=truck.Heat.valid(snap.get("heat",{}),int(world.region_id))
 	if phase!="quick" and truck.wear_enabled:
 		var persistent: Dictionary=economy.truck_catalog()[ti].get("wear",{})
 		for key in persistent:truck.component_wear[key]=maxf(float(truck.component_wear.get(key,0.0)),float(persistent[key]))

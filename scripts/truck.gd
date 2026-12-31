@@ -8,6 +8,8 @@ const Loads = preload("res://scripts/vehicle_loads.gd")
 const Powertrain = preload("res://scripts/truck_powertrain.gd")
 const Suspension = preload("res://scripts/truck_suspension.gd")
 const Parts = preload("res://scripts/part_service.gd")
+const Heat = preload("res://scripts/part_heat.gd")
+const WIND_SPEED: float = 28.0 # m/s of headwind for each unit of weather_headwind
 const CargoBody = preload("res://scripts/cargo_body.gd")
 const Contact = preload("res://scripts/solid_contact.gd")
 const Beside = preload("res://scripts/roadside.gd")
@@ -44,6 +46,10 @@ var traffic_status: String = ""
 var speed_limit_kmh: float = 0.0
 var weather_grip: float = 1.0
 var weather_wind: float = 0.0 # signed lateral acceleration, m/s²
+var weather_headwind: float = 0.0 # positive = against the nose
+var weather_drag: float = 0.0 # extra rolling drag of snow or soaked ground, share of weight
+var weather_dust: float = 0.0 # 0..1
+var heat: Dictionary = {"brakes":20.0,"engine":82.0} # C
 var component_wear: Dictionary = {}
 var wear_enabled: bool = true
 var road_sim_enabled: bool = true
@@ -73,7 +79,6 @@ var _gear_index: int = 0 # -1 reverse, 0 neutral, 1..6
 var _since_shift: float = 1.0
 var _shift_left: float = 0.0 # seconds of reduced drive remaining in this gear change
 var _torque_build: float = 0.0 # 0..1, smooth throttle response
-var _last_hazard: int = -1
 var cargo_shift: Vector2 = Vector2.ZERO # m, load moved right (x) and toward the cab (y)
 var cargo_rise: float = 0.0 # m, this load's centre of gravity above the usual height
 var load_push: Vector2 = Vector2.ZERO # m/s2 the body gives the load, grade included: right, forward
@@ -145,10 +150,15 @@ func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_carg
 	component_wear.clear()
 	for key in WEAR_COMPONENTS: component_wear[key]=0.0
 	weather_grip=1.0; weather_wind=0.0; wear_enabled=true; road_sim_enabled=true
-	road_profile={}; road_warning=""; bump_g=0.0; _last_hazard=-1; cargo_shift=Vector2.ZERO; cargo_rise=0.0; load_push=Vector2.ZERO; _cargo_look={}; _cargo_securement="straps"
+	weather_headwind=0.0; weather_drag=0.0; weather_dust=0.0; heat=Heat.start(_region())
+	road_profile={}; road_warning=""; bump_g=0.0; cargo_shift=Vector2.ZERO; cargo_rise=0.0; load_push=Vector2.ZERO; _cargo_look={}; _cargo_securement="straps"
 	headlights_on = false
 	_build_visual()
 	reset_at(0.0)
+
+func _region() -> int:
+	var id: Variant=_world.get("region_id") if is_instance_valid(_world) else null
+	return int(id) if id!=null else 0
 
 func set_cargo(weight_kg: float) -> void:
 	cargo_kg = maxf(0.0, weight_kg)
@@ -169,7 +179,8 @@ func _wear_from_use(metres: float, load: float, load_ratio: float, grade: float,
 	# Ordinary use ages every part a little; crashes and potholes add to it elsewhere.
 	if not wear_enabled or metres<=0.0: return
 	var braking: float=(service_brake_forces.x+service_brake_forces.y)*absf(speed_mps)*dt/float(_spec["mass"])
-	var used: Dictionary=Parts.use_wear(metres,load_ratio,float(road_profile.get("roughness",0.025)),load,rpm/get_redline_rpm(),braking,lateral_acceleration/9.81,grade)
+	var used: Dictionary=Parts.use_wear(metres,load_ratio,float(road_profile.get("roughness",0.025)),load,rpm/get_redline_rpm(),braking,lateral_acceleration/9.81,grade,float(road_profile.get("tyre_wear",1.0)),cargo_kg/maxf(1.0,get_capacity()))
+	used.brakes*=Heat.brake_wear(heat.brakes); used.engine*=Heat.engine_wear(heat.engine)*(1.0+0.5*weather_dust)
 	used.tyres*=1.0+Parts.UNEVEN_TYRES*float(component_wear.get("suspension",0.0))*0.01
 	for key: String in used: component_wear[key]=minf(100.0,float(component_wear.get(key,0.0))+float(used[key])*_care(key))
 
@@ -237,7 +248,7 @@ func reset_at(s: float) -> void:
 	lift=0.0; _lift_v=0.0; _ground_was=0.0; _slam_wait=0.0; ground_pitch=0.0; ground_roll=0.0; airborne=false; sink=0.0; water_depth=0.0; wet_brakes=0.0; off_road=0.0; _under=[]; last_hit={}; _hit_counted=0.0
 	suspension.reset(); road_contact=1.0; tip_angle=0.0; _tip_rate=0.0; _support_ay=0.0; _suspension_key=Vector3(-1,-1,-1)
 	_refresh_suspension()
-	_last_hazard=-1;bump_g=0.0
+	bump_g=0.0
 	_gear_index=0; _since_shift=1.0; _shift_left=0.0; _torque_build=0.0; engine_brake_force=0.0; rpm=_idle_rpm()
 	_gear_update(0.0)
 	var p: Dictionary = _world.call("pose", distance_m)
@@ -477,12 +488,15 @@ func _strip_ground() -> Dictionary:
 	# Mean ground of the wheels that are off the paving.
 	var out: Dictionary={"grip":0.0,"rolling":0.0,"roughness":0.0,"soft":0.0}
 	var n: float=0.0
+	var kind: String=""
 	for g: Dictionary in _under:
 		if str(g.kind)=="": continue
+		kind=str(g.kind)
 		var values: Array=Beside.GROUND[str(g.kind)]
 		out.grip+=float(values[0]); out.rolling+=float(values[1]); out.roughness+=float(values[2]); out.soft+=float(values[3]); n+=1.0
 	if n<=0.0: return {}
 	for key: String in out: out[key]=float(out[key])/n
+	out["kind"]=kind
 	return out
 
 func _dig(strip: Dictionary, wanted: float, limit: float, speed_abs: float, dt: float) -> void:
@@ -669,7 +683,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var safe_half: float=maxf(0.30,road_half-get_vehicle_width()*0.5)
 	var real_ground: bool=_roadside()!=null
 	var shoulder: bool=off_road>0.0 if real_ground else absf(lateral_m)>safe_half+0.22
-	var region: int=int(_world.get("region_id")) if _world.get("region_id")!=null else 0
+	var region: int=_region()
 	road_profile=Surface.sample(current,distance_m,region,branch_id)
 	var surface_grip: float=clampf((float(road_profile.grip) if road_sim_enabled else float(current.get("friction",1.0)))*weather_grip,0.12,1.15)
 	# Each wheel has its own ground: grip, drag and bumps are the mean of the four.
@@ -679,6 +693,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		road_profile.rolling=lerpf(float(road_profile.rolling),float(strip.rolling)*(1.0+sink*5.0),off_road)
 		road_profile.roughness=lerpf(float(road_profile.roughness),float(strip.roughness),off_road)
 		if off_road>0.99: road_profile.hazard={}
+		# Rain, dust and tyre wear follow the ground that carries most wheels.
+		if off_road>0.5: road_profile.merge(Surface.beside(str(strip.kind)),true)
 	var mu: float=surface_grip*(0.58 if shoulder and not real_ground else 0.90)*(1.0+tyre_level*Parts.TYRE_GRIP)*Parts.worn_grip(component_health("tyres"),(0.95-surface_grip)/0.25)*road_contact
 	_update_contact_loads(current)
 	var wb: float=float(_spec["base"])
@@ -688,7 +704,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	# grade, rolling resistance and quadratic air resistance / gross vehicle mass.
 	# Engine torque goes through the selected gear and final drive to the tyres.
 	var wheel_radius: float=float(_spec["wheel"])
-	var engine_scale: float=(1.0+engine_level*Parts.ENGINE_POWER)*condition*component_health("engine")*component_health("transmission")
+	var engine_scale: float=(1.0+engine_level*Parts.ENGINE_POWER)*condition*component_health("engine")*component_health("transmission")*(Heat.engine_power(heat.engine) if wear_enabled else 1.0)
 	var pedal: float=throttle if speed_mps>=-0.12 else brake
 	_torque_build=move_toward(_torque_build,1.0 if pedal>0.025 else 0.35,dt*(3.2 if pedal>0.025 else 2.0))
 	var drive_gear: int=_gear_index
@@ -704,7 +720,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	if off_road>0.0 or sink>0.0: _dig(strip,engine_force*maxf(throttle,brake*0.8 if speed_mps<=0.12 else 0.0),tractive_force_limit,speed_abs,dt)
 	engine_force=minf(maxf(0.0,engine_force),tractive_force_limit)
 	engine_tractive_force=engine_force
-	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)
+	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)*(Heat.brake_fade(heat.brakes) if wear_enabled else 1.0)
 	var max_brake_split: Vector2=Loads.brake_split(rated_brake,contact_loads,mu)
 	var brake_force: float=max_brake_split.x+max_brake_split.y
 	var longitudinal_capacity: float=mu*Loads.total(contact_loads)
@@ -712,8 +728,10 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var brake_decel: float=brake_force/maxf(1.0,mass)
 	var gravity_force: float=-mass*9.81*grade*cos(heading_error)/sqrt(1.0+grade*grade)
 	if off_road>0.0: gravity_force-=mass*9.81*sin(ground_pitch)
-	var rolling_force: float=mass*9.81*((float(road_profile.rolling) if road_sim_enabled or not strip.is_empty() else 0.012)+(0.042 if shoulder and not real_ground else 0.0))
-	var drag_force: float=(1.65+float(model_id)*0.9)*speed_abs*speed_abs*lerpf(1.2,1.0,component_health("bodywork"))
+	var rolling_force: float=mass*9.81*((float(road_profile.rolling) if road_sim_enabled or not strip.is_empty() else 0.012)+(0.042 if shoulder and not real_ground else 0.0)+weather_drag)
+	# Air drag by speed through the air: wind against the nose adds, from behind it helps.
+	var air_speed: float=speed_mps+weather_headwind*WIND_SPEED
+	var drag_force: float=(1.65+float(model_id)*0.9)*air_speed*absf(air_speed)*lerpf(1.2,1.0,component_health("bodywork"))*signf(speed_mps)
 	if water_depth>0.0: drag_force+=500.0*get_vehicle_width()*water_depth*speed_abs*speed_abs
 	var force: float=gravity_force
 	if speed_abs>0.075: force-=signf(speed_mps)*(rolling_force+drag_force)
@@ -860,26 +878,28 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		speed_mps=0.0
 		lateral_slip_mps=0.0
 	if (distance_m<=0.001-room and velocity.x<0.0) or (distance_m>=_route_length()+room-0.001 and velocity.x>0.0): speed_mps=0.0
-	# Crossing test operates once per hazard, not once per simulation frame.
 	var hazard: Dictionary=road_profile.hazard
 	if not hazard.is_empty() and road_sim_enabled:
 		var center: float=float(hazard.center)
-		if absf(distance_m-center)>10.0: _last_hazard=-1
 		if absf(distance_m-center)<36.0 and speed_abs*3.6>float(hazard.speed):
 			var where: String="Speed Breaker ahead"
 			if str(hazard.kind)!="speed breaker":
 				where="Pothole on the right" if Suspension.pothole_lateral(hazard)*cos(heading_error)>0.0 else "Pothole on the left"
 			road_warning="%s • slow to %d km/h"%[where,int(hazard.speed)]
-		if _last_hazard!=int(hazard.id) and (prior-center)*(distance_m-center)<=0.0 and absf(distance_m-prior)>0.001:
-			_last_hazard=int(hazard.id)
-			bump_g=Surface.impact_g(speed_abs,float(hazard.height),float(hazard.width))/(1.0+Parts.SUSPENSION_SOFT*_level("suspension"))*Suspension.hazard_cover(lateral_m,get_track_width(),hazard)
-			var impact: float=maxf(0.0,bump_g-1.1)*(0.8+load_ratio*0.45)/component_health("suspension")
-			if impact>0.0:
-				damage=minf(100.0,damage+impact*0.52)
-				cargo_condition=maxf(0.0,cargo_condition-impact*1.65)
-				add_wear("suspension",impact*1.6);add_wear("tyres",impact*0.60);add_wear("cargo_platform",impact*0.25)
-				road_warning="Harsh road impact • suspension + cargo"
-	elif hazard.is_empty(): _last_hazard=-1
+		# Each wheel meets the hazard by itself: front axle first, only the wheels that touch it.
+		var impact: float=0.0
+		var softer: float=1.0/(1.0+Parts.SUSPENSION_SOFT*_level("suspension"))
+		for hit: Dictionary in Surface.wheel_hits(prior,distance_m,lateral_m,get_track_width(),float(_spec.base),cos(heading_error),hazard):
+			var cover: float=float(hit.cover)*softer
+			var pressed: float=contact_loads[int(hit.wheel)]*4.0/maxf(1.0,Loads.total(contact_loads))
+			bump_g=maxf(bump_g,Surface.impact_g(speed_abs,float(hazard.height),float(hazard.width))*cover)
+			impact+=Surface.wheel_impact(speed_abs,hazard,cover,pressed)
+		impact*=(0.8+load_ratio*0.45)/component_health("suspension")
+		if impact>0.0:
+			damage=minf(100.0,damage+impact*0.52)
+			cargo_condition=maxf(0.0,cargo_condition-impact*1.65)
+			add_wear("suspension",impact*1.6);add_wear("tyres",impact*0.60);add_wear("cargo_platform",impact*0.25)
+			road_warning="Harsh road impact • suspension + cargo"
 	_step_suspension(prior,dt)
 	var next: Dictionary=_pose(distance_m)
 	var f0: Vector3=Vector3(current["forward"])
@@ -904,10 +924,12 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	add_wear("engine",maxf(0.0,engine_stress-0.9)*dt*0.08)
 	add_wear("transmission",maxf(0.0,engine_stress-0.9)*dt*0.04)
 	_wear_from_use(absf(distance_m-prior)*progress_scale,load,load_ratio,grade,dt)
+	_step_heat(old_speed,load,handbrake,region,dt)
 	_step_rollover(speed_abs,dt)
 	if sink>0.6: road_warning="Stuck in soft ground • go back or press Recover"
 	elif road_warning.is_empty() and sink>0.2: road_warning="Wheels digging in • easy on the gas"
 	elif road_warning.is_empty() and water_depth>0.12: road_warning="Water • go slowly"
+	if road_warning.is_empty() and wear_enabled: road_warning=Heat.warning(heat)
 	if road_warning.is_empty() and surface_grip<0.50:road_warning="Low grip • reduce speed"
 	if fuel>0.0:
 		fuel=maxf(0.0,fuel-dt*float(_spec["fuel_rate"])*(0.065+load*(0.85+load_ratio*0.24+maxf(grade,0.0)))/(1.0+Parts.FUEL_RANGE*_level("fuel_capacity","fuel"))/lerpf(1.0,component_health("fuel_system"),0.6))
@@ -915,6 +937,14 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_update_contact_loads(next)
 	_place(next)
 	_update_visual(dt,service_braking,shoulder)
+
+func _step_heat(old_speed: float, load: float, handbrake: bool, region: int, dt: float) -> void:
+	# Brakes turn the truck's motion into heat; the engine warms with the power it gives.
+	if not wear_enabled: return
+	var into_brakes: float=(service_brake_forces.x+service_brake_forces.y)*absf(old_speed)
+	if handbrake: into_brakes=maxf(0.0,old_speed*old_speed-speed_mps*speed_mps)*0.5*get_gross_mass_kg()/dt
+	heat.brakes=Heat.brake_step(heat.brakes,into_brakes/float(_spec.mass),speed_mps,Heat.air(region),dt)
+	heat.engine=Heat.engine_step(heat.engine,Powertrain.power_share(model_id,rpm,load),speed_mps,Heat.air(region),component_health("engine"),dt)
 
 func set_body_color(value: String) -> void:
 	if is_instance_valid(_body_material): _body_material.albedo_color = Color.from_string(value,Color(_spec["color"]))
