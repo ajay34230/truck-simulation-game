@@ -24,3 +24,10 @@ Not built here: realistic goods, cover cloth, tank model and sounds (realism pha
 3. Loading takes 4 to 14 s. The weight grows item by item. Driving off stops it and leaves the goods at the depot.
 4. Goods come aboard untied (tension 0.4). TIE DOWN takes 3 s; whoever drives off without it has a loose load.
 5. At the end the receiver checks (2.5 s), says how many are good, damaged and missing, then unloads. Payment happens once, after the last item.
+
+## Trips with several stops
+A job may carry `stops`, in driving order: `[{"name","s","action","items"}]`. `action` is "deliver" (default) or "collect"; `items` may be left out, then what is left is shared evenly. The last stop gets everything still aboard and the job is paid there, once.
+- Fuel tanker or feed truck: load at the depot, deliver at each stop. Milk round: the first stops collect, the last one delivers; the truck leaves the depot empty.
+- `cargo_manifest.gd` keeps goods aboard, handed over, waiting and lost apart, so the sum never changes. `totals()` is the bill for the pay function.
+- A saved trip keeps `stop_index` and these counts. `s` is metres along today's road; a road network must translate its places in `Dock.stops()` and `_dock_block()`.
+Test: `tests/test_delivery_stops.gd`.

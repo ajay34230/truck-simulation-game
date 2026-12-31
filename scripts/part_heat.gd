@@ -7,11 +7,12 @@ extends RefCounted
 ## Mean air temperature by region id.
 const AIR: Array[float] = [12.0,40.0,26.0,22.0,-8.0,27.0,24.0,34.0,26.0,29.0]
 
-## Brakes: joules per kg of EMPTY truck that warm all drums and linings by 1 C.
-const BRAKE_HEAT: float = 14.0
+## Brakes: joules per kg of EMPTY truck that warm the working faces of all drums and
+## linings by 1 C. Chosen so that riding the brakes down our longest hills gets them hot.
+const BRAKE_HEAT: float = 7.0
 ## Highway-agency descent model: cooling per hour = 1.1852 + 0.0331 x mph for a very
 ## heavy truck. Ours are lighter and trips last minutes, so they cool faster.
-const BRAKE_COOLING: float = 4.0
+const BRAKE_COOLING: float = 5.0
 const BRAKE_HOT: float = 250.0 # C, strength starts to fall
 const BRAKE_FADED: float = 450.0 # C, weakest
 const BRAKE_LEFT: float = 0.45 # share of strength left when fully faded

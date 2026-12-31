@@ -45,10 +45,10 @@ func _run() -> void:
 	var wear_slow:=0.0;var wear_fast:=0.0
 	for speed: float in [3.0,16.0]:
 		t.setup(main.world,0,{},500.0)
-		t.reset_at(609.5);t.speed_mps=speed
+		t.reset_at(606.0);t.speed_mps=speed # both axles must cross the hole at 610 m
 		t.steering_assist=false
-		for i in range(24):
-			if t.distance_m>611.0:break
+		for i in range(120):
+			if t.distance_m>614.0:break
 			t.step(1.0/30,0.0,0.0,0.0,false)
 		if speed<5.0:wear_slow=float(t.component_wear.suspension)
 		else:wear_fast=float(t.component_wear.suspension)

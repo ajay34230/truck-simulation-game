@@ -11,7 +11,7 @@
       "public_state": []
     },
     "scripts/cargo_manifest.gd": {
-      "sha256": "74f6f11ae4610ea1420110235401db4e3bd348e22bf86ac0c82ab79470aacd54",
+      "sha256": "32fe0a79414d3da4486ff743b9e8674f0e3d13afe7ec0b602f3d17a0e703f607",
       "class": "CargoManifest",
       "functions": [
         "setup",
@@ -19,6 +19,11 @@
         "loaded_mass",
         "quality",
         "value_factor",
+        "begin_collecting",
+        "collect",
+        "hand_over",
+        "totals",
+        "total_quality",
         "is_fragile",
         "recentre",
         "offset",
@@ -61,6 +66,10 @@
         "ruined",
         "lost",
         "recovered",
+        "handed_good",
+        "handed_partial",
+        "handed_ruined",
+        "pending",
         "securement",
         "shift",
         "slide_velocity",
@@ -122,7 +131,7 @@
       ]
     },
     "scripts/dock.gd": {
-      "sha256": "9cfa0f62f60e44a773176403eae8492f6344d762304f741aa936dcf45e2b0a66",
+      "sha256": "cb9e46bfb4bae3af9d54d1f281c24cf5933a26ea427f26fa8c121ff513d98c1d",
       "class": "DeliveryDock",
       "functions": [
         "begin",
@@ -226,7 +235,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "a3f8dad1c3ba9a6e26df616598aa2716fc0b514bbc533706a2def91be75923ac",
+      "sha256": "c9fadaf04b4cd49b243c935f83721b450ac533dafc4b3f6da3cf5746275bb05d",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -301,6 +310,7 @@
         "scripts/menu_kit.gd",
         "scripts/part_service.gd",
         "scripts/cargo_manifest.gd",
+        "scripts/part_heat.gd",
         "scripts/safe_area.gd"
       ],
       "public_state": [
@@ -420,7 +430,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "8c62aab59cbe4f85aef05280267a4e93005d2879b95ce40176f76257e4617527",
+      "sha256": "48cc09e4d6b453c4e32684fd252b743fc8f0bca503b8df8971c93695da196bcc",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -428,7 +438,7 @@
       "public_state": []
     },
     "scripts/journey_store.gd": {
-      "sha256": "a9d7e3c5c605e442e5ae090b0ecdead4ff2a72b7d4865a2a0d005359b1bf0bd1",
+      "sha256": "66171edeb8a5d599c09fffa1b943c1c99284966d814cf761628f0d7d7c847e7b",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -449,6 +459,7 @@
       ],
       "signals": [],
       "preloads": [
+        "scripts/part_heat.gd",
         "scripts/cargo_manifest.gd",
         "scripts/economy.gd",
         "scripts/region_catalog.gd"
@@ -456,7 +467,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "277af451cb72b813988807969bcc6d07fb22442bc7335cd0a37f704fb6b503b2",
+      "sha256": "0b87b597d8bcba3f81f0c5e1f44e6432543eb7d51bedbba258be9418f1d14482",
       "class": null,
       "functions": [
         "_ready",
@@ -484,6 +495,10 @@
         "_build_minimap",
         "_oldest_slot",
         "_claim_slot",
+        "_job",
+        "_plan_stops",
+        "_stop",
+        "_target",
         "_start_contract",
         "_start_quick",
         "_begin_drive",
@@ -524,6 +539,10 @@
         "_start_loading",
         "_step_dock",
         "_loading_done",
+        "_hand_over_count",
+        "_collected",
+        "_next_stop",
+        "_show_stop",
         "_hand_over",
         "_show_dock_goods",
         "_notify",
@@ -621,6 +640,9 @@
         "delivery_phase",
         "dock",
         "destination",
+        "created_job",
+        "stops",
+        "stop_index",
         "elapsed",
         "active_time",
         "camera_mode",
@@ -670,7 +692,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "de597d15ffa5e03bb1de1f2547e267b5e433365edc7ce3e90603bc49214299ea",
+      "sha256": "afda35bcff74d5a3cc42b60ae625ca5672a1144b55b6d4a638a5478237d9541e",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -698,6 +720,9 @@
         "_branch_offset",
         "_branch_position",
         "pose",
+        "_hill",
+        "edge_limits",
+        "change_road",
         "active_chunk_count",
         "update_stream",
         "set_quality",
@@ -707,13 +732,18 @@
         "_update_chunk_camera_collider",
         "_material",
         "_ensure_resources",
+        "_make_tuft_mesh",
         "set_wetness",
         "_make_pine_impostor",
         "_make_peak_mesh",
         "_is_bridge",
         "_is_tunnel",
         "_point",
+        "_branch_frame",
         "_terrain_point",
+        "_strip_row",
+        "_natural_point",
+        "_strip_color",
         "_road_color",
         "_terrain_color",
         "_add_bypass_section",
@@ -723,6 +753,18 @@
         "_quad",
         "_offset_range_quad",
         "_build_chunk",
+        "_add_edge",
+        "_edge_band",
+        "_edge_post",
+        "_add_strip_details",
+        "_add_strip_things",
+        "_thing_parts",
+        "knock_down",
+        "_process",
+        "_show_fall",
+        "stand_up_all",
+        "_add_end_yard",
+        "_add_gore",
         "_add_tunnel_section",
         "_add_multimesh",
         "_add_box",
@@ -736,15 +778,17 @@
         "scripts/region_catalog.gd",
         "scripts/road_surface.gd",
         "scripts/truck_suspension.gd",
+        "scripts/roadside.gd",
         "assets/environment/pine_cutout.png"
       ],
       "public_state": [
         "region_id",
-        "total_length"
+        "total_length",
+        "roadside"
       ]
     },
     "scripts/part_heat.gd": {
-      "sha256": "b8197e0c295f29bca644816ee02350ffc198e22fb2d384c20d1197e916376925",
+      "sha256": "9f02aa25e65acbb57f9328a8d1b2004861daecba22b09c7307a2a6354da0cd99",
       "class": "PartHeat",
       "functions": [],
       "signals": [],
@@ -768,7 +812,7 @@
       "public_state": []
     },
     "scripts/road_surface.gd": {
-      "sha256": "2feb6de9fdab1d123353b56f96e4ef7c6c0f0d57d965f3e5b076977a65ae5276",
+      "sha256": "0a17a4a2b0617faea0fc3cb25bb25a7af0ca043476026bb771b289c9944ba98d",
       "class": "RoadSurface",
       "functions": [],
       "signals": [],
@@ -776,6 +820,50 @@
         "scripts/truck_suspension.gd"
       ],
       "public_state": []
+    },
+    "scripts/roadside.gd": {
+      "sha256": "ba77066915250b43540331819ae444d1258a761a63bf898d89083b220b0cc272",
+      "class": "Roadside",
+      "functions": [
+        "_init",
+        "build",
+        "_build_forks",
+        "is_fork",
+        "_place_strips",
+        "_try_strip",
+        "_clear_of_other_roads",
+        "_fill_strip",
+        "strip_at",
+        "reach_at",
+        "has_edge",
+        "is_joined",
+        "is_open",
+        "open_share",
+        "limits",
+        "_outer",
+        "has_row",
+        "row",
+        "_face_height",
+        "_strip_height",
+        "ground",
+        "_drive_row",
+        "solids",
+        "_flat",
+        "bypass_edge",
+        "gore_point",
+        "thing_position",
+        "_post",
+        "knock_down",
+        "stand_up_all"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "world",
+        "style",
+        "strips",
+        "broken"
+      ]
     },
     "scripts/safe_area.gd": {
       "sha256": "efb7fa5615e19f6aa63c1ee5d5fa44c21a49adde636288937b7aacdc7976bc66",
@@ -786,7 +874,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "afa220b35fbade4c0b3bc8254633a19ebeb5e4f123e3f5072e46301636d56531",
+      "sha256": "65adcd69ec4a1ab0e5718f7cd18e6b1a369cfa45b150b329ad3c2dc78a56e48e",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -875,8 +963,16 @@
         "kit"
       ]
     },
+    "scripts/solid_contact.gd": {
+      "sha256": "1386cd51b3065ef29bef6b3f09207e74e7866ed67e7cced15c15c9cb96e8769a",
+      "class": "SolidContact",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/traffic.gd": {
-      "sha256": "91b180796e974b81b2ea68959cb4b9f5837a7c7d4c24f7edad7e124c3e21efc4",
+      "sha256": "4ad9a2e5af2847cbd687b09bddb499619b56da5547d2a4145bce2e1ccc66e3cb",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -918,10 +1014,11 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "01be3128b5288902c1a25c80c39da28426b82e4da424cac1ca1ab0646a6c4895",
+      "sha256": "f9ef7c7d367ff7db86ad8de2a803cfa6acf91a4323ad282b7e3d18f0bdf9ccee",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
+        "_region",
         "set_cargo",
         "wear_state",
         "add_wear",
@@ -959,7 +1056,17 @@
         "apply_collision_impulse",
         "_impact_severity",
         "_take_impact",
+        "_roadside",
+        "_end_room",
+        "_strip_ground",
+        "_dig",
+        "_follow_wheels",
+        "_touch_solids",
+        "_ride_ground",
+        "settle",
+        "_slam",
         "step",
+        "_step_heat",
         "set_body_color",
         "set_realtime_shadows",
         "set_headlights",
@@ -985,7 +1092,10 @@
         "scripts/truck_powertrain.gd",
         "scripts/truck_suspension.gd",
         "scripts/part_service.gd",
-        "scripts/cargo_body.gd"
+        "scripts/part_heat.gd",
+        "scripts/cargo_body.gd",
+        "scripts/solid_contact.gd",
+        "scripts/roadside.gd"
       ],
       "public_state": [
         "model_id",
@@ -1010,6 +1120,10 @@
         "speed_limit_kmh",
         "weather_grip",
         "weather_wind",
+        "weather_headwind",
+        "weather_drag",
+        "weather_dust",
+        "heat",
         "component_wear",
         "wear_enabled",
         "road_sim_enabled",
@@ -1037,11 +1151,21 @@
         "load_push",
         "lateral_slip_mps",
         "lateral_acceleration",
-        "longitudinal_acceleration"
+        "longitudinal_acceleration",
+        "off_road",
+        "lift",
+        "ground_pitch",
+        "ground_roll",
+        "airborne",
+        "sink",
+        "water_depth",
+        "wet_brakes",
+        "last_hit",
+        "hits"
       ]
     },
     "scripts/truck_powertrain.gd": {
-      "sha256": "43f359b8d71d8349a80a2d26f8b9b8468236c2432b2d88b114fb3514fa026eec",
+      "sha256": "b6848677192229ba7d5ad21fa108bb5cad687e34ec6dd81b45fc221ea62bb01d",
       "class": "TruckPowertrain",
       "functions": [],
       "signals": [],

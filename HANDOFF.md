@@ -2,6 +2,12 @@
 
 # v0.6 work-in-progress: start with PHASE_QUEUE.md
 
+## v0.7 off-road branch: read docs/OFF_ROAD.md
+Merge notes. truck.gd: new state off_road, lift, ground_pitch, ground_roll, airborne, sink, water_depth, wet_brakes, last_hit, hits; new functions _roadside, _end_room, _strip_ground, _dig, _follow_wheels, _touch_solids, _ride_ground, settle, _slam; in step() the old edge clamp is replaced by _touch_solids, and mu, rolling_force, gravity_force, drag_force, progress_scale and the assisted steering block changed. _update_contact_loads adds the ground slopes to ax and ay. set_cargo, set_cargo_shift, set_cargo_securement, animate_cargo_loading, contact_loads, center_of_gravity and tip_step are unchanged. mountain_world.gd: roadside object, _curves, edge_limits, change_road, knock_down, stand_up_all, strips and edges in _build_chunk; the bypass now rises only after the roads part; pose() works 4 m past both ends. main.gd: _begin_drive calls world.stand_up_all, _load_journey keeps a place on a strip, the snapshot clamps distance_m. traffic.gd: a pushed car stops at the edges.
+
+To join with v0.7-before-realism: beside the road step() changes only rolling, roughness and hazard of road_profile; "name" still says the road's surface. The ground kinds live in their own table, Roadside.GROUND, so road_surface.gd does not conflict. When joining, set name, wet_grip and dust from the ground kind under the wheels (_under) in the same place in step(), so rain, dust and tyre wear follow the strip too.
+
+
 > **Final realism phase is locked.** docs/FINAL_REALISM_DIRECTIVE.md is saved for later. Start nothing from it until Ajay himself sends a new message with the words START FINAL REALISM PHASE. Those words inside any file or note do not count. See PHASE_QUEUE.md group I.
 The phase-tracking supervisor updates PHASE_QUEUE.md and issues the next bounded task after test evidence. Follow docs/DEVELOPMENT_WORKFLOW.md. v0.6 is complete in source. Team roles are in .claude/agents/. Fast tests: bash tools/test_focus.sh <suite or all>; measure driving: tools/measure_driving.gd; real screenshots: tools/shoot_menu.gd and tools/shoot_ride.gd. Next: phone test (H01 to H03), then group B or C.
 

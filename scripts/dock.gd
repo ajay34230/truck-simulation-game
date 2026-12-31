@@ -19,6 +19,25 @@ static func blocked(s: float, spot: float, lateral: float, speed: float, heading
 	if absf(lateral) > HALF_WIDTH: return "side"
 	return "crooked" if absf(cos(heading)) < 0.80 else ""
 
+## A job's places in driving order, each with its share of the goods. A job without
+## "stops" is one delivery at its distance. A stop is {name, s, action, items}: action
+## "deliver" (default) or "collect"; items left out share what is left evenly.
+static func stops(job: Dictionary, count: int) -> Array:
+	var raw: Array = job.get("stops",[])
+	if raw.is_empty(): return [{"name":str(job.get("name","")),"s":float(job.get("distance",0.0)),"items":count,"action":"deliver"}]
+	var out: Array = []
+	for place: Dictionary in raw: out.append({"name":str(place.get("name","")),"s":float(place.s),"items":int(place.get("items",-1)),"action":"collect" if str(place.get("action","")) == "collect" else "deliver"})
+	for what: String in ["collect","deliver"]:
+		var left: int = count
+		var open: Array = []
+		for place: Dictionary in out:
+			if place.action != what: continue
+			if int(place.items) >= 0: place.items = mini(int(place.items),left); left -= int(place.items)
+			else: open.append(place)
+		for i in open.size():
+			open[i].items = ceili(float(left)/float(open.size()-i)); left -= int(open[i].items)
+	return out
+
 static func seconds(what: String, count: int, kg: float) -> float:
 	if what == "inspect": return INSPECT_SECONDS
 	return clampf(4.0+float(count)*0.03+kg/1000.0,4.0,14.0)*(0.8 if what == "unload" else 1.0)

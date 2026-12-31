@@ -83,4 +83,20 @@ func _run()->void:
 	check(main.delivery_phase=="drive" and is_equal_approx(main.truck.cargo_kg,main.cargo_manifest.loaded_mass()) and main.economy.coins==before,"driving off stops unloading: the load is back aboard, no pay")
 	main.truck.speed_mps=0.0;main.truck.reset_at(main.destination);Help.hand_over(main);check(main.delivery_phase=="complete" and main.economy.coins>before,"stopping again finishes it")
 	fresh();main._action();main._menu_request("start_loading",{});main._recover();check(not main.dock.busy() and main.truck.cargo_kg==0.0,"Recover ends dock work")
+	fresh();Help.pick_up(main,false);main.truck.reset_at(main.destination);Help.hand_over(main)
+	check(main.delivery_phase=="complete","a load that was never tied down can still be handed over")
+	# G02 the depot can tie the load down, and warnings can be switched off.
+	for on in [false,true]:
+		fresh();main.settings_values.auto_tie=on;Help.pick_up(main,false);for i in 40:main._step_cargo_work(0.25)
+		check((main.cargo_manifest.tension>0.99)==on,"Tie down by itself %s: tension %.2f after loading"%["on" if on else "off",main.cargo_manifest.tension])
+	main.settings_values.auto_tie=false
+	for on in [true,false]:
+		fresh();Help.pick_up(main);main.settings_values.driving_warnings=on;main.cargo_manifest.tension=0.5;main.message="";main.message_timer=0.0;main._cargo_told.clear();main.truck.speed_mps=8.0;main._cargo_advice()
+		check(str(main.message).contains("loose")==on,"driving warnings %s: \"%s\""%["on" if on else "off",main.message])
+	main.settings_values.driving_warnings=true
+	# G03 the chosen weather stays with the trip and leaves with it.
+	main._return_to_menu();for i in 3:main.journeys.delete_slot(i)
+	main._start_quick({"truck":0,"region":1,"start":0,"cargo_kg":0,"weather":6,"time_of_day":3});var at:int=main.journey_slot;main._save_journey(at,false)
+	main._return_to_menu();check(main.weather.target==0 and main.weather.dust==0.0,"the menu is clear again after a dust storm trip")
+	main._load_journey(at);check(main.weather.target==6 and main.weather.time_of_day==3,"the dust storm and the night come back with the saved trip")
 	print("DELIVERY RESULT failures=",failures);main.free();quit(1 if failures else 0)

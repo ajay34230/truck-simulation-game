@@ -271,6 +271,10 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 	truck.apply_collision_impulse(truck_dv,correction*truck_share,impact_speed,energy)
 	positions[i]=clampf(positions[i]-correction.x*car_share,0.0,float(world.total_length))
 	lanes[i]-=correction.y*car_share
+	if world.has_method("edge_limits"):
+		# A pushed car stops at the same road edges as the truck.
+		var free: Vector2=world.edge_limits(positions[i])
+		lanes[i]=clampf(lanes[i],free.x+CAR_WIDTH*0.5,free.y-CAR_WIDTH*0.5)
 	speeds[i]=clampf((car_v.x+car_dv.x)*float(directions[i]),0.0,15.0)
 	if closing>0.8 and cooldown[i]<=0.0:
 		cooldown[i]=0.55

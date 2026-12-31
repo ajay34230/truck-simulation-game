@@ -2,6 +2,8 @@
 `bash tools/test_focus.sh all`: 27 of 27 suites passed, 747 PASS lines, 0 failures (cargo_care 63). Desktop only, no APK.
 
 # v0.6 — local regression, 2026-12-31
+
+- v0.7-off-road, 2026-12-31: tools/test_focus.sh all: 29 of 29 suites, 774 PASS lines, 0 failures. New: roadside 42, off_road 43, off_road_trip 5.
 `bash tools/test_focus.sh all`: see the last line of the evidence log in PHASE_QUEUE.md for the final count. New suites: gearbox_driving 33, ride_impact_rollover 49, suspension 53, rigid_body_poc 6, v06_matrix 15, upgrades_service 42, simple_menu 88. hud_controls, turning_bays and world_geometry use asserts and print no PASS lines. Desktop only.
 
 # v0.6 A01–A07 checkpoint — full local regression

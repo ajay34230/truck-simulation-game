@@ -33,6 +33,11 @@ var partial: int=0
 var ruined: int=0
 var lost: int=0
 var recovered: int=0
+# A trip with several stops: goods already given to someone, and goods still waiting.
+var handed_good: int=0
+var handed_partial: int=0
+var handed_ruined: int=0
+var pending: int=0
 var securement: String="straps"
 var shift: float=0.0
 var slide_velocity: float=0.0
@@ -58,7 +63,7 @@ func setup(name: String,weight: float,condition: float=100.0) -> void:
 	original=clampi(ceili(weight/float(p[0])),0,240)
 	unit_mass=weight/float(original) if original>0 else 0.0
 	_fragility=float(p[1]); _friction=float(p[2])
-	good=original; partial=0; ruined=0; lost=0; recovered=0
+	good=original; partial=0; ruined=0; lost=0; recovered=0; handed_good=0; handed_partial=0; handed_ruined=0; pending=0
 	securement=str(p[3]); recentre(); tension=1.0; tightened=0; covered=false; soak=0.0; rain_accumulator=0.0; rain_damaged=0; damage_accumulator=0.0; packets.clear(); warning=""
 	if condition<100.0:
 		partial=mini(original,roundi((1.0-clampf(condition/100.0,0,1))*float(original)/0.6))
@@ -67,8 +72,35 @@ func setup(name: String,weight: float,condition: float=100.0) -> void:
 			ruined=mini(partial,roundi((40.0-condition)/40.0*float(original)));partial-=ruined
 func remaining() -> int:return good+partial+ruined
 func loaded_mass() -> float:return float(remaining())*unit_mass
-func quality() -> float:return 100.0*(float(good)+float(partial)*0.4)/float(remaining()) if remaining()>0 else 0.0
+func quality() -> float:return 100.0*(float(good)+float(partial)*0.4)/float(remaining()) if remaining()>0 else (100.0 if pending+handed_good+handed_partial>0 else 0.0)
 func value_factor() -> float:return (float(good)+float(partial)*0.4)/float(original) if original>0 else 0.0
+func begin_collecting() -> void:
+	pending=remaining(); good=0; partial=0; ruined=0
+## Puts waiting goods aboard, untied. Returns how many.
+func collect(count: int) -> int:
+	var n:=clampi(count,0,pending)
+	if n<=0:return 0
+	var before:=remaining(); pending-=n; good+=n
+	if STRETCH.has(securement):tension=(tension*float(before)+0.4*float(n))/float(before+n)
+	return n
+## Gives goods to one receiver, the good ones first.
+func hand_over(count: int) -> Dictionary:
+	var left:=maxi(0,count)
+	var g:=mini(good,left); left-=g
+	var p:=mini(partial,left); left-=p
+	var r:=mini(ruined,left); left-=r
+	good-=g; partial-=p; ruined-=r; handed_good+=g; handed_partial+=p; handed_ruined+=r
+	return {"good":g,"partial":p,"ruined":r,"short":left}
+## The bill: everything handed over on the way and everything still aboard.
+func totals() -> Dictionary:
+	var out:=receipt()
+	out.good=good+handed_good; out.partial=partial+handed_partial; out.ruined=ruined+handed_ruined; out.lost=lost+pending
+	out.delivered_kg=float(out.good+out.partial+out.ruined)*unit_mass
+	out.value_factor=(float(out.good)+float(out.partial)*0.4)/float(original) if original>0 else 0.0
+	return out
+func total_quality() -> float:
+	var t:=totals(); var n:int=t.good+t.partial+t.ruined
+	return 100.0*(float(t.good)+float(t.partial)*0.4)/float(n) if n>0 else 0.0
 func is_fragile() -> bool:return _fragility>=0.7
 func recentre() -> void:shift=0.0;slide_velocity=0.0;shift_long=0.0;slide_long=0.0
 func offset() -> Vector2:return Vector2(shift,shift_long)
@@ -217,7 +249,7 @@ func recover(s: float,branch: int) -> int:
 		return n
 	return 0
 func snapshot() -> Dictionary:
-	return {"type":cargo_type,"original":original,"unit_mass":unit_mass,"good":good,"partial":partial,"ruined":ruined,"lost":lost,"recovered":recovered,"securement":securement,"shift":shift,"slide_velocity":slide_velocity,"damage_accumulator":damage_accumulator,"packets":packets.duplicate(true),"shift_long":shift_long,"slide_long":slide_long,"tension":tension,"tightened":tightened,"covered":covered,"soak":soak,"rain_accumulator":rain_accumulator,"rain_damaged":rain_damaged}
+	return {"type":cargo_type,"original":original,"unit_mass":unit_mass,"good":good,"partial":partial,"ruined":ruined,"lost":lost,"recovered":recovered,"securement":securement,"shift":shift,"slide_velocity":slide_velocity,"damage_accumulator":damage_accumulator,"packets":packets.duplicate(true),"shift_long":shift_long,"slide_long":slide_long,"tension":tension,"tightened":tightened,"covered":covered,"soak":soak,"rain_accumulator":rain_accumulator,"rain_damaged":rain_damaged,"handed_good":handed_good,"handed_partial":handed_partial,"handed_ruined":handed_ruined,"pending":pending}
 static func validate(data: Variant,name: String,weight: float,route_length: float) -> Dictionary:
 	if not data is Dictionary:return {}
 	var check:=CargoManifest.new();check.setup(name,weight)
@@ -231,6 +263,11 @@ static func validate(data: Variant,name: String,weight: float,route_length: floa
 		if not (v is int or v is float) or not is_finite(float(v)) or float(v)!=floor(float(v)) or float(v)<0.0 or float(v)>(2400.0 if key=="recovered" else float(check.original)):return {}
 		output[key]=int(v)
 		if key!="recovered":total+=int(v)
+	# Trips from before several stops existed lack these: nothing handed over or waiting.
+	for key in ["handed_good","handed_partial","handed_ruined","pending"]:
+		var v: Variant=data.get(key,0)
+		if not (v is int or v is float) or not is_finite(float(v)) or float(v)!=floor(float(v)) or float(v)<0.0 or float(v)>float(check.original):return {}
+		output[key]=int(v);total+=int(v)
 	if total!=check.original or not SECURING.has(data.get("securement","")):return {}
 	output.securement=data.securement
 	for key in ["shift","slide_velocity","damage_accumulator"]:
@@ -266,6 +303,6 @@ static func validate(data: Variant,name: String,weight: float,route_length: floa
 func restore(data: Dictionary) -> void:
 	setup(str(data.type),float(data.unit_mass)*float(data.original))
 	original=int(data.original);unit_mass=float(data.unit_mass)
-	for key in ["good","partial","ruined","lost","recovered","securement","shift","slide_velocity","damage_accumulator","packets","shift_long","slide_long","tension","tightened","covered","soak","rain_accumulator","rain_damaged"]:set(key,data[key])
+	for key in ["good","partial","ruined","lost","recovered","securement","shift","slide_velocity","damage_accumulator","packets","shift_long","slide_long","tension","tightened","covered","soak","rain_accumulator","rain_damaged","handed_good","handed_partial","handed_ruined","pending"]:set(key,data[key])
 func receipt() -> Dictionary:
 	return {"original":original,"good":good,"partial":partial,"ruined":ruined,"lost":lost,"recovered":recovered,"unit_mass":unit_mass,"delivered_kg":loaded_mass(),"value_factor":value_factor(),"type":cargo_type,"securement":securement,"tension":tension,"covered":covered,"rain_damaged":rain_damaged,"shift":shift,"shift_long":shift_long,"tank":is_tank(),"can_tighten":can_tighten(),"can_cover":can_cover(),"rain_harm":rain_harm(),"hired_container":hired_container()}

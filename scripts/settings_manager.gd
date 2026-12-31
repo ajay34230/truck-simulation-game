@@ -111,6 +111,7 @@ func _build_schema() -> void:
 			_bool("road_condition_sim","Rough roads","Potholes, bumps and soft ground matter.",true),
 			_bool("vehicle_wear","Part wear","Parts wear down, get hot and need repair.",true),
 			_bool("cargo_movement","Moving cargo","Cargo can slide and fall off.",true),
+			_bool("auto_tie","Tie down by itself","The depot ties your load after loading.",false),
 			_bool("weather_traction","Slippery weather","Rain and snow reduce grip.",true),
 			_bool("wind_sim","Side wind","Strong wind pushes the truck.",true),
 			_bool("driving_warnings","Driving warnings","Tells you about grip, cargo and road dangers.",true),

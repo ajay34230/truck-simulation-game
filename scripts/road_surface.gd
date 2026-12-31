@@ -20,6 +20,16 @@ const PROFILES := {
 	"bridge":[0.90,0.014,0.025,25.0,0.76,1.0,0.0],
 	"wood":[0.83,0.020,0.045,20.0,0.62,0.9,0.0],
 }
+## Ground beside the road (the kinds of roadside.gd GROUND, which holds its grip and drag):
+## share of grip left when soaked, tyre wear, dust.
+const BESIDE := {
+	"gravel":[0.86,1.5,0.6], "grass":[0.72,0.7,0.1], "field":[0.62,0.8,0.7], "sand":[0.95,1.15,1.0],
+	"forest":[0.66,0.9,0.1], "snow":[0.80,0.6,0.0], "rocky":[0.82,1.8,0.5], "paving":[0.76,1.1,0.05],
+	"wet grass":[0.85,0.7,0.0], "beach":[0.95,1.1,0.6], "water":[1.0,0.7,0.0],
+}
+static func beside(kind: String) -> Dictionary:
+	var p: Array=BESIDE.get(kind,BESIDE.gravel)
+	return {"name":kind,"wet_grip":p[0],"tyre_wear":p[1],"dust":p[2]}
 const SPACING:=420.0
 const OFFSET:=190.0
 static func hazard(s: float,region: int) -> Dictionary:

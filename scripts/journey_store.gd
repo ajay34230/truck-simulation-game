@@ -4,6 +4,7 @@ class_name JourneyStore
 ## The exported JSON envelope is portable between local installs. The checksum
 ## detects corruption; it is not authentication or protection from save editing.
 
+const PartTemperature = preload("res://scripts/part_heat.gd")
 const CargoLedger=preload("res://scripts/cargo_manifest.gd")
 const Economy = preload("res://scripts/economy.gd")
 const Regions = preload("res://scripts/region_catalog.gd")
@@ -283,5 +284,9 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	var camera: Variant = data.get("camera_mode",0)
 	if not _is_integer(camera,0,4): return {}
 	output["camera_mode"] = int(camera)
+	if data.get("heat",{}) is Dictionary: output["heat"] = PartTemperature.valid(data.get("heat",{}),int(region))
+	var stop: Variant = data.get("stop_index",0)
+	if not _is_integer(stop,0,64): return {}
+	output["stop_index"] = int(stop)
 	output["difficulty"] = difficulty_value
 	return output

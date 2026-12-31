@@ -38,6 +38,7 @@ const PAINT_FALLBACK := ["#e6ab53","#5289af","#b86c51","#587b63","#d7d8d0","#454
 const DIFFICULTIES := ["Easy","Normal","Hard","Simulation"]
 const WEATHER := ["Clear","Light rain","Heavy rain","Thunderstorm","Fog","Snowfall","Dust storm","Snowstorm","Cloudy","Strong wind","Mountain mist","Desert haze"]
 const Ledger = preload("res://scripts/cargo_manifest.gd")
+const Heat = preload("res://scripts/part_heat.gd")
 const RESTRAINTS := ["rope","straps","chains","net","container"]
 
 var kit := Kit.new()
@@ -964,6 +965,10 @@ func _truck_status(body: BoxContainer) -> void:
 	body.add_child(kit.label(_truck_name(int(_data.get("selected_truck",0))),20,INK))
 	var rows := kit.scroll(body,8)
 	_main_scroll = rows.get_parent()
+	var heat: Dictionary = _data.get("heat",{})
+	if not heat.is_empty():
+		_stat_line(rows,"Brakes now","%d °C" % roundi(float(heat.brakes)),RED if float(heat.brakes) >= Heat.BRAKE_HOT else INK)
+		_stat_line(rows,"Engine now","%d °C" % roundi(float(heat.engine)),RED if float(heat.engine) >= Heat.ENGINE_HOT else INK)
 	var wear: Dictionary = _data.get("component_wear",{})
 	for component: Variant in wear:
 		var health := 100.0-clampf(float(wear[component]),0.0,100.0)
@@ -1032,6 +1037,7 @@ func _show_load_plan(data: Dictionary) -> void:
 	_stat_line(facts,"Your truck carries","%d kg" % int(plan.get("capacity",0)),AMBER if full else INK)
 	_stat_line(facts,"Truck and load together","%.1f t" % (float(plan.get("gross",0))/1000.0))
 	_stat_line(facts,"Held by",str(plan.get("held","")).capitalize())
+	if int(plan.get("stops",1)) > 1: _stat_line(facts,"Stops on the way",str(int(plan.stops)))
 	if int(plan.get("weak_bridges",0)) > 0: _stat_line(facts,"Bridges too weak, take the bypass",str(int(plan.weak_bridges)),RED)
 	if bool(plan.get("fragile",false)): _stat_line(facts,"Handle with care","Fragile",AMBER)
 	if bool(plan.get("keep_dry",false)): _stat_line(facts,"In rain","Cover the load",AMBER)

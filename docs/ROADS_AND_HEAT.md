@@ -12,7 +12,7 @@ Deep loose ground beside the road belongs to the off-road work, not to this tabl
 
 ## Where the shapes come from
 - Rolling drag: Caterpillar's rolling resistance factors, radial tyres: hard smooth road 1.2 %, firm road that gives a little 2.5 %, rutted dirt 4 % (25 mm deep) and 5 % (50 mm), soft 8 %, very muddy 20 %. https://www.cat.com/en_US/articles/ci-articles/rolling-resistance-factors.html
-- Brake heat: the Grade Severity Rating System used for truck speed signs on long descents. Temperature moves towards a balance of heat in and air cooling; cooling per hour is 1.1852 + 0.0331 x mph. Our trucks are lighter and trips last minutes, so ours cool 4 times faster. https://dot.state.wy.us/files/live/sites/wydot/files/shared/Planning/Research/RS08220%20GSRS%20Phase%202.pdf
+- Brake heat: the Grade Severity Rating System used for truck speed signs on long descents. Temperature moves towards a balance of heat in and air cooling; cooling per hour is 1.1852 + 0.0331 x mph. Our trucks are lighter and trips last minutes, so ours cool 5 times faster. https://dot.state.wy.us/files/live/sites/wydot/files/shared/Planning/Research/RS08220%20GSRS%20Phase%202.pdf
 - Engines "routinely run" at about 205 to 215 F (96 to 102 C). https://www.truckinginfo.com/153189/cool-it
 - Not found: the temperatures at which brakes fade (ours: from 250 C) and an engine cuts its own power (ours: from 108 C). These are our estimates.
 
@@ -29,3 +29,9 @@ The rules live in scripts/weather_manager.gd and run the same on every graphics 
 - Wind: gusts, with a direction in the world, so a bend or U-turn changes the side. Tunnels stop it, bridges feel more, forest and city less. The headwind part is passed on too.
 - Dust: blown sand makes hard roads slippery (0.78) and hardly changes a sand road.
 - Snow: builds up over time; bare asphalt loses most, a white road less, and deep fresh snow drags.
+
+## In the driving step (truck.gd)
+- `heat` holds brakes and engine in C. `_step_heat()` runs once per step; Heat.brake_fade() weakens the brakes, Heat.engine_power() the engine. With Part wear switched off nothing heats up.
+- `road_profile` carries name, wet_grip, tyre_wear and dust of the ground under the truck, on the road and beside it (RoadSurface.BESIDE for the ground kinds of roadside.gd).
+- `weather_headwind` (1 = 28 m/s against the nose), `weather_drag` (share of weight) and `weather_dust` (0 to 1) come from weather_manager.gd.
+Test: tests/test_truck_heat_weather.gd.

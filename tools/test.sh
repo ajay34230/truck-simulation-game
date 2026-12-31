@@ -40,7 +40,7 @@ mkdir -p "$TEMP_DATA/powertrain"
 XDG_DATA_HOME="$TEMP_DATA/powertrain" "$GODOT_BIN" --headless --path . --script res://tests/test_powertrain.gd
 mkdir -p "$TEMP_DATA/simple_menu"
 XDG_DATA_HOME="$TEMP_DATA/simple_menu" "$GODOT_BIN" --headless --path . --script res://tests/test_simple_menu.gd
-for suite in gearbox_driving v06_matrix upgrades_service suspension ride_impact_rollover rigid_body_poc turn_and_graphics cargo_care surfaces_and_heat weather_driving road_hazards delivery; do
+for suite in gearbox_driving v06_matrix upgrades_service suspension ride_impact_rollover rigid_body_poc turn_and_graphics cargo_care surfaces_and_heat weather_driving road_hazards delivery delivery_stops roadside off_road off_road_trip truck_heat_weather; do
 	mkdir -p "$TEMP_DATA/$suite"
 	XDG_DATA_HOME="$TEMP_DATA/$suite" "$GODOT_BIN" --headless --path . --script "res://tests/test_$suite.gd"
 done

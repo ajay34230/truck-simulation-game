@@ -70,18 +70,32 @@ Order: B, D, E, F, G. Work branch: v0.7-before-realism. Off-road driving (v0.7-o
 Owner's rules of the same day that bind these groups:
 - No test APK for now: do not export one, here or on GitHub. A push starts the build only on main or v0.6-* when project.godot or the workflow file changes, so v0.7 branches are safe. Merging into those branches is not.
 - 64-bit phones only ("We don't need 32 bit for now"): the export is arm64-v8a alone and the build check fails if a 32-bit engine is inside. Takes effect with the next build he asks for.
+- More before realism (Ajay, 2026-12-31): the research report's features, ten new routes with their own surroundings in every region, random missions, warehouses inside the regions, pay by weight and distance or time. Built on branch v0.7-routes-and-missions, which owns job creation, pay, fuel and routes. main.gd reads a job only through `_job()`. Group E junctions must work on any route from the route data. Vehicles move over for the horn (E04).
 - No Rust now. G06 records the time to build one 250 m chunk and one physics step on a computer; only a proven slow part may move later.
+
+## O — off the road (owner's request 2026-12-31, branch v0.7-off-road)
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| O01 | DONE | Decide rigid body or wider road solver: docs/OFF_ROAD.md. |
+| O02 | DONE | Drivable strips with height, slope, grip, drag, soft ground and water. |
+| O03 | DONE | Solid edges along 85 to 90 % of all road edges in all ten regions; drawn = solid, measured with rays. |
+| O04 | DONE | Limits per region, no hole from start to end, end walls, bypass forks. |
+| O05 | DONE | Hits by speed, weight and angle; trees and crates fall, rocks stand; parts, cargo and tipping react. |
+| O06 | DONE | Save, load, recover, cars at the edge, assisted steering, Hindi warnings. |
+| O07 | PENDING | Phone test: feel of hits, frame rate, touch gas in soft ground. |
+| O08 | PENDING | Crash and scrape sounds. Overweight and give-way stops at bridges are still a brake plus a message, not a drawn gate. |
+| O09 | BLOCKED | Realistic look of edges, ground and rocks: group I, after START FINAL REALISM PHASE. |
 
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
 |---|---|---|
 | B01 | DONE | Audit existing surface definitions; list only missing physical parameters/shared data. |
 | B02 | DONE | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
-| B03 | ACTIVE | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
+| B03 | DONE | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
 | B04 | DONE | Road hazard visual and physical locations agree; all 10 region seed determinism. |
-| B05 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
-| B06 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
-| B07 | ACTIVE | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
+| B05 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
+| B06 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
+| B07 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
 
 ## C — cargo simulation
 | ID | State | Task / acceptance gate |
@@ -138,12 +152,12 @@ Owner's rules of the same day that bind these groups:
 | F01 | REALISM | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
 | F02 | REALISM | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
 | F03 | REALISM | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
-| F04 | ACTIVE | Rain visibility, grip, local particles and wet surface consistency. |
-| F05 | ACTIVE | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
-| F06 | ACTIVE | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
-| F07 | ACTIVE | Wind variation depending on truck/cargo profile, quality-independent simulation. |
-| F08 | ACTIVE | Dust/sandstorm visibility and traction, desert compatibility. |
-| F09 | ACTIVE | Snow/snowstorm visibility and ice traction, snow region compatibility. |
+| F04 | DONE | Rain visibility, grip, local particles and wet surface consistency. |
+| F05 | DONE | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
+| F06 | DONE | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
+| F07 | DONE | Wind variation depending on truck/cargo profile, quality-independent simulation. |
+| F08 | DONE | Dust/sandstorm visibility and traction, desert compatibility. |
+| F09 | DONE | Snow/snowstorm visibility and ice traction, snow region compatibility. |
 | F10 | REALISM | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
 | F11 | REALISM | Mountain visual/performance review approval before further individual regional imagery upgrade. |
 | F12–F20 | REALISM | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
@@ -151,9 +165,9 @@ Owner's rules of the same day that bind these groups:
 ## G — UI, options and optimization
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| G01 | PENDING | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
-| G02 | PENDING | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
-| G03 | PENDING | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
+| G01 | DONE | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
+| G02 | DONE | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
+| G03 | DONE | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
 | G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
 | G05 | REALISM | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
 | G06 | PENDING | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
@@ -250,3 +264,8 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - C01 to C10 DONE (branch v0.7-cargo): tests/test_cargo_care.gd. The old model slid goods to the inside of a turn, and braking pushed them sideways; both are fixed. Measured: straps 0.68 tension after 3 km of good road, rope 0.47; the heavy truck tips at 0.46 g with its load 40 cm aside instead of 0.56 g; medicine open in heavy rain for 5 minutes is worth 47%, covered 100%. A review found six more faults (goods lost for good after a rollover, Recover message hidden, warning that never ended, container under a cover, free container, pick-up while on the side); all fixed with tests. No APK built, at the owner's request. NEXT: join with the off-road branch.
 - Cargo branch v0.7-cargo (3173beb) joined into v0.7-before-realism: 31 suites, 818 PASS lines, 0 failures.
 - D01, D02, D05, D06, D07, D08 DONE: scripts/dock.gd and 45 checks in tests/test_delivery.gd. Plan card before loading (items, weight, bridges too weak), 4 to 14 s of loading item by item, TIE DOWN before leaving, inspection, unloading, one payment. Driving off stops the work and nothing is lost, paid or doubled; a save during the work keeps the finished state only. Perfect, 4 damaged, 5 missing of 14 pay 464, 366, 303 coins on the first job. Boxes stand in for people and forklifts (D03, D04, D09 in realism).
+- G01, G02, G03 DONE: every rule switch acts on a real system and lowers the pay as before; new Lightning flashes and Tie down by itself; warnings on and off, tie-down on and off and saved weather tested in tests/test_delivery.gd (51 checks). No separate switch for heat: it follows Part wear, to keep the settings short.
+- Several stops in one trip DONE (Ajay's fuel, feed and milk trucks, rules only): 26 checks in tests/test_delivery_stops.gd. The trucks, their jobs, the road network, junctions, side roads and the loading and unloading animations (D03, D04, E01 to E03, E08 to E17) moved to branch v0.7-routes-and-missions, before realism. E04 to E07 and E18 stay here and wait for its road network.
+- O01 to O06 DONE (branch v0.7-off-road from ebd1998): 29 of 29 suites, 774 PASS lines, 0 failures. A mechanical-engineer review found 5 faults (open edge at bypass ends, repeat hit after a car touch, digging ignored the pedal, assisted steering on the way back, saving behind the start line); all fixed and covered by tests. No APK was built, as the owner asked.
+- Off-road branch v0.7-off-road (7e907a6) joined: 35 suites, 987 PASS lines, 0 failures (commit 5733126).
+- B03, B05, B06, B07 and F04 to F09 DONE: connected in truck.gd, 26 checks in tests/test_truck_heat_weather.gd. Fully loaded, 5 minutes on the brakes down 9 %: 304, 373, 405 C and a stop from 50 km/h in 19, 33, 44 m instead of 17, 20, 22 m; slowly with the engine holding the brakes stay cold. An overheated engine still climbs our steepest 9.5 % at 23 km/h or more. Normal driving in the hottest regions stays below every warning (93 C, 178 C). Pothole and breaker act wheel by wheel. Headwind, tailwind, deep snow and dust act on speed and engine wear. Temperatures are saved with the trip and shown in Pause, Truck. No phone was used.
