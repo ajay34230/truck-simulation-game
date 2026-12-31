@@ -76,10 +76,21 @@ var _headless: bool = false
 var _dash_text: String = ""
 ## Only needed while the driving gauge is hidden in settings.
 var show_dash_text: bool = false
-## Two small side mirrors in the outside view.
-var outside: bool = false
-var _outside_box: Control
-var _outside_on: bool = false
+## Mirrors and rear screen show only from the driver's seat, and a door mirror is drawn only while the driver turns, indicates or
+## looks to its side, and a second longer (his wishes, 31 December). At other times the glass keeps its last picture. So usually
+## one picture is drawn, at the speed of the game; while reversing all three take turns, one of them per frame.
+const LIVE_STEER: float = 0.12 # share of the full lock, more than a small correction
+const LIVE_YAW: float = 0.22 # rad the driver looks aside
+const STAYS_MS: int = 1000
+const FEED_MS: int = 30 # not more often than this for one picture
+const SCREEN_MS: int = 250 # rear screen while driving on, never beside a live mirror
+const REST_MS: int = 9000 # so that a resting mirror does not show yesterday's light
+var look_yaw: float = 0.0 # left positive, from main.gd
+var _live_until: Array[int] = [0,0,0]
+const SMALL_LAYER: int = 12 # bushes, stones and other small things: not drawn in mirrors
+var _fed: Array[int] = [0,0,0]
+var _shrunk: int = 0 # steps the pictures are smaller than their quality level asks
+var _slow_ms: int = 0
 
 func _ready() -> void:
 	layer = 0
@@ -134,7 +145,7 @@ func _new_view(index: int, camera: Camera3D) -> SubViewport:
 	mirror_cam.near = 0.11
 	mirror_cam.far = 220.0
 	mirror_cam.fov = 69.0 if index < 3 else 83.0
-	mirror_cam.cull_mask = ((1 << 20)-1) & ~CABIN_MASK
+	mirror_cam.cull_mask = ((1 << 20)-1) & ~CABIN_MASK & ~(1 << (SMALL_LAYER-1))
 	viewport.add_child(mirror_cam)
 	mirror_cam.current = true
 	_views.append(viewport)
@@ -353,9 +364,9 @@ func _set_quality(quality: int) -> void:
 	var reverse_sizes: Array[Vector2i] = [Vector2i(128,72),Vector2i(160,84),Vector2i(180,100),Vector2i(200,112)]
 	for i: int in range(_views.size()):
 		_views[i].size = mirror_sizes[_quality] if i < 3 else reverse_sizes[_quality]
-		if _shape==1 and i<3: _views[i].size = [Vector2i(176,74),Vector2i(224,96),Vector2i(288,122),Vector2i(360,154)][_quality] if i==1 else [Vector2i(76,124),Vector2i(104,170),Vector2i(136,224),Vector2i(168,276)][_quality]
+		if _shape==1 and i<3: _views[i].size = [Vector2i(176,74),Vector2i(224,96),Vector2i(288,122),Vector2i(360,154)][maxi(0,_quality-_shrunk)] if i==1 else [Vector2i(76,124),Vector2i(104,170),Vector2i(136,224),Vector2i(168,276)][maxi(0,_quality-_shrunk)]
 		_view_cameras[i].fov = 83.0 if i==3 else (69.0 if _shape==0 else (52.0 if i==1 else 34.0))
-		_view_cameras[i].far = [145.0,190.0,255.0,320.0][_quality]
+		_view_cameras[i].far = [90.0,110.0,140.0,170.0][_quality]
 
 func set_active(active: bool) -> void:
 	if active == _active:
@@ -372,6 +383,7 @@ func set_active(active: bool) -> void:
 	else:
 		_next_mirror_ms = 0
 		_next_reverse_ms = 0
+		_fed = [0,0,0]
 		_mirror_cursor = 0
 
 func _render_feed(index: int, truck: Node3D) -> void:
@@ -413,9 +425,7 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	# Lazily build only on first cabin view; chase/menu never allocate feeds.
 	if not active or not is_instance_valid(truck) or not is_instance_valid(camera):
 		set_active(false)
-		_show_outside(is_instance_valid(truck) and is_instance_valid(camera) and outside,truck,camera,quality)
 		return
-	_show_outside(false,truck,camera,quality)
 	_ensure_views(camera)
 	if not is_instance_valid(_interior) or _attached_truck != truck or _built_side != wheel_side:
 		_build_interior(truck)
@@ -454,14 +464,11 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	if current_text != _dash_text:
 		_dash_text = current_text
 		_dash_label.text = _dash_text
-	# At most one auxiliary render per main frame. Reverse gets priority, while
-	# mirrors cycle at 1.5–4 Hz per camera depending on device quality.
+	# At most one auxiliary render per main frame.
 	var now: int = Time.get_ticks_msec()
 	if _shape==1:
-		if now>=_next_mirror_ms:
-			# One small picture at a time; the screen gets every second one.
-			_mirror_cursor = (_mirror_cursor+1)%4; _render_feed([1,0,1,2][_mirror_cursor],truck)
-			_next_mirror_ms = now+int([150,110,80,60][_quality])
+		_fit_feeds(now); var turn: int = _next_feed(_pace(truck,steering,reversing,now),now)
+		if turn>=0: _fed[turn] = now; _render_feed(turn,truck)
 	elif reversing and now >= _next_reverse_ms:
 		_render_feed(3,truck)
 		_next_reverse_ms = now + int([210,160,130,105][_quality])
@@ -470,28 +477,28 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 		_mirror_cursor = (_mirror_cursor+1)%3
 		_next_mirror_ms = now + int([220,155,115,85][_quality])
 
-## The outside view borrows the left and right mirror pictures of the cabin, one at a time.
-func _show_outside(on: bool, truck: Node3D, camera: Camera3D, quality: int) -> void:
-	if not on:
-		if _outside_on and is_instance_valid(_outside_box): _outside_box.hide()
-		_outside_on = false; return
-	_ensure_views(camera)
-	if _outside_box==null:
-		_outside_box = Control.new(); _outside_box.name = "OutsideMirrors"; _outside_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_outside_box)
-		_outside_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); preload("res://scripts/safe_area.gd").apply(_outside_box)
-		for side: int in [0,2]:
-			var panel := _feed(_outside_box,_views[side],["LEFT","","RIGHT"][side],true,Vector2(166,84))
-			if side==0: _place(panel,0,0,0,0,14,170,180,254)
-			else: _place(panel,1,0,1,0,-180,96,-14,180)
-	_outside_box.show(); _outside_on = true; _set_quality(quality)
-	var now: int = Time.get_ticks_msec()
-	if now>=_next_mirror_ms:
-		_mirror_cursor = 2 if _mirror_cursor==0 else 0
-		_render_feed(_mirror_cursor,truck); _next_mirror_ms = now+int([260,200,150,110][_quality])
+## Milliseconds between two pictures of each feed right now, 0 = let it rest: left mirror, rear screen, right mirror.
+func _pace(truck: Node, steering: float, reversing: bool, now: int) -> Array[int]:
+	var way: int = int(truck.get("signal_way")) if "signal_way" in truck and not bool(truck.get("hazard")) else 0
+	if reversing or steering<-LIVE_STEER or way<0 or look_yaw>LIVE_YAW: _live_until[0] = now+STAYS_MS
+	if reversing or steering>LIVE_STEER or way>0 or look_yaw<-LIVE_YAW: _live_until[2] = now+STAYS_MS
+	var left: bool = now<_live_until[0]; var right: bool = now<_live_until[2]
+	return [FEED_MS if left else REST_MS,FEED_MS if reversing else (0 if left or right else SCREEN_MS),FEED_MS if right else REST_MS]
 
-func hide_outside() -> void:
-	if is_instance_valid(_outside_box): _outside_box.hide()
-	_outside_on = false
+func _next_feed(pace: Array[int], now: int) -> int:
+	var best: int = -1; var most: float = 0.0
+	for i in 3:
+		if pace[i]<=0: continue
+		var waited: float = INF if _fed[i]==0 else float(now-_fed[i])/float(pace[i])
+		if waited>=1.0 and waited>most: most = waited; best = i
+	return best
+
+## Smaller pictures while the game runs below its 30 frames, full ones again when it has kept up for a while.
+func _fit_feeds(now: int) -> void:
+	if now<_slow_ms or _headless: return
+	var fps: float = Engine.get_frames_per_second(); var want: int = clampi(_shrunk+(1 if fps<27.0 else (-1 if fps>=29.0 else 0)),0,2)
+	_slow_ms = now+(1500 if want>_shrunk else 6000)
+	if want!=_shrunk: _shrunk = want; var q: int = _quality; _quality = -1; _set_quality(q)
 
 func _exit_tree() -> void:
 	if is_instance_valid(_interior):

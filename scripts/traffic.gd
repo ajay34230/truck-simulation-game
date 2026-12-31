@@ -26,6 +26,8 @@ var colours: Array[int] = []
 var lengths: Array[float] = []
 var widths: Array[float] = []
 var masses: Array[float] = []
+var struck: Array[Dictionary] = [] # {} or a vehicle that was hit: slides, turns, falls, and gets going again later
+var _touching: Array[float] = [] # s since the truck touched it: pushing on is not a new crash
 var cruise: Array[float] = []
 var give_way: Array[float] = [] # seconds left of moving over for the horn
 var passing: Array[bool] = []
@@ -79,7 +81,7 @@ func setup(w: Node) -> void:
 		add_child(actor)
 		actors.append(actor); positions.append(0.0); cooldown.append(0.0); speeds.append(0.0)
 		directions.append(-1 if i%2==0 else 1); lanes.append(0.0); lane_rates.append(0.0)
-		roads.append(0); kinds.append(""); colours.append(0); lengths.append(3.8); widths.append(1.65); masses.append(1450.0); cruise.append(12.0)
+		roads.append(0); kinds.append(""); colours.append(0); lengths.append(3.8); widths.append(1.65); masses.append(1450.0); struck.append({}); _touching.append(0.0); cruise.append(12.0)
 		give_way.append(0.0); passing.append(false); turning.append({}); asked.append(-1.0); waiting.append(0.0); _blend.append(1.0); _from.append(Transform3D.IDENTITY)
 		actor.visible=false
 	fleet.warm()
@@ -176,6 +178,7 @@ func _dress(i: int, kind: String, colour: int = 0) -> void:
 
 ## A kind and colour that nobody on the road has right now.
 func _dress_new(i: int) -> void:
+	if not struck[i].is_empty(): kinds[i]="" # its rider may be off: build it anew
 	var kind: String=""; var colour: int=0
 	for k in 12:
 		kind=Fleet.pick(_area,_rng.randf(),_most_kg); colour=_rng.randi_range(0,Fleet.colours(kind)-1)
@@ -195,6 +198,7 @@ func _put(i: int, road: int, candidate: float) -> void:
 	lane_rates[i]=0.0
 	cruise[i]=float(Fleet.TYPES[kinds[i]].speed)*_rng.randf_range(0.92,1.08)*(0.78 if _area=="city" else 1.0)
 	speeds[i]=cruise[i]
+	struck[i]={}; _touching[i]=0.0
 	cooldown[i]=0.0; give_way[i]=0.0; passing[i]=false; turning[i]={}; asked[i]=-1.0; waiting[i]=0.0; _blend[i]=1.0
 	actors[i].visible=false
 
@@ -672,6 +676,10 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 	var dl: float=float(truck.lateral_m)-lanes[i]
 	var car_v:=Vector2(float(directions[i])*speeds[i],lane_rates[i])
 	var car_long: float=lengths[i]; var car_wide: float=widths[i]
+	if not struck[i].is_empty():
+		var turned: float=float(struck[i].yaw); car_v=struck[i].v
+		if absf(float(struck[i].roll))>0.8: car_wide=maxf(car_wide,1.1)
+		var l: float=car_long; car_long=l*absf(cos(turned))+car_wide*absf(sin(turned)); car_wide=car_wide*absf(cos(turned))+l*absf(sin(turned))
 	if not same:
 		# On another road or in a corner: the same sum in the frame of the truck's road.
 		var w: Node=truck.road_world() if truck.has_method("road_world") else world
@@ -714,7 +722,8 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 	var truck_dv: Vector2=normal*(impulse/mass_truck)
 	var car_dv: Vector2=-normal*(impulse/masses[i])
 	var energy: float=0.5*(1.0/inv_sum)*closing*closing
-	var impact_speed: float=closing if cooldown[i]<=0.0 else 0.0
+	var impact_speed: float=closing if cooldown[i]<=0.0 and (_touching[i]<=0.0 or closing>4.0) else 0.0
+	_touching[i]=1.2
 	# Whoever drives into the other pays: the truck, if its own speed closes the gap most.
 	if closing>1.5 and cooldown[i]<=0.0 and -truck_v.dot(normal)>1.5 and -truck_v.dot(normal)>car_v.dot(normal) and rules.broken("crash"): _tell("crash")
 	truck.apply_collision_impulse(truck_dv,correction*truck_share,impact_speed,energy)
@@ -729,9 +738,80 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 			lanes[i]=clampf(lanes[i],free.x+widths[i]*0.5,free.y-widths[i]*0.5)
 		speeds[i]=clampf((car_v.x+car_dv.x)*float(directions[i]),0.0,15.0)
 	else: speeds[i]=0.0
+	if not struck[i].is_empty(): struck[i].v=car_v+car_dv if same else struck[i].v; struck[i].rest=0.0
+	elif closing>(1.0 if masses[i]<FALLS_UNDER else 2.6):
+		var f3: Vector3; var r3: Vector3; var home: Node=truck.road_world() if truck.has_method("road_world") else world
+		var tp: Dictionary=home.pose(float(truck.distance_m)); f3=tp.forward; r3=tp.right
+		# A hit beside its middle throws it that way and turns it.
+		var beside: float=clampf(-dl/maxf(0.3,(truck_width+widths[i])*0.5),-1.0,1.0)
+		var flung: Vector2=car_v+car_dv+(Vector2(0.0,(beside if absf(beside)>0.12 else 0.12)*closing*0.32) if absf(normal.x)>0.5 else Vector2.ZERO)
+		_strike(i,f3*flung.x+r3*flung.y,closing,beside)
 	if closing>0.8 and cooldown[i]<=0.0:
 		cooldown[i]=0.55
 		status="Vehicle contact • slow down"
+
+# --- Hit vehicles ------------------------------------------------------------------------
+
+const FALLS_UNDER: float = 500.0 # kg: two and three wheels fall over, heavier ones are shoved and turned
+const LIES: float = 12.0 # s before a rider or driver goes on
+
+## Takes a vehicle out of the traffic's hands and gives it to its own weight. velocity: world, m/s.
+func _strike(i: int, velocity: Vector3, closing: float, beside: float) -> void:
+	var w: Node=_road(roads[i]); var car: Node3D=actors[i]
+	if _blend[i]<1.0: # still on the curve of a corner: carry on from where it really is
+		var q: Dictionary=w.pose(positions[i]); var off: Vector3=car.global_position-Vector3(q.position)
+		positions[i]=clampf(positions[i]+off.dot(q.forward),0.0,_length(roads[i])); lanes[i]=off.dot(q.right); _blend[i]=1.0
+	var p: Dictionary=w.pose(positions[i]); var light: bool=masses[i]<FALLS_UNDER
+	var way: float=1.0 if absf(beside)<0.05 else signf(beside)
+	struck[i]={"v":Vector2(velocity.dot(p.forward),velocity.dot(p.right)),"yaw":0.0,"spin":clampf(way*closing*(0.42 if light else 0.16*minf(1.0,1500.0/masses[i])),-5.0,5.0),"roll":0.0,"falls":light,"side":way,"up":0.0,"rise":minf(2.4,closing*0.16) if light else 0.0,"rest":0.0}
+	passing[i]=false; turning[i]={}; lane_rates[i]=0.0
+	if light:
+		var rider: Node3D=car.find_child("Rider",true,false)
+		if rider!=null: # unhurt: sits down at the side of the road until it goes on
+			var free: Vector2=_free(w,positions[i]); var rim: float=float(p.get("width",7.0))*0.5+0.25; var to: float=-1.0 if lanes[i]<0.0 else 1.0
+			var spot: Vector3=Vector3(p.position)+Vector3(p.right)*clampf(to*rim,free.x+0.35,free.y-0.35); struck[i]["seat"]=rider.transform
+			rider.top_level=true; rider.global_transform=Transform3D(Basis.looking_at(Vector3(p.right)*to,Vector3.UP).scaled(Vector3.ONE*0.95),spot+Vector3.UP*0.02-Vector3.UP*0.30)
+		status="You knocked over a %s • stop" % ("scooter" if kinds[i]=="scooter" else "rickshaw")
+
+func _slide(i: int, dt: float, truck: Node) -> void:
+	var h: Dictionary=struck[i]; var w: Node=_road(roads[i]); var v: Vector2=h.v
+	h.up=maxf(0.0,float(h.up)+float(h.rise)*dt); h.rise=float(h.rise)-9.81*dt if float(h.up)>0.0 else 0.0
+	if float(h.up)<=0.02: v=v.move_toward(Vector2.ZERO,(5.2 if bool(h.falls) else 6.4)*dt); h.spin=move_toward(float(h.spin),0.0,(4.0 if bool(h.falls) else 1.6)*dt)
+	if v.length()<0.05: h.spin=move_toward(float(h.spin),0.0,8.0*dt)
+	h.yaw=wrapf(float(h.yaw)+float(h.spin)*dt,-PI,PI)
+	positions[i]=clampf(positions[i]+v.x*dt,1.0,_length(roads[i])-1.0); lanes[i]+=v.y*dt
+	# Railings, walls and the edge of the free ground hold it, with its real reach to the side.
+	var out: float=widths[i]*0.5*absf(cos(h.yaw))+lengths[i]*0.5*absf(sin(h.yaw)); var free: Vector2=_free(w,positions[i]); var held: float=clampf(lanes[i],free.x+out,free.y-out) if free.y-free.x>out*2.0 else lanes[i]
+	if absf(held-lanes[i])>0.001:
+		lanes[i]=held
+		if absf(v.y)>0.4: h.spin=-float(h.spin)*0.5
+		v=Vector2(v.x*(1.0-minf(0.5,absf(v.y)*0.04)),-v.y*0.22)
+	h.v=v; speeds[i]=maxf(0.0,v.x*float(directions[i]))
+	var gone: float=Vector3(actors[i].global_position).distance_to(truck.global_position)
+	h.rest=float(h.rest)+dt if v.length()<0.1 else 0.0
+	var going_on: bool=float(h.rest)>(LIES if bool(h.falls) else LIES*0.5) and gone>7.0
+	if bool(h.falls) and not going_on: h.roll=move_toward(float(h.roll),1.42*float(h.side),dt*4.6)
+	elif going_on:
+		h.roll=move_toward(float(h.roll),0.0,dt*1.6); h.yaw=move_toward(float(h.yaw),0.0,dt*0.8)
+		if absf(float(h.roll))<0.01 and absf(float(h.yaw))<0.02:
+			var rider: Node3D=actors[i].find_child("Rider",true,false)
+			if rider!=null: rider.top_level=false; rider.transform=h.seat
+			struck[i]={}; speeds[i]=0.0
+
+## How far a vehicle can get to each side here.
+func _free(w: Node, s: float) -> Vector2:
+	if w.has_method("edge_limits"): return w.edge_limits(s)
+	var half: float=float(w.pose(s).get("width",7.0))*0.5+0.6; return Vector2(-half,half)
+
+func _show_struck(i: int, sight: float, truck: Node) -> void:
+	var car: Node3D=actors[i]; var h: Dictionary=struck[i]; var p: Dictionary=_road(roads[i]).pose(positions[i])
+	var at: Vector3=Vector3(p.position)+Vector3(p.right)*lanes[i]
+	car.visible=at.distance_to(truck.global_position)<=sight
+	var nose: Vector3=(Vector3(p.forward)*float(directions[i])).normalized(); var up: Vector3=Vector3(p.right).cross(Vector3(p.forward)).normalized()
+	nose=nose.rotated(up,-float(h.yaw)); var right: Vector3=nose.cross(up).normalized()
+	car.global_transform=Transform3D(Basis(right,up,-nose),at).rotated_local(Vector3.BACK,-float(h.roll))
+	# Lying on its side it rests on its flank, not half in the road.
+	car.global_position+=up*(float(h.up)+widths[i]*0.42*absf(sin(float(h.roll))))
 
 # --- Every step -------------------------------------------------------------------------
 
@@ -762,7 +842,14 @@ func step(dt: float, truck: Node, quality: int) -> void:
 			var rel: float=(positions[i]-tr_s)*float(way)
 			if (directions[i]!=way and rel<-110.0 or rel<-280.0 or rel>VISIBLE+380.0) and _unseen(car,truck): _bring(i,road,tr_s,way,truck)
 		if waiting[i]>0.0: car.visible=false; continue
-		cooldown[i]=maxf(0.0,cooldown[i]-delta); give_way[i]=maxf(0.0,give_way[i]-delta)
+		cooldown[i]=maxf(0.0,cooldown[i]-delta); give_way[i]=maxf(0.0,give_way[i]-delta); _touching[i]=maxf(0.0,_touching[i]-delta)
+		if not struck[i].is_empty():
+			_slide(i,delta,truck)
+			if not on_branch and car.global_position.distance_to(truck.global_position)<24.0:
+				_vehicle_contact(i,truck)
+				if long: _trailer_contact(i,truck)
+			if not struck[i].is_empty(): _show_struck(i,sight,truck)
+			continue
 		var target: Dictionary=_actor_target(i,truck,road,on_branch)
 		if waiting[i]>0.0: car.visible=false; continue
 		var dir: int=directions[i]

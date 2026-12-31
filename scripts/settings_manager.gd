@@ -48,7 +48,7 @@ const COMMON := [
 	"preset","auto_optimize","battery_saver","brightness","fps_limit",
 	"master_volume","music_source","music_volume","mute",
 	"driving_style","difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
-	"language","text_size","default_camera","minimap_visible","outside_mirrors","hud_hide"
+	"language","text_size","default_camera","minimap_visible","hud_hide"
 ]
 
 func is_common(key: String) -> bool:
@@ -134,7 +134,6 @@ func _build_schema() -> void:
 		]},
 		{"id":"hud","title":"Driving screen","description":"What you see while driving.","note":"","options":[
 			_bool("minimap_visible","Small map","Shows the road and your truck.",true),
-			_bool("outside_mirrors","Side mirrors","Two small mirrors in the outside view.",true),
 			_bool("hud_hide","Hide the gauges","Clean view. Buttons and pause stay.",false),
 			_slider("hud_opacity","Gauge visibility","How solid the gauges look.",1.0,0.35,1.0,0.05,"percent"),
 			_bool("fuel_visible","Fuel","Shows the fuel bar.",true),

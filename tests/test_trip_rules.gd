@@ -64,9 +64,9 @@ func _help()->void:
 	for i in 5: main._physics_process(DT)
 	check(main.menu_page=="help_call","a breakdown asks too")
 	main._go_back();check(main.menu_page=="help_call","Back doesn't skip the question")
-	main._menu_request("call_help",{});check(is_equal_approx(main.truck.damage,70.0) and main.delivery_phase=="drive","the truck is patched, not repaired")
+	main._menu_request("call_help",{});check(is_equal_approx(main.truck.damage,Rules.HELP_DAMAGE) and main.delivery_phase=="drive","the truck is patched, not repaired")
 	main.truck.damage=100.0;for i in 5: main._physics_process(DT)
-	main._menu_request("abandon",{});await process_frame;check(main.delivery_phase=="menu" and float(main.economy.truck_damage[0])>=99.0,"giving up is still possible")
+	main._menu_request("abandon",{});await process_frame;check(main.delivery_phase=="menu" and is_equal_approx(float(main.economy.truck_damage[0]),90.0),"giving up is still possible")
 func _drive(easy:bool,grip:float)->Dictionary:
 	main.truck.setup(main.world,0,{},300.0);main.truck.reset_at(120.0);var t=main.truck
 	t.easy=easy;t.wear_enabled=true;t.weather_grip=grip;t.speed_mps=20.0

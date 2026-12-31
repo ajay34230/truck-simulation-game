@@ -158,6 +158,7 @@ var rubbing: float = 0.0 # m/s along something solid right now
 var last_hit: Dictionary = {} # newest contact with something solid: kind, severity, broke
 var hits: int = 0
 var _hit_counted: float = 0.0
+var _rub_left: float = 0.0 # s: still sliding along the same railing, which is one crash and not many
 var _lift_v: float = 0.0
 var _ground_was: float = 0.0
 var _slam_wait: float = 0.0
@@ -540,7 +541,8 @@ func apply_collision_impulse(delta_v: Vector2, separation: Vector2, closing_spee
 
 func _impact_severity(crash_speed: float) -> float:
 	# Damage points grow with crash energy (speed squared); walking-pace bumps are light.
-	return clampf(0.35*crash_speed+0.42*crash_speed*crash_speed,0.0,45.0)
+	# One crash never takes more than about a third of the truck.
+	return clampf(0.35*crash_speed+0.42*crash_speed*crash_speed,0.0,30.0)
 
 func _take_impact(severity: float, push: Vector2) -> void:
 	# push = direction the truck is shoved, own axes. A shove backward is a hit in front.
@@ -618,6 +620,8 @@ func _follow_wheels(p: Dictionary) -> Dictionary:
 	_road_yaw_rate=0.0
 	return _pose(distance_m)
 
+const SCRAPE_DAMAGE: float = 0.006 # % per metre along a railing
+
 func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 	# Every solid thing near the truck pushes back along its own surface. The impulse turns,
 	# slows and damages the truck by weight, speed and angle; weak things fall instead.
@@ -667,7 +671,7 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 			_yaw_rate=clampf(_yaw_rate+float(hit.spin),-1.6,1.6)
 			if float(hit.worth)>0.12:
 				# Knocking something over costs what it took to break it.
-				var severity: float=(_impact_severity(float(hit.worth))+strength/22000.0 if bool(hit.broke) else _impact_severity(float(hit.worth)))+minf(1.5,float(hit.slide)*float(hit.worth)*0.12)
+				var severity: float=(_impact_severity(float(hit.worth))+strength/22000.0 if bool(hit.broke) else _impact_severity(float(hit.worth)))
 				if severity>worst: worst=severity; worst_push=hit.dv; kind=name
 			if bool(hit.broke):
 				broke_any=true
@@ -680,7 +684,11 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 		at+=(fwd*best.n.x+rgt*best.n.y)*(share+0.0005)
 		heading_error=wrapf(heading_error+clampf(share*lever/inertia,-0.12,0.12),-PI,PI)
 	# One crash lasts several steps: only what is worse than the part already counted adds to it.
-	var counted: float=_hit_counted if _impact_cooldown>0.0 else 0.0
+	var counted: float=_hit_counted if _impact_cooldown>0.0 or _rub_left>0.0 else 0.0
+	if at!=start:
+		if _rub_left>0.0: # scraping costs paint by the metre
+			damage=minf(100.0,damage+rubbing*dt*SCRAPE_DAMAGE); add_wear("bodywork",rubbing*dt*SCRAPE_DAMAGE*2.0)
+		_rub_left=1.0
 	if worst>counted*1.05:
 		_impact_cooldown=0.40; _hit_counted=worst
 		hits+=1; last_hit={"kind":kind,"severity":worst,"broke":broke_any}
@@ -761,7 +769,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_impact_cooldown = maxf(0.0,_impact_cooldown-dt)
 	_slam_wait = maxf(0.0,_slam_wait-dt)
 	_step_signals(dt)
-	if _impact_cooldown<=0.0: _hit_counted=0.0
+	_rub_left=maxf(0.0,_rub_left-dt)
+	if _impact_cooldown<=0.0 and _rub_left<=0.0: _hit_counted=0.0
 	var current: Dictionary = _pose(distance_m)
 	if rolled_over:
 		speed_mps = move_toward(speed_mps,0.0,8.0*dt)

@@ -136,7 +136,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "99842f51767e598e4ec3a64964933752a24e448b4a9c00b430e8c5a20c74f921",
+      "sha256": "ce1cc252b1317be090e7afdeeaf0d31ead64a56c5a3525b0e86f3ae0ca189c9a",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -155,13 +155,13 @@
         "set_active",
         "_render_feed",
         "update_view",
-        "_show_outside",
-        "hide_outside",
+        "_pace",
+        "_next_feed",
+        "_fit_feeds",
         "_exit_tree"
       ],
       "signals": [],
       "preloads": [
-        "scripts/safe_area.gd",
         "scripts/safe_area.gd"
       ],
       "public_state": [
@@ -172,7 +172,7 @@
         "show_hands",
         "horn_s",
         "show_dash_text",
-        "outside"
+        "look_yaw"
       ],
       "uses": [
         "CabinHands",
@@ -692,7 +692,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "071ee664fca818380f816da529588aca8ff8bfb40326ad9a29c699657c842b62",
+      "sha256": "f3f5c46d3ff95fa5da72444097e2eb722a405636d06696ac5ba10f02fa317395",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -746,7 +746,7 @@
       ]
     },
     "scripts/land_view.gd": {
-      "sha256": "1b65b82225cc2a1a9bebac7e5d9ce5ea847b59075c6ebdaa527b7011a0560fbe",
+      "sha256": "b7eec9a51f3dd3695ee574f5dd288b3d826c21a219b3a4955cc50260ffaaf925",
       "class": "LandView",
       "functions": [
         "setup",
@@ -777,6 +777,7 @@
         "build_ms"
       ],
       "uses": [
+        "CockpitView",
         "RealModels",
         "RegionLand",
         "RoadMap",
@@ -795,7 +796,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "70dc9b0ff3836b964e6910d266aae68830b47efbb07f0c2acebe2101223ad7df",
+      "sha256": "c3742bf898a70ee52d295092a6cf110c17164f9d5bb97ab3efa7d7b285f46417",
       "class": null,
       "functions": [
         "_ready",
@@ -923,6 +924,7 @@
         "_ask_for_help",
         "_help_price",
         "_tow",
+        "_patched",
         "_call_help",
         "_step_sounds",
         "_hear_truck",
@@ -1153,7 +1155,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "6112d1fffc95c0c10f7003feff7e3dd6898d0f61010ad451ee6670cd73228bcd",
+      "sha256": "a8de1da4bb34d42e5b4662fc8eecb050d54f3875f910c668a13410cd7c72d43e",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1310,6 +1312,7 @@
         "slowest_slice_usec"
       ],
       "uses": [
+        "CockpitView",
         "GroundLook",
         "LandView",
         "Places",
@@ -1768,7 +1771,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "fe31aa19229db73e935303bb16deb89bf1d7e7574f60a1d3167db7288c3f87e8",
+      "sha256": "5ae50387e170f097acc045cc60ed4d6f49c699ec6a839accf1e0cf70d44d506f",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -1799,6 +1802,7 @@
         "lists"
       ],
       "uses": [
+        "CockpitView",
         "GroundLook",
         "RealModels"
       ]
@@ -1935,7 +1939,7 @@
       ]
     },
     "scripts/settings_manager.gd": {
-      "sha256": "52698b77314ae14f66f9173c9335982c9e7eb855a2f00da3b6c4a7809669408e",
+      "sha256": "f802bed4063f52071e4d11f6687847af012b72d181fd2e55d47278f6d3e45bdd",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -2161,7 +2165,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "36e9789e4a8932bc4cf3557e00dede33df414492477a3ed43b59a5aef6ba77b0",
+      "sha256": "a547e00d6ca1115f2135f9ac98cc9fb54ddffdd58afa51ad02e51652957ab7a0",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -2212,6 +2216,10 @@
         "_watch_player",
         "_trailer_contact",
         "_vehicle_contact",
+        "_strike",
+        "_slide",
+        "_free",
+        "_show_struck",
         "step",
         "_place",
         "_show_signals",
@@ -2241,6 +2249,7 @@
         "lengths",
         "widths",
         "masses",
+        "struck",
         "cruise",
         "give_way",
         "passing",
@@ -2354,7 +2363,7 @@
       ]
     },
     "scripts/trip_rules.gd": {
-      "sha256": "03d07fffebf132807f9ff44b5b0e655ea0371df61d7f3b858debcb75786573bd",
+      "sha256": "8e951c43bfaed9e8fbed3b2a3d60e7faaac865eb68f55f5030c18629121bc133",
       "class": "TripRules",
       "functions": [],
       "signals": [],
@@ -2363,7 +2372,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "ab99f78bf66b47fe43afb807c5733426dcfb4d4984eb316d1b5f93b8fb29438a",
+      "sha256": "52f9c612729e3158fe2243466b376bca2b729d5b68bf0bbbeda57f9e4698ed0b",
       "class": "DeliveryTruck",
       "functions": [
         "setup",

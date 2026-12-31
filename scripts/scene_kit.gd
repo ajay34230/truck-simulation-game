@@ -110,6 +110,6 @@ func _batch(parent: Node3D, label: String, mesh: Mesh, inner: Transform3D, list:
 	for i in list.size()/2:
 		batch.set_instance_transform(i,Transform3D(list[i*2])*inner)
 		if tinted: batch.set_instance_color(i,list[i*2+1])
-	var item := MultiMeshInstance3D.new(); item.name = label; item.multimesh = batch; item.material_override = wear
+	var item := MultiMeshInstance3D.new(); item.name = label; item.layers = 1 << (CockpitView.SMALL_LAYER-1); item.multimesh = batch; item.material_override = wear
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; item.visibility_range_end = reach; item.visibility_range_begin = from
 	parent.add_child(item)

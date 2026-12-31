@@ -1,5 +1,16 @@
 # Known issues and limits
 
+## Faults from the owner's phone, cabin test app (31 December 2026)
+
+| Fault | Cause | State |
+|---|---|---|
+| Help options did nothing | `_call_help` and `_tow` only worked in the phase "drive"; every trip starts in "pickup", the way to the loading place, and there both returned without a word. Afterwards the garage still thought the truck was 100 % broken, so the next trip could not start | Fixed, `tests/test_help_and_crashes.gd` presses every button by touch in both phases, broken down and out of fuel |
+| Truck breaks down very soon | A scrape along a railing counted as a new crash every 0.4 s, 1 to 2 % each, with an extra for sliding; pushing a standing vehicle did the same every 0.55 s; no warning about the whole truck. Nothing depended on the frame rate, and the truck did not start worn | Fixed: one scrape is one crash plus 0.6 % per 100 m, a push is one crash, one crash costs 30 % at most, warnings at 50, 75 and 90 % |
+| A hit scooter stays standing | Traffic only moved along its lane | Fixed in `scripts/traffic.gd` ("Hit vehicles"): light ones fall and slide, the rider sits down at the roadside and drives on later; heavier ones are shoved and turned. Railings hold them |
+| Mirrors lag | Each door mirror was redrawn about twice a second | Fixed in `scripts/cockpit_view.gd`: only the mirror of the side he turns to is live, at game speed; outside views have none |
+
+Not true rigid bodies: hit vehicles slide with friction on the road's own coordinates, because the world has no collision shapes and a phone could not afford them.
+
 ## Highway truck, open points (31 December 2026)
 
 - In a service centre the trailer waits outside and is there again when the truck has driven off; there is no coupling by hand.

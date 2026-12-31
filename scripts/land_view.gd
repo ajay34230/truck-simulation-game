@@ -165,7 +165,7 @@ func _make_plants(key: Vector2i, open: Array[Vector2i], parent: Node3D) -> void:
 	else: part = SceneKit.parts(file)[0]
 	var batch := MultiMesh.new(); batch.transform_format = MultiMesh.TRANSFORM_3D; batch.mesh = part[0]; batch.instance_count = list.size()
 	for i in list.size(): batch.set_instance_transform(i,list[i]*Transform3D(part[1]))
-	var item := MultiMeshInstance3D.new(); item.name = "Plants"; item.multimesh = batch; item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var item := MultiMeshInstance3D.new(); item.name = "Plants"; item.layers = 1 << (CockpitView.SMALL_LAYER-1); item.multimesh = batch; item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	item.visibility_range_end = 480.0; parent.add_child(item); _thin(parent)
 
 ## Share of the plants that is drawn, from the graphics setting.

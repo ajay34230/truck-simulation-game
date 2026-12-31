@@ -15,6 +15,7 @@ const JourneyStoreScript = preload("res://scripts/journey_store.gd")
 const CargoLedger=preload("res://scripts/cargo_manifest.gd")
 const WeatherScript=preload("res://scripts/weather_manager.gd")
 const PartCare = preload("res://scripts/part_service.gd")
+var _damage_told: int = 0
 var _service_states: Dictionary = {}
 var _service_timer: float = 0.0
 const SafeArea = preload("res://scripts/safe_area.gd")
@@ -923,6 +924,12 @@ func _ask_for_service(delta: float) -> void:
 	_service_timer -= delta
 	if _service_timer > 0.0 or not truck.wear_enabled: return
 	_service_timer = 1.0
+	# The whole truck speaks up well before it stops: at 50, 75 and 90 % damage.
+	var worn: int = 0
+	for step: float in [50.0,75.0,90.0]: worn += int(float(truck.damage)>=step)
+	if worn>_damage_told and bool(settings_values.get("driving_warnings",true)):
+		_notify("Truck damaged %d%% • %s" % [roundi(float(truck.damage)),["repair it after this trip","drive to a service centre","it stops soon, repair now"][worn-1]],5.0); _damage_told = worn; return
+	_damage_told = worn
 	for key: String in truck.WEAR_COMPONENTS:
 		var now: String = PartCare.state(float(truck.component_wear.get(key,0.0)))
 		if now == str(_service_states.get(key,"good")): continue
@@ -944,6 +951,10 @@ func _record_abandoned_condition() -> void:
 	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
 		economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
+	# Given up because it stood still: it is brought home able to start again, not mended.
+	if delivery_phase in ["pickup","drive"]:
+		var i: int = truck.model_id
+		economy.truck_damage[i] = minf(float(economy.truck_damage[i]),90.0); economy.truck_fuel[i] = maxf(float(economy.truck_fuel[i]),TripRules.HELP_FUEL if float(truck.fuel)<=0.0 else 0.0); economy.save_progress()
 
 func _restart() -> void:
 	_record_abandoned_condition()
@@ -1808,30 +1819,35 @@ func _ask_for_help() -> void:
 	front.show_help_call({"kind":kind,"price":_help_price(kind),"coins":economy.coins,"extra":ExtraCoins.available(),"tow":service.tow_price() if not service.nearest().is_empty() else -1})
 
 func _help_price(kind: String) -> int:
-	return TripRules.help_price(kind,float(Trucks.TRUCKS[truck.model_id].price)*0.25,delivery_phase == "drive")
+	return TripRules.help_price(kind,float(Trucks.TRUCKS[truck.model_id].price)*0.25,delivery_phase != "quick")
 
 ## A tow truck takes the truck and its load to the nearest service centre.
 func _tow() -> void:
 	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
-	if kind.is_empty() or not delivery_phase in ["drive","quick"] or service.nearest().is_empty(): return
+	if kind.is_empty() or not delivery_phase in ["pickup","drive","quick"] or service.nearest().is_empty(): return
 	var price: int = service.tow_price()
-	if delivery_phase == "drive":
+	if delivery_phase != "quick":
 		economy.pay_help(price)
 		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
-	truck.fuel = maxf(float(truck.fuel),TripRules.HELP_FUEL); truck.damage = minf(float(truck.damage),99.0)
+	truck.fuel = maxf(float(truck.fuel),TripRules.HELP_FUEL); truck.damage = minf(float(truck.damage),90.0); _patched()
 	service.tow(); elapsed += ServiceCentre.TOW_SECONDS; traffic.make_room(int(truck.road_id),float(truck.distance_m),26.0)
 	world.follow(int(truck.road_id),float(truck.distance_m),true); guide.clear()
 	_resume(); _update_camera(1.0,true); _autosave_now()
 	_notify("The tow truck left you at the service centre. Drive in.",5.0)
 
+## What the helper mended is mended in the garage's books too, or the next trip could not start.
+func _patched() -> void:
+	if delivery_phase != "quick": economy.truck_damage[truck.model_id] = float(truck.damage); economy.save_progress()
+
 func _call_help(free: bool = false) -> void:
 	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
-	if kind.is_empty() or not delivery_phase in ["drive","quick"]: return
-	if delivery_phase == "drive":
+	if kind.is_empty() or not delivery_phase in ["pickup","drive","quick"]: return
+	if delivery_phase != "quick":
 		if not free: economy.pay_help(_help_price(kind))
 		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
 	if float(truck.fuel) <= 0.0: truck.fuel = TripRules.HELP_FUEL
 	if float(truck.damage) >= 100.0: truck.damage = TripRules.HELP_DAMAGE
+	_patched()
 	elapsed += TripRules.HELP_SECONDS
 	_resume(); _autosave_now()
 	_notify("Help came. Drive on carefully.",4.0)
@@ -1883,7 +1899,7 @@ func _process(delta: float) -> void:
 			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)
 		if not service.look(camera): _update_camera(delta,false)
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
-		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < Smooth.FOG and not is_settings_open and not service.holds()
+		cockpit.look_yaw = camera_yaw
 		cockpit.sway = 0.0 if bool(settings_values.get("reduced_motion",false)) else 1.0; cockpit.glass = int(settings_values.get("reflections",1))>0 and quality>0 and smooth.level < Smooth.DETAIL; cockpit.dust = (0.55 if int(world.region_id) in [1,4] else 0.25)*(1.0-clampf(float(weather.wetness),0.0,1.0))
 		cockpit.wheel_side = 1.0 if int(settings_values.get("wheel_side",0))==0 else -1.0; truck.wheel_side = cockpit.wheel_side; cockpit.show_hands = bool(settings_values.get("driver_hands",true)) and smooth.level < Smooth.DETAIL
 		if not headless: cockpit.update_view(camera_mode==1 and not service.holds(),truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))

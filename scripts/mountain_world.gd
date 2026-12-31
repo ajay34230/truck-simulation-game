@@ -1615,6 +1615,7 @@ func _add_multimesh(parent: Node3D, name_value: String, mesh: Mesh, transforms: 
 	var instance := MultiMeshInstance3D.new()
 	instance.name = name_value
 	instance.multimesh = batch
+	instance.layers = 1 << (CockpitView.SMALL_LAYER-1) # not in mirrors
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 

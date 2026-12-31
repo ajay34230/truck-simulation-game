@@ -29,7 +29,7 @@ static func time_text(job: Dictionary, elapsed: float) -> String:
 
 # --- Roadside help. The trip goes on; the help costs coins and some minutes.
 const HELP_FUEL: float = 30.0 # % in the tank afterwards
-const HELP_DAMAGE: float = 70.0 # % damage left: enough to reach a garage, not a repair
+const HELP_DAMAGE: float = 50.0 # % damage left: enough to reach a garage, not a repair
 const HELP_SECONDS: float = 180.0
 const HELP_PRICE: Dictionary = {"fuel":90,"repair":160}
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Horns, lights, stripes and dashboard items; hit and loading sounds; own songs; outside mirrors.
+## Horns, lights, stripes and dashboard items; hit and loading sounds; own songs.
 var fails: int = 0
 func check(ok: bool, what: String) -> void: print(("PASS " if ok else "FAIL ")+what); fails += 0 if ok else 1
 func _init() -> void: _run()
@@ -20,8 +20,6 @@ func _run() -> void:
 	var again = load("res://scripts/economy.gd").new(); again.save_path = e.save_path; again.load_progress()
 	check(again.extra(0,"stripe")=="marigold" and again.has_extra("dash","taxi"),"the save keeps them")
 	main.cockpit._ensure_views(main.camera); main.cockpit._build_interior(main.truck); check(main.cockpit._interior.has_node("DashToy"),"the toy stands on the dashboard")
-	main.cockpit.outside = true; main.cockpit.update_view(false,main.truck,main.camera,false,2); check(main.cockpit._outside_box.visible,"side mirrors in the outside view")
-	main.cockpit.outside = false; main.cockpit.update_view(false,main.truck,main.camera,false,2); check(not main.cockpit._outside_box.visible,"and off when switched off")
 	# Sounds.
 	main._start_quick({"region":0,"truck":0,"traffic":0}); main.sounds.played.clear()
 	main.truck._take_impact(1.0,Vector2(-1,0)); main._step_sounds(); main.truck._take_impact(12.0,Vector2(-1,0)); main._step_sounds()

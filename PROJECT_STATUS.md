@@ -10,6 +10,11 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 20:05 | Faults from his phone fixed: every help button works also on the way to the loading place; one long scrape is one crash, a warning comes at 50, 75 and 90 % damage; a hit scooter falls and slides, cars are shoved; mirrors only in the cabin and only live to the side he turns, indicates or looks |
+| 19:56 | His wish: a door mirror draws only while turning left or right |
+| 19:55 | His wish: mirrors only in the cabin view, and they lag |
+| 19:47 | His wishes: a hit scooter must not stay standing, nothing goes through railings, no barriers beside city roads but a footpath |
+| 19:45 | His answer: the view stays where he left it when he lets go of the look-around joystick; a double tap brings it back |
 | 19:46 | The highway truck with its bending trailer is in the game (P06.1 to P06.7, P06.9, P06.12), 9th truck of the garage; waits for his look (P06.13). Dust and mud build up on it. The indicator buttons were too small and lay over the steering: now full size, above the small buttons |
 | 19:44 | Faults from his phone, cabin test app: the truck breaks down very soon, and the help options do not work. Next in line |
 | 19:44 | His wish: a small joystick to look around instead of dragging a finger over the picture |
