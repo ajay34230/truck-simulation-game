@@ -1,0 +1,266 @@
+BEYOND ROADS   /   PNG FIELD GUIDE
+The first PNG in each category retains the original filename. The suffixes _02 through _05 identify the alternatives.
+
+110 main images plus 20 bonus tree sprites. All are standard dynamic range PNGs. No HDR lighting probes or 3D meshes are included. Dimensions below are export pixels. Alpha means usable transparency was detected. Black masks need material setup.
+
+Source and resolution
+01–06 use five landscape strips per region from two generated sheets. Original strips were 1536 px wide or cropped from 2172 px, roughly 215–505 px high. Added sky space and edge blending. Horizon height and cloud haze vary. The outer columns match but this does not guarantee a natural-looking wrap.
+07–09 use packed and enlarged tree cutouts or wheat strips. Tropical rows were about 1024 x 300, snowy trees roughly 300 x 470, wheat about 1536 x 160. Use at middle or far distances.
+10–11 use a 1254 px standalone square and four 621 px crops enlarged to 1024.
+12–15 and 17 use one full 1536 x 1024 reference and four approximately 764 x 508 panels enlarged to 1536 x 1024. They are visual design references. Panel proportions, fittings and mechanical details may differ between views. Use variation 01 for the most detail.
+16 and 18 are drawn at export resolution. Gauge sweeps and livery geometry vary.
+19 and 22 use a full sheet and four rearranged or transformed cell sets. 20 uses one rain field and four overlapping crops. 21 uses two original sheets plus three combinations. These share source artwork.
+Bonus trees are five selections each from four earlier coloured tree sets. Their native dimensions are listed below.
+
+Godot integration
+Use sRGB for colour, linear sampling for numeric masks, mipmaps on receding surfaces and alpha cut for foliage where suitable. Crop atlas cells before use or pad UV borders. Test on your Android hardware for shimmer, texture memory, overdraw and visibility. No in-game performance test has been run for this pack.
+
+
+
+1. Himalayan Mountains • Region 0
+Far background for a level camera. Put on a distant arc, with terrain hiding the bottom. Edges match at the outermost column. Inspect transitions on long repeats. Sky is baked in.
+01_far_himalayan_mountains/far_himalayan_mountains.png   1536 x 1024   opaque
+01_far_himalayan_mountains/far_himalayan_mountains_02.png   1536 x 1024   opaque
+01_far_himalayan_mountains/far_himalayan_mountains_03.png   1536 x 1024   opaque
+01_far_himalayan_mountains/far_himalayan_mountains_04.png   1536 x 1024   opaque
+01_far_himalayan_mountains/far_himalayan_mountains_05.png   1536 x 1024   opaque
+
+2. Metropolitan City • Region 2
+Far background for a level camera. Put on a distant arc, with terrain hiding the bottom. Edges match at the outermost column. Inspect transitions on long repeats. Sky is baked in.
+02_far_metropolitan_city/far_metropolitan_city.png   1536 x 1024   opaque
+02_far_metropolitan_city/far_metropolitan_city_02.png   1536 x 1024   opaque
+02_far_metropolitan_city/far_metropolitan_city_03.png   1536 x 1024   opaque
+02_far_metropolitan_city/far_metropolitan_city_04.png   1536 x 1024   opaque
+02_far_metropolitan_city/far_metropolitan_city_05.png   1536 x 1024   opaque
+
+
+
+3. Snow-covered Mountains • Region 4
+Far background for a level camera. Put on a distant arc, with terrain hiding the bottom. Edges match at the outermost column. Inspect transitions on long repeats. Sky is baked in.
+03_far_snow_mountains/far_snow_mountains.png   1536 x 1024   opaque
+03_far_snow_mountains/far_snow_mountains_02.png   1536 x 1024   opaque
+03_far_snow_mountains/far_snow_mountains_03.png   1536 x 1024   opaque
+03_far_snow_mountains/far_snow_mountains_04.png   1536 x 1024   opaque
+03_far_snow_mountains/far_snow_mountains_05.png   1536 x 1024   opaque
+
+4. Rocky Canyon • Region 7
+Far background for a level camera. Put on a distant arc, with terrain hiding the bottom. Edges match at the outermost column. Inspect transitions on long repeats. Sky is baked in.
+04_far_rocky_canyon/far_rocky_canyon.png   1536 x 1024   opaque
+04_far_rocky_canyon/far_rocky_canyon_02.png   1536 x 1024   opaque
+04_far_rocky_canyon/far_rocky_canyon_03.png   1536 x 1024   opaque
+04_far_rocky_canyon/far_rocky_canyon_04.png   1536 x 1024   opaque
+04_far_rocky_canyon/far_rocky_canyon_05.png   1536 x 1024   opaque
+
+
+
+5. Industrial Region • Region 8
+Far background for a level camera. Put on a distant arc, with terrain hiding the bottom. Edges match at the outermost column. Inspect transitions on long repeats. Sky is baked in.
+05_far_industrial_region/far_industrial_region.png   1536 x 1024   opaque
+05_far_industrial_region/far_industrial_region_02.png   1536 x 1024   opaque
+05_far_industrial_region/far_industrial_region_03.png   1536 x 1024   opaque
+05_far_industrial_region/far_industrial_region_04.png   1536 x 1024   opaque
+05_far_industrial_region/far_industrial_region_05.png   1536 x 1024   opaque
+
+6. Tropical Hills • Region 9
+Far background for a level camera. Put on a distant arc, with terrain hiding the bottom. Edges match at the outermost column. Inspect transitions on long repeats. Sky is baked in.
+06_far_tropical_hills/far_tropical_hills.png   1536 x 1024   opaque
+06_far_tropical_hills/far_tropical_hills_02.png   1536 x 1024   opaque
+06_far_tropical_hills/far_tropical_hills_03.png   1536 x 1024   opaque
+06_far_tropical_hills/far_tropical_hills_04.png   1536 x 1024   opaque
+06_far_tropical_hills/far_tropical_hills_05.png   1536 x 1024   opaque
+
+
+
+7. Three snowy conifers • Snow-covered Mountains
+Three even columns of snow-laden conifers. Bottom-align the trunk, use upright billboards and alpha cut. Trees are drawn from ten existing sprites, some shared across sets.
+07_plants_snowy_conifers/plants_snowy_conifers.png   1536 x 1024   alpha
+07_plants_snowy_conifers/plants_snowy_conifers_02.png   1536 x 1024   alpha
+07_plants_snowy_conifers/plants_snowy_conifers_03.png   1536 x 1024   alpha
+07_plants_snowy_conifers/plants_snowy_conifers_04.png   1536 x 1024   alpha
+07_plants_snowy_conifers/plants_snowy_conifers_05.png   1536 x 1024   alpha
+
+
+
+8. Three tropical trees • Tropical Hills, Coast
+Three columns from left to right — coconut palm, dense palm, jungle tree. Split into 512 px columns. Use mid-distance billboards.
+08_plants_tropical_trees/plants_tropical_trees.png   1536 x 1024   alpha
+08_plants_tropical_trees/plants_tropical_trees_02.png   1536 x 1024   alpha
+08_plants_tropical_trees/plants_tropical_trees_03.png   1536 x 1024   alpha
+08_plants_tropical_trees/plants_tropical_trees_04.png   1536 x 1024   alpha
+08_plants_tropical_trees/plants_tropical_trees_05.png   1536 x 1024   alpha
+
+9. Edge of a wheat field • Rural Villages
+Repeat horizontally on a field-edge mesh. Wheat occupies the bottom 345 pixels. Crop away upper padding as needed. Left and right edge pixels match.
+09_plants_wheat/plants_wheat.png   1536 x 1024   alpha
+09_plants_wheat/plants_wheat_02.png   1536 x 1024   alpha
+09_plants_wheat/plants_wheat_03.png   1536 x 1024   alpha
+09_plants_wheat/plants_wheat_04.png   1536 x 1024   alpha
+09_plants_wheat/plants_wheat_05.png   1536 x 1024   alpha
+
+
+
+10. Row of shops • Metropolitan City, Rural Villages
+Front elevation with blank signage. Fit a flat shop wall, add signs separately. Shutter placement and presence vary.
+10_building_shops/building_shops.png   1254 x 1254   opaque
+10_building_shops/building_shops_02.png   1024 x 1024   opaque
+10_building_shops/building_shops_03.png   1024 x 1024   opaque
+10_building_shops/building_shops_04.png   1024 x 1024   opaque
+10_building_shops/building_shops_05.png   1024 x 1024   opaque
+
+11. Himalayan village house • Himalayan Mountains
+Apply to front wall only. Stone base, timber and plaster upper floor. Add side walls and a roof separately.
+11_building_himalayan_house/building_himalayan_house_02.png   1024 x 1024   opaque
+
+
+
+11. Himalayan village house • Himalayan Mountains
+Apply to front wall only. Stone base, timber and plaster upper floor. Add side walls and a roof separately.
+11_building_himalayan_house/building_himalayan_house.png   1254 x 1254   opaque
+
+11. Himalayan village house • Himalayan Mountains
+Apply to front wall only. Stone base, timber and plaster upper floor. Add side walls and a roof separately.
+11_building_himalayan_house/building_himalayan_house_03.png   1024 x 1024   opaque
+11_building_himalayan_house/building_himalayan_house_04.png   1024 x 1024   opaque
+11_building_himalayan_house/building_himalayan_house_05.png   1024 x 1024   opaque
+
+
+
+12. Highway truck with trailer • Truck 1
+Blue highway tractor and white trailer. Check tandem spacing and axle counts against the game rig. Some illustrated tractors show an extra axle.
+12_truck_highway_sheet/truck_highway_sheet.png   1536 x 1024   opaque
+12_truck_highway_sheet/truck_highway_sheet_02.png   1536 x 1024   opaque
+12_truck_highway_sheet/truck_highway_sheet_03.png   1536 x 1024   opaque
+12_truck_highway_sheet/truck_highway_sheet_04.png   1536 x 1024   opaque
+12_truck_highway_sheet/truck_highway_sheet_05.png   1536 x 1024   opaque
+
+
+
+13. Orange tipper • Truck 2
+Orange heavy tipper. Model the bed and hinge separately. Check roof lights and wheel spacing.
+13_truck_tipper_sheet/truck_tipper_sheet.png   1536 x 1024   opaque
+13_truck_tipper_sheet/truck_tipper_sheet_02.png   1536 x 1024   opaque
+13_truck_tipper_sheet/truck_tipper_sheet_03.png   1536 x 1024   opaque
+13_truck_tipper_sheet/truck_tipper_sheet_04.png   1536 x 1024   opaque
+13_truck_tipper_sheet/truck_tipper_sheet_05.png   1536 x 1024   opaque
+
+
+
+14. Green off-road truck • Truck 3
+Green canvas truck. Use as a guide for cab proportions, wooden rails and tyres.
+14_truck_offroad_sheet/truck_offroad_sheet.png   1536 x 1024   opaque
+14_truck_offroad_sheet/truck_offroad_sheet_02.png   1536 x 1024   opaque
+14_truck_offroad_sheet/truck_offroad_sheet_03.png   1536 x 1024   opaque
+14_truck_offroad_sheet/truck_offroad_sheet_04.png   1536 x 1024   opaque
+14_truck_offroad_sheet/truck_offroad_sheet_05.png   1536 x 1024   opaque
+
+
+
+15. Modern cabin • Trucks 1 and 2
+Modern cabin. Grey windows need masking. Add moving dials, mirrors and steering separately. Driving side varies.
+15_cabin_highway/cabin_highway.png   1536 x 1024   opaque
+15_cabin_highway/cabin_highway_02.png   1536 x 1024   opaque
+15_cabin_highway/cabin_highway_03.png   1536 x 1024   opaque
+15_cabin_highway/cabin_highway_04.png   1536 x 1024   opaque
+15_cabin_highway/cabin_highway_05.png   1536 x 1024   opaque
+
+16. Empty gauge faces • All trucks
+3 columns x 2 rows of 512 px cells. Dial centres at 256, 768, 1280 horizontally and 256, 768 vertically. Add your own calibrated needle and numbers.
+16_gauge_faces/gauge_faces.png   1536 x 1024   opaque
+16_gauge_faces/gauge_faces_02.png   1536 x 1024   opaque
+16_gauge_faces/gauge_faces_03.png   1536 x 1024   opaque
+16_gauge_faces/gauge_faces_04.png   1536 x 1024   opaque
+16_gauge_faces/gauge_faces_05.png   1536 x 1024   opaque
+
+
+
+17. Old off-road cabin • Truck 3
+Old painted-metal cabin. Mask windows before using as overlay. Layout, visible legs and dial positions vary.
+17_cabin_offroad/cabin_offroad.png   1536 x 1024   opaque
+17_cabin_offroad/cabin_offroad_02.png   1536 x 1024   opaque
+17_cabin_offroad/cabin_offroad_03.png   1536 x 1024   opaque
+17_cabin_offroad/cabin_offroad_04.png   1536 x 1024   opaque
+17_cabin_offroad/cabin_offroad_05.png   1536 x 1024   opaque
+
+18. Trailer side design • Truck 1
+3:1 UV graphic for a white trailer. Map once with no mirroring. Keep the BEYOND ROADS reading direction on both sides.
+18_trailer_side_art/trailer_side_art.png   1920 x 640   opaque
+18_trailer_side_art/trailer_side_art_02.png   1920 x 640   opaque
+18_trailer_side_art/trailer_side_art_03.png   1920 x 640   opaque
+18_trailer_side_art/trailer_side_art_04.png   1920 x 640   opaque
+18_trailer_side_art/trailer_side_art_05.png   1920 x 640   opaque
+
+
+
+19. Mud and dust marks • All trucks
+3 x 2 transparent decal cells. Wet mud, dried mud, dust above grime, spots, rust. Vary intensity with opacity and road conditions.
+19_dirt_splashes/dirt_splashes.png   1536 x 1024   alpha
+19_dirt_splashes/dirt_splashes_02.png   1536 x 1024   alpha
+19_dirt_splashes/dirt_splashes_03.png   1536 x 1024   alpha
+
+
+
+19. Mud and dust marks • All trucks
+3 x 2 transparent decal cells. Wet mud, dried mud, dust above grime, spots, rust. Vary intensity with opacity and road conditions.
+19_dirt_splashes/dirt_splashes_04.png   1536 x 1024   alpha
+19_dirt_splashes/dirt_splashes_05.png   1536 x 1024   alpha
+
+20. Rain on the windscreen • All rainy weather
+Black-backed rain mask. Use luminance for opacity or highlights on glass. Animate wiper clearing separately.
+20_fx_rain_on_glass/fx_rain_on_glass.png   1254 x 1254   opaque
+20_fx_rain_on_glass/fx_rain_on_glass_02.png   1024 x 1024   opaque
+20_fx_rain_on_glass/fx_rain_on_glass_03.png   1024 x 1024   opaque
+20_fx_rain_on_glass/fx_rain_on_glass_04.png   1024 x 1024   opaque
+20_fx_rain_on_glass/fx_rain_on_glass_05.png   1024 x 1024   opaque
+
+
+
+21. Four wordless billboards • City, Villages, Industrial
+2 x 2 posters. Tea, tyres, mountain holiday and mangoes. Crop the grey gutters before mapping to signs.
+21_billboards/billboards.png   1536 x 1024   opaque
+21_billboards/billboards_02.png   1536 x 1024   opaque
+
+22. Dust and smoke puffs • Dirt roads, exhaust
+3 x 2 particle sheet. Road dust above exhaust. Derive opacity from brightness and unpremultiply colour for alpha blending, or use restrained additive blending.
+22_fx_dust_smoke/fx_dust_smoke.png   1536 x 1024   opaque
+22_fx_dust_smoke/fx_dust_smoke_02.png   1536 x 1024   opaque
+
+
+
+21. Four wordless billboards • City, Villages, Industrial
+2 x 2 posters. Tea, tyres, mountain holiday and mangoes. Crop the grey gutters before mapping to signs.
+21_billboards/billboards_03.png   1536 x 1024   opaque
+21_billboards/billboards_04.png   1536 x 1024   opaque
+
+22. Dust and smoke puffs • Dirt roads, exhaust
+3 x 2 particle sheet. Road dust above exhaust. Derive opacity from brightness and unpremultiply colour for alpha blending, or use restrained additive blending.
+22_fx_dust_smoke/fx_dust_smoke_03.png   1536 x 1024   opaque
+22_fx_dust_smoke/fx_dust_smoke_04.png   1536 x 1024   opaque
+22_fx_dust_smoke/fx_dust_smoke_05.png   1536 x 1024   opaque
+
+
+
+21. Four wordless billboards • City, Villages, Industrial
+2 x 2 posters. Tea, tyres, mountain holiday and mangoes. Crop the grey gutters before mapping to signs.
+21_billboards/billboards_05.png   1536 x 1024   opaque
+
+Colour trees • Ginkgo for urban streets, Gulmohar for warm villages, Japanese maple for autumn and Sakura for spring. Use the trunk base as pivot.
+Bonus/Ginkgo_01.png   253 x 452   alpha
+Bonus/Ginkgo_02.png   331 x 348   alpha
+Bonus/Ginkgo_03.png   230 x 452   alpha
+Bonus/Ginkgo_04.png   294 x 354   alpha
+Bonus/Ginkgo_05.png   312 x 374   alpha
+Bonus/Gulmohar_01.png   296 x 265   alpha
+Bonus/Gulmohar_02.png   294 x 292   alpha
+Bonus/Gulmohar_03.png   307 x 266   alpha
+Bonus/Gulmohar_04.png   289 x 283   alpha
+Bonus/Gulmohar_05.png   277 x 305   alpha
+Bonus/JapaneseMaple_01.png   313 x 316   alpha
+Bonus/JapaneseMaple_02.png   277 x 325   alpha
+Bonus/JapaneseMaple_03.png   318 x 304   alpha
+Bonus/JapaneseMaple_04.png   281 x 337   alpha
+Bonus/JapaneseMaple_05.png   314 x 326   alpha
+Bonus/Sakura_01.png   333 x 332   alpha
+Bonus/Sakura_02.png   274 x 359   alpha
+Bonus/Sakura_03.png   359 x 338   alpha
+Bonus/Sakura_04.png   316 x 329   alpha
+Bonus/Sakura_05.png   285 x 358   alpha

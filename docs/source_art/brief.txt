@@ -1,0 +1,245 @@
+BEYOND ROADS — Original picture specifications. Five versions per category.
+
+PHASE 1: FAR VIEWS
+6 pictures, 6 must have
+========================================
+
+PICTURE 1: Himalayan Mountains
+For: Region 0
+MUST HAVE
+Save as: far_himalayan_mountains.png
+
+PROMPT:
+Himalayan valley walls: steep dark green and grey rocky ridges in the middle distance with a few terraced fields, and behind them a long line of high snow peaks, paler with distance. Photorealistic photo, natural colours. Far-away scenery only: everything is at least 2 kilometres from the camera. Camera level, at eye height, looking straight ahead. The land fills the lower 40 percent and runs without a break from the left edge to the right edge, at the same height at both edges. Above it is only plain empty pale grey-blue sky, one flat colour, no clouds and no sun. Soft even midday light, no strong shadows, light natural haze. No road, no vehicles, no people, nothing in the foreground. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 2: Metropolitan City
+For: Region 2
+MUST HAVE
+Save as: far_metropolitan_city.png
+
+PROMPT:
+A large modern city skyline seen from far away: a dense row of invented glass and concrete towers of different heights in the centre, lower apartment blocks and trees spreading to both edges. No famous or recognisable building. Photorealistic photo, natural colours. Far-away scenery only: everything is at least 2 kilometres from the camera. Camera level, at eye height, looking straight ahead. The land fills the lower 40 percent and runs without a break from the left edge to the right edge, at the same height at both edges. Above it is only plain empty pale grey-blue sky, one flat colour, no clouds and no sun. Soft even midday light, no strong shadows, light natural haze. No road, no vehicles, no people, nothing in the foreground. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 3: Snow-covered Mountains
+For: Region 4
+MUST HAVE
+Save as: far_snow_mountains.png
+
+PROMPT:
+Broad snow-covered mountains: white slopes with grey rock showing on the steep faces, dark snow-dusted conifer forest along the lower slopes, cold clean winter colours. Photorealistic photo, natural colours. Far-away scenery only: everything is at least 2 kilometres from the camera. Camera level, at eye height, looking straight ahead. The land fills the lower 40 percent and runs without a break from the left edge to the right edge, at the same height at both edges. Above it is only plain empty pale grey-blue sky, one flat colour, no clouds and no sun. Soft even midday light, no strong shadows, light natural haze. No road, no vehicles, no people, nothing in the foreground. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 4: Rocky Canyon
+For: Region 7
+MUST HAVE
+Save as: far_rocky_canyon.png
+
+PROMPT:
+A continuous wall of a huge brown-red rock canyon: layered vertical cliffs, ledges, fallen rock slopes at the base, and a second paler canyon wall behind. Darker and rougher than a sandy desert. Photorealistic photo, natural colours. Far-away scenery only: everything is at least 2 kilometres from the camera. Camera level, at eye height, looking straight ahead. The land fills the lower 40 percent and runs without a break from the left edge to the right edge, at the same height at both edges. Above it is only plain empty pale grey-blue sky, one flat colour, no clouds and no sun. Soft even midday light, no strong shadows, light natural haze. No road, no vehicles, no people, nothing in the foreground. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 5: Industrial Region
+For: Region 8
+MUST HAVE
+Save as: far_industrial_region.png
+
+PROMPT:
+A distant industrial port skyline: container cranes, tall plain chimneys with a little thin white steam, round storage tanks, steel frames and long warehouse roofs. Photorealistic photo, natural colours. Far-away scenery only: everything is at least 2 kilometres from the camera. Camera level, at eye height, looking straight ahead. The land fills the lower 40 percent and runs without a break from the left edge to the right edge, at the same height at both edges. Above it is only plain empty pale grey-blue sky, one flat colour, no clouds and no sun. Soft even midday light, no strong shadows, light natural haze. No road, no vehicles, no people, nothing in the foreground. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 6: Tropical Hills
+For: Region 9
+MUST HAVE
+Save as: far_tropical_hills.png
+
+PROMPT:
+Steep rounded tropical hills covered in thick wet jungle, many shades of green, a few tall palms breaking the outline, one thin distant waterfall, and low mist between the hills. Photorealistic photo, natural colours. Far-away scenery only: everything is at least 2 kilometres from the camera. Camera level, at eye height, looking straight ahead. The land fills the lower 40 percent and runs without a break from the left edge to the right edge, at the same height at both edges. Above it is only plain empty pale grey-blue sky, one flat colour, no clouds and no sun. Soft even midday light, no strong shadows, light natural haze. No road, no vehicles, no people, nothing in the foreground. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+========================================
+PHASE 2: TREES AND PLANTS
+3 pictures, 3 must have
+========================================
+
+PICTURE 7: Three snowy conifers
+For: Snow-covered Mountains
+MUST HAVE
+Save as: plants_snowy_conifers.png
+
+PROMPT:
+Three different fir and spruce trees side by side in a row in winter, branches bending under fresh snow, dark green needles showing between the snow. Photorealistic, natural colours, sharp clean edges. Each one stands alone with empty space around it, not touching another one or the picture edge. Shown complete from the base to the top, straight from the side at eye height. Flat even daylight, no cast shadows, no ground. Transparent background. If transparent is not possible, use one flat solid magenta background (#FF00FF), with no gradient and no magenta tint on the plants. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 8: Three tropical trees
+For: Tropical Hills, Coast
+MUST HAVE
+Save as: plants_tropical_trees.png
+
+PROMPT:
+Three different tropical trees side by side in a row: a tall slightly leaning coconut palm, a shorter thick palm with full fronds, and a tall jungle tree with a buttressed trunk and hanging vines. Photorealistic, natural colours, sharp clean edges. Each one stands alone with empty space around it, not touching another one or the picture edge. Shown complete from the base to the top, straight from the side at eye height. Flat even daylight, no cast shadows, no ground. Transparent background. If transparent is not possible, use one flat solid magenta background (#FF00FF), with no gradient and no magenta tint on the plants. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 9: Edge of a wheat field
+For: Rural Villages
+MUST HAVE
+Save as: plants_wheat.png
+
+PROMPT:
+One long strip of ripe golden wheat seen straight from the side, like the edge of a field, with even height and natural gaps between the stalks at the top. The strip is one unbroken row that touches the left and right edges, and both edges must match so it can repeat. Photorealistic, natural colours, flat even daylight, no cast shadows, no soil. Transparent background; if that is not possible, one flat solid magenta background (#FF00FF). No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+========================================
+PHASE 3: BUILDING FRONTS
+2 pictures, 2 must have
+========================================
+
+PICTURE 10: Row of shops
+For: Metropolitan City, Rural Villages
+MUST HAVE
+Save as: building_shops.png
+
+PROMPT:
+The ground floor of a street with three small shops next to each other: large glass shop windows with simple blurred goods inside, one closed metal shutter, fabric awnings in red, green and cream, and a long blank sign board above each shop. Photorealistic photo taken exactly from the front, camera level, every vertical and horizontal line perfectly straight, no perspective at all. The wall fills the whole picture from edge to edge: no sky, no ground, no neighbouring building. Flat even cloudy daylight, no hard shadows, no people, no vehicles, and no reflections of people or vehicles. All signs are blank. No text, no letters, no logos, no brand names, no watermark, no frame. Square picture, 1024 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 11: Himalayan village house
+For: Himalayan Mountains
+MUST HAVE
+Save as: building_himalayan_house.png
+
+PROMPT:
+The front of a two-storey Himalayan village house: rough grey stone lower floor with a wooden door, whitewashed upper floor with carved dark wooden windows and a wooden balcony, faded blue and green paint, firewood stacked beside the door. Photorealistic photo taken exactly from the front, camera level, every vertical and horizontal line perfectly straight, no perspective at all. The wall fills the whole picture from edge to edge: no sky, no ground, no neighbouring building. Flat even cloudy daylight, no hard shadows, no people, no vehicles, and no reflections of people or vehicles. All signs are blank. No text, no letters, no logos, no brand names, no watermark, no frame. Square picture, 1024 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+========================================
+PHASE 4: TRUCKS AND CABIN
+8 pictures, 5 must have
+========================================
+
+PICTURE 12: Highway truck with trailer
+For: Truck 1
+MUST HAVE
+Save as: truck_highway_sheet.png
+
+PROMPT:
+Design sheet for a long-nose highway truck pulling a white box trailer. Deep blue cab with a sleeper, long square bonnet, two tall exhaust pipes, round fuel tanks, three axles on the truck and two on the trailer. One picture divided into four equal parts showing the SAME truck with the same colours and parts: exact side view, exact front view, exact rear view, and a three-quarter front view. Side, front and rear are level with no perspective. Whole truck visible in each part. Plain light grey background, soft even studio light, sharp detail on wheels, lights, mirrors, steps and tanks. An original design that does not copy any real truck maker: plain grille, no badge, blank number plates. Light road dust, realistic wear. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 13: Orange tipper
+For: Truck 2
+MUST HAVE
+Save as: truck_tipper_sheet.png
+
+PROMPT:
+Design sheet for a heavy tipper truck. Orange flat-front cab with five amber roof lights, a strong ribbed grey steel tipping body, four axles, big mudguards, high steel bumper, dried mud on the lower parts. One picture divided into four equal parts showing the SAME truck with the same colours and parts: exact side view, exact front view, exact rear view, and a three-quarter front view. Side, front and rear are level with no perspective. Whole truck visible in each part. Plain light grey background, soft even studio light, sharp detail on wheels, lights, mirrors, steps and tanks. An original design that does not copy any real truck maker: plain grille, no badge, blank number plates. Light road dust, realistic wear. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 14: Green off-road truck
+For: Truck 3
+MUST HAVE
+Save as: truck_offroad_sheet.png
+
+PROMPT:
+Design sheet for an old-style off-road truck. Dull green rounded cab with a short bonnet, wooden side boards, a tan canvas cover on hoops over the load bed, three axles with large deep-tread tyres, spare wheel behind the cab. Civilian truck with no military markings. One picture divided into four equal parts showing the SAME truck with the same colours and parts: exact side view, exact front view, exact rear view, and a three-quarter front view. Side, front and rear are level with no perspective. Whole truck visible in each part. Plain light grey background, soft even studio light, sharp detail on wheels, lights, mirrors, steps and tanks. An original design that does not copy any real truck maker: plain grille, no badge, blank number plates. Light road dust, realistic wear. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 15: Modern cabin
+For: Trucks 1 and 2
+MUST HAVE
+Save as: cabin_highway.png
+
+PROMPT:
+The inside of a modern heavy truck seen from the driver's eyes, looking straight ahead. Large plain steering wheel, a wide curved dashboard in dark grey soft plastic, two big empty round dials and four small empty dials with no needles, a blank dark screen in the centre, rows of blank switches, air vents, gear lever, big side mirrors outside both windows. The windscreen and windows show only plain light grey. Photorealistic, soft daylight, visible texture on plastic, leather and rubber, light wear. Original design. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 16:9 or 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 16: Empty gauge faces
+For: All trucks
+MUST HAVE
+Save as: gauge_faces.png
+
+PROMPT:
+Six round truck dashboard gauge faces in two rows of three, each seen exactly from the front as a perfect circle: matt black face, thin metal ring, fine white tick marks around the edge, and a red zone at the end of the scale. No needles, no numbers, no letters, no symbols. Equal size, equal spacing, plain mid-grey background. Photorealistic, flat even light, no glare on the glass. No logos, no watermark. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 17: Old off-road cabin
+For: Truck 3
+CAN WAIT
+Save as: cabin_offroad.png
+
+PROMPT:
+The inside of an old off-road truck seen from the driver's eyes, looking straight ahead. Thin worn steering wheel, flat green painted metal dashboard with five empty round dials with no needles, metal toggle switches, long gear lever, worn brown leather seat edge, dust in the corners, small split windscreen. The windows show only plain light grey. Photorealistic, soft daylight. Original design. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 16:9 or 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 18: Trailer side design
+For: Truck 1
+CAN WAIT
+Save as: trailer_side_art.png
+
+PROMPT:
+A flat printed design for the long side of a white truck trailer, seen as flat artwork with no trailer around it. A clean bold design: sweeping blue and orange bands and a simple mountain-road shape, with only these two words in large plain capitals: BEYOND ROADS. Check the spelling is exact. No other text, no other logo, no watermark, no shadows, no perspective. Very wide picture, 3:1 if possible, otherwise 3:2 with the design filling the full width, 1536 pixels wide or larger, PNG.
+
+------------------------------
+
+PICTURE 19: Mud and dust marks
+For: All trucks
+CAN WAIT
+Save as: dirt_splashes.png
+
+PROMPT:
+Six separate patches of dirt as seen on a truck's side, in two rows of three: wet brown mud splashes, dried mud spray, fine beige dust, dark road grime streaks running down, small mud dots, and rust streaks. Photorealistic, seen flat from the front, soft uneven edges, clear space around each. Transparent background; if that is not possible, one flat solid magenta background (#FF00FF). No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+========================================
+PHASE 5: WEATHER AND BILLBOARDS
+3 pictures, 1 must have
+========================================
+
+PICTURE 20: Rain on the windscreen
+For: All rainy weather
+MUST HAVE
+Save as: fx_rain_on_glass.png
+
+PROMPT:
+Rain on a vehicle windscreen, seen flat from the front: many clear water drops of different sizes, a few joined together, and several thin trails where drops have run down. White and grey highlights only. Photorealistic. Pure black background (#000000), nothing else in the picture. No text, no letters, no logos, no brand names, no watermark, no frame. Square picture, 1024 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 21: Four wordless billboards
+For: City, Villages, Industrial
+CAN WAIT
+Save as: billboards.png
+
+PROMPT:
+Four separate advertising posters in two rows of two, each a wide rectangle with clear space between them: a steaming glass of tea on a wooden table, a stack of new truck tyres, a family holiday view of a mountain lake, and a basket of fresh mangoes. Invented adverts with bright printed colours, slightly faded by sun. Flat artwork seen exactly from the front, plain mid-grey background. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
+
+PICTURE 22: Dust and smoke puffs
+For: Dirt roads, exhaust
+CAN WAIT
+Save as: fx_dust_smoke.png
+
+PROMPT:
+Six separate soft puffs in two rows of three: three of light beige road dust and three of pale grey exhaust smoke, each a different shape with very soft edges that fade fully into the background, well inside its own space. Photorealistic. Pure black background (#000000), nothing else in the picture. No text, no letters, no logos, no brand names, no watermark, no frame. Wide 3:2 picture, 1536 x 1024 pixels or larger, PNG.
+
+------------------------------
