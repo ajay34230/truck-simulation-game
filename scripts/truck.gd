@@ -1390,7 +1390,7 @@ func _add_extras(width: float, length: float, radius: float) -> void:
 
 ## The trucks and bodies that come from the free models.
 func _build_from_model(file: String, color: Color, width: float, length: float, radius: float) -> void:
-	var made: Dictionary = TruckModel.build(file,color,length,width,radius)
+	var made: Dictionary = TruckModel.build(file,color,length,width,radius,_art() if body=="box" else null)
 	_visual.add_child(made.root); var real: bool = bool(made.get("real",false))
 	for steer: Node3D in made.front: _front_axle_pivots.append(steer)
 	for wheel: Node3D in made.wheels: _wheel_pivots.append(wheel)
@@ -1417,10 +1417,13 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 	_visual.add_child(_cargo_visual)
 	_update_cargo_visual(); set_headlights(headlights_on)
 
+## The painting the player bought for the flat sides of a box or trailer.
+func _art() -> Texture2D: return Fleet.art(str((upgrades.get("look",{}) as Dictionary).get("art","plain"))) if upgrades.get("look",{}) is Dictionary else null
+
 func _hang_trailer(color: Color) -> void:
 	var was: bool = false; var angle: float = 0.0
 	if is_instance_valid(trailer): was = trailer.left_behind; angle = trailer.fold; trailer.queue_free()
-	trailer = Trailer.new(); add_child(trailer); trailer.setup(_spec.trailer,Color("#e9e7e1"),_rear_brake_material,_signal_materials); trailer.fold = angle; trailer.left_behind = was
+	trailer = Trailer.new(); add_child(trailer); trailer.setup(_spec.trailer,Color("#e9e7e1"),_rear_brake_material,_signal_materials,_art()); trailer.fold = angle; trailer.left_behind = was
 
 func _build_contact_shadow(width: float, length: float) -> void:
 	# A single unshaded oval supplies inexpensive contact grounding on Ultra Lite.

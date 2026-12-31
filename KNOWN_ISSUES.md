@@ -10,7 +10,8 @@
 | Mirrors lag | Each door mirror was redrawn about twice a second | Fixed in `scripts/cockpit_view.gd`: only the mirror of the side whose indicator is on is live, at game speed; both and the rear screen in reverse; outside views have none |
 | The menu lags | The whole 3D world was drawn and worked on 30 times a second behind every page, and the job offers were made at the moment the page opened | Fixed in `scripts/menu_calm.gd`: 3D and world off behind the menu, a still picture, redrawn only on a change; offers are made beforehand on another processor core |
 | Text runs out of the sign boards and looks odd | Every board had letters of one fixed size, names of stops floated in the air, and the letters glowed because they took no light | Fixed in `scripts/road_sign.gd`: words are measured, broken into lines or made smaller to stay inside the border; letters take light like the board |
-| Warning signs and speed limits are missing | They wait for his pictures `sign_warning_set`, `sign_warning_set_2`, `sign_rules_set`; places are ready and appear by themselves | Open |
+| Warning signs and speed limits are missing | They waited for his pictures | Fixed: signs for curves, steep hills, narrow bridges, cattle, schools, speed breakers and falling rocks stand where the road really has them |
+| Some desert side roads are over the limit of the lowest quality level | Up to 106,000 triangles and 94 MB of pictures beside the big houses (limit 90,000 and 90 MB); it was 112,000 and 91 MB before | Open: lighter far versions of the desert houses |
 
 Not true rigid bodies: hit vehicles slide with friction on the road's own coordinates, because the world has no collision shapes and a phone could not afford them.
 

@@ -42,7 +42,7 @@ func _fleet()->void:
 			n.free()
 	check(looks.size()==sets and sets>150,"%d colour versions, all different"%sets)
 	check(shapes.size()==Fleet.TYPES.size(),"one shape per kind for every colour (%d)"%shapes.size())
-	check(materials.size()<=9 and bad.is_empty(),"one material per picture for all of them (%d)"%materials.size())
+	check(materials.size()<=14 and bad.is_empty(),"one material per picture and painting for all of them (%d)"%materials.size())
 	var marks:=true
 	for kind:String in Fleet.TYPES:
 		var n:Node3D=f.build(kind);var arrays:Array=n.get_node("Far").mesh.surface_get_arrays(0)

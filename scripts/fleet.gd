@@ -41,12 +41,20 @@ const EXTRAS: Dictionary = {
 	"horn":{"name":"Horn","list":[["plain","Standard horn",0],["deep","Deep highway horn",600],["bus","Indian bus horn",700],["air","Big air horn",800],["tune","Tune horn",900]]},
 	"lamp":{"name":"Headlights","list":[["plain","Standard lights",0],["fog","Yellow fog lights",500],["bright","Bright white lights",1200]]},
 	"stripe":{"name":"Stripe","list":[["plain","No stripe",0],["white","White stripe",250],["gold","Gold stripe",350],["marigold","Marigold and red stripes",600]]},
+	"art":{"name":"Truck painting","for":["box","trailer"],"list":[["plain","No painting",0],["peacock","Peacock and lotus",900],["sunrise","Mountain sunrise and eagles",900],["tigers","Tigers and roses",900]]},
 	"wheels":{"name":"Wheels","list":[["plain","Standard wheels",0],["star","Five spokes",700],["spoke","Chrome spokes",1300],["gold","Gold spokes",1800],["black","Black spokes",1500]]},
 	"roof":{"name":"Roof lamps","list":[["plain","No roof lamps",0],["two","Two roof lamps",450],["four","Four roof lamps",800]]},
 	"visor":{"name":"Sun visor","list":[["plain","No sun visor",0],["chrome","Chrome sun visor",550],["dark","Dark sun visor",400]]},
 	"flaps":{"name":"Mud flaps","list":[["plain","No mud flaps",0],["black","Black mud flaps",150],["red","Red mud flaps",200]]},
 	"dash":{"name":"On the dashboard","list":[["plain","Nothing",0],["milk_churn","Small milk can",200],["market_crate_fruit","Small fruit crate",300],["taxi","Toy taxi",400],["city_bus","Toy bus",400]]}
 }
+
+## The parts that a truck with this body can wear: a painting needs the flat sides of a box.
+static func extras_for(body: String) -> Array: return EXTRAS.keys().filter(func(p: String) -> bool: return not EXTRAS[p].has("for") or EXTRAS[p]["for"].has(body))
+
+## The sheet of a bought painting, sides above and back below; none: null.
+static func art(id: String) -> Texture2D:
+	var at: int = ["","peacock","sunrise","tigers"].find(id); return load("res://assets/paintings/box_truck_small_%d.webp" % at) if at>0 else null
 
 static func extra_name(part: String, id: String) -> String:
 	for one: Array in EXTRAS.get(part,{}).get("list",[]): if one[0]==id: return str(one[1])

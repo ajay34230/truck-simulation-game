@@ -20,9 +20,9 @@ var _dir: Vector3 = Vector3.FORWARD
 var _height: float = 0.0
 var _spin: float = 0.0
 
-func setup(p_spec: Dictionary, color: Color, brake_light: Material, signals: Array) -> void:
+func setup(p_spec: Dictionary, color: Color, brake_light: Material, signals: Array, art: Texture2D = null) -> void:
 	spec = p_spec; top_level = true; name = "Trailer"
-	var made: Dictionary = TruckModel.build(str(spec.model),color,float(spec.length),float(spec.width),float(spec.wheel))
+	var made: Dictionary = TruckModel.build(str(spec.model),color,float(spec.length),float(spec.width),float(spec.wheel),art)
 	_shown = made.root; _shown.position.z = float(spec.length)*0.5-float(spec.pin); add_child(_shown)
 	for w: Node3D in made.wheels: _wheels.append(w)
 	for side: float in [-1.0,1.0]:

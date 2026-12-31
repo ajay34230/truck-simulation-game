@@ -1,22 +1,29 @@
 # Pictures the owner makes himself
 
-Drop `NAME.png` (or .webp, .jpg) into `assets/realism/pictures/`, run `python3 tools/compress_model_pictures.py` and import once. The game finds it by its name; no code changes. A .png wins over the .jpg that stands in for it. All 34 names and sizes were given to him on 31 December 2026 with a prompt each. Empty boards stay empty: the game writes the text, so that it always fits.
+The originals are on branch `main` in `assets/indian_png_pack`. The game carries light copies in `assets/realism/pictures` and `assets/paintings`. Made by Ajay, used with his order of 31 December 2026.
 
-| Name | Size | Used now | Stand-in until it comes |
-|---|---|---|---|
-| menu_background | 2560x1440 | yes, behind every menu page | screenshot of this game |
-| play_next_job, play_choose_job, play_free_drive | any, 5:3 | yes, the three cards of PLAY (not on his list) | screenshots of this game |
-| garage_0 to garage_3 | 1280x576 | yes, behind the truck in the garage; made with the garage's own camera, do not replace by hand | - |
-| sign_direction_green | 2048x1024, empty | yes | plain green board |
-| sign_place_name | 2048x512, empty | yes | plain white board |
-| sign_km_stone | 1024x1536, empty, see-through | yes | plain stone |
-| sign_warning_set | 2048x2048, 2 by 2: curve left, curve right, steep hill down, narrow bridge | yes: built as soon as the picture is there | no sign |
-| sign_warning_set_2 | 2048x2048, 2 by 2: cattle, school children, speed breaker, falling rocks | yes: built as soon as the picture is there | no sign |
-| sign_rules_set | 2048x2048, 2 by 2: 40, 60, 80, no horn | yes: built as soon as the picture is there | no sign |
-| fuel_station_sign | 1024x1024 | not yet | plain board of the pump |
-| shop_dhaba, shop_tea, shop_tyre, shop_truck_repair, shop_general_store, shop_sweets, shop_medical, shop_mobile | 2048x512 | not yet (villages) | none |
-| hoarding_cement, hoarding_tea, hoarding_tyres, hoarding_safety | 2048x1024 | not yet (villages) | blank hoarding |
-| wall_paint_cement, wall_paint_farm | 2048x1024 | not yet (villages) | none |
-| poster_circus, poster_fair | 1024x1536 | not yet (villages) | none |
-| truck_side_1 to 3, truck_back_1 to 3, bus_side_1 and 2 | 2048x1024, 1024x1024, 3072x1024 | not yet | plain paint |
-| app_icon_1, app_icon_2 | 1024x1024 | not yet | present icon |
+New pictures: put the originals in one folder and run
+
+```
+python3 tools/make_own_pictures.py FOLDER
+godot --headless --editor --import --path . --quit
+python3 tools/make_own_pictures.py --settings
+godot --headless --editor --import --path . --quit
+```
+
+A name that starts like one below is used by itself; add a line to `docs/realism/PHONE_COPIES.csv`.
+
+| Start of the name | Where it is used |
+|---|---|
+| shop_ | city shops at random (scenery.gd "shop"); shop_tea on tea stalls, shop_general_store on grocery shops and village stores, shop_dhaba at hotels and dhabas, shop_medical at clinics, shop_sweets and shop_mobile at markets, shop_truck_repair and shop_tyre at service centres |
+| hoarding_ | on the free hoarding model every 420 m beside every road, turned to the drivers |
+| wall_paint_, poster_ | painted walls where people live; posters also on city shops |
+| truck_side_N with truck_back_N | sheet box_truck_small_N: painted trucks in the traffic, and the paintings a player buys under Garage, Style for a box or trailer |
+| bus_side_N | sheet city_bus_N: painted buses in the traffic, the name moved below the windows |
+| sign_direction_green, sign_place_name, sign_km_stone | every written board; the game writes the text and makes it fit |
+| sign_warning_set, sign_warning_set_2, sign_rules_set | cut into 12 signs on one sheet, sign_small; they stand where the road has a curve, hill, narrow bridge, cattle, school, speed breaker or steep bank |
+| fuel_station_sign | price board of every pump; the game writes the prices |
+| menu_background | behind the menu |
+| app_icon_1, app_icon_2 | app icon (his choice), loading picture |
+
+Made from the game itself, not by him: play_next_job, play_choose_job, play_free_drive (cards of PLAY) and garage_0 to garage_3 (road behind the truck in the garage).

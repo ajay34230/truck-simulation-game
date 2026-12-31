@@ -7,9 +7,13 @@ uniform sampler2D painting : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool has_painting = false;
 instance uniform vec4 paint_1 : source_color = vec4(1.0, 1.0, 1.0, 0.0); // alpha 0 keeps the model's own colour
 instance uniform vec4 paint_2 : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+uniform vec4 back = vec4(0.0); // flat back doors without a place of their own on the sheet: z, half width, bottom, top
 varying vec2 panel_uv;
+varying vec3 place;
+varying float behind;
 
 void vertex() {
+	place = VERTEX; behind = NORMAL.z;
 	panel_uv = has_picture ? UV2 : UV;
 }
 
@@ -30,6 +34,10 @@ void fragment() {
 		vec4 p = texture(painting, panel_uv);
 		col = mix(col, p.rgb * mix(1.0, min(shade, 1.0), 0.35), p.a);
 	}
+	if (has_painting && back.y > 0.0 && behind > 0.9 && place.z > back.x) {
+		vec2 at = vec2(place.x / back.y * 0.5 + 0.5, (back.w - place.y) / (back.w - back.z));
+		if (min(at.x, at.y) > 0.0 && max(at.x, at.y) < 1.0) { vec4 p = texture(painting, clamp(at, 0.006, 0.994) * 0.5 + vec2(0.0, 0.5)); col = mix(col, p.rgb, p.a); }
+	}
 	ALBEDO = min(col, vec3(1.0));
-	ROUGHNESS = 0.8;
+	ROUGHNESS = has_painting ? 0.5 : 0.8; // enamel paint shines a little
 }

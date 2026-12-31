@@ -75,10 +75,10 @@ static func _paint(kit: Kit, send: Callable, rows: BoxContainer, at: Dictionary,
 		var ink: Color = Kit.BG if Color(hex).get_luminance() > 0.35 else Kit.INK
 		for s: String in ["font_color","font_hover_color","font_focus_color","font_disabled_color"]: b.add_theme_color_override(s,ink)
 		grid.add_child(b)
-	_looks(kit,send,rows,at,specs,["stripe"])
+	_looks(kit,send,rows,at,specs,["stripe","art"].filter(func(p: String) -> bool: return Fleet.extras_for(str(specs.get("body","open"))).has(p)))
 
 static func _style(kit: Kit, send: Callable, rows: BoxContainer, at: Dictionary, specs: Dictionary) -> void:
-	_looks(kit,send,rows,at,specs,Fleet.EXTRAS.keys().filter(func(p: String) -> bool: return p != "stripe"))
+	_looks(kit,send,rows,at,specs,Fleet.EXTRAS.keys().filter(func(p: String) -> bool: return not p in ["stripe","art"]))
 
 static func _looks(kit: Kit, send: Callable, rows: BoxContainer, at: Dictionary, specs: Dictionary, parts: Array) -> void:
 	for part: String in parts:

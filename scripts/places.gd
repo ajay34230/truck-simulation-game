@@ -34,6 +34,8 @@ const KINDS: Dictionary = {
 	"gate":{"name":"Region tunnel","gives":[],"takes":[]}
 }
 
+const FUEL_BOARD := Vector4(-9.5,4.0,Roadside.YARD_DEPTH+0.4-0.985,2.8) # middle x, y, z and size of the price board of a pump
+
 static func title(kind: String) -> String: return str(KINDS.get(kind,{"name":"Stop"}).name)
 
 ## Looks. front = metres from the back of the yard to the middle of the building.
@@ -65,12 +67,19 @@ static func build(k: SceneKit, place: Dictionary) -> void:
 		"farm":
 			k.slab(0,-3.2,back+8,26,3.15,16,Color("#8a7a55")); k.box(-6,0,back+7,9,4.2,8,Color("#a5402f")); k.roof(-6,4.2,back+7,10,2.8,8.8,Color("#5b5f62")); k.model("buildings/small_farmhouse",6.5,0,back+6)
 			for i in 3: k.model("cargo/round_hay_bale",0.0,0,back+3.0+i*1.6)
-		"pump": k.box(-9.5,0,back-1.0,0.3,6.5,0.3,Color("#54595c")); k.box(-9.5,5.2,back-1.0,2.6,1.7,0.3,Color("#c4463a"))
+		"pump":
+			for q: float in [-0.9,0.9]: k.box(-9.5+q,-0.6,back-0.88,0.2,3.2,0.2,Color("#54595c"))
+			k.box(-9.5,FUEL_BOARD.y-FUEL_BOARD.w*0.5,back-0.85,FUEL_BOARD.w,FUEL_BOARD.w,0.24,Color("#7d1d1a")); k.picture("fuel_station_sign",-9.5,FUEL_BOARD.y,FUEL_BOARD.z,FUEL_BOARD.w,FUEL_BOARD.w)
 		"fuel_co": k.model("buildings/gas_depot",22,-0.05,back+12.0); k.slab(22,-3.2,back+12,24,3.15,24,Color("#8d8b84"))
 		"clinic": k.box(0,5.4,back+1.4,2.2,2.2,0.3,Color.WHITE); k.box(0,5.7,back+1.2,1.5,0.5,0.2,Color("#c43c33")); k.box(0,5.2,back+1.2,0.5,1.5,0.2,Color("#c43c33"))
 		"market":
 			for q: float in [-2.0,2.0]: k.model("roadside/market_stall",q,0,back+1.0)
 			k.model("roadside/indian_tea_stall",-6.0,0,back+1.2); k.model("roadside/indian_food_cart",6.0,0,back+0.9)
+	match kind:
+		"hotel": k.standing("shop_dhaba",-7.2,back-0.2,4.8)
+		"clinic": k.standing("shop_medical",-7.2,back-0.2,4.4)
+		"market": k.standing("shop_sweets",-10.2,back-0.2,4.4); k.standing("shop_mobile",10.6,back+0.6,4.4)
+		"village_store": k.standing("shop_general_store",-7.2,back-0.2,4.4)
 	# Goods waiting at the edge of the yard.
 	var give: Array = KINDS[kind].gives if KINDS.has(kind) else []
 	if not give.is_empty():

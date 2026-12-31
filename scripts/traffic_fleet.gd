@@ -91,8 +91,9 @@ func _sheets(kind: String) -> Array:
 	if not paintings.has(kind):
 		var list: Array = []
 		for n in range(1,9):
-			var path: String = "%s%s_%d.png"%[PAINTINGS,kind,n]
-			if ResourceLoader.exists(path): list.append(load(path))
+			for ending: String in ["webp","png"]:
+				var path: String = "%s%s_%d.%s"%[PAINTINGS,kind,n,ending]
+				if ResourceLoader.exists(path): list.append(load(path)); break
 		paintings[kind] = list
 	return paintings[kind]
 

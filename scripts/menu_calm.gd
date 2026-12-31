@@ -48,6 +48,8 @@ func _enter(want: String) -> void:
 	state = want; var g: Node = _game; var still: bool = want in ["picture","frame"]
 	get_viewport().disable_3d = still
 	visible = still; _shade.visible = want=="frame"
+	if want in ["","garage"]: _picture.texture = null # big pictures leave memory while driving
+	if is_instance_valid(_wall) and want!="garage": (_wall.material_override as StandardMaterial3D).albedo_texture = null
 	if want=="picture": _picture.texture = OwnPicture.get_picture("menu_background")
 	if want=="garage": fit_garage()
 	for part: Node in [g.world,g.traffic,g.life,g.weather,g.happenings]:

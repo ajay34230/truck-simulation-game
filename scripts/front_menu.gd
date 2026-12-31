@@ -894,7 +894,7 @@ func _paint_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bo
 
 ## Horn, lights, stripe and something for the dashboard.
 func _extra_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool) -> void:
-	for part: String in Fleet.EXTRAS:
+	for part: String in Fleet.extras_for(str(specs.get("body","open"))):
 		rows.add_child(kit.label(str(Fleet.EXTRAS[part].name),18,AMBER))
 		for one: Array in Fleet.EXTRAS[part].list:
 			var line := kit.box(rows,false,8)

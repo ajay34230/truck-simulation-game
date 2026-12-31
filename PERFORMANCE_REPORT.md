@@ -65,6 +65,17 @@ All four are far inside the limits above, so there is room for the real surfaces
 
 All inside the limits above, the triangles at Low come closest (93 of 180 thousand, without traffic). Pictures of new models are compressed for phones since this step, which saved about 25 MB. No number from a phone yet.
 
+## The owner's 34 pictures, 2026-12-31 (computer, lowest level, chase view at 2 places on every second road)
+
+| Region | Draws more because of the pictures | Most draws | Picture memory at most |
+|---|---|---|---|
+| 1 desert | 2 on average, 4 at worst | 133 | 94 MB (91 before) |
+| 2 city | 4 on average, 13 at worst | 122 | 75 MB |
+| 5 villages | 2 on average, 4 at worst | 125 | 82 MB before the pictures were made smaller |
+| 6 coast | 2 on average, 7 at worst | 140 | - |
+
+The 34 originals are 97 MB; the phone copies are 4.2 MB. Same boards in one piece of road are one draw. The big menu and garage pictures leave memory while driving.
+
 ## Menu and door mirrors, 2026-12-31 (computer without a graphics card, 960x540; not a phone)
 
 | What | Before | After |

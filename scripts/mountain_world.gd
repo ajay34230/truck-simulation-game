@@ -1243,7 +1243,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	road.mesh = geometry.commit()
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(road)
-	if _real_road:
+	if _real_road and edges.commit_to_arrays()[Mesh.ARRAY_VERTEX]!=null and not (edges.commit_to_arrays()[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		edges.generate_normals(); edges.generate_tangents(); edges.set_material(RealModels.road_stuff())
 		var rail := MeshInstance3D.new(); rail.name = "RoadEdges"; rail.mesh = edges.commit(); rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if rail.mesh.get_surface_count()>0: chunk.add_child(rail)
@@ -1305,6 +1305,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	if road_id==0 and chunk_index == _chunk_count - 1:
 		_add_depot(chunk, total_length-55.0, true)
 	_add_small_signs(chunk,start,end)
+	_add_pictures(chunk,start,end)
 	for place: Dictionary in map.place_on(road_id):
 		if float(place.s)>=start and float(place.s)<end: _add_place(chunk,place)
 	for m: Dictionary in mouths:
@@ -1339,6 +1340,7 @@ func _add_place(chunk: Node3D, place: Dictionary) -> void:
 	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
 	if str(place.kind)=="service": kit.basis = ServiceHall.frame(self,place).basis
 	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
+	if str(place.kind)=="pump": _add_fuel_prices(chunk,s,side)
 	_add_place_sign(chunk,s,side,Places.title(str(place.kind)))
 
 ## Takes one place away and, unless `gone`, builds it again. False when its piece of road is not drawn now.
@@ -1349,6 +1351,14 @@ func rebuild_place(id: int, gone: bool = false) -> bool:
 	chunk.remove_child(old); old.free()
 	if not gone: _add_place(chunk,place)
 	return true
+
+## Prices in the three dark windows of the owner's fuel sign: coins for a litre, diesel as the pump takes it.
+func _add_fuel_prices(parent: Node3D, s: float, side: float) -> void:
+	if OwnPicture.path("fuel_station_sign")=="": return
+	var away: Vector3 = Vector3(_main_pose(s).right)*side; away.y = 0.0; away = away.normalized(); var along: Vector3 = Vector3.UP.cross(away); var at: Vector3 = _point(s,side*_half_at(s))
+	var label := Label3D.new(); label.text = "%.2f\n%.2f\n0.00" % [MountainEconomy.LITRE_PRICE*1.12,MountainEconomy.LITRE_PRICE]; label.font = RoadSign._letters(); label.font_size = 64; label.outline_size = 0; label.modulate = Color("#ffb52e"); label.double_sided = false
+	var pitch: float = Places.FUEL_BOARD.w*0.2266; label.pixel_size = pitch*0.52/64.0; label.line_spacing = pitch/label.pixel_size-label.font.get_height(64); label.visibility_range_end = 90.0
+	label.rotation.y = atan2(-away.x,-away.z); label.position = at+along*(Places.FUEL_BOARD.x-Places.FUEL_BOARD.w*0.23)+Vector3.UP*(Places.FUEL_BOARD.y-Places.FUEL_BOARD.w*0.127)+away*(Places.FUEL_BOARD.z-0.03); parent.add_child(label)
 
 ## The board over the mouth of a tunnel, with the region that lies behind it, and one on the way there.
 func _add_gate(chunk: Node3D, _s: float) -> void:
@@ -1392,7 +1402,7 @@ func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberG
 	var i0: int = roundi(s0/SAMPLE_STEP); var p0: Dictionary = pose(s0)
 	var turning_bay: Dictionary = _turning_bay_at(mid); var branch: Dictionary = _branch_at(mid)
 	# Sparse deterministic scenery instance batches; no individual scene nodes.
-	if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
+	if i % (2 if region_id in [3,9] else 4) == 0 and not _near_picture(mid) and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
 			var layer: int = rng.randi_range(1, 3)
@@ -1641,7 +1651,7 @@ func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
 
 ## Warnings and speed limits from the owner's own sheets of signs; nothing is built until his pictures are there.
 func _add_small_signs(chunk: Node3D, start: float, end: float) -> void:
-	if OwnPicture.path("sign_warning_set")=="" and OwnPicture.path("sign_warning_set_2")=="" and OwnPicture.path("sign_rules_set")=="": return
+	if OwnPicture.path("sign_small")=="": return
 	var list: Array = [] # what, metre of the danger
 	for i in range(roundi(start/SAMPLE_STEP),roundi(end/SAMPLE_STEP)):
 		var s: float = float(i)*SAMPLE_STEP; var hazard: Dictionary = hazard_at(s+SAMPLE_STEP*0.5)
@@ -1652,14 +1662,23 @@ func _add_small_signs(chunk: Node3D, start: float, end: float) -> void:
 		if from>60.0 and from<total_length-60.0:
 			var turn: float = angle_difference(atan2(pose(from-25.0).forward.x,pose(from-25.0).forward.z),atan2(pose(from+25.0).forward.x,pose(from+25.0).forward.z))
 			if absf(turn)>0.5: list.append(["curve left" if turn>0.0 else "curve right",from-25.0])
-			elif (Vector3(pose(from+30.0).position).y-Vector3(pose(from-30.0).position).y)/60.0<-0.07: list.append(["steep",from-30.0])
+			if absf(turn)>0.75: list.append(["40",from-55.0]) # a sharp one: slow down first
+			elif absf(turn)<=0.5 and (Vector3(pose(from+30.0).position).y-Vector3(pose(from-30.0).position).y)/60.0<-0.07: list.append(["steep",from-30.0])
+			elif absf(turn)<=0.5 and int(from/120.0)%4==1 and maxf(_natural_point(_main_pose(from),from,1.0,3).y,_natural_point(_main_pose(from),from,-1.0,3).y)>Vector3(pose(from).position).y+4.0: list.append(["rocks",from])
 		from += 120.0
+	for place: Dictionary in map.place_on(road_id):
+		if float(place.s)<start or float(place.s)>=end: continue
+		var kind: String = {"school":"school","clinic":"no horn","dairy":"cattle","farm":"cattle"}.get(str(place.kind),"")
+		if kind!="": list.append([kind,float(place.s)-40.0])
+		if kind=="school": list.append(["no horn",float(place.s)-10.0]); list.append(["40",float(place.s)-25.0])
+	if str(map.roads[road_id].scenery) in ["dairyland","fields","scrub"] and start<total_length*0.4 and end>=total_length*0.4: list.append(["cattle",total_length*0.4])
 	for item: Array in list:
 		_small_sign(chunk,str(item[0]),float(item[1])-45.0,1.0)
-		var back: String = str({"breaker":"breaker","narrow":"narrow","curve left":"curve right","curve right":"curve left"}.get(item[0],""))
+		var back: String = str({"breaker":"breaker","narrow":"narrow","school":"school","cattle":"cattle","curve left":"curve right","curve right":"curve left"}.get(item[0],""))
 		if back!="": _small_sign(chunk,back,float(item[1])+(95.0 if back.begins_with("curve") else 45.0),-1.0)
 	var limit: int = roundi(TrafficRules.limit(preload("res://scripts/traffic_fleet.gd").area(region_id,str(map.roads[road_id].scenery)),str(_region.surface) in ["asphalt","wet","concrete"]))
 	if limit in [40,60,80] and floorf(start/2000.0)!=floorf(end/2000.0): _small_sign(chunk,str(limit),floorf(end/2000.0)*2000.0-20.0,1.0)
+	elif limit in [40,60,80] and road_id>0 and start<80.0: _small_sign(chunk,str(limit),80.0,1.0)
 
 func _small_sign(chunk: Node3D, what: String, s: float, way: float) -> void:
 	if _put_off(_small_sign.bind(chunk,what,s,way)): return
@@ -1667,6 +1686,55 @@ func _small_sign(chunk: Node3D, what: String, s: float, way: float) -> void:
 	var it: Node3D = RoadSign.small(what)
 	if it==null: return
 	var f: Vector3 = pose(s).forward*way; it.position = _point(s,-way*(_half_at(s)+1.5),2.1); it.rotation.y = atan2(-f.x,-f.z); chunk.add_child(it)
+
+## The owner's hoardings along the road, and painted walls with posters where people live. The same place always shows the same one.
+const HOARDING_STEP: float = 420.0
+const WALLS := ["village","mudtown","oldtown","fields","mustard","cane","dairyland","canal","kilns","fishing","tea","terraces","fair","suburb","mills","warehouses","railyard","highstreet","building","palmgrove","banana"]
+func _add_pictures(chunk: Node3D, start: float, end: float) -> void:
+	if _put_off(_add_pictures.bind(chunk,start,end)): return
+	var boards: Array[String] = OwnPicture.named("hoarding_"); var walls: Array[String] = OwnPicture.named("wall_paint_"); var posters: Array[String] = OwnPicture.named("poster_")
+	var kit := SceneKit.new(); kit.real = RealModels.table(region_id); var shift: int = region_id*3+road_id*5
+	if not boards.is_empty():
+		for n in range(ceili((start-130.0)/HOARDING_STEP),ceili((end-130.0)/HOARDING_STEP)):
+			var at: Dictionary = _picture_place(130.0+HOARDING_STEP*float(n),n+shift,8.5 if road_id>0 or region_id==2 else 13.0,3.5)
+			if at.is_empty(): continue
+			# Turned to the drivers who come towards it, every third one to those of the other way.
+			var name: String = boards[posmod(n+shift,boards.size())]; var yaw: float = 1.0*float(at.turn)*(-1.0 if posmod(n,3)==0 else 1.0); var way := Basis(Vector3.UP,yaw)*Vector3(HOARDING.x,0,-HOARDING.z)
+			kit.spot(at.at,at.away); kit.model("real:highway_billboard_blank",0,0,0,yaw); kit.picture(name,way.x,HOARDING.y,way.z,7.1,3.55,yaw)
+	var scenery: String = str(map.roads[road_id].scenery)
+	if not walls.is_empty() and (WALLS.has(scenery) or road_id==0 and region_id in [1,5,8]):
+		for n in range(ceili((start-290.0)/360.0),ceili((end-290.0)/360.0)):
+			var at: Dictionary = _picture_place(290.0+360.0*float(n),n+shift+1,8.5,4.5)
+			if at.is_empty(): continue
+			kit.spot(at.at,at.away); kit.box(0,-0.8,0.15,8.4,3.1,0.24,Color("#b79f7c") if n%2==0 else Color("#c9b48f")); kit.box(0,2.3,0.15,8.6,0.10,0.36,Color("#8f7b5e"))
+			kit.picture(walls[posmod(n+shift,walls.size())],-1.3,1.12,0.02,4.3,2.15)
+			for q in 2: if not posters.is_empty(): kit.picture(posters[posmod(n+shift+q,posters.size())],1.95+1.25*float(q),1.15,0.02,0.95,1.42)
+	kit.flush(chunk,"Own",340.0)
+
+const HOARDING := Vector3(0.28,5.12,0.74) # middle, height and front of the free model's board
+
+## True where a hoarding or a painted wall may stand, so that no tree or rock hides it.
+func _near_picture(s: float) -> bool: return absf(fposmod(s-130.0+HOARDING_STEP*0.5,HOARDING_STEP)-HOARDING_STEP*0.5)<11.0 or absf(fposmod(s-290.0+180.0,360.0)-180.0)<9.0
+
+## A free spot beside the road, or {}: away from bridges, tunnels, junctions, stops and steep land.
+func _picture_place(s: float, turn: int, out: float, reach: float) -> Dictionary:
+	if s<90.0 or s>drawn_length()-90.0 or _is_bridge(s) or _is_tunnel(s) or not mouth_near(s,46.0).is_empty(): return {}
+	for place: Dictionary in map.place_on(road_id): if absf(float(place.s)-s)<48.0: return {}
+	for bay: Dictionary in _turning_bays: if absf(float(bay.center)-s)<55.0: return {}
+	for bridge: Dictionary in _bridges: if s>float(bridge.branch_start)-20.0 and s<float(bridge.branch_end)+20.0: return {}
+	var p: Dictionary = pose(s); var side: float = 1.0 if turn%2==0 else -1.0
+	for k in 2:
+		var at: Vector3 = _point(s,side*(_half_at(s)+out)); var level: float = at.y; at.y = land.height(at.x,at.z)
+		var wide: float = maxf(absf(land.height(at.x+reach,at.z)-at.y),absf(land.height(at.x,at.z+reach)-at.y))
+		if at.y-level>-3.2 and at.y-level<4.5 and wide<1.8 and not _in_water(at,reach): return {"at":at,"away":Vector3(p.right)*side,"turn":side}
+		side = -side
+	return {}
+
+func _in_water(at: Vector3, reach: float) -> bool:
+	for w: Array in land.water:
+		var d := Vector2(at.x-float(w[0]),at.z-float(w[1])).rotated(-float(w[4]))
+		if absf(d.y)<float(w[2])*0.9+reach and absf(d.x)<float(w[3])*0.9+reach: return true
+	return false
 
 func _add_turning_bay_sign(parent: Node3D,s: float,_bay: Dictionary) -> void:
 	var f: Vector3 = pose(s).forward

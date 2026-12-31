@@ -17,6 +17,7 @@ var shade: float = 1.0
 var models: Dictionary = {} # file -> [Transform3D, Color, ...]
 var ground: Material # what a mound of this region's own soil wears; none: its plain colour
 var real: Dictionary = {} # old model -> realistic ones (real_models.gd); empty where the region is still plain
+var pictures: Dictionary = {} # name of an own picture -> [Transform3D, ...]
 var lists: Array = [[],[],[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
 
 static func meshes() -> Array[Mesh]:
@@ -43,8 +44,27 @@ func model(path: String, x: float = 0.0, y: float = 0.0, z: float = 0.0, yaw: fl
 	var color := Color(shade,shade,shade)
 	if real.has(path):
 		var v: Array = RealModels.pick(real[path],origin+basis*Vector3(x,y,z)); path = "real:"+str(v[0]); size *= float(v[1]); yaw += float(v[2]); y += float(v[3])*size
+	if BOARDS.has(path): # the owner's board over a shop: [picture, middle height, front, width]
+		var b: Array = BOARDS[path]; var out: Vector3 = Basis(Vector3.UP,yaw)*Vector3(0,0,-float(b[2])*size)
+		picture(str(b[0]),x+out.x,y+float(b[1])*size,z+out.z,float(b[3])*size,float(b[3])*size*0.25,yaw)
 	if not models.has(path): models[path] = []
 	models[path].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw).scaled(Vector3.ONE*size),origin+basis*Vector3(x,y,z))); models[path].append(color)
+
+const BOARDS := {"buildings/indian_grocery_shop":["shop_general_store",3.25,1.50,3.4],"real:roadside_dhaba_restaurant":["shop_dhaba",3.05,2.80,5.6],
+	"roadside/indian_tea_stall":["shop_tea",2.45,1.02,2.3],"real:bazaar_awning_stall":["shop_tea",2.45,1.02,2.6]}
+
+## One of the owner's pictures as a flat face towards the road: middle x, y, z, width and height.
+func picture(name: String, x: float, y: float, z: float, wide: float, high: float, yaw: float = 0.0) -> void:
+	if OwnPicture.path(name)=="": return
+	if not pictures.has(name): pictures[name] = []
+	pictures[name].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw)*Basis.from_scale(Vector3(wide,high,1.0)),origin+basis*Vector3(x,y,z)))
+
+## A board on two posts at the edge of a yard.
+func standing(name: String, x: float, z: float, wide: float, foot: float = 2.2) -> void:
+	if OwnPicture.path(name)=="": return
+	var high: float = wide*0.25
+	for q: float in [-0.44,0.44]: box(x+wide*q,-0.6,z+0.10,0.12,foot+0.6+high,0.12,Color("#5a5f61"))
+	box(x,foot,z+0.03,wide,high,0.06,Color("#4a4d4f")); picture(name,x,foot+high*0.5,z-0.012,wide,high)
 
 static func parts(path: String) -> Array: # [mesh, transform] of a model file
 	_lock.lock()
@@ -94,7 +114,17 @@ func flush(parent: Node3D, prefix: String, reach: float) -> void:
 		# The detailed models (about 2500 triangles) end sooner; small ones are not seen far away.
 		var far: float = minf(reach,140.0 if path.begins_with("roadside/indian") or path.ends_with("grocery_shop") else (230.0 if path.contains("/indian_") else reach))
 		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],far); n += 1
-	lists = [[],[],[],[],[],[],[]]; models.clear()
+	for name: String in pictures:
+		var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = _face(); many.instance_count = pictures[name].size()
+		for i in pictures[name].size(): many.set_instance_transform(i,pictures[name][i])
+		var item := MultiMeshInstance3D.new(); item.name = prefix+"_picture_"+name; item.multimesh = many; item.set_meta("places",pictures[name]); item.material_override = OwnPicture.material(name); item.layers = 1 << (CockpitView.SMALL_LAYER-1)
+		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; item.visibility_range_end = 340.0 if name.begins_with("hoarding") else (130.0 if name.begins_with("poster") else 220.0); parent.add_child(item)
+	lists = [[],[],[],[],[],[],[]]; models.clear(); pictures.clear()
+
+static var _quad: QuadMesh
+static func _face() -> QuadMesh:
+	if _quad==null: _quad = QuadMesh.new(); _quad.size = Vector2.ONE
+	return _quad
 
 ## A building shows its light version from afar; small things are light already.
 func _batch_real(parent: Node3D, prefix: String, path: String, reach: float) -> void:

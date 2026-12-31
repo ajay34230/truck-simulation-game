@@ -9,7 +9,7 @@ const FOLDER: String = "res://assets/vehicles/"
 const REAL_FOLDER: String = "res://assets/realism/trucks/"
 const REAL: Dictionary = {
 	"semi_truck_tractor":{"mean":0.054,"lamps":[Vector3(0.93,1.11,-3.90),Vector3(0.77,1.11,-3.90)],"signal":Vector3(0.98,1.37,-3.33)},
-	"semi_box_trailer":{"mean":0.6985}
+	"semi_box_trailer":{"mean":0.6985,"panel":Vector4(-6.03,6.03,1.18,3.86)} # flat sides: from, to along the length, bottom, top
 }
 const PAINT: Shader = preload("res://scripts/truck_paint.gdshader")
 static var _coats: Dictionary = {}
@@ -29,7 +29,7 @@ static func dirty(root: Node, much: float, colour: Color) -> void:
 
 ## Returns {"root","wheels":[nodes that roll],"front":[nodes that steer]}. Wheel nodes stand at
 ## truck size directly under root, so the springs can move them up and down in metres.
-static func build(file: String, color: Color, length: float, width: float, radius: float) -> Dictionary:
+static func build(file: String, color: Color, length: float, width: float, radius: float, art: Texture2D = null) -> Dictionary:
 	var near: Node3D = (load((REAL_FOLDER if REAL.has(file) else FOLDER)+file+".glb") as PackedScene).instantiate()
 	var root := Node3D.new(); root.name = "Model"
 	var wheels: Array[Node3D] = []; var front: Array[Node3D] = []; var found: Array = []; var box := AABB()
@@ -55,8 +55,10 @@ static func build(file: String, color: Color, length: float, width: float, radiu
 	# The player's colour goes on the painted area; tank or box keep the model's own.
 	if REAL.has(file):
 		for n: Node in root.find_children("*","MeshInstance3D",true,false):
-			var m: MeshInstance3D = n; m.material_override = _coat(file); m.set_instance_shader_parameter("paint_1",color)
+			var m: MeshInstance3D = n; m.material_override = _coat(file); _coat(file).set_shader_parameter("art",art); _coat(file).set_shader_parameter("has_art",art!=null and REAL[file].has("panel"))
+			if REAL[file].has("panel"): _coat(file).set_shader_parameter("panel",REAL[file].panel)
+			m.set_instance_shader_parameter("paint_1",color)
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if m.name=="body" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return {"root":root,"wheels":wheels,"front":front,"real":true}
-	VehiclePaint.apply(root,color)
+	VehiclePaint.apply(root,color,Color(0,0,0,0),art)
 	return {"root":root,"wheels":wheels,"front":front}

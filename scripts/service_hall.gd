@@ -71,3 +71,4 @@ static func build(k: SceneKit) -> void:
 	for e: float in [-1.0,1.0]:
 		k.model("workshop/tyre_pile",e*(HALF+0.8),0,WALL_FAR-0.4,e); k.model("roadside/traffic_cone",e*(HALF+7.5),0,LANE.y+1.0)
 	k.model("workshop/signboard",BOARD.x,0.0,BOARD.y,BOARD.z)
+	k.standing("shop_truck_repair",-15.5,WALL_NEAR+0.6,5.2); k.standing("shop_tyre",-21.5,WALL_NEAR+0.6,5.2)

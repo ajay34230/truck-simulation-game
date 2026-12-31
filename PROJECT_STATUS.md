@@ -10,6 +10,10 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 21:02 | His 34 pictures are in the game in all ten regions: signs, shop boards, hoardings, wall paintings, posters, fuel prices, painted trucks and buses, menu, app icon and loading picture |
+| 20:38 | He chose the orange desert truck as app icon; the night truck is the loading picture |
+| 20:37 | He sends 90 more pictures and wants them used too |
+| 20:36 | His wish: put all 34 pictures of assets/indian_png_pack (branch main) into the game in all ten regions, vehicle paintings as surfaces |
 | 20:29 | Sign boards rebuilt: real boards on steel posts, white name boards at the yards in place of floating words, kilometre stones; the text is measured and always fits, in English and Hindi. The owner's pictures replace them by name |
 | 20:20 | Menu: the 3D world is off behind it and the screen is redrawn only on a change; new first screen with one big PLAY, then Garage, Map, Settings; PLAY shows three cards. Door mirrors live only with the indicator, or in reverse |
 | 20:01 | He got the 34 picture prompts (signs, shops, hoardings, trucks, menu, icons); the names the game looks for are in docs/realism/OWN_PICTURES.md |

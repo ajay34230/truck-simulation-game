@@ -187,6 +187,10 @@ simple_menu (new paths, every button pressed, English and Hindi), menu_settings,
 
 `tests/test_road_signs.gd`: 25 checks. All 169 names of roads, regions and stops fit on every kind of board in English and Hindi (longest: "Snow-covered Mountains"); the boards that stand along the roads of all ten regions are inside their borders, upright and have Hindi. Trial pictures under the owner's names were put in once, seen in the game and taken out again. traffic, realism_files, service_centres, smooth_play and region_tunnels pass.
 
+## The owner's pictures, 2026-12-31
+
+`tests/test_own_pictures.gd`, 36 checks: every board, hoarding, wall and poster is found by its name and used somewhere, every small sign is used, all stand upright and beside the road in all ten regions, painted buses and trucks are in the traffic, the player's box truck and trailer wear a bought painting. road_signs, traffic, realism_files, chunk_pieces, regions, roadside, world_geometry, service_centres, v06_matrix, hud_controls, highway_truck, smooth_play, menu_settings and simple_menu pass.
+
 ## Controlled measurements (simulation, not real-world calibration)
 | Test | Result |
 |---|---|

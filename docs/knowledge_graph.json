@@ -406,7 +406,7 @@
       "uses": []
     },
     "scripts/fleet.gd": {
-      "sha256": "0fe4d7a6df0551ec850575bd32f1e7663bf6da4a160466a7037f0fb6d96558b8",
+      "sha256": "343d40f952e8eac0aaca494d200ae94a22b43073f104e801bd626c0752596802",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -415,7 +415,7 @@
       "uses": []
     },
     "scripts/front_menu.gd": {
-      "sha256": "c775b2f98369c2d200cca4071c6a22eb7ec0ed0a6538e8d469ad19148af7e899",
+      "sha256": "13e241135f7e61be4f87d7184e7c9651e05251cf1147cd032c623122427fd4e2",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -695,7 +695,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "7d0c096b0ee397a90f0353ed032a03b740b13648c24793c4540f513aaaeac31b",
+      "sha256": "54d141af29708f5b465bc1a86d77d857406d248c127e6aa95b7c98f7b661dcda",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -1108,7 +1108,7 @@
       ]
     },
     "scripts/menu_calm.gd": {
-      "sha256": "49d4e4ba0a9f4b43844dea248b96457b19c31a3058a0c2970c884df36d3d3d05",
+      "sha256": "350e9cfb4efed113361a4daa9f58f7266fc0cc511d364bf03abbc2be3bd6cedd",
       "class": "MenuCalm",
       "functions": [
         "setup",
@@ -1185,7 +1185,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "5ffd249c0876f760adb46b9c49459db1522a9481614d9f8f96ec918d67afb33e",
+      "sha256": "d9f9994cac964f2356df7c9e7277f62c05f3e9130c8e1a563e084acf9acc24d0",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1293,6 +1293,7 @@
         "_half_at",
         "_add_place",
         "rebuild_place",
+        "_add_fuel_prices",
         "_add_gate",
         "_add_sign",
         "_add_place_sign",
@@ -1317,6 +1318,10 @@
         "_add_bridge_sign",
         "_add_small_signs",
         "_small_sign",
+        "_add_pictures",
+        "_near_picture",
+        "_picture_place",
+        "_in_water",
         "_add_turning_bay_sign",
         "_add_depot"
       ],
@@ -1348,6 +1353,7 @@
         "CockpitView",
         "GroundLook",
         "LandView",
+        "MountainEconomy",
         "OwnPicture",
         "Places",
         "RealModels",
@@ -1398,7 +1404,7 @@
       "uses": []
     },
     "scripts/own_picture.gd": {
-      "sha256": "605f7c94a372b02e0e586315d5eaf80ec33fc211ad8549321d18949508aed654",
+      "sha256": "43f9e104e4e35649c4b78bd36f1b95bbcd98da8a1de65b81d760d2770cea3087",
       "class": "OwnPicture",
       "functions": [],
       "signals": [],
@@ -1425,7 +1431,7 @@
       "uses": []
     },
     "scripts/places.gd": {
-      "sha256": "b7865cc85e82c6cfc4ac6eb5561c9a31f028b982075d152e59ea303a19346fb3",
+      "sha256": "8606bdd8eb1c89676a43b188ea5512e398ff7eabb5bb725af8b379cd248830c1",
       "class": "Places",
       "functions": [],
       "signals": [],
@@ -1713,7 +1719,7 @@
       ]
     },
     "scripts/road_sign.gd": {
-      "sha256": "2ba8e58a0cea6756e211e9f0944a76ab6e11a6f00c0f843bd134419e2c283194",
+      "sha256": "ebbfbb41638bc0453d95d8218ceac00c376e93f462f5d4e8f97d4cdb08ed261c",
       "class": "RoadSign",
       "functions": [
         "_notification",
@@ -1840,11 +1846,13 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "5ae50387e170f097acc045cc60ed4d6f49c699ec6a839accf1e0cf70d44d506f",
+      "sha256": "1eb4faf0cc9b798b1b482695a88ed800fcf880a14bfbd583757233aad2d7db7e",
       "class": "SceneKit",
       "functions": [
         "spot",
         "model",
+        "picture",
+        "standing",
         "_put",
         "box",
         "pole",
@@ -1868,22 +1876,25 @@
         "models",
         "ground",
         "real",
+        "pictures",
         "lists"
       ],
       "uses": [
         "CockpitView",
         "GroundLook",
+        "OwnPicture",
         "RealModels"
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "600683d2ac488a5bcd462800a6edb1c9f78e8bf3c63b20c62ab93be01e67db24",
+      "sha256": "478993b5c658b229fc68d9f24651f1772fd070df928680bbae3dfa8395e743b9",
       "class": "Scenery",
       "functions": [],
       "signals": [],
       "preloads": [],
       "public_state": [],
       "uses": [
+        "OwnPicture",
         "SceneKit"
       ]
     },
@@ -1965,7 +1976,7 @@
       ]
     },
     "scripts/service_hall.gd": {
-      "sha256": "744a71bf5a49420f7c8ce9148864f91f1230ed89027c55e41de0de548d574952",
+      "sha256": "9ab12ef2d15097b30f966f16e8f53431d7c1e41928ed0d6ac67100b71eb0e7cd",
       "class": "ServiceHall",
       "functions": [],
       "signals": [],
@@ -1976,7 +1987,7 @@
       ]
     },
     "scripts/service_orders.gd": {
-      "sha256": "dce1309b48625687e9c1b1aef745d702f12c036dbffa99dc3a33dc9a58c015b8",
+      "sha256": "8a185eedb5873e493b3c8460d70f08cd1c9ad34273cfc522e8540f05b03158ef",
       "class": "ServiceOrders",
       "functions": [],
       "signals": [],
@@ -1991,7 +2002,7 @@
       ]
     },
     "scripts/service_page.gd": {
-      "sha256": "ec0cb2c32825454e058db108f417f7f37bc860074b0f5ecace7d9b71d318ce7f",
+      "sha256": "5753c64cb9a397957003e5e5bd3b709ac2807d731304069ae58fea66b5e0b52d",
       "class": "ServicePage",
       "functions": [],
       "signals": [],
@@ -2111,7 +2122,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "da03f56878994e088ac048286736184bf2efa774144ae041595c1a1a9fd57e0a",
+      "sha256": "32c21322426bcabfbde4bedd5ca42adc360513afaa7fc551b137c3e32178333f",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -2343,7 +2354,7 @@
       ]
     },
     "scripts/traffic_fleet.gd": {
-      "sha256": "bc6e4092742ed4e568a2cd8b3430b6ffc64600cf4e313108ca4f94645d32da68",
+      "sha256": "30fa0d5fdf422e7ef57d4c0c6e90504bee30c2d118df7cdd4513dc12409ac00f",
       "class": null,
       "functions": [
         "_parts",
@@ -2375,7 +2386,7 @@
       "uses": []
     },
     "scripts/trailer.gd": {
-      "sha256": "17d2d709f8c6e0896786ca0ba65c7fa17d7f15cda309c7eaf6c4cfd571f072ee",
+      "sha256": "cef1a7b138951fe5eeb14281e63e97b47327a2cdff39819f6c87c1cc468d1267",
       "class": "TruckTrailer",
       "functions": [
         "setup",
@@ -2442,7 +2453,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "52f9c612729e3158fe2243466b376bca2b729d5b68bf0bbbeda57f9e4698ed0b",
+      "sha256": "5cc321c09af96e5ec38d3c22e3199aff44d5312c20944c9b732edc176be0ed71",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2534,6 +2545,7 @@
         "_build_visual",
         "_add_extras",
         "_build_from_model",
+        "_art",
         "_hang_trailer",
         "_build_contact_shadow",
         "_wheel_piece",
@@ -2654,7 +2666,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "4043921d69a061836de4947d9adc25a0baf16a3bd4378e0341212516c77ab673",
+      "sha256": "4f1f1d9f23761b6e36f479078bd2749a6136bab62db3c7ada868414ce5d1696b",
       "class": "TruckModel",
       "functions": [],
       "signals": [],
@@ -2779,7 +2791,7 @@
       "uses": []
     },
     "scripts/vehicle_paint.gd": {
-      "sha256": "738e5d65d761ee59bc1d987e545f8dae62ef6c479fdda54d0ad328d3c2a84709",
+      "sha256": "a2b484bae5c9f9d926bfa0189f3d8dd5a4656dc74313096e1f53cfec347e512f",
       "class": "VehiclePaint",
       "functions": [],
       "signals": [],
