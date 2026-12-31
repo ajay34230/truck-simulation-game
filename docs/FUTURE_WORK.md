@@ -49,3 +49,12 @@ The realism plan ([realism/PLAN.md](realism/PLAN.md)) keeps five things open at 
 ## Models kept for it
 
 Branch `v0.8-model-textures` holds five free models from Grab3D (CC0) in `docs/future_models`, outside the app: bulldozer, concrete mixer truck, air compressor, concrete pipe, oil pump. The owner on 31 December 2026: keep them with the remaining work, don't work on them now. Surfaces and use come later.
+
+# Later: regions downloaded inside the game
+
+The owner, 31 December 2026: "after we complete the game we will add option to download large number of models and building and 7 regions to download after downloading the APK like that of BGMI qnd other games directly from github into the game". For after the game is complete. Nothing of it is built now.
+
+- The app holds the game and a few regions. The other seven, with their models and buildings, are fetched inside the game from GitHub, one resource pack for each region (Godot: `ProjectSettings.load_resource_pack` from the game's own storage). Then everything plays offline.
+- The page shows size and progress, goes on after a break, checks every file against its checksum, checks free space first, and can delete a region and fetch it again.
+- Packs hold models, maps, pictures and sounds, never scripts: the Play Store does not allow code from outside. A file of a GitHub release must stay under 2 GiB. Publishing the packs needs the owner's own yes.
+- **Room kept for it from today:** files only one region uses go into that region's own folder (`assets/realism/regions/<number>/`) as regions are finished, shared ones stay apart; tables such as `RealModels.REGIONS` name files as text and load them only when the region opens, never with `preload`; a region without its files keeps its plain look instead of an error.

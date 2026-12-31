@@ -1,5 +1,13 @@
 # Test results
 
+## Desert complete (P07.8 to P07.16), 2026-12-31 (branch v0.8-realism)
+
+- All 58 test groups pass: 1659 checks, 0 failures, no script error.
+- Robot missions in the desert (`tools/play_through.gd`, offer to pay, easy driving): supply, two stops, fuel round, milk round, milk supply, feed round, water round, fast, fragile, there and back, long haul (21.6 km). All eleven were paid, no fault. The desert has no hill jobs. Events met: breakdown, closed road, check post. Longest single game step 31 ms with four games side by side on one computer.
+- **False alarm worth knowing:** the first robot runs got stuck at the yards. The tools share one save folder on a computer, and an earlier test had left "invert steering" on there. The robot now sets the steering itself; run tools with their own `XDG_DATA_HOME`.
+- Looked at by eye at noon, sunset, night: pump, hotel, market, camp, factory, power plant, bridge.
+- Nothing of this ran on a phone.
+
 ## Desert land, roads and horizon (P07.1 to P07.7, P07.10), 2026-12-31
 
 `bash tools/test_focus.sh all` after the land and the roads: **57 of 57 groups passed, 0 failures**. After the horizon the touched groups again: realism_files, weather, region_tunnels, smooth_play, room_for_later, all passed. Only on a computer.

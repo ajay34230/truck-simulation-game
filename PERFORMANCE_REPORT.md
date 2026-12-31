@@ -43,6 +43,17 @@ Of that, the cabin may take 25 draw calls, 25 thousand triangles and 30 MB, the 
 
 All four are far inside the limits above, so there is room for the real surfaces, trees and trucks. The real sky costs 4 to 14 MB. A colour step over the whole picture is now drawn at every level; its cost on a phone is not measured yet.
 
+## The finished desert, 2026-12-31 (computer, software renderer, one still view each)
+
+| Level | Draw calls, bridge / market | Thousand triangles | Picture memory, MB | All video memory, MB |
+|---|---|---|---|---|
+| Ultra Lite | 72 / 112 | 45 / 66 | 77 | 93 |
+| Low | 99 / 125 | 90 / 93 | 83 | 101 |
+| Medium | 104 / 129 | 133 / 122 | 108 | 128 |
+| High | 108 / not measured | 133 | 109 | 129 |
+
+All inside the limits above, the triangles at Low come closest (93 of 180 thousand, without traffic). Pictures of new models are compressed for phones since this step, which saved about 25 MB. No number from a phone yet.
+
 ## Tunnels between regions, 2026-12-31 (branch v0.8-region-tunnels, tools/measure_tunnels.gd)
 
 20 crossings in a row, twice round the ring, four with a turn inside. Headless; a crossing is measured in the open, deep inside and in the open again.

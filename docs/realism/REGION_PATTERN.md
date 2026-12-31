@@ -19,6 +19,7 @@ Traps found:
 - The meshes only mark land, by alpha 0 in the vertex colour (`GroundLook.land`); lines, barriers and yards stay painted.
 - Grip never comes from a picture. Broken asphalt is drawn where `RoadSurface.sample` says "damaged_asphalt".
 - Edges of the road gather sand, except within 34 m of a crossing (`_road_edges`), or a crossing shows stripes.
+- A bridge: one line in `RealModels.BRIDGES`. Its deck lies under our road, its wall stands where the rail was, neighbours overlap at their slanted ends.
 - Pictures that Godot unpacks from a GLB start uncompressed: run `tools/compress_model_pictures.py` after every new model, it saved 25 MB of memory in the desert.
 - Trees and houses from branch models face the road with their +Z side, like the old ones.
 - Look at a place with `tools/look_check.gd`: `places=at:ROAD:METRE`, `over:ROAD:METRE`, `side:ROAD:METRE`.

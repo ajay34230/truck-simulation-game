@@ -9,8 +9,8 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 ## Where it stands, what comes next (31 December 2026)
 
 - **Done on this branch:** real light and skies, tunnels, service centres and sounds joined, and most of the desert (phase P07): real roads and land, canyon views, clouds, water, dust, and approved houses, pump, palms, bushes and stones.
-- **The driver's hands** move in the cabin (scripts/cabin_hands.gd); the cabin round them is still the simple one until truck 1 arrives.
-- **Doing now:** the desert check (P07.14 to P07.16), then pictures for the owner (P07.17) and the owner's word.
+- **The driver's hands** move in the cabin (scripts/cabin_hands.gd); the cabin round them is still the simple one until the approved closed cabin (172, with wheel 173, seat 174, gear lever 175 and Grab3D dashboard 274) is built in, right after the desert.
+- **Doing now:** the owner's look at the desert (P07.17), then the cabin (P05) and the owner's word.
 - **Then, in his order:** the cabin with the driver's hands (P05), the highway truck with trailer (P06), before anything else.
 - **Skills and agents** used for this game: docs/SKILLS_AND_AGENTS.md, files in `.claude/agents/` and `.claude/skills/`.
 - **Newest wishes for the cabin (31 December):** the rear camera on a screen in the dashboard and the left and right views only in the real door mirrors, no floating panels in the cabin view. Step P05.11a, after the desert.
@@ -55,7 +55,7 @@ bash tools/test_focus.sh all                # all groups, 2 to 5 minutes on 4 co
 - Play it: open `project.godot` in Godot 4.8 and press F5. Keys are in README.md.
 - Pictures without a screen (needs `xvfb`): `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tools/shoot_mission.gd -- /tmp/pictures`. Other cameras: `tools/shoot_*.gd`; each says at its top what it takes.
 - Robot players that drive real missions to the pay: `tools/play_through.gd`, `play_career.gd`, `play_city.gd` (docs/MISSIONS.md).
-- An Android package needs the export templates and the Android SDK: docs/ANDROID_BUILD.md. The last one is v0.7.0 (31 December 2026, for the owner only). Build the next one only when he asks.
+- An Android package needs the export templates and the Android SDK: docs/ANDROID_BUILD.md. The last one is v0.8.0 desert test (31 December 2026, for the owner only, package name ending in trial08 so that it installs beside v0.7). Build the next one only when he asks.
 
 ## 3. Where things are
 
@@ -87,7 +87,7 @@ Open, in this order:
 1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 26 phases in 246 small steps, with files, inputs, check, role and what each waits for; PHASE_QUEUE.md, group I, holds the state.
    - **Done:** P01 but for the phone numbers (P01.6), P02 but for P02.7, all of P03 (real skies, light, night, reflections, four levels). 
    - **Next without him:** P04.2 to P04.4 (one look per mission, kept in the save), P06.3 (trial of a trailer that bends), and the first real surfaces of the desert (P07).
-   - **Waits for him:** the download of truck 1 with its closed cabin and the other Sketchfab files (P05.2, P06.1); his look at the hands with sleeves (he sent four videos of real drivers' hands as a guide for the movements, which stay out of the game and the repository); the phone numbers.
+   - **Waits for him:** the phone numbers. Nothing else: truck 171, cabin 172 and 23 more models are approved since 17:49, so the Sketchfab files are no longer needed for cabin and truck.
    - **Models:** he approved 38, listed with licence and credit in [docs/realism/ASSET_SHORTLIST.md](docs/realism/ASSET_SHORTLIST.md). Anything else is shown to him before it goes in. On the same day he approved 132 more, all CC0; they are being made light enough for a phone.
    - Also there: his answers [ANSWERS.md](docs/realism/ANSWERS.md), pictures, skies, free files, [RENDERER.md](docs/realism/RENDERER.md). Numbers and limits: PERFORMANCE_REPORT.md.
 2. **Phone test of v0.7.0** (rows G04, O07, H01 to H05). The owner has the app. What he reports about start, smoothness, heat, touch, tilt, a fuel trip and saving goes into KNOWN_ISSUES.md and PERFORMANCE_REPORT.md. Fix what he finds before looks are built on top of it.

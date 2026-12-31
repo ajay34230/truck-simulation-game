@@ -2,7 +2,7 @@
 
 Brought up to date: 2026-12-31, branch `v0.8-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
 
-**In one line:** the whole game before realism is finished and tested on a computer; the realism phase is under way on branch `v0.8-realism`. Real sky, light, quality levels, sounds, tunnels and service centres are in, the driver's hands move, and the desert is nearly done. Nothing of it has run on a phone; the phone results of test app v0.7.0 are still open.
+**In one line:** the whole game before realism is finished and tested on a computer; the realism phase is under way on branch `v0.8-realism`. Real sky, light, quality levels, sounds, tunnels and service centres are in, the driver's hands move, and the desert is complete and waits for his look. Nothing of it has run on a phone; the phone results of test app v0.7.0 are still open.
 
 ## What happened, newest first
 
@@ -10,6 +10,11 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 18:20 | **Desert complete on the computer** (P07.1 to P07.16): 58 test groups pass, eleven kinds of missions paid by robots, stone bridge in. Waits for the owner's look at pictures and a test app |
+| 18:01 | The fitted cabin set with rear screen and mirror glass is ready on `v0.8-free-models` at 84ccd5a; it comes after the desert |
+| 18:00 | Wish: downloaded bridge models wherever a bridge is needed; approved ones are Grab3D 351 to 354 and the flyover 194 (docs/realism/PLAN.md, rule for bridges) |
+| 17:58 | Wish: one test app when the desert is complete. And for after the whole game: seven regions downloaded inside the game (docs/FUTURE_WORK.md) |
+| 17:49 | Approval: models 171 to 195 ("All 25"): highway truck 171, closed cabin 172, steering wheel 173, seat 174, gear lever 175, Indian painted truck, bus, auto-rickshaw, shops, palms and others. Cabin and highway truck no longer wait for a download |
 | 17:46 | Wish: GitHub holds the skills and agents used here. Done: 8 agents, 7 skills as files, the rest listed in docs/SKILLS_AND_AGENTS.md |
 | 17:43 | Wish: progress files are updated after every event, not only after finished steps |
 | 17:40 | Desert: road rails, posts and boards have photo steel and paint; power plant, factory, tanks and camels are real (P07.12) |

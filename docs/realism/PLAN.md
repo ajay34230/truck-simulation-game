@@ -250,6 +250,19 @@ Everything the other nine regions copy is made here once. Can run beside: P05, P
 | P07.16 | Write the pattern down: order, files, sizes, traps | `docs/realism/REGION_PATTERN.md` (new) | - | another AI can follow it without the chat | roads and nature | P07.15 |
 | P07.17 | STOP: **The owner sees the desert in game pictures and approves it. Offer him a test app here; build one only on his yes.** | - | step 14 | his words written down | **owner** | P07.16 |
 
+### Rule for bridges in every region (owner, 31 December 2026)
+
+"Use bridges in the game downloaded from the internet...in the game where required". The model carries the look; our road surface, its solid edges and its width stay, so no truck feels a bump and saves and routes do not change. Clear height and width are checked with the highway truck and trailer. Each region's step for its buildings also places its bridges:
+
+| Region | Bridge |
+|---|---|
+| Desert (P07) | the one ravine bridge of the main road, if a model fits its length |
+| Villages (P08), Tropical Hills (P11), Dense Forest (P12) | stone bridge 353 on side roads, bridge 351 on the main road |
+| Rocky Canyon (P09), Himalaya (P13), Snow (P14) | steel truss bridge (being searched), stone bridge 353 |
+| Coast (P10) | long river bridge (being searched) |
+| City (P15) | flyover 194, pedestrian bridge 354 |
+| Industrial Region (P16) | railway bridge 352, steel truss bridge |
+
 ### P08 Rural Villages, with rain and the wet road (13 steps)
 
 Second region: brings rain; reuses roads, stops, boards. Can run beside: P09 step 1, P17, P20 to P23.

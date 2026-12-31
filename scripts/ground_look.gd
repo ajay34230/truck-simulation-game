@@ -11,7 +11,7 @@ const DESERT := [["asphalt",3.5,Vector3(0.101,0.081,0.062)],["asphalt_worn",5.0,
 ## colour of the land in light, and how much loose sand lies on the road.
 const SETS := {1:{"file":"desert","layers":DESERT,"land":["sandy_gravel","sand","cracked_earth","red_rock"],"tint":0.18,"earth":Vector3(0.56,0.405,0.280),"rock":Vector3(0.50,0.285,0.175),"loose":1.0}}
 ## What each driving surface looks like: the layer, its colour in light, how much of it is worn, and how much sand lies on it.
-const ROADS := {"asphalt":["asphalt",Vector3(0.235,0.228,0.218),0.35,0.6],"damaged_asphalt":["asphalt_worn",Vector3(0.200,0.190,0.176),1.0,0.8],"sand":["asphalt",Vector3(0.250,0.228,0.198),0.55,1.3],
+const ROADS := {"asphalt":["asphalt",Vector3(0.330,0.318,0.300),0.35,0.6],"damaged_asphalt":["asphalt_worn",Vector3(0.300,0.284,0.262),1.0,0.8],"sand":["asphalt",Vector3(0.340,0.312,0.272),0.55,1.3],
 	"concrete":["asphalt",Vector3(0.440,0.420,0.385),0.15,0.5],"gravel":["gravel_road",Vector3(0.360,0.262,0.180),0.0,0.7],"dirt":["gravel_road",Vector3(0.420,0.285,0.180),0.0,0.8],"rocky":["gravel_road",Vector3(0.340,0.245,0.170),0.0,0.5]}
 const CODE := "shader_type spatial;
 render_mode cull_disabled;

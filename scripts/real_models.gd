@@ -32,7 +32,7 @@ const DESERT := {
 }
 const REGIONS := {1:DESERT}
 ## More or less sand on a model than the usual 0.35, how high up it lies, and its colour there.
-const SANDY := {"dead_tree":[0.25,2.0],"date_palm_tree":[0.3,1.0]}
+const SANDY := {"bridge":[0.75,11.0],"dead_tree":[0.25,2.0],"date_palm_tree":[0.3,1.0]}
 const DUST := Vector3(0.70,0.50,0.35)
 static var _shader: Shader
 
@@ -62,6 +62,25 @@ static func dress(file: String, parts: Array) -> void:
 
 ## Small things of the road strip (mountain_world.gd): what -> [file, size, height of its foot].
 const STRIP := {1:{"rock":["namaqualand_boulder_04",0.62,-0.40],"tuft":["wild_rooibos_bush_a",1.9,-0.02],"tree":["island_tree_02",1.35,-2.45]}}
+
+## Bridges of the main roads: region -> [file, how many in a row, height scale, top of its wall in the file, share of its length without the slanted ends]. Only
+## the look: the road on it, its solid edges and its width stay the game's own.
+const BRIDGES := {1:["bridge",2,2.0,8.1,0.80]}
+
+static func bridge(region: int, from: Vector3, to: Vector3) -> Node3D:
+	if not BRIDGES.has(region): return null
+	var row: Array = BRIDGES[region]; var all := Node3D.new(); all.name = "BridgeLook"; var n: int = row[1]; var body: float = float(row[4]); var along: Vector3 = (to-from)/(float(n)*body) # slanted ends lie inside the neighbour or in the bank
+	var x: Vector3 = along.normalized(); var z: Vector3 = x.cross(Vector3.UP).normalized(); var box: AABB = AABB()
+	for part: Array in SceneKit.parts("real:"+str(row[0])): box = box.merge(Transform3D(part[1])*(part[0] as Mesh).get_aabb())
+	for i in n:
+		for far: bool in [false,true]:
+			for part: Array in SceneKit.parts("real:"+str(row[0])+("_far" if far else "")):
+				var it := MeshInstance3D.new(); it.mesh = part[0]; it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				it.transform = Transform3D(Basis(along/box.size.x,Vector3.UP*float(row[2]),z),from+along*(float(i)+0.5)*body+Vector3.UP*(1.0-float(row[2])*float(row[3])))*Transform3D(part[1])
+				if far: it.visibility_range_begin = FAR+30.0
+				else: it.visibility_range_end = FAR+30.0
+				all.add_child(it)
+	return all
 
 ## One mesh at the size of the plain thing it replaces, so that all places and sizes stay. Null: no real one yet.
 static func strip(region: int, what: String) -> Mesh:

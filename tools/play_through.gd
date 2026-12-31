@@ -33,7 +33,7 @@ func _run() -> void:
 	main.set_physics_process(false)
 	for i in 3: main.journeys.delete_slot(i)
 	main.economy.reset_career()
-	main._save_and_apply({"steering_assist":arg.get("assist","1")=="1","auto_optimize":false,"driving_style":int(arg.get("style","1"))})
+	main._save_and_apply({"steering_assist":arg.get("assist","1")=="1","auto_optimize":false,"invert_steering":false,"steering_sensitivity":1.0,"accelerator_sensitivity":1.0,"brake_sensitivity":1.0,"driving_style":int(arg.get("style","1"))})
 	for i in main.economy.owned.size(): main.economy.owned[i] = true
 	main.economy.coins = 5000
 	if arg.has("trouble"): trouble = Array(str(arg.trouble).split(",")); expected = trouble.size()

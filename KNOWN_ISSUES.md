@@ -1,5 +1,11 @@
 # Known issues and limits
 
+## Desert, open points (31 December 2026)
+
+- Still plain there: solar panels, the farm's red barn, the clinic's cross, the round huts. The palms' leaves look thin from near by.
+- The player's truck and all traffic are still the simple ones; the approved ones come with P06 and P17.
+- Never run on a phone: speed, heat and loading time of the new desert are unknown until the owner's test.
+
 ## Cabin and hands, open until the real cabin is in (31 December 2026)
 
 - When the gear changes, the hand on the lever is below the picture in the straight view. The lever and the driver's eye must be placed in the real cabin so that the hand can be seen.

@@ -142,3 +142,6 @@ models/highway_billboard_blank_shade.png,model,0,docs/free_models on v0.8-model-
 models/clay_water_jar_set.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/clay-water-jar-set/,CC0
 models/clay_water_jar_set_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/clay-water-jar-set/,CC0
 models/clay_water_jar_set_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/clay-water-jar-set/,CC0
+models/bridge.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bridge/,CC0
+models/bridge_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bridge/,CC0
+models/bridge_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bridge/,CC0

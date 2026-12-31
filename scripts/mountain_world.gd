@@ -1009,7 +1009,7 @@ func _terrain_color(s: float, side: float, layer: int) -> Color:
 	if absf(_hill(s,side))>0.65 and layer>1: return Color(_region.rock)
 	return Color(_region.earth)
 
-func _add_bypass_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) -> void:
+func _add_bypass_section(st: SurfaceTool,land: SurfaceTool,s0: float,s1: float,bridge: Dictionary) -> void:
 	var id: int=int(bridge.id)
 	var p0: Dictionary=pose(s0,id); var p1: Dictionary=pose(s1,id)
 	var w0: float=float(p0.width)*0.5; var w1: float=float(p1.width)*0.5
@@ -1026,7 +1026,8 @@ func _add_bypass_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary)
 		# into the same widened junction without a wall across its surface.
 		if minf(offset0,offset1)>11.0:
 			var bank_depth: float=12.0 if _is_bridge((s0+s1)*0.5) else 4.0
-			_quad(st,_point(s0,side*(w0+0.9),-0.12,id),_point(s0,side*(w0+8.0),-bank_depth,id),_point(s1,side*(w1+0.9),-0.12,id),_point(s1,side*(w1+8.0),-bank_depth,id),Color(_region.earth).darkened(0.12))
+			var real: bool = GroundLook.has(region_id)
+			_quad(land if real else st,_point(s0,side*(w0+0.9),-0.12,id),_point(s0,side*(w0+8.0),-bank_depth,id),_point(s1,side*(w1+0.9),-0.12,id),_point(s1,side*(w1+8.0),-bank_depth,id),GroundLook.land(Color(_region.shoulder)) if real else Color(_region.earth).darkened(0.12))
 
 func _add_river_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) -> void:
 	# Turquoise water between steep banks. The bypass bends around a short
@@ -1034,9 +1035,11 @@ func _add_river_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) 
 	var side: float=float(bridge.detour_side)
 	var water_y: float=-11.8 if region_id in [2,5,8] else -17.0
 	var a: float=-side*92.0; var b: float=side*52.0
+	var bank: Color = Color(_region.rock)
+	if GroundLook.has(region_id): bank = GroundLook.land(Color(_region.shoulder))
 	_quad(st,_point(s0,a,water_y),_point(s0,b,water_y),_point(s1,a,water_y),_point(s1,b,water_y),Color("#467e94"))
-	_quad(st,_point(s0,a,water_y),_point(s0,a*1.2,-5.0),_point(s1,a,water_y),_point(s1,a*1.2,-5.0),Color(_region.rock))
-	_quad(st,_point(s0,b,water_y),_point(s0,b+side*16.0,-5.0),_point(s1,b,water_y),_point(s1,b+side*16.0,-5.0),Color(_region.rock))
+	_quad(st,_point(s0,a,water_y),_point(s0,a*1.2,-5.0),_point(s1,a,water_y),_point(s1,a*1.2,-5.0),bank)
+	_quad(st,_point(s0,b,water_y),_point(s0,b+side*16.0,-5.0),_point(s1,b,water_y),_point(s1,b+side*16.0,-5.0),bank)
 
 func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color_value: Color) -> void:
 	var safe_color := color_value
@@ -1180,11 +1183,13 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		var bridge: Dictionary = _bridge_at(mid)
 		if not bridge.is_empty():
 			_add_river_section(geometry,s0,s1,bridge)
-			if int(s0)%20==0:
+			if RealModels.BRIDGES.has(region_id):
+				if absf(s0-float(bridge.start))<SAMPLE_STEP*0.5: chunk.add_child(RealModels.bridge(region_id,_point(float(bridge.start),0.0),_point(float(bridge.end),0.0)))
+			elif int(s0)%20==0:
 				_add_box(chunk,Vector3(float(bridge.width)+1.0,17.0,1.3),_point(s0,0,-8.7),_wood_material if region_id==3 else _rock_material,float(atan2(Vector3(p0.forward).x,-Vector3(p0.forward).z)))
 		var branch: Dictionary = _branch_at(mid)
 		if not branch.is_empty():
-			_add_bypass_section(road_top,s0,s1,branch)
+			_add_bypass_section(road_top,geometry,s0,s1,branch)
 			for side: float in [-1.0,1.0]:
 				if roadside.bypass_edge(i0,side):
 					var id: int=int(branch.id)
@@ -1407,7 +1412,9 @@ func _add_edge(st: SurfaceTool, posts: Array[Transform3D], s0: float, s1: float,
 	var origin: Array[Vector3] = [_point(s0,lat0,0.0,branch),_point(s1,lat1,0.0,branch)]
 	var out: Array[Vector3] = [(_point(s0,lat0+side,0.0,branch)-origin[0]),(_point(s1,lat1+side,0.0,branch)-origin[1])]
 	var look: String = str(roadside.style.edge)
-	if branch==0 and _is_bridge((s0+s1)*0.5): look = "log" if region_id==3 else "rail"
+	if branch==0 and _is_bridge((s0+s1)*0.5):
+		if RealModels.BRIDGES.has(region_id): return # the wall of the bridge model stands there
+		look = "log" if region_id==3 else "rail"
 	match look:
 		"concrete": # sloped concrete block, with a yellow band in every second piece
 			var body: Color = Color("#b9b6ac")
