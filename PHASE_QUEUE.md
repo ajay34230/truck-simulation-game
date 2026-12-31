@@ -185,15 +185,15 @@ Owner's rules of the same day that bind these groups:
 | H05 | BLOCKED | Deliver signed low-poly milestone APK and source, evidence and known limitations; request explicit realistic-graphics approval. |
 
 ## I — realism, step by step
-**STARTED by the owner:** on 2026-12-31 he wrote about the v0.7 test app "After this start with the realism part"; the app was delivered the same day. The plan is [docs/realism/PLAN.md](docs/realism/PLAN.md) (25 phases, 241 steps, 17 of them his stops); where each of the 508 steps of his directive went is in [docs/realism/DIRECTIVE_MAP.md](docs/realism/DIRECTIVE_MAP.md). This table is the working list: take the first ready step, tick it here with its commit, name the next.
+**STARTED by the owner:** on 2026-12-31 he wrote about the v0.7 test app "After this start with the realism part"; the app was delivered the same day. The plan is [docs/realism/PLAN.md](docs/realism/PLAN.md) (26 phases, 246 steps, 18 of them his stops); where each of the 508 steps of his directive went is in [docs/realism/DIRECTIVE_MAP.md](docs/realism/DIRECTIVE_MAP.md). This table is the working list: take the first ready step, tick it here with its commit, name the next.
 
 | Phase | Name | Steps | State | Done | Ready now |
 |---|---|---|---|---|---|
 | P01 | Start and measuring | 6 | ACTIVE | P01.1 to P01.5 | P01.6 waits for the owner's phone |
-| P02 | Picture pipeline and library | 8 | READY | - | P02.1 |
-| P03 | Light, sky and quality levels | 10 | WAITS | - | - |
-| P04 | A different look for every mission, kept in the save | 5 | WAITS | - | - |
-| P05 | The cabin | 19 | OWNER | P05.1 | P05.2: the owner chooses the cabin |
+| P02 | Picture pipeline and library | 8 | ACTIVE | P02.1 to P02.6, P02.8 | P02.7 with the first approved model |
+| P03 | Light, sky and quality levels | 10 | DONE on the computer | P03.1 to P03.10 | cabin lamp and street lamps come with P05 and P15 |
+| P04 | A different look for every mission, kept in the save | 5 | ACTIVE | P04.1 | P04.2 |
+| P05 | The cabin | 19 | OWNER | P05.1, P05.2 | truck 1 with its closed cabin is approved and waits for his download; then he sees its inside |
 | P06 | The highway truck with trailer | 13 | WAITS | - | - |
 | P07 | Desert, the pattern region | 17 | WAITS | - | - |
 | P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
@@ -206,6 +206,7 @@ Owner's rules of the same day that bind these groups:
 | P15 | Metropolitan City | 12 | WAITS | - | - |
 | P16 | Industrial Region | 11 | WAITS | - | - |
 | P17 | The other trucks and the vehicles around you | 9 | WAITS | - | - |
+| P17B | Service centres in the realistic look | 5 | WAITS | - | after P07.17 |
 | P18 | People, animals and life at the road | 5 | WAITS | - | - |
 | P19 | Traffic that thinks a little more | 5 | WAITS | - | - |
 | P20 | Roads that are still missing | 5 | WAITS | - | - |
@@ -321,3 +322,8 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P01.1 DONE 2026-12-31: branch v0.8-realism made from v0.7-before-realism (6df1844); 53 of 53 groups pass (179 s, 4 cores).
 - P01.2, P01.3 DONE: tools/look_check.gd, six places twice the same to the last dot; numbers of all ten regions in PERFORMANCE_REPORT.md. P01.4 DONE: limits per level there. P01.5 DONE: docs/realism/RENDERER.md, Compatibility stays.
 - P05.1 DONE: docs/realism/TRUCK_MODELS.md. Free hands found (CC0). No realistic free cabin; the owner was asked on 2026-12-31: his own cabin picture laid over simple shapes, or a free stylised 3D cabin.
+- P02.1 to P02.5 DONE 2026-12-31: tools/make_phone_copy.py and tools/pack_plants.py make every copy named in docs/realism/PHONE_COPIES.csv (28 skies, 7 desert cliffs, 13 surfaces, dust, rain on glass, 4 trees: 24 MB). P02.6 DONE: scripts/realism_kit.gd, one shared material per surface, three amounts of detail, leaves the memory when unused; no surface is on the road yet (that is P07). P02.8 DONE: tests/test_realism_files.gd.
+- P03 DONE 2026-12-31: scripts/real_sky.gd and look_catalogue.gd. One sky per trip chosen by its id, one in memory; sun, haze and even light follow it; a film curve in one colour step gives real whites at every level (before it, the two low levels showed a flat grey sky, because a scaled picture holds nothing brighter than 1); shadows from Medium up; new settings Sky, Reflections, Smooth edges; automatic graphics in his order, clouds first. The cloud picture is the old one until the approved one (shortlist no. 7) is ready.
+- The programs of P02 and P03 are finished and tested on a computer but not on GitHub: the owner is asked for his yes (HANDOFF.md, part 4).
+- P05.2 DONE 2026-12-31: he approved all 38 of docs/realism/ASSET_SHORTLIST.md. Not in the game yet.
+- Beside this branch, all 2026-12-31 and on a computer only: service centres finished (draft pull request 7, joins next); region tunnels finished (waits for his yes to go to GitHub, joins after that); sounds cut and tried in a test copy, wait for his yes.

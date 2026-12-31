@@ -78,3 +78,8 @@ triangles end after 140 to 230 m (`SceneKit.flush()`).
 
 Heights and hills are game estimates. A region's land grid is 20 m, so nothing finer than that
 exists away from the roads. Not measured on a phone yet; see PERFORMANCE_REPORT.md for times.
+
+## Coming with two finished branches
+
+- **Tunnels between the regions** (`v0.8-region-tunnels`, not joined): roads 11 and 12 lead through a tunnel of 900 m into the next and the last region instead of ending at a gate. `scripts/region_swap.gd` takes the old region out of the memory and builds the next one while the truck is inside; turning round goes back the same way. The place to change sky and look is its signals `region_left` and `region_changed`; PLAN.md P04.4 uses them. That branch's own copy of this page has the whole description.
+- **Service centres** (`v0.8-service-centres`, not joined): 34 places of kind `service`, added after all others, so the numbers of older places in saves stay the same. When roads move, `tools/maps/find_service_spots.gd` runs again.

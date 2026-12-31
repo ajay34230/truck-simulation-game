@@ -32,6 +32,8 @@ He filled in a form with 18 questions on 31 December 2026. His own words are in 
 | His words | What it means |
 |---|---|
 | "Add realistic hands and the realistic hand and finger actions with gear change in according to speed and other actions..." | Steps P05.8a to P05.8d. |
+| "Don't make it like truck have closed cabin and in cabin view game should not show the open one" | The cabin view is closed like the truck outside: roof, pillars, window frames, doors and side windows in every direction the player can look, for every truck, matching that truck's outside. Checked at stop P05.15. |
+| "Just texture them realistic, they should have natural and realistic textures...." | For eight 3D models he sent; done in a thread of its own. |
 | "we can skip clouds as we can use pngs for that, right?" and "If fps drops cloud will not render" | No 3D clouds; a picture layer that goes first when the frame rate drops (P03.10). |
 | Regions join through tunnels; the old region leaves the memory (retold) | Branch v0.8-region-tunnels. The look of one region must load and free by itself (P04.4). |
 | "very different different sound effects for trucks and people and horns.." | Branch v0.8-sounds, all of P23. |
@@ -46,3 +48,10 @@ They are references only. None is put into the game or into this repository. Onl
 ## What comes first
 
 All steps, from the first measurement to the last check, are in [PLAN.md](PLAN.md).
+
+## Later on 31 December 2026
+
+- 15:32: nothing new from free libraries goes into the game before he has seen a picture of it and agreed. 15:51: "All 38": the 38 picks of the asset shortlist are approved, each with its licence and credit, with real names and brands painted out. The Sketchfab files come from him, because they need a signed-in download. Truck 1 with its closed cabin comes first; its inside must be shown to him before more is built on it.
+- 15:51, about the hands (no. 4): "But I want full hands to be visible.. but the hands you show are perfect so make them complete", "Or just create a full sleeve after these hands". The finished hands keep the same 26 bones.
+- 15:47, about the service centres: "Later make everything realistic" (plan P17B).
+- 15:49: "If you need to put any paintings and needs to create posters, signboard and all write promot for that and give me on the last". Make no such picture. Put a plain stand-in and add one entry to the list of picture prompts, which he gets in one go at the end: file name, use, size, see-through or not, a full prompt, invented names only, the exact words on signs in Hindi and English.

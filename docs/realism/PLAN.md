@@ -2,7 +2,7 @@
 
 **The start.** On 31 December 2026 the owner asked for a test app of everything done so far and wrote about it: "After this start with the realism part". The app (v0.7) was delivered the same day, so this plan may start. His earlier rule was that realism waits for his own word; this is that word.
 
-It turns his directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIVE.md), 508 steps) and his 18 answers ([ANSWERS.md](ANSWERS.md)) into **25 phases and 241 small steps**, 17 of them stops that belong to him. Where each of the 508 went is in [DIRECTIVE_MAP.md](DIRECTIVE_MAP.md): 203 are in the game already, 299 have a step here, 6 are left out with the reason. None is lost. The working list with the state of each phase is [PHASE_QUEUE.md](../../PHASE_QUEUE.md), group I.
+It turns his directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIVE.md), 508 steps) and his 18 answers ([ANSWERS.md](ANSWERS.md)) into **26 phases and 246 small steps**, 17 of them stops that belong to him. Where each of the 508 went is in [DIRECTIVE_MAP.md](DIRECTIVE_MAP.md): 203 are in the game already, 299 have a step here, 6 are left out with the reason. None is lost. The working list with the state of each phase is [PHASE_QUEUE.md](../../PHASE_QUEUE.md), group I.
 
 ## How to work through it
 
@@ -108,6 +108,7 @@ His answers are newer, so they win.
 | P15 | Metropolitan City | 12 | 1 | P17 to P23 |
 | P16 | Industrial Region | 11 | 1 | P17 to P23 |
 | P17 | The other trucks and the vehicles around you | 9 | 2 | P08 to P16 |
+| P17B | Service centres in the realistic look | 5 | 1 | P18 to P23 |
 | P18 | People, animals and life at the road | 5 | 0 | P09 to P17 |
 | P19 | Traffic that thinks a little more | 5 | 0 | any phase but P17 steps 8 and 9 |
 | P20 | Roads that are still missing | 5 | 0 | any phase but the region being dressed |
@@ -201,7 +202,7 @@ He looks from here most, so it gets the most detail. Can run beside: P03, P04, P
 | P05.11 | Mirrors for both cabin sides with their own quality setting | `scripts/cockpit_view.gd` | - | frame time by level | truck and cabin | P05.4 |
 | P05.12 | Cabin sways with the springs; head follows gently; less with Reduced motion | `scripts/cockpit_view.gd`, `scripts/main.gd` | - | no shake above the limit in a test drive | truck and cabin | P05.3 |
 | P05.13 | View: seat height and distance can be set | `scripts/settings_manager.gd`, `scripts/cockpit_view.gd` | - | saved, cannot leave the cabin | truck and cabin | P05.3 |
-| P05.14 | Cabin check from six places in day, dusk, night; speed on all levels | `tools/look_check.gd` | P01.4 | inside budget | tester | P05.4 to .13 |
+| P05.14 | Cabin check from six places in day, dusk, night; speed on all levels; **closed all round** (roof, pillars, doors, side windows) wherever the player can look, and matching the truck's outside | `tools/look_check.gd` | P01.4 | inside budget | tester | P05.4 to .13 |
 | P05.15 | STOP: **The owner sees the cabin in game pictures and says go on or what to change.** | - | step 14 | his words written down | **owner** | P05.14 |
 
 ### P06 The highway truck with trailer (13 steps)
@@ -426,6 +427,18 @@ After the first truck is approved. Side by side with the regions. Can run beside
 | P17.7 | Other truck sheets as garage cards | `scripts/front_menu.gd` | v2 to v5, B sheets, 512 x 256 | each sheet is used once | truck and cabin | P17.5 |
 | P17.8 | Traffic: same light and materials, painted differently, light far versions | `scripts/traffic_fleet.gd`, `scripts/vehicle_paint.gd` | vehicles in the game, his painting pictures | 12 vehicles in budget | truck and cabin | P17.5 |
 | P17.9 | Dirt, lamps, indicators and brake lights on traffic | `scripts/traffic.gd`, `scripts/traffic_fleet.gd` | P05.9 | test: lamps match what the vehicle does | truck and cabin | P17.8 |
+
+### P17B Service centres in the realistic look (5 steps)
+
+After the truck (P06) and the desert (P07) are approved. Ajay, 31 December 2026: "Later make everything realistic". The centres themselves are made on branch v0.8-service-centres; docs/PARTS_AND_UPGRADES.md there names the attachment points.
+
+| Step | Goal | Files | Inputs | Check | Role | After |
+|---|---|---|---|---|---|---|
+| P17B.1 | Join branch v0.8-service-centres | - | its handoff notes | all groups pass, old saves open | tester | P07.17 |
+| P17B.2 | Garage building and door in real materials, one per region with other colours and signs | `scripts/places.gd` | shortlist no. 15, his sign pictures | inside the level's budget | roads and nature | P17B.1 |
+| P17B.3 | Mechanics, tools, tyres and parts in the garage; washing with water and foam | the branch's scripts | shortlist no. 6 | no cost outside the garage | roads and nature | P17B.2 |
+| P17B.4 | Upgrades seen on the truck: wheels, lamps, exhaust, guard bar, mirrors; shiny and matte paint | `scripts/truck_model.gd`, `scripts/vehicle_paint.gd` | shortlist nos. 36 to 38, P06.11 | test: each part shows, sold or removed it is gone | truck and cabin | P17B.1 |
+| P17B.5 | STOP: **The owner sees a visit to the garage in game pictures and says go on or what to change.** | - | step 4 | his words written down | **owner** | P17B.4 |
 
 ### P18 People, animals and life at the road (5 steps)
 

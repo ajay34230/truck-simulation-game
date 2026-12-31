@@ -8,6 +8,10 @@
 
 His other words: "Register these assets for our future realism phase. Use them according to their intended purpose, optimize for Android, preserve image quality and maintain 30 FPS." and "hdr environment should change randomly".
 
+**Pictures that are missing** (31 December 2026): "If you need to put any paintings and needs to create posters, signboard and all write promot for that and give me on the last". Make no painting, poster or signboard and use no paid picture maker. Look here first whether he already sent one; if not, use a plain stand-in and add one entry to the list of prompts (file name, use, size, see-through or not, the full prompt, invented names only, exact words on signs in Hindi and English). He gets the whole list at the end.
+
+**In the game so far:** small copies of his ten skies, seven rocky canyon views, seven dust pictures, two of rain on glass and four tree sheets are made; only the skies are in use. Each copy with its master is a line in PHONE_COPIES.csv.
+
 **Where the masters are**
 
 | What | Where | In this repository |

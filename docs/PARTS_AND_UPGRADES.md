@@ -66,3 +66,7 @@ Check `truck.gd` first: an effect in 3, 4 or 5 may already exist there.
 ## Decided for v0.6 (coordinator)
 - Taken: brake force 8 % per level (was 11), fuel system wears 0.12 % per km (was 0.05), worn tyres lose half as much grip again on wet or loose ground, worn suspension wears tyres up to 25 % faster.
 - Left for group B: stiffer springs that cut body roll, and permanent wear that service cannot remove.
+
+## Coming with branch v0.8-service-centres (not joined)
+
+Every upgrade shows on the truck and can be bought at a workshop on the road. `scripts/truck_parts.gd` there hangs parts on named attachment points: `roof`, `front_top`, `cab_half`, `cab_back`, `nose`, `bumper`, `chassis`, `tank`, `stack_x`. **Every new realistic truck needs these points** (PLAN.md P06.11, P17B.4). Grip of worn tyres on soft or wet ground never falls below 0.45 there. Full page: docs/SERVICE_CENTRES.md on that branch.

@@ -45,3 +45,7 @@ Use our own names and shapes: JCB is a company's name and its machines are its d
 ## Room kept for it now
 
 The realism plan ([realism/PLAN.md](realism/PLAN.md)) keeps five things open at no cost: marked work sites in the map data (step P07.1), surface kinds as data (P07.2), buildings that keep their id (P07.3), ground in small pieces that can be rebuilt alone (P07.6), and a slot for moving parts on vehicles (P06.11).
+
+## Models kept for it
+
+Branch `v0.8-model-textures` holds five free models from Grab3D (CC0) in `docs/future_models`, outside the app: bulldozer, concrete mixer truck, air compressor, concrete pipe, oil pump. The owner on 31 December 2026: keep them with the remaining work, don't work on them now. Surfaces and use come later.

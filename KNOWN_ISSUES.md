@@ -17,6 +17,7 @@ Brought up to date: 2026-12-31, branch `v0.7-before-realism`. This is the only l
 - The three open trucks (Trail Pickup, Cargo 4x2, Summit Hauler) and the cabin are still simple shapes made by code. The owner agreed that they wait for realism.
 - A few goods, houses, trees and rocks are plain shapes made by code, for the same reason.
 - The city has crossings and signals but no flyovers.
+- Realistic light (v0.8, computer only): the inside of the cabin is nearly black at night until its lamp comes (P05.10); how much the colour step over the whole picture costs on a phone is not measured; land, trucks and trees still have plain surfaces.
 - Overweight and give-way stops at bridges are a brake and a message, not a drawn gate.
 - No animals cross the road in a copy of the public repository: their files are kept out (HANDOFF.md, part 6).
 - Each app build is signed with a temporary key, so a new test app starts without the old progress.

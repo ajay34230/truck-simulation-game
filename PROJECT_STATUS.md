@@ -1,8 +1,8 @@
 # Status
 
-Brought up to date: 2026-12-31, branch `v0.7-before-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
+Brought up to date: 2026-12-31, branch `v0.8-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
 
-**In one line:** the whole game before realism is finished and tested on a computer. A test app (v0.7.0) was built and given to the owner on 31 December 2026; his phone results are still open. The realism phase is divided into small steps and may start ("After this start with the realism part").
+**In one line:** the whole game before realism is finished and tested on a computer. A test app (v0.7.0) was built and given to the owner on 31 December 2026; his phone results are still open. The realism phase has started: skies, light and quality levels are done on a computer, 38 models are approved, and cabin and truck wait for the owner's files. Details: HANDOFF.md, part 4.
 
 ## What is in the game
 

@@ -48,7 +48,7 @@ The owner's directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIV
 | R02.09 | Research traffic signals, signs and street furniture. | **In the game:** assets/roadside/, docs/realism/FREE_FILES.md |
 | R02.10 | Research realistic road and terrain textures. | **In the game:** docs/realism/FREE_FILES.md |
 | R02.11 | Research HDRI skies and environmental textures. | **In the game:** docs/realism/SKIES.md |
-| R02.12 | Research realistic sound effects. | **Step** P23.1 |
+| R02.12 | Research realistic sound effects. | **Step** P23.1, done: 114 sounds from 96 real recordings wait for the owner's yes |
 | R02.13 | Verify licenses and redistribution permissions. | **Step** P02.8 P25.6 |
 | R02.14 | Normalize asset scale, orientation and naming. | **Step** P02.7 |
 | R02.15 | Optimize geometry and remove unnecessary internal polygons. | **Step** P02.7 |
@@ -248,7 +248,7 @@ The owner's directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIV
 | R10.16 | Implement realistic rearview and side mirrors. | **Step** P05.11 |
 | R10.17 | Implement adjustable mirror quality. | **Step** P05.11 |
 | R10.18 | Implement realistic cabin seats and controls. | **Step** P05.5 |
-| R10.19 | Implement driver hand animations. | **Step** P05.8a to P05.8d (his words of 31 December 2026: "Add realistic hands and the realistic hand and finger actions") |
+| R10.19 | Implement driver hand animations. | **Step** P05.8a to P05.8d (his words of 31 December 2026: "Add realistic hands and the realistic hand and finger actions"); the hands get full sleeves, ASSET_SHORTLIST.md no. 4 |
 | R10.20 | Implement gear-shifting animations. | **Step** P05.8 |
 | R10.21 | Implement cabin suspension movement. | **Step** P05.12 |
 | R10.22 | Implement interior camera adjustment. | **Step** P05.13 |

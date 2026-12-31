@@ -13,6 +13,10 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 | Branch | What it is |
 |---|---|
 | `v0.8-realism` | **The realism phase. Work here.** Contains all of v0.7. |
+| `v0.8-service-centres` | Finished on a computer (54 groups), draft pull request 7. 34 workshops to drive into, and upgrades that show on the truck. **Joins next**; its realistic look is phase P17B. |
+| `v0.8-region-tunnels` | Finished on a computer. The regions join through tunnels and the old region leaves the memory. **Not on GitHub yet**: it waits for the owner's yes and lies with his files as a git bundle on top of 6df1844. Joins after the service centres. |
+| `v0.8-sounds` | Not on GitHub. 114 sounds cut from 96 real recordings, tried in a test copy only. They wait for his yes on the listening page; none is in the game. |
+| `v0.8-model-textures` | Five free construction models in `docs/future_models`, outside the app, for the digging idea in docs/FUTURE_WORK.md. |
 | `v0.7-before-realism` | The finished plain game. Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
 | `v0.6-driving-and-menu` | v0.6 and v0.6.1: new driving, simple menu. Draft pull request 1. Already contained in v0.7. |
@@ -32,7 +36,7 @@ echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/god
 mkdir -p ~/.local/bin && unzip -p /tmp/godot.zip Godot_v4.8-stable_linux.x86_64 > ~/.local/bin/godot && chmod +x ~/.local/bin/godot
 export PATH="$HOME/.local/bin:$PATH"
 bash tools/test_focus.sh traffic missions   # some groups
-bash tools/test_focus.sh all                # all 53 groups, 2 to 5 minutes on 4 cores
+bash tools/test_focus.sh all                # all groups, 2 to 5 minutes on 4 cores
 ```
 
 - One line per group: `ok` or `BAD`. Full logs are in `/tmp/beyond-roads-tests/`.
@@ -56,6 +60,7 @@ bash tools/test_focus.sh all                # all 53 groups, 2 to 5 minutes on 4
 | Traffic, signals, fines, colours | `traffic.gd`, `traffic_fleet.gd`, `traffic_rules.gd`, `vehicle_paint.gd` | docs/TRAFFIC.md |
 | Weather, hour | `weather_manager.gd` | docs/MISSIONS.md |
 | Driving screen, tilt, menus, settings, Hindi | `game_ui.gd`, `tilt_drive.gd`, `front_menu.gd`, `settings_manager.gd`, `settings_ui.gd`, `hindi_text.gd` | docs/ui.md, docs/settings.md, docs/MENU_INVENTORY.md |
+| Realistic look: skies and light, what fits where, surfaces, phone copies | `real_sky.gd`, `look_catalogue.gd`, `realism_kit.gd`, `tools/make_phone_copy.py` (see part 4, item 1) | docs/realism/PLAN.md |
 | Automatic graphics | `smooth_play.gd` | PERFORMANCE_REPORT.md |
 
 ## 4. Done and open
@@ -64,7 +69,12 @@ Done, with tests: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Known faults: [KNO
 
 Open, in this order:
 
-1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 25 phases in 241 small steps, with files, inputs, check, role and what each waits for. The state is in PHASE_QUEUE.md, group I. P01 is done but for the phone numbers (P01.6); P05.2 waits for his choice of cabin; next is P02. Numbers and limits: PERFORMANCE_REPORT.md; renderer: docs/realism/RENDERER.md; models: docs/realism/TRUCK_MODELS.md. Side branches made at the same time by others: `v0.8-region-tunnels` (regions join by tunnels), `v0.8-sounds` (all sound), `v0.8-service-centres` (drive-in workshops); join each when it is ready. His answers: [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); pictures, skies and free files are listed beside it.
+1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 26 phases in 246 small steps, with files, inputs, check, role and what each waits for; PHASE_QUEUE.md, group I, holds the state.
+   - **Done:** P01 but for the phone numbers (P01.6), P02 but for P02.7, all of P03 (real skies, light, night, reflections, four levels). **The program part of P02 and P03 is not on GitHub yet.** It waits for the owner's yes, because of his words "Do not ... push to GitHub without approval", and lies with his files as a git bundle `v0.8-realism`. If `scripts/real_sky.gd` is missing in your copy, ask him for it before you build on it; do not make it again.
+   - **Next without him:** P04.2 to P04.4 (one look per mission, kept in the save), P06.3 (trial of a trailer that bends), then the join of the service centres.
+   - **Waits for him:** the download of truck 1 with its closed cabin and the other Sketchfab files (P05.2, P06.1); his look at the hands with sleeves; his yes to the sounds; his yes to put the tunnels and the light on GitHub; the phone numbers.
+   - **Models:** he approved 38, listed with licence and credit in [docs/realism/ASSET_SHORTLIST.md](docs/realism/ASSET_SHORTLIST.md). Anything else is shown to him before it goes in. Models from grab3d.com are only being collected.
+   - Also there: his answers [ANSWERS.md](docs/realism/ANSWERS.md), pictures, skies, free files, [RENDERER.md](docs/realism/RENDERER.md). Numbers and limits: PERFORMANCE_REPORT.md.
 2. **Phone test of v0.7.0** (rows G04, O07, H01 to H05). The owner has the app. What he reports about start, smoothness, heat, touch, tilt, a fuel trip and saving goes into KNOWN_ISSUES.md and PERFORMANCE_REPORT.md. Fix what he finds before looks are built on top of it.
 3. **His painting pictures** for bus and truck sides, when he sends them: they go into `assets/paintings/` (sizes in its README).
 
@@ -83,6 +93,13 @@ He writes short messages, often from a phone; the spelling is his. All are from 
 | Phones | "We don't need 32 bit for now" | arm64-v8a only. |
 | 3D models | "No need to make any 3d model, first search on internet for free libraries if not then tell me I will tell you what to make or noy" | Free models only, with a licence that allows a paid game. |
 | Colours | "you can change colour of the current vehicles you downloaded to make variations so that it not like to be same vehicles... use different different paintings, etc... I will send the pngs for the paintings" | Colours are in; paintings wait for his files. |
+| New models | "All 38" (to the shortlist), "STOP AND WAIT FOR MY APPROVAL" | A picture and his yes come before any new model goes in. |
+| Cabin | "Don't make it like truck have closed cabin and in cabin view game should not show the open one" | The view from inside is closed on every side: roof, pillars, doors, windows. |
+| Hands | "I want full hands to be visible.. but the hands you show are perfect so make them complete" | Hands with full sleeves; docs/realism/ASSET_SHORTLIST.md no. 4. |
+| Clouds | "we can use pngs for that", "If fps drops cloud will not render" | One picture layer, the first thing to go when the game is slow. |
+| Paintings, posters, signs | "write promot for that and give me on the last... I'll create and send that to you" | Make none. Plain stand-in, and one entry in the list of prompts that he gets at the end. |
+| Sound | "No AI sound please" | Real recordings only. |
+| Service centres | "Like that of GTA Vicecity go into garage get closes...", "Later make everything realistic" | Built plain on their branch; real look in P17B. |
 | Pictures | "Download HDR images if available free don't make any image using codes..." | No pictures drawn by code in the realism phase. |
 | Realism pictures | "Use them according to their intended purpose, optimize for Android, preserve image quality and maintain 30 FPS." | docs/realism/PICTURES.md |
 | Everything he sends | "Use everything I send wherever possible" | Every picture and sky gets a place; docs/realism/PICTURES.md names it, or says why one cannot fit. |
