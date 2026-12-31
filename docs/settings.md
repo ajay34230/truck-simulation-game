@@ -1,5 +1,7 @@
 # Settings and local storage (Mountain Edition)
 
+> v0.6: 69 keys on six tabs (Controls, Graphics, Sound, Game, Screen, More); `SettingsManager.COMMON` lists the ones shown before "Advanced". Safe changes save at once; risky graphics changes wait for "Try it" and the 12-second question. New keys: `reverse_mode`, `tilt_sensitivity`, `music_volume`, `ambience_volume`, `high_contrast`, `language` and seven `pad_*` keys. New storage actions: `copy_code`, `paste_code`, `help`, `exit`. Where the text below differs, this note is right.
+
 The settings implementation is divided into two scripts:
 
 - `scripts/settings_manager.gd`: central 47-key schema, defaults, validation, presets, ConfigFile persistence.

@@ -1,5 +1,7 @@
 # Mobile UI
 
+> Driving screen (v0.6): map top left, task top centre, View and Pause top right; steering and pedals in the lower corners, D / N / R above the pedals, gauge bottom centre with `rpm`, `redline`, `gear`, `speed_kmh`. `scripts/drive_input.gd` maps pedals plus D / N / R to `truck.step()` inputs. The action button shows only when `action_available` is true. One-press controls read raw touches (`_tap_controls`), so they work while another finger holds a pedal. `apply_tilt()` and `apply_pad()` feed tilt and controller steering.
+
 `scripts/game_ui.gd` implements the responsive 960×540 landscape menu and HUD using native Godot Control nodes and primitive drawings. No font/image dependencies are required.
 
 ## Integration

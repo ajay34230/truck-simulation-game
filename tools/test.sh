@@ -38,3 +38,5 @@ XDG_DATA_HOME="$TEMP_DATA/lateral" "$GODOT_BIN" --headless --path . --script res
 XDG_DATA_HOME="$TEMP_DATA/brake" "$GODOT_BIN" --headless --path . --script res://tests/test_brake_balance.gd
 mkdir -p "$TEMP_DATA/powertrain"
 XDG_DATA_HOME="$TEMP_DATA/powertrain" "$GODOT_BIN" --headless --path . --script res://tests/test_powertrain.gd
+mkdir -p "$TEMP_DATA/simple_menu"
+XDG_DATA_HOME="$TEMP_DATA/simple_menu" "$GODOT_BIN" --headless --path . --script res://tests/test_simple_menu.gd
