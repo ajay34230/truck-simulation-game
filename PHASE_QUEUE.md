@@ -36,7 +36,7 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 | A15 | DONE | Regression matrix: unloaded/loaded acceleration, emergency brake, slopes, U-turn, reverse, all 10 route traversals; explicit automatic assist tests only. |
 | A17 | DONE | Owner's request 2026-12-31: every upgrade changes the driving, measured at each level; numbers in the garage come from the simulation. |
 | A18 | DONE | Owner's request 2026-12-31: every part wears with use, asks for service, then replacement; parts-upgrades agent and docs/PARTS_AND_UPGRADES.md. |
-| A16 | ACTIVE | Benchmark headless time, peak active chunks/bodies; save/restore and menu/input regression. Final v0.6 signed APK only after full suite passes. |
+| A16 | DONE | Benchmark headless time, peak active chunks/bodies; save/restore and menu/input regression. Final v0.6 signed APK only after full suite passes. |
 
 ## M — simple menu, controls and placeholders (part of v0.6, runs beside A)
 Owner's words: "make the menu very simple and controlling like that of real popular games... don't remove any feature... only placeholder that means we have to make that too".
@@ -218,3 +218,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Full run: 25 of 25 suites, 644 PASS lines, 0 failures (tools/test_focus.sh all, 80 s).
 - A15 DONE: 15 checks in tests/test_v06_matrix.gd plus ten region traversals in tests/test_region_driving.gd.
 - A16 benchmark (desktop, 4 cores): truck step median 213 us, p99 589 us (v0.5: 134 and 466); 6 chunks peak, 0 physics bodies; memory flat over 60 km.
+- A16 DONE: GitHub run 52894336480 on commit 0034c27 passed tools/test.sh, export, signature and package checks; test APK version 0.6.0, code 6, com.beyondroads.trucksimulation.trial06. Not published, not tried on a phone. NEXT: phone test H01 to H03; suggested next group C (cargo).
