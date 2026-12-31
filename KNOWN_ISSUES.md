@@ -16,6 +16,13 @@
 
 Not true rigid bodies: hit vehicles slide with friction on the road's own coordinates, because the world has no collision shapes and a phone could not afford them.
 
+## Newest parts, open points (31 December 2026, evening)
+
+- City footpaths, paintings on roof and cab, and the look-around stick were tested on a computer only, never on a phone.
+- A painting covers cab and roof, not the tank of a tanker, the open bed or the front of the cab.
+- At a bridge fork in the city (road 0, about 2380 m) the concrete wall stays, because the land drops there.
+- The land beside the desert's side roads and the petrol pump at night are still plain; the click of the indicator has no sound.
+
 ## Highway truck, open points (31 December 2026)
 
 - In a service centre the trailer waits outside and is there again when the truck has driven off; there is no coupling by hand.

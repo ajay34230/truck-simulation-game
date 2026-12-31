@@ -19,7 +19,7 @@ An original offline truck delivery game for Android, made with Godot 4.8 in a pl
 | Esc | pause | R | recover |
 | X | forward or reverse | | |
 
-Right mouse drag looks around. On a phone: wheel, buttons or tilting the phone (Settings, Controls), with pedals on the right.
+Right mouse drag looks around. On a phone: a small stick to look around (double tap looks at the road again), wheel, buttons or tilting the phone (Settings, Controls), with pedals on the right.
 
 ## How a mission goes
 

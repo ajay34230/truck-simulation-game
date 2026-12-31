@@ -188,6 +188,7 @@ func _ready() -> void:
 	ui.pause_requested.connect(_toggle_pause)
 	ui.recover_requested.connect(_recover)
 	ui.horn_requested.connect(_horn)
+	ui.look_home.connect(func() -> void: camera_yaw=0.0; camera_pitch=0.0)
 	ui.truck_selected.connect(_select_truck)
 	ui.contract_selected.connect(_select_contract)
 	ui.start_requested.connect(_start_contract)
@@ -1919,7 +1920,7 @@ func _process(delta: float) -> void:
 	sounds.tunnel(tunnels.cover)
 	sounds.update(delta,settings_values,not paused and delivery_phase in ["pickup","drive","quick"],float(truck.speed_mps),int(weather.target) if tunnels.cover < 0.4 else 0)
 	if not paused and delivery_phase not in ["menu","complete"]:
-		var drag: Vector2 = ui.consume_camera_drag()
+		var drag: Vector2 = ui.consume_camera_drag()+ui.look_push()*minf(delta,0.1)*300.0
 		if drag.length_squared()>0.0:
 			camera_yaw=clampf(camera_yaw-drag.x*0.006,-1.50 if camera_mode==1 else -PI,1.50 if camera_mode==1 else PI)
 			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)

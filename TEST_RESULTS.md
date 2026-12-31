@@ -1,5 +1,12 @@
 # Test results
 
+## City footpaths, paintings on the truck, look-around stick, 2026-12-31 (branch v0.8-realism)
+
+- All 64 test groups pass.
+- New: `footpaths` (10 checks: 71 km of path in the city region, trucks climb the kerb and stop at the wall). `hud_controls` now checks the stick: a stray finger turns nothing, no overlap in any button size, side or steering, double tap. `own_pictures`: every truck can wear a painting, its first one is free.
+- Looked at by eye: city by day and night, eight painted trucks, the stick in the cabin and outside.
+- Nothing of this ran on a phone.
+
 ## Highway truck with trailer (P06), 2026-12-31 (branch v0.8-realism)
 
 - All 60 test groups pass. New: `highway_truck` (33 checks: weights, brakes, cut in a bend, folding, walls, service centre, dirt, save).

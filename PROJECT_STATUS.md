@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 22:30 | Small look-around stick above the steering: the only way to turn the view on a phone, the view stays where it is left, a double tap looks at the road again; same in the cabin and outside, moves to the other side for left-handed players |
 | 22:20 | Paintings on the truck itself: roof, wall behind the cab, cab sides and cab roof, and a painted board over the windscreen; every truck can wear one, eight trucks come with one, put back for free |
 | 22:10 | His words: "Finish credit here first", "25 dollar left". Plan: paintings on roof and cab, small look-around joystick, then stop here; the work carries on in Claude Code from HANDOFF.md |
 | 22:05 | City footpaths: raised path with yellow and black kerb and a low compound wall on both sides, let down and led round the corner at every junction, street lamps and trees; barriers only on bridges and above steep drops. 71 km of path in the city region, also on city roads of other regions |

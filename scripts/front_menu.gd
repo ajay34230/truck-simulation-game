@@ -1025,7 +1025,7 @@ func _cards(body: BoxContainer, items: Array) -> void:
 func _help(body: BoxContainer) -> void:
 	_cards(body,[
 		["1. Start a job","Press Jobs, pick one your truck can carry, then press START.","Stop in the green zone and press COLLECT CARGO."],
-		["2. Drive","Right pedal: go. Left pedal: brake. Turn with the wheel, the arrows or by tilting the phone.","Drag an empty part of the screen to look around."],
+		["2. Drive","Right pedal: go. Left pedal: brake. Turn with the wheel, the arrows or by tilting the phone.","Push the small stick to look around, tap it twice to look at the road again."],
 		["3. Reverse","Stop first. Press R, then the right pedal to go back. Press D to go forward again.","You can change this to one pedal in Settings, Controls."],
 		["4. Deliver","Stop inside the yellow zone and press DELIVER CARGO. Smooth driving keeps the cargo safe and pays more."],
 		["Loose or wet load?","Rough roads loosen the straps. Stop and press TIGHTEN LOAD.","In rain, stop and press COVER LOAD. You can also do both from Pause, Trip."],

@@ -89,7 +89,7 @@ His answers are newer, so they win.
 
 ## The phases
 
-**State, 31 December 2026, 21:45** (the running state is in PHASE_QUEUE.md, group I): P01 to P03 done but for the phone numbers; P04.1 done; P05 (cabin) and P07 (desert) approved by the owner; P06 (highway truck with trailer) approved; the other trucks (P17) already have real bodies; his own pictures are in all ten regions. City footpaths are in. Next: look-around joystick, then P08.
+**State, 31 December 2026, 21:45** (the running state is in PHASE_QUEUE.md, group I): P01 to P03 done but for the phone numbers; P04.1 done; P05 (cabin) and P07 (desert) approved by the owner; P06 (highway truck with trailer) approved; the other trucks (P17) already have real bodies; his own pictures are in all ten regions. City footpaths are in. The look-around stick is in. Next: P07.18, then P08.
 
 | Phase | Name | Steps | Stops | Can run beside |
 |---|---|---|---|---|

@@ -59,7 +59,6 @@ var _wheel_touch: int = -1
 var _wheel_value: float = 0.0
 var _wheel_previous: Vector2 = Vector2.ZERO
 var _wheel_mouse: bool = false
-var _camera_touch: int = -1
 var _camera_mouse: bool = false
 var _camera_drag: Vector2 = Vector2.ZERO
 var _ui_blockers: Array[Control] = []
@@ -71,6 +70,26 @@ var _tap_touches: Dictionary = {}
 
 # Original vector-drawn cockpit wheel: an open three-spoke rim, leather grip,
 # metallic trim and an amber top-centre mark. No textures or extra sprites.
+## The small stick to look around: the only way to turn the view on a phone, so a stray finger moves nothing.
+class LookStick extends Control:
+	var push: Vector2 = Vector2.ZERO:
+		set(value):
+			var n := value.limit_length(1.0)
+			if not push.is_equal_approx(n): push = n; queue_redraw()
+	var held: bool = false:
+		set(value):
+			if held != value: held = value; queue_redraw()
+
+	func _draw() -> void:
+		var c := size*0.5; var r: float = minf(size.x,size.y)*0.5-2.0
+		draw_circle(c,r,Color(0.05,0.09,0.12,0.55)); draw_arc(c,r,0.0,TAU,40,Color(1,1,1,0.65),2.0,true)
+		for k in 4:
+			var out := Vector2.from_angle(float(k)*PI*0.5); var side := out.orthogonal()*r*0.10
+			draw_colored_polygon(PackedVector2Array([c+out*r*0.88,c+out*r*0.72+side,c+out*r*0.72-side]),Color(1,1,1,0.75))
+		var knob := c+push*r*0.42
+		draw_circle(knob,r*0.44,Color("#f2a93b") if held else Color(0.92,0.95,0.97,0.85))
+		draw_arc(knob,r*0.21,0.0,TAU,24,Color("#17222b"),2.0,true); draw_circle(knob,r*0.08,Color("#17222b"))
+
 class WheelControl extends Control:
 	var turn: float = 0.0:
 		set(value):
@@ -1020,6 +1039,13 @@ func _build_hud() -> void:
 	_hold_controls["wheel"] = _wheel
 	_ui_blockers.append(_wheel)
 
+	# The look stick stands above the steering, clear of wheel, pedals and indicators.
+	_stick = LookStick.new(); _stick.mouse_filter = Control.MOUSE_FILTER_IGNORE; _stick.modulate.a = clampf(alpha,0.5,0.7); _screen.add_child(_stick)
+	var above: float = -12.0-200.0*cs-10.0
+	if left_handed: _place(_stick,1,1,1,1,-12-88,above-88,-12,above)
+	else: _place(_stick,0,1,0,1,12,above-88,100,above)
+	_hold_controls["look"] = _stick; _ui_blockers.append(_stick)
+
 	var use_lever: bool = int(settings_options.get("reverse_mode",0)) == 0
 	var pedals := _box(_screen,false,10)
 	pedals.modulate.a = alpha
@@ -1131,6 +1157,30 @@ func update_hud(data: Dictionary) -> void:
 		_hud[key].value = value
 		_hud[key + "_label"].text = str(roundi(value))
 
+signal look_home
+var _stick: LookStick
+var _stick_touch: int = -1
+var _stick_tap: int = -10000 # when the last short tap on the stick began
+var _stick_moved: bool = false
+
+## Where the look stick is pushed now, right and down are positive. The view stays when it is let go.
+func look_push() -> Vector2: return _stick.push if _stick_touch >= 0 and is_instance_valid(_stick) else Vector2.ZERO
+
+func _hold_stick(index: int, point: Vector2) -> void:
+	_stick_touch = index; _stick.held = true; _stick_moved = false; _push_stick(point)
+	var now: int = Time.get_ticks_msec()
+	if now-_stick_tap < 350: _stick_tap = -10000; _stick_moved = true; look_home.emit()
+	else: _stick_tap = now
+
+func _push_stick(point: Vector2) -> void:
+	var rect := _stick.get_global_rect(); var off: Vector2 = (point-rect.get_center())/(rect.size.x*0.42)
+	if off.length() > 0.3: _stick_moved = true; _stick_tap = -10000
+	_stick.push = off.normalized()*clampf(inverse_lerp(0.3,1.0,off.length()),0.0,1.0)
+
+func _drop_stick() -> void:
+	_stick_touch = -1
+	if is_instance_valid(_stick): _stick.held = false; _stick.push = Vector2.ZERO
+
 func consume_camera_drag() -> Vector2:
 	var accumulated := _camera_drag
 	_camera_drag = Vector2.ZERO
@@ -1145,7 +1195,7 @@ func _reset_holds() -> void:
 	_mouse_holds.clear()
 	_touch_holds.clear()
 	_tap_touches.clear()
-	_camera_touch = -1
+	_drop_stick()
 	_camera_mouse = false
 	_camera_drag = Vector2.ZERO
 	_wheel_touch = -1
@@ -1242,8 +1292,8 @@ func _drag_wheel(point: Vector2) -> void:
 	_refresh_holds()
 
 func _release_touch(index: int) -> bool:
-	if index == _camera_touch:
-		_camera_touch = -1
+	if index == _stick_touch:
+		_drop_stick()
 		return true
 	if _tap_touches.erase(index):
 		_refresh_holds()
@@ -1283,32 +1333,32 @@ func _input(event: InputEvent) -> void:
 				_touch_holds[touch.index] = action
 				_start_wheel(touch.position)
 				get_viewport().set_input_as_handled()
+			elif action == "look":
+				if _stick_touch < 0: _hold_stick(touch.index,touch.position)
+				get_viewport().set_input_as_handled()
 			elif not action.is_empty() and action != "wheel":
 				_touch_holds[touch.index] = action
 				_refresh_holds()
-				get_viewport().set_input_as_handled()
-			elif action.is_empty() and _camera_touch < 0 and _free_look_area(touch.position):
-				_camera_touch = touch.index
 				get_viewport().set_input_as_handled()
 		elif _release_touch(touch.index):
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.index == _camera_touch:
-			_camera_drag += drag.relative
+		if drag.index == _stick_touch:
+			_push_stick(drag.position)
 			get_viewport().set_input_as_handled()
 		elif drag.index == _wheel_touch:
 			_drag_wheel(drag.position)
 			get_viewport().set_input_as_handled()
 		elif _touch_holds.has(drag.index):
 			var action := _action_at(drag.position)
-			_touch_holds[drag.index] = "" if action == "wheel" else action
+			_touch_holds[drag.index] = "" if action in ["wheel","look"] else action
 			_refresh_holds()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		# Emulated mouse events from an active finger must not steal ownership.
-		if not _touch_holds.is_empty() or _camera_touch >= 0:
+		if not _touch_holds.is_empty() or _stick_touch >= 0:
 			return
 		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed and _action_at(mouse.position) == "wheel":
 			_wheel_mouse = true

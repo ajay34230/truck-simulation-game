@@ -415,7 +415,7 @@
       "uses": []
     },
     "scripts/front_menu.gd": {
-      "sha256": "13e241135f7e61be4f87d7184e7c9651e05251cf1147cd032c623122427fd4e2",
+      "sha256": "c309b65e4b1530120fe26f49378178f186028b598d39d0f229f06201743817f2",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -586,7 +586,7 @@
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "d9d0b64acbf3a2744949f563272a7bac25500d7d6eeaa5f540793cc4866b6aa8",
+      "sha256": "f233a448dce8ea5be24a8f35cd391f0597282d5fe244e68c405118b2d1e8854b",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -623,6 +623,10 @@
         "show_pause",
         "hide_pause",
         "update_hud",
+        "look_push",
+        "_hold_stick",
+        "_push_stick",
+        "_drop_stick",
         "consume_camera_drag",
         "add_camera_drag",
         "_reset_holds",
@@ -658,7 +662,8 @@
         "menu_requested",
         "quality_requested",
         "drive_mode_requested",
-        "controls_requested"
+        "controls_requested",
+        "look_home"
       ],
       "preloads": [
         "scripts/menu_kit.gd",
@@ -695,7 +700,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "d69f3ee345a21416cdfe80147fcd1b895ada9d57c2c9a78fa1323b43ef5c74c6",
+      "sha256": "1375ad6e2ed8a635ccc05a69b697b13a30bde6588fc7b95b35b28fab87f46ebc",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -799,7 +804,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "e9c365e8fdd8bb7d8c778f754237f922ef42a76c4c7231738f6c826a6f7fdbf1",
+      "sha256": "df7db2a4a51b51ed83629a70edaaae86ea4da4d0a9d7062ff2dafafa895cb0de",
       "class": null,
       "functions": [
         "_ready",
