@@ -10,6 +10,7 @@ func _run() -> void:
 	for id in range(Regions.REGIONS.size()):
 		world.configure_region(id)
 		truck.setup(world,0,{},500.0)
+		truck.steering_assist = true # automated traversal driver
 		var steps: int=0
 		var max_chunks: int=0
 		var start: int=Time.get_ticks_msec()

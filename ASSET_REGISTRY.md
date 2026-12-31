@@ -1,3 +1,7 @@
+# v0.5 asset addendum
+HUD drawing, road bay markings, signs and collision geometry are original procedural Godot source generated from existing game geometry; no external artwork, textures, dependencies or new source asset downloads. Existing v0.4 registry remains valid.
+
+
 # Asset registry — v0.4 simulation foundation
 All original generated assets are supplied by this project. No downloads from commercial games, paid libraries or third-party screenshots were used. Runtime is offline.
 

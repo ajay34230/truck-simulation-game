@@ -34,6 +34,7 @@ func _run() -> void:
 	var weights := [500.0,2200.0,4800.0]
 	for i in range(3):
 		truck.setup(world,i,{},weights[i])
+		truck.steering_assist = true # automated traversal driver
 		var steps: int = 0
 		var start_run := Time.get_ticks_msec()
 		while truck.distance_m < 9999.0 and steps < 54000 and not truck.rolled_over and truck.fuel > 0.0:
@@ -52,6 +53,7 @@ func _run() -> void:
 		check(truck.distance_m >= 9999.0 and not truck.rolled_over,"truck %d with %d kg completed %.1f m; simulated %.1f s; fuel %.1f%%; cargo %.1f%%; damage %.1f%%; host %.2f s" % [i,int(weights[i]),truck.distance_m,float(steps)/30.0,truck.fuel,truck.cargo_condition,truck.damage,float(Time.get_ticks_msec()-start_run)/1000.0])
 	check(max_chunks <= 6,"streamed chunk maximum: %d" % max_chunks)
 	truck.setup(world,0,{},350.0)
+	truck.steering_assist = true # automated traversal driver
 	truck.reset_at(200.0)
 	for i in range(120): truck.step(1.0/30.0,1.0,0.0,0.0,false)
 	for i in range(180): truck.step(1.0/30.0,0.0,1.0,0.0,false)
@@ -99,6 +101,7 @@ func _run() -> void:
 	check(main.economy.control_size == 2 and main.economy.control_opacity == 1 and main.economy.steering_sensitivity == 0,"control preference state")
 	main._action()
 	check(main.delivery_phase == "drive","delivery prevented before destination")
+	main.truck.steering_assist = true # scripted route completion; player default remains manual
 	var steps: int = 0
 	while main.truck.distance_m < main.destination - 35.0 and steps < 20000:
 		var gas: float = 1.0 if main.truck.speed_mps<13.0 else 0.0

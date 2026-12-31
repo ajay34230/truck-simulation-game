@@ -1,3 +1,7 @@
+# v0.5 implementation notes
+Targeted audit identified legacy default road-following assistance, ±1.15 rad yaw clamp and road-edge automatic yaw as root causes. Reuse existing route-frame solver and introduce full angle wrapping rather than replacing systems; use camera-only concave streamed meshes with short ray footprint rather than activating world rigid-body physics. HUD vector drawing avoids texture memory. New world geometry checked deterministically. No new external research or assets required for the focused bugfix.
+
+
 # Research and optimization notes — realism foundation
 
 Research date: 2026-12-30. Research agent scope: vehicle/road/cargo first, then mountain climate and rendering. All numerical tuning below is for the simulator; no claim that a particular real truck is calibrated. Existing baseline: v0.3 release, 54 MiB reported build size, 204 checks and geometry suite passed in CI, real Android frame time and memory not measured. Keep original baseline unchanged and compare against the new test report. See docs/STATUS.md for baseline systems.

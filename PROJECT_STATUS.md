@@ -1,3 +1,15 @@
+# v0.5 — driving, camera and control update
+Focused response to the v0.4 phone test: steering autonomy, camera penetration, turning space and visual quality of the driving controls. Continues existing repository and preserves all ten regions, cargo/weather, menus, economy and save formats.
+- Manual steering is default; previously saved v1 settings migrate to manual. Optional road-following assistance is explicitly labelled. True 360° heading, including U-turn, with positive gear able to travel toward the route origin; manual edge impacts no longer force steering alignment. New journey and reload use current assist choice.
+- 61 deterministic turning bays across all ten regions (24 m wide, 60 m flat core, 25 m tapered approaches); marked signs, no bridge/tunnel or bypass conflicts. Difficult narrow roads retained elsewhere.
+- Chase, cinematic and parked orbit cameras use five near-plane clearance rays against dedicated streamed terrain/road and nearby prop colliders, with smoothing rechecked. Camera-only collision layer does not alter vehicle physics.
+- Original vector dashboard wheel, pedals and buttons with amber focus state, independent touch pointers and cancellation/focus reset, left-handed mode, size and opacity retained.
+- Opposing-direction traffic and bridge gates account for vehicle heading; reverse-direction bypass selection enabled. Save restore preserves turning heading and lateral position within current road.
+- No high-detail graphics or external assets. Headless automated checks passed; physical Android input feel, visual appearance and sustained performance still require device testing.
+- Android build milestone v0.5.0, separate trial05 package; earlier installations and their app-private saves are not overwritten. CI export/release verification pending at source checkpoint.
+
+## Previous verified milestone
+
 # v0.4 realism foundation — working checkpoint
 Basis: v0.3 Beyond Roads, GitHub main at 76374b602a1c10aab12593bed84bdf52add06e89. The older local checkout was restored file-for-file against the remote blob hashes before development.
 This milestone intentionally retains the original ten maps, three trucks, bridge/bypass constraints, traffic, cockpit, economy and saves. No high-detail realistic graphics development has begun.

@@ -1,3 +1,10 @@
+# v0.5 explicit limitations
+- Camera clearance uses five ray samples rather than a swept sphere; clips may still occur on isolated tiny edges, while repositioning/streaming, or in cabin near-plane views. FPP mount and mirrors remain unchanged and require physical QA.
+- U-turn pads are designated at safe route sections, not full open-world driving; route-coordinate solver and approximate traffic overlap are retained. Manual steering requires driver input on bends; road/bridge governors still enforce safety limits. Return-direction detours are selected at their approach junction; full reverse-route delivery scenarios are not yet calibrated.
+- Original HUD icons, pedal feel, wheel animation and landscape safe-area layout need phone visual review; headless touch tests cannot judge appearance.
+- The v0.5 separate Android application ID preserves earlier trial apps but cannot automatically transfer their private saves. Same-version save schema remains compatible. No claim of device performance.
+
+
 # Known issues and explicit scope limits
 - Route-coordinate vehicle solver remains an approximation; no calibrated real-truck model, articulated trailer, proper wheel contact solver, full free-roam collision bodies or rigid-body cargo field.
 - Road hazard strips show deterministic locations; physical response is analytic, not individual mesh collider deformation.

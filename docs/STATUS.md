@@ -1,4 +1,4 @@
-> Current milestone: [v0.4 PROJECT_STATUS.md](../PROJECT_STATUS.md). This file preserves the v0.3 baseline.
+> Current milestone: [v0.5 PROJECT_STATUS.md](../PROJECT_STATUS.md). This file preserves the v0.3 baseline.
 
 # Status — Beyond Roads v0.3 (ten-region low-poly trial)
 

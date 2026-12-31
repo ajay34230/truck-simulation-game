@@ -12,6 +12,10 @@ const CHUNK_COUNT: int = 40
 const STREAM_BEHIND: int = 2
 const STREAM_AHEAD: int = 3
 const SEED_VALUE: int = 452109
+const CAMERA_COLLISION_LAYER: int = 1024
+const TURN_BAY_WIDTH: float = 24.0
+const TURN_BAY_HALF: float = 55.0
+const TURN_BAY_CORE_HALF: float = 30.0
 const BRIDGES: Array[Vector2] = [Vector2(3320.0, 3420.0), Vector2(7710.0, 7810.0)]
 const TUNNEL: Vector2 = Vector2(6020.0, 6140.0)
 const CHECKPOINTS: Array[float] = [1000.0, 2450.0, 4000.0, 5500.0, 7200.0, 8700.0]
@@ -37,6 +41,7 @@ var _headings: Array[Vector2] = []
 var _bridges: Array[Dictionary] = []
 var _tunnel: Vector2 = TUNNEL
 var _checkpoints: Array[float] = []
+var _turning_bays: Array[Dictionary] = []
 var _chunk_count: int = CHUNK_COUNT
 var _positions: PackedVector3Array = PackedVector3Array()
 var _forwards: PackedVector3Array = PackedVector3Array()
@@ -85,7 +90,7 @@ func configure_region(id: int) -> void:
 	_active_chunks.clear()
 	_stream_center = -100
 	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear()
-	_headings.clear(); _bridges.clear(); _checkpoints.clear()
+	_headings.clear(); _bridges.clear(); _checkpoints.clear(); _turning_bays.clear()
 	_geometry_material = null
 	_ensure_route()
 	_ensure_resources()
@@ -133,6 +138,7 @@ func _prepare_region() -> void:
 func _ensure_route() -> void:
 	if not _positions.is_empty(): return
 	_prepare_region()
+	_prepare_turning_bays()
 	var count: int = int(total_length / SAMPLE_STEP) + 1
 	var position_value := Vector3(0.0, float(_region.base_y), 0.0)
 	for i in range(count):
@@ -158,7 +164,7 @@ func _ensure_route() -> void:
 			length_m += last.distance_to(current); last = current
 		bridge.branch_length = length_m
 
-func _heading(s: float) -> float:
+func _base_heading(s: float) -> float:
 	var value: float = 0.0
 	for i in range(_headings.size() - 1):
 		var a: Vector2 = _headings[i]
@@ -174,8 +180,70 @@ func _heading(s: float) -> float:
 			value = lerpf(value,0.0,flatten)
 	return value
 
+func _bay_clear(center: float) -> bool:
+	var lo: float = center-TURN_BAY_HALF
+	var hi: float = center+TURN_BAY_HALF
+	if lo<205.0 or hi>total_length-180.0: return false
+	for b: Dictionary in _bridges:
+		if hi>=float(b.branch_start)-90.0 and lo<=float(b.branch_end)+90.0: return false
+	if _tunnel.x>=0.0 and hi>=_tunnel.x-90.0 and lo<=_tunnel.y+90.0: return false
+	for b: Dictionary in _turning_bays:
+		if absf(center-float(b.center))<440.0: return false
+	# Keep the flat pad free of the regular potholes/speed-breakers.
+	var hazard: Dictionary=SurfaceProfile.hazard(center,region_id)
+	if not hazard.is_empty() and absf(center-float(hazard.center))<TURN_BAY_HALF+12.0: return false
+	return true
+
+func _prepare_turning_bays() -> void:
+	if not _turning_bays.is_empty(): return
+	# Plan distributed pads on genuinely straight/near-straight existing legs.
+	# The candidate scan examines original heading controls, never a modified pad.
+	for target_raw in range(800,int(total_length)-250,1100):
+		var target: float=float(target_raw)
+		var best: float=-1.0
+		var best_score: float=1.0e9
+		for c_raw in range(maxi(260,target_raw-510),mini(int(total_length)-230,target_raw+511),5):
+			var center: float=float(c_raw)
+			if not _bay_clear(center): continue
+			var heading: float=_base_heading(center)
+			var max_dev: float=0.0
+			var core_dev: float=0.0
+			for d in range(-55,56,10):
+				var deviation: float=absf(_base_heading(center+float(d))-heading)
+				max_dev=maxf(max_dev,deviation)
+				if abs(d)<=30: core_dev=maxf(core_dev,deviation)
+			if max_dev>deg_to_rad(14.0) or core_dev>deg_to_rad(5.0): continue
+			var score: float=max_dev*100.0+core_dev*100.0+absf(center-target)*0.012
+			if score<best_score: best_score=score; best=center
+		if best>=0.0:
+			_turning_bays.append({"id":_turning_bays.size()+1,"center":best,"start":best-TURN_BAY_HALF,"end":best+TURN_BAY_HALF,"flat_start":best-TURN_BAY_CORE_HALF,"flat_end":best+TURN_BAY_CORE_HALF,"width":TURN_BAY_WIDTH,"heading":_base_heading(best)})
+
+func _turning_bay_at(s: float) -> Dictionary:
+	for bay: Dictionary in _turning_bays:
+		if s>=float(bay.start) and s<=float(bay.end): return bay
+	return {}
+
+func _bay_blend(s: float,bay: Dictionary) -> float:
+	return smoothstep(float(bay.start),float(bay.flat_start),s)*(1.0-smoothstep(float(bay.flat_end),float(bay.end),s))
+
+func turning_bays() -> Array[Dictionary]:
+	_ensure_route()
+	return _turning_bays.duplicate(true)
+
+func turning_bay_info(s: float) -> Dictionary:
+	_ensure_route()
+	return _turning_bay_at(s).duplicate()
+
+func _heading(s: float) -> float:
+	var value: float=_base_heading(s)
+	var bay: Dictionary=_turning_bay_at(s)
+	if not bay.is_empty(): value=lerpf(value,float(bay.heading),_bay_blend(s,bay))
+	return value
+
 func _grade(s: float) -> float:
 	var blend_value: float = smoothstep(0.0, 180.0, s) * (1.0 - smoothstep(total_length-200.0,total_length,s))
+	var bay: Dictionary=_turning_bay_at(s)
+	if not bay.is_empty(): blend_value*=1.0-_bay_blend(s,bay)
 	if region_id == 0:
 		var rise: float = 0.021 + 0.057 * sin(s / 490.0) + 0.024 * sin(s / 119.0) + 0.012 * sin(s / 310.0)
 		return clampf(rise, -0.079, 0.095) * blend_value
@@ -196,7 +264,7 @@ func _branch_at(s: float) -> Dictionary:
 func bridge_info(s: float) -> Dictionary:
 	_ensure_route()
 	for b: Dictionary in _bridges:
-		if s >= float(b.branch_start)-100.0 and s <= float(b.branch_end): return b.duplicate()
+		if s >= float(b.branch_start)-100.0 and s <= float(b.branch_end)+100.0: return b.duplicate()
 	return {}
 
 func branch_info(s: float) -> Dictionary:
@@ -219,6 +287,8 @@ func _road_width(s: float) -> float:
 		var narrow: float = smoothstep(float(bridge.start)-25.0,float(bridge.start),s)*(1.0-smoothstep(float(bridge.end),float(bridge.end)+25.0,s))
 		base = lerpf(base,float(bridge.width),narrow)
 	if _is_tunnel(s): return maxf(base,7.8)
+	var bay: Dictionary=_turning_bay_at(s)
+	if not bay.is_empty(): base=lerpf(base,float(bay.width),_bay_blend(s,bay))
 	return maxf(base,4.7)
 
 func _main_pose(s: float) -> Dictionary:
@@ -234,7 +304,7 @@ func _main_pose(s: float) -> Dictionary:
 	elif region_id == 3 and variation > 0.8: surface="mud"; friction=0.69
 	elif region_id == 1 and variation > 0.92: friction=0.64
 	elif region_id == 9 and variation > 0.88: friction=0.74
-	return {"position":p,"forward":f,"right":f.cross(Vector3.UP).normalized(),"slope":lerpf(_slopes[i],_slopes[i+1],blend),"width":lerpf(_widths[i],_widths[i+1],blend),"progress_scale":1.0,"surface":surface,"friction":friction}
+	return {"position":p,"forward":f,"right":f.cross(Vector3.UP).normalized(),"slope":lerpf(_slopes[i],_slopes[i+1],blend),"width":lerpf(_widths[i],_widths[i+1],blend),"progress_scale":1.0,"surface":surface,"friction":friction,"turning_bay":not _turning_bay_at(s).is_empty()}
 
 func _branch_offset(s: float, bridge: Dictionary) -> float:
 	var t: float = clampf((s-float(bridge.branch_start))/maxf(1.0,float(bridge.branch_end)-float(bridge.branch_start)),0.0,1.0)
@@ -309,6 +379,49 @@ func _apply_chunk_quality(chunk: Node3D) -> void:
 	for node in chunk.get_children():
 		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors"]:
 			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density)
+	_update_chunk_camera_collider(chunk)
+
+func _append_camera_faces(faces: PackedVector3Array,source: PackedVector3Array,xform: Transform3D) -> PackedVector3Array:
+	var old_size: int=faces.size()
+	faces.resize(old_size+source.size())
+	for k in range(source.size()): faces[old_size+k]=xform*source[k]
+	return faces
+
+func _update_chunk_camera_collider(chunk: Node3D) -> void:
+	# A single ray-only collision mesh per chunk. Distant peaks/impostors
+	# and all UI/sign text are excluded; density-hidden scenery cannot block
+	# the camera. The vehicle model never queries this layer.
+	var batches: Array[String]=["GuardPosts","Trees","TreeTrunks","RockInstances","RegionalStructures","StructureRoofs"]
+	var signature: Array[int]=[]
+	for node: Node in chunk.get_children():
+		if node is MultiMeshInstance3D and str(node.name) in batches:
+			var batch: MultiMesh=node.multimesh
+			var count: int=batch.instance_count if batch.visible_instance_count<0 else mini(batch.visible_instance_count,batch.instance_count)
+			signature.append(count)
+	var body: StaticBody3D=chunk.get_node_or_null("CameraCollision")
+	if is_instance_valid(body) and chunk.get_meta("camera_counts",[])==signature: return
+	var faces := PackedVector3Array()
+	for node: Node in chunk.get_children():
+		if node is MeshInstance3D and node.mesh!=null:
+			# Terrain, road, barriers, tunnels and solid individual boxes.
+			faces=_append_camera_faces(faces,node.mesh.get_faces(),node.transform)
+		elif node is MultiMeshInstance3D and str(node.name) in batches and node.multimesh!=null:
+			var batch: MultiMesh=node.multimesh
+			var count: int=batch.instance_count if batch.visible_instance_count<0 else mini(batch.visible_instance_count,batch.instance_count)
+			var source: PackedVector3Array=batch.mesh.get_faces()
+			for i in range(count): faces=_append_camera_faces(faces,source,node.transform*batch.get_instance_transform(i))
+	if faces.is_empty(): return
+	if not is_instance_valid(body):
+		body=StaticBody3D.new(); body.name="CameraCollision"
+		body.collision_layer=CAMERA_COLLISION_LAYER; body.collision_mask=0
+		chunk.add_child(body)
+		var collision := CollisionShape3D.new(); collision.name="CombinedChunkShape"; body.add_child(collision)
+	var shape:=ConcavePolygonShape3D.new()
+	shape.backface_collision=true
+	shape.set_faces(faces)
+	var collision: CollisionShape3D=body.get_node("CombinedChunkShape")
+	collision.shape=shape
+	chunk.set_meta("camera_counts",signature)
 
 func _material(color_value: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -459,6 +572,8 @@ func _road_color(s: float) -> Color:
 	if _is_bridge(s):
 		if region_id==3: color_value=Color("#795b3f").lightened(0.06 if int(s/5.0)%2==0 else 0.0)
 		else: color_value=Color("#656762")
+	var bay: Dictionary=_turning_bay_at(s)
+	if not bay.is_empty(): color_value=color_value.lightened(0.10*_bay_blend(s,bay))
 	return color_value*(0.98+0.025*sin(s/20.0))
 
 func _terrain_color(s: float, side: float, layer: int) -> Color:
@@ -564,7 +679,8 @@ func _build_chunk(chunk_index: int) -> Node3D:
 				_offset_range_quad(geometry,hs-half,hs+half,-hw,hw,0.027,Color("373b3b"))
 				_offset_range_quad(geometry,hs-half*0.48,hs+half*0.48,-hw*0.75,hw*0.75,0.032,Color("252a2d"))
 		# Compact dashed centreline (one dash for every two samples).
-		if int(s0 / SAMPLE_STEP) % 2 == 0:
+		var turning_bay: Dictionary=_turning_bay_at(mid)
+		if int(s0 / SAMPLE_STEP) % 2 == 0 and (turning_bay.is_empty() or _bay_blend(mid,turning_bay)<0.98):
 			_offset_range_quad(geometry, s0 + 0.6, s1 - 1.0, -0.07, 0.07, 0.023, Color(0.91, 0.80, 0.40))
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
@@ -605,7 +721,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 		if region_id==6: _add_coast_section(geometry,s0,s1)
 		# Urban lane mouths and crosswalks provide visual context without extra
 		# physics nodes. Main route and true bypasses remain the driveable graph.
-		if region_id in [2,8] and int(s0)%400==0 and branch.is_empty():
+		if region_id in [2,8] and int(s0)%400==0 and branch.is_empty() and turning_bay.is_empty():
 			for k in range(5):
 				var stripe: float=-w0+0.4+float(k)*w0*0.4
 				_quad(geometry,_point(s0,stripe,0.04),_point(s0,stripe+0.45,0.04),_point(s1,stripe,0.04),_point(s1,stripe+0.45,0.04),Color("#cbcfcb"))
@@ -613,7 +729,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 				var side: float=float(side_value)
 				_quad(geometry,_point(s0,side*w0,-0.01),_point(s0,side*(w0+27.0),-0.14),_point(s1+4.0,side*w1,-0.01),_point(s1+4.0,side*(w1+27.0),-0.14),Color(_region.road))
 		# Sparse deterministic scenery instance batches; no individual scene nodes.
-		if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid):
+		if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
 			for side_value in [-1.0, 1.0]:
 				var side: float = float(side_value)
 				var tpos: Vector3 = _terrain_point(mid, side, rng.randi_range(1, 3))
@@ -711,6 +827,9 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	for bridge: Dictionary in _bridges:
 		for mark in [float(bridge.branch_start)-45.0,float(bridge.start)-45.0,float(bridge.branch_end)-35.0]:
 			if float(mark)>=start and float(mark)<end: _add_bridge_sign(chunk,float(mark),bridge)
+	for bay: Dictionary in _turning_bays:
+		for mark in [float(bay.start)-24.0,float(bay.end)+24.0]:
+			if float(mark)>=start and float(mark)<end: _add_turning_bay_sign(chunk,float(mark),bay)
 	for checkpoint: float in _checkpoints:
 		if checkpoint >= start and checkpoint < end:
 			_add_checkpoint(chunk, checkpoint)
@@ -783,6 +902,20 @@ func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
 	var label := Label3D.new(); label.text=text; label.font_size=42; label.pixel_size=0.015
 	label.modulate=Color("#ffdc8f"); label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.position=_point(s,side,2.5)+f*-0.11; parent.add_child(label)
+
+func _add_turning_bay_sign(parent: Node3D,s: float,bay: Dictionary) -> void:
+	var p: Dictionary=pose(s)
+	var f: Vector3=p.forward
+	var side: float=float(p.width)*0.5+2.8
+	var yaw: float=atan2(-f.x,-f.z)
+	_add_box(parent,Vector3(0.13,2.5,0.13),_point(s,side,1.25),_post_material,yaw)
+	_add_box(parent,Vector3(3.8,1.0,0.14),_point(s,side,2.4),_sign_material,yaw)
+	var label:=Label3D.new()
+	label.text="U-TURN BAY  |  20 km/h"
+	label.font_size=38; label.pixel_size=0.012
+	label.modulate=Color("#ffdc8f"); label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.position=_point(s,side,2.4)-f*0.10
+	parent.add_child(label)
 
 func _add_depot(parent: Node3D, s: float, destination: bool) -> void:
 	var p: Dictionary = pose(s)

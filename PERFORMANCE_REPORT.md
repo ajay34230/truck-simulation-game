@@ -1,3 +1,7 @@
+# v0.5 incremental performance notes
+No new texture/audio or library assets. Original vector HUD is drawn only by Godot Control nodes. Nearby streamed chunks contain one camera-only static concave shape each; maximum six chunks preserved. Exterior camera checks five short rays against the dedicated mask (with another five after smoothing), excluded from vehicle dynamics. Distant decorative peaks/billboards are not collision geometry. Actual phone CPU/GPU/memory impact and touch latency remain unmeasured. Android APK size will be verified by the milestone CI.
+
+
 # Performance report
 ## Measured baseline
 v0.3 GitHub CI reported 54 MiB APK, arm64-v8a + armeabi-v7a, minimum Android API 24. 204 prior checks plus geometry suite passed. This is build/headless evidence; physical phone FPS, frame pacing, thermals and RSS still unmeasured.

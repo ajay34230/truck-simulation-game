@@ -282,7 +282,7 @@ func _upgrade_truck(index: int) -> void:
 
 func _make_rules(overrides: Dictionary = {}) -> Dictionary:
 	var difficulty := clampi(int(settings_values.get("difficulty",1)),0,3)
-	var rules: Dictionary = {"difficulty":difficulty,"fuel_sim":bool(settings_values.get("fuel_sim",true)),"vehicle_damage":bool(settings_values.get("vehicle_damage",true)),"cargo_damage":bool(settings_values.get("cargo_damage",true)),"traffic_density":clampi(int(settings_values.get("traffic_density",2)),0,3),"steering_assist":bool(settings_values.get("steering_assist",true)),"reward_multiplier":1.0}
+	var rules: Dictionary = {"difficulty":difficulty,"fuel_sim":bool(settings_values.get("fuel_sim",true)),"vehicle_damage":bool(settings_values.get("vehicle_damage",true)),"cargo_damage":bool(settings_values.get("cargo_damage",true)),"traffic_density":clampi(int(settings_values.get("traffic_density",2)),0,3),"steering_assist":bool(settings_values.get("steering_assist",false)),"reward_multiplier":1.0}
 	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim"]:
 		rules[key]=bool(settings_values.get(key,true))
 	rules.merge(overrides,true)
@@ -296,7 +296,8 @@ func _make_rules(overrides: Dictionary = {}) -> Dictionary:
 	if not rules.vehicle_damage: mult *= 0.72
 	if not rules.cargo_damage: mult *= 0.79
 	if int(rules.traffic_density) == 0: mult *= 0.85
-	if bool(rules.steering_assist) and difficulty >= 2: mult *= 0.9
+	rules["assist_penalty_applied"] = bool(rules.steering_assist) and difficulty >= 2
+	if rules.assist_penalty_applied: mult *= 0.9
 	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim"]:
 		if not bool(rules[key]):mult*=0.94
 	rules.reward_multiplier = clampf(mult,0.25,1.5)
@@ -383,7 +384,7 @@ func _begin_drive(phase: String, start: float) -> void:
 	truck.reset_at(start)
 	traffic.reset(start)
 	traffic.density = int(run_rules.get("traffic_density",2))
-	truck.steering_assist = bool(run_rules.get("steering_assist",true))
+	truck.steering_assist = bool(run_rules.get("steering_assist",false))
 	truck.wear_enabled=bool(run_rules.get("vehicle_damage",true)) and bool(run_rules.get("vehicle_wear",true))
 	if not truck.wear_enabled:truck.wear_state({})
 	truck.road_sim_enabled=bool(run_rules.get("road_condition_sim",true))
@@ -443,6 +444,9 @@ func _load_journey(slot: int = -1) -> void:
 	if ti < 0 or ti >= 3 or not economy.owned[ti] or float(snap.cargo_kg)>float(economy.capacity(ti)): _feedback("Saved truck or cargo is no longer available."); return
 	journey_slot = slot; journey_id = str(snap.journey_id)
 	run_rules = snap.run_rules.duplicate(true)
+	# Never silently restore legacy auto-steering. The current explicit setting wins.
+	var resume_assist: bool = bool(settings_values.get("steering_assist",false)) and int(run_rules.get("difficulty",1)) != 3
+	_set_journey_assist(resume_assist)
 	quick_config = snap.get("quick_config",{}).duplicate(true)
 	var phase: String = str(snap.phase)
 	if phase == "quick_drive": phase = "quick"
@@ -469,10 +473,15 @@ func _load_journey(slot: int = -1) -> void:
 	if phase != "quick" and bool(run_rules.get("vehicle_damage",true)): truck.damage = maxf(truck.damage,float(economy.truck_catalog()[ti].get("damage",0.0)))
 	last_recovery_distance = float(snap.get("last_recovery_distance",0.0))
 	# Resume stationary at the saved station: avoids spawning with stale motion/contact state.
-	truck.lateral_m = clampf(float(snap.get("lateral_m",0)),-2.5,2.5)
+	truck.lateral_m = float(snap.get("lateral_m",0))
 	var saved_branch: int = int(snap.get("branch_id",0))
 	var branch: Dictionary = world.branch_info(float(snap.distance_m))
 	if saved_branch>0 and int(branch.get("branch_id",0))==saved_branch: truck.restore_branch(saved_branch)
+	var saved_pose: Dictionary = world.pose(float(snap.distance_m),int(truck.branch_id))
+	var safe_half: float = maxf(0.28,float(saved_pose.width)*0.5-truck.get_vehicle_width()*0.5)
+	truck.lateral_m = clampf(truck.lateral_m,-safe_half,safe_half)
+	truck.heading_error = wrapf(float(snap.get("heading_error",0.0)),-PI,PI)
+	truck._place(saved_pose)
 	truck.rolled_over = bool(snap.get("rolled_over",false))
 	elapsed = float(snap.elapsed); active_time = float(snap.get("active_time",elapsed))
 	camera_mode = clampi(int(snap.get("camera_mode",0)),0,4)
@@ -842,8 +851,22 @@ func _apply_settings(values: Dictionary) -> void:
 	sun.light_energy = float(values.get("brightness",1.0))
 	world.set_quality(quality); world.set_vegetation_density(mini(1,int(values.get("vegetation_density",1))) if bool(values.get("battery_saver",false)) else int(values.get("vegetation_density",1)))
 	truck.set_realtime_shadows(sun.shadow_enabled)
+	if delivery_phase in ["pickup","drive","quick"]:
+		var assist: bool = bool(settings.get_value("steering_assist")) and int(run_rules.get("difficulty",1)) != 3
+		_set_journey_assist(assist)
+		truck.steering_assist = assist
 	ui.configure_settings(settings_values)
 	_apply_audio()
+
+func _set_journey_assist(enabled: bool) -> void:
+	# A committed assist choice can reduce Hard career rewards once, never repeatedly
+	# or via an unapplied settings preview. Legacy snapshots already discounted are retained.
+	var discounted: bool = bool(run_rules.get("assist_penalty_applied",bool(run_rules.get("steering_assist",false)) and int(run_rules.get("difficulty",1))>=2))
+	if enabled and not discounted and int(run_rules.get("difficulty",1))>=2:
+		run_rules.reward_multiplier = maxf(0.25,float(run_rules.get("reward_multiplier",1.0))*0.9)
+		discounted=true
+	run_rules["assist_penalty_applied"]=discounted
+	run_rules.steering_assist=enabled
 
 func _apply_audio() -> void:
 	if not is_instance_valid(engine_audio): return
@@ -980,9 +1003,37 @@ func _update_camera(delta: float, snap: bool) -> void:
 		wanted = center+offset
 	var smooth: float = float(settings_values.get("smoothing",0.55))
 	var blend := 1.0 if snap or camera_mode in [1,2] or smooth<=0.01 or bool(settings_values.get("reduced_motion",false)) else 1.0 - exp(-(16.0-13.0*smooth)*delta)
-	camera.global_position = camera.global_position.lerp(wanted,blend)
+	var pivot: Vector3 = center + Vector3.UP * 1.75
+	if camera_mode in [0,3,4]:
+		# Keep orbit above the road and resolve both the desired and smoothed positions.
+		wanted.y = maxf(wanted.y,center.y+0.65)
+		wanted = _camera_clearance(pivot,wanted)
+		camera.global_position = _camera_clearance(pivot,camera.global_position.lerp(wanted,blend))
+	else:
+		camera.global_position = wanted
 	if camera.global_position.distance_to(target) > 0.1:
 		camera.look_at(target,Vector3.UP)
+
+# Camera-only colliders stream with road chunks; they never interfere with truck dynamics.
+func _camera_clearance(pivot: Vector3, desired: Vector3) -> Vector3:
+	var ray: Vector3 = desired - pivot
+	var length: float = ray.length()
+	if length < 0.05 or not is_inside_tree(): return desired
+	var axis: Vector3 = ray / length
+	var right: Vector3 = axis.cross(Vector3.UP).normalized()
+	if right.length_squared() < 0.01: right = Vector3.RIGHT
+	var up: Vector3 = right.cross(axis).normalized()
+	var clear_distance: float = length
+	var space := get_world_3d().direct_space_state
+	# A five-ray near-plane footprint keeps camera edges from slipping through rocks.
+	for offset: Vector3 in [Vector3.ZERO,right*0.26,-right*0.26,up*0.26,-up*0.26]:
+		var query := PhysicsRayQueryParameters3D.create(pivot + offset,desired + offset,1024)
+		query.hit_back_faces = true
+		query.hit_from_inside = true
+		var hit: Dictionary = space.intersect_ray(query)
+		if not hit.is_empty():
+			clear_distance = minf(clear_distance,maxf(0.0,(Vector3(hit.position)-pivot-offset).dot(axis)-0.32))
+	return pivot + axis * clear_distance
 
 func _update_dashboard() -> void:
 	var hints: bool = bool(settings_values.get("tutorial_hints",true))
@@ -1018,10 +1069,12 @@ func _update_dashboard() -> void:
 			status_text = "BRIDGE · %d KM/H · %.1f T" % [int(bridge.get("speed_kmh",25)),float(bridge.get("max_mass_kg",0))/1000.0]
 			if truck.has_method("can_choose_detour") and bool(truck.call("can_choose_detour")):
 				action_override="TAKE BYPASS"
-				objective="Alternate road available. Slow down and turn or press TAKE BYPASS."
+				objective="Alternate road available. Slow down and press TAKE BYPASS."
 		var warning: String = str(truck.bridge_status)
 		if not str(traffic.upcoming_bridge_status).is_empty(): warning=str(traffic.upcoming_bridge_status)
 		if not warning.is_empty(): objective=warning
 	if not str(truck.traffic_status).is_empty() and bridge.is_empty() and delivery_phase in ["drive","quick"]: objective=str(truck.traffic_status)
+	if delivery_phase in ["drive","quick"] and bridge.is_empty() and int(truck.branch_id)==0 and not world.turning_bay_info(float(truck.distance_m)).is_empty():
+		status_text = "TURNING BAY · LOW SPEED"
 	if message_timer > 0.0 and bool(settings_values.get("notifications",true)): objective = message
 	ui.update_hud({"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":route_branches,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("PAUSE" if delivery_phase=="quick" else "DELIVER CARGO"))),"cargo":EconomyScript.CONTRACTS[economy.selected_contract].cargo})

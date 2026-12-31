@@ -23,3 +23,9 @@ mkdir -p "$TEMP_DATA/realism_integration"
 XDG_DATA_HOME="$TEMP_DATA/realism_integration" "$GODOT_BIN" --headless --path . --script res://tests/test_realism_integration.gd
 mkdir -p "$TEMP_DATA/careful"
 XDG_DATA_HOME="$TEMP_DATA/careful" "$GODOT_BIN" --headless --path . --script res://tests/test_careful_mountain.gd
+mkdir -p "$TEMP_DATA/manual"
+XDG_DATA_HOME="$TEMP_DATA/manual" "$GODOT_BIN" --headless --path . --script res://tests/test_manual_driving.gd
+mkdir -p "$TEMP_DATA/hud"
+XDG_DATA_HOME="$TEMP_DATA/hud" "$GODOT_BIN" --headless --path . --script res://tests/test_hud_controls.gd
+mkdir -p "$TEMP_DATA/bays"
+XDG_DATA_HOME="$TEMP_DATA/bays" "$GODOT_BIN" --headless --path . --script res://tests/test_turning_bays.gd

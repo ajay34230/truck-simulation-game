@@ -58,29 +58,225 @@ var _camera_mouse: bool = false
 var _camera_drag: Vector2 = Vector2.ZERO
 var _ui_blockers: Array[Control] = []
 
-# Primitive analog steering wheel. Pointer rotation drives the same steering
-# value as the original hold buttons so the vehicle API remains unchanged.
+# Original vector-drawn cockpit wheel: an open three-spoke rim, leather grip,
+# metallic trim and an amber top-centre mark. No textures or extra sprites.
 class WheelControl extends Control:
 	var turn: float = 0.0:
 		set(value):
-			turn = clampf(value,-1.0,1.0)
-			queue_redraw()
+			var n := clampf(value,-1.0,1.0)
+			if not is_equal_approx(turn,n):
+				turn = n
+				queue_redraw()
+	var engaged: bool = false:
+		set(value):
+			if engaged != value:
+				engaged = value
+				queue_redraw()
+
+	func _spoke(c: Vector2, angle: float, radius: float, tint: Color) -> void:
+		var forward := Vector2.from_angle(angle)
+		var normal := forward.orthogonal()
+		var points := PackedVector2Array([
+			c+forward*radius*0.19+normal*radius*0.13,
+			c+forward*radius*0.88+normal*radius*0.077,
+			c+forward*radius*0.88-normal*radius*0.077,
+			c+forward*radius*0.19-normal*radius*0.13
+		])
+		draw_colored_polygon(points,tint)
+		draw_line(points[0],points[1],Color("#8c9790"),1.7,true)
+		draw_line(points[2],points[3],Color("#111815"),2.0,true)
 
 	func _draw() -> void:
-		var c := size * 0.5
-		var radius := minf(size.x,size.y)*0.44
-		draw_circle(c,radius+5.0,Color("#15231ddd"))
-		draw_arc(c,radius,0.0,TAU,32,Color("#9bb0a1"),11.0,true)
-		draw_arc(c,radius,0.0,TAU,32,Color("#263b32"),7.0,true)
-		var spin := turn*1.8
-		for spoke: float in [-PI*0.5,PI*0.15,PI*0.85]:
-			var direction := Vector2.from_angle(spoke+spin)
-			draw_line(c,c+direction*(radius-4.0),Color("#728779"),8.0,true)
-		draw_circle(c,radius*0.28,Color("#253a2e"))
-		draw_circle(c,radius*0.19,Color("#e3b45d"))
-		var pointer := Vector2.from_angle(-PI*0.5+spin)
-		draw_line(c+pointer*(radius-10.0),c+pointer*(radius+1.0),Color("#e3b45d"),4.0,true)
+		var center := size * 0.5
+		var radius := minf(size.x,size.y)*0.425
+		var grip := radius*0.235
+		var rotation := turn*1.8
+		# Deep silhouette and inner bevel read clearly against bright roads
+		# while the central holes remain transparent.
+		draw_arc(center+Vector2(0,2),radius,0.0,TAU,48,Color("#080d0bbf"),grip+6.0,true)
+		draw_arc(center,radius,0.0,TAU,48,Color("#a3a9a1"),grip+1.5,true)
+		draw_arc(center,radius,0.0,TAU,48,Color("#1b201e"),grip-1.5,true)
+		draw_arc(center,radius-3.0,0.0,TAU,48,Color("#343c36"),3.5,true)
+		draw_arc(center,radius+grip*0.30,-PI*0.92,-PI*0.08,22,Color("#59625a"),2.0,true)
+		draw_arc(center,radius-grip*0.47,PI*0.17,PI*0.83,18,Color("#0c120f"),2.2,true)
+		for i: int in range(16):
+			var angle := TAU*float(i)/16.0+rotation
+			var d := Vector2.from_angle(angle)
+			var start := center+d*(radius-grip*0.30)
+			draw_line(start,start+d*2.3,Color("#555e56"),1.3,true)
+		for angle: float in [0.05,PI-0.05,PI*0.5]:
+			_spoke(center,angle+rotation,radius,Color("#38413b"))
+		var hub := radius*0.30
+		draw_circle(center+Vector2(0,2),hub+3.5,Color("#0a100dba"))
+		draw_circle(center,hub+2.0,Color("#7a857b"))
+		draw_circle(center,hub,Color("#242b26"))
+		draw_arc(center,hub-3.0,-PI*0.93,-PI*0.07,20,Color("#646d64"),1.6,true)
+		var emblem := Vector2.from_angle(-PI*0.5+rotation)
+		draw_line(center-emblem*4.0,center+emblem*6.0,Color("#d9ad60"),3.2,true)
+		var direction := Vector2.from_angle(-PI*0.5+rotation)
+		var side := direction.orthogonal()
+		var mark_center := center+direction*radius
+		draw_colored_polygon(PackedVector2Array([mark_center+side*3.0+direction*grip*0.50,mark_center-side*3.0+direction*grip*0.50,mark_center-side*3.0-direction*grip*0.50,mark_center+side*3.0-direction*grip*0.50]),Color("#f5c56c"))
+		if engaged:
+			var start_angle := -PI*0.5
+			var end_angle := start_angle+rotation
+			if absf(rotation)>0.025:
+				draw_arc(center,radius+grip*0.75,minf(start_angle,end_angle),maxf(start_angle,end_angle),24,Color("#edbd67"),2.6,true)
 
+
+# Dashboard controls keep Godot Button's native touch/mouse semantics, but
+# draw their own lean vector surface, icons and labels. The same widgets are
+# reused at every control size so no per-device texture memory is required.
+class DriveButton extends Button:
+	var kind: String = "utility"
+	var caption_scale: float = 1.0
+	var held: bool = false:
+		set(value):
+			if held != value:
+				held = value
+				queue_redraw()
+	var status_on: bool = false:
+		set(value):
+			if status_on != value:
+				status_on = value
+				queue_redraw()
+	var _box_normal: StyleBoxFlat
+	var _box_active: StyleBoxFlat
+	var _box_off: StyleBoxFlat
+	var _plate: StyleBoxFlat
+	var _plate_active: StyleBoxFlat
+	var _accent: Color = Color("#edbd67")
+
+	func _surface(bg: Color, border: Color, radius: int = 11, edge: int = 1, shadow: int = 2) -> StyleBoxFlat:
+		var box := StyleBoxFlat.new()
+		box.bg_color = bg
+		box.border_color = border
+		box.set_border_width_all(edge)
+		box.set_corner_radius_all(radius)
+		box.shadow_color = Color("#07110d9a")
+		box.shadow_size = shadow
+		box.shadow_offset = Vector2(0,2) if shadow > 0 else Vector2.ZERO
+		return box
+
+	func setup(control_kind: String, ui_scale: float) -> void:
+		kind = control_kind
+		caption_scale = ui_scale
+		clip_text = true
+		focus_mode = Control.FOCUS_NONE
+		var empty := StyleBoxEmpty.new()
+		for state: String in ["normal","hover","pressed","disabled","focus"]:
+			add_theme_stylebox_override(state,empty)
+		for state: String in ["font_color","font_hover_color","font_pressed_color","font_disabled_color","font_focus_color"]:
+			add_theme_color_override(state,Color.TRANSPARENT)
+		_accent = Color("#d9927b") if kind=="brake" else Color("#eabe6d")
+		_box_normal = _surface(Color("#1c2521ee"),Color("#65736a"),11,1,3)
+		_box_active = _surface(Color("#39473c"),_accent,11,2,1)
+		_box_off = _surface(Color("#1d2723b9"),Color("#404d45"),11,1,1)
+		_plate = _surface(Color("#333c37"),Color("#8a968a"),8,1,1)
+		_plate_active = _surface(Color("#45534a"),_accent,8,2,0)
+		if kind == "action":
+			_box_normal = _surface(Color("#e8b966"),Color("#f9d493"),10,1,3)
+			_box_active = _surface(Color("#ffd68a"),Color("#fff0b9"),10,2,1)
+		button_down.connect(func(): held=true)
+		button_up.connect(func(): held=false)
+
+	func _text(value: String, c: Vector2, max_width: float, nominal: int, tint: Color) -> void:
+		var font := get_theme_font("font")
+		var font_size := maxi(9,roundi(float(nominal)*caption_scale))
+		var measure := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
+		while measure.x > max_width and font_size > 8:
+			font_size -= 1
+			measure = font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
+		var baseline := c.y + (font.get_ascent(font_size)-font.get_descent(font_size))*0.5
+		draw_string(font,Vector2(c.x-measure.x*0.5,baseline),value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
+
+	func _line_icon(c: Vector2, s: float, tint: Color) -> void:
+		var w := maxf(1.6,s*0.11)
+		match kind:
+			"left", "right":
+				var sign_n := -1.0 if kind=="left" else 1.0
+				draw_polyline(PackedVector2Array([c+Vector2(-sign_n*s*0.32,-s*0.33),c+Vector2(sign_n*s*0.35,0),c+Vector2(-sign_n*s*0.32,s*0.33)]),tint,w*1.8,true)
+			"pause":
+				draw_rect(Rect2(c+Vector2(-s*0.30,-s*0.40),Vector2(s*0.22,s*0.80)),tint)
+				draw_rect(Rect2(c+Vector2(s*0.08,-s*0.40),Vector2(s*0.22,s*0.80)),tint)
+			"camera":
+				draw_rect(Rect2(c-Vector2(s*0.43,s*0.30),Vector2(s*0.86,s*0.60)),tint,false,w)
+				draw_rect(Rect2(c+Vector2(-s*0.24,-s*0.42),Vector2(s*0.31,s*0.12)),tint)
+				draw_arc(c,s*0.18,0,TAU,16,tint,w,true)
+			"lights":
+				draw_arc(c+Vector2(s*0.06,0),s*0.30,-PI*0.52,PI*0.52,16,tint,w,true)
+				draw_line(c+Vector2(s*0.06,-s*0.30),c+Vector2(s*0.06,s*0.30),tint,w,true)
+				for yy: float in [-0.24,0.0,0.24]:
+					draw_line(c+Vector2(-s*0.12,s*yy),c+Vector2(-s*0.47,s*(yy+0.06)),tint,w,true)
+			"horn":
+				draw_colored_polygon(PackedVector2Array([c+Vector2(-s*0.42,-s*0.15),c+Vector2(-s*0.13,-s*0.15),c+Vector2(s*0.16,-s*0.36),c+Vector2(s*0.16,s*0.36),c+Vector2(-s*0.13,s*0.15),c+Vector2(-s*0.42,s*0.15)]),tint)
+				draw_arc(c+Vector2(s*0.12,0),s*0.30,-PI*0.35,PI*0.35,12,tint,w,true)
+				draw_arc(c+Vector2(s*0.12,0),s*0.46,-PI*0.35,PI*0.35,12,tint,w,true)
+			"recover":
+				draw_arc(c,s*0.32,0.10,TAU*0.82,22,tint,w*1.1,true)
+				draw_colored_polygon(PackedVector2Array([c+Vector2(s*0.17,-s*0.41),c+Vector2(s*0.41,-s*0.19),c+Vector2(s*0.13,-s*0.10)]),tint)
+			"handbrake":
+				draw_arc(c,s*0.37,0,TAU,22,tint,w,true)
+				draw_line(c+Vector2(-s*0.08,-s*0.22),c+Vector2(-s*0.08,s*0.22),tint,w,true)
+				draw_arc(c+Vector2(-s*0.03,-s*0.10),s*0.12,-PI*0.52,PI*0.52,12,tint,w,true)
+				draw_line(c+Vector2(-s*0.08,-s*0.22),c+Vector2(-s*0.03,-s*0.22),tint,w,true)
+				draw_line(c+Vector2(-s*0.08,s*0.02),c+Vector2(-s*0.03,s*0.02),tint,w,true)
+			"throttle":
+				draw_polyline(PackedVector2Array([c+Vector2(-s*0.26,-s*0.04),c+Vector2(0,-s*0.31),c+Vector2(s*0.26,-s*0.04)]),tint,w*1.4,true)
+				draw_line(c+Vector2(0,-s*0.27),c+Vector2(0,s*0.28),tint,w*1.4,true)
+			"brake":
+				var r := s*0.29
+				var points := PackedVector2Array()
+				for k: int in range(9):
+					points.append(c+Vector2.from_angle(TAU*float(k)/8.0+PI/8.0)*r)
+				draw_polyline(points,tint,w*1.4,true)
+				draw_line(c-Vector2(r*0.45,0),c+Vector2(r*0.45,0),tint,w*1.5,true)
+
+	func _pedal(active: bool) -> void:
+		var r := Rect2(Vector2(10,8),Vector2(maxf(4,size.x-20),maxf(12,size.y-30)))
+		if kind == "throttle":
+			r.position.x += 4
+			r.size.x -= 8
+		var face := _plate_active if active else _plate
+		draw_style_box(face,r)
+		# Tactile machined grip: long parallel channels for accelerator,
+		# broad cross-ribs for brake. These are real draw commands, not images.
+		var tread := Color("#18221e") if not active else Color("#29362e")
+		var shine := Color("#89938a")
+		if kind == "throttle":
+			for i: int in range(3):
+				var x := r.position.x+r.size.x*(float(i+1)/4.0)
+				draw_line(Vector2(x,r.position.y+7),Vector2(x,r.end.y-7),tread,3.3,true)
+				draw_line(Vector2(x+1.6,r.position.y+7),Vector2(x+1.6,r.end.y-7),shine,0.8,true)
+		else:
+			for i: int in range(3):
+				var y := r.position.y+r.size.y*(float(i+1)/4.0)
+				draw_line(Vector2(r.position.x+7,y),Vector2(r.end.x-7,y),tread,4.2,true)
+				draw_line(Vector2(r.position.x+7,y+2),Vector2(r.end.x-7,y+2),shine,0.8,true)
+		var c := r.get_center()
+		draw_circle(c,minf(r.size.x,r.size.y)*0.28,Color("#19231ee5"))
+		_line_icon(c,minf(r.size.x,r.size.y)*0.54,_accent)
+		_text("ACCEL" if kind=="throttle" else "BRAKE / REV",Vector2(size.x*0.5,size.y-12.5),size.x-8.0,13,Color("#f2f5ef"))
+
+	func _draw() -> void:
+		if _box_normal == null:
+			return
+		var active := held or status_on or button_pressed
+		var r := Rect2(Vector2(2,2),size-Vector2(4,5))
+		draw_style_box(_box_off if disabled else (_box_active if active else _box_normal),r)
+		var bright := Color("#f2f4ee")
+		var icon_color := _accent if active else Color("#dce6dc")
+		if kind == "action":
+			_text(text, size*0.5,size.x-17.0,16,Color("#171e19") if not disabled else Color("#a6b2a7"))
+		elif kind in ["throttle","brake"]:
+			_pedal(active)
+		elif kind in ["left","right"]:
+			_line_icon(Vector2(size.x*0.5,size.y*0.39),minf(size.x,size.y)*0.48,icon_color)
+			_text(text.to_upper(),Vector2(size.x*0.5,size.y*0.76),size.x-10.0,12,bright)
+		else:
+			var icon_pos := Vector2(20.0,size.y*0.5)
+			_line_icon(icon_pos,minf(size.y*0.64,25.0),icon_color)
+			_text(text.to_upper(),Vector2((size.x+32.0)*0.5,size.y*0.5),size.x-38.0,11,bright)
 
 # The navigation strip uses a real route-progress value. Actual route points
 # can be added later without changing the HUD data contract.
@@ -156,14 +352,14 @@ class MiniMap extends Control:
 		var transformed := PackedVector2Array()
 		for point: Vector2 in points:
 			transformed.append(origin + (point - min_point) * zoom)
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#20362d"))
-		draw_polyline(transformed, Color("#758d77"), 6.0, true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#202a24"))
+		draw_polyline(transformed, Color("#69766b"), 6.0, true)
 		for branch: PackedVector2Array in branches:
 			var projected := PackedVector2Array()
 			for point: Vector2 in branch:
 				projected.append(origin+(point-min_point)*zoom)
 			draw_polyline(projected,Color("#47959c"),2.5,true)
-		draw_polyline(transformed, Color("#d0dfc8"), 2.0, true)
+		draw_polyline(transformed, Color("#e5d6a5"), 2.0, true)
 		var marker := origin + (player - min_point) * zoom
 		draw_circle(marker, 5.0, Color("#e3b45d"))
 		draw_circle(marker, 2.0, Color("#182c21"))
@@ -172,6 +368,12 @@ class MiniMap extends Control:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_make_theme()
+
+func _notification(what: int) -> void:
+	# Android can cancel all touches on an OS interruption without generating
+	# their normal release events. Never leave accelerator/brake engaged.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_reset_holds()
 
 func _make_theme() -> void:
 	if _theme_cache != null:
@@ -502,6 +704,7 @@ func set_menu_feedback(message: String) -> void:
 
 func _hud_panel(ax: float, ay: float, bx: float, by: float, x1: float, y1: float, x2: float, y2: float) -> PanelContainer:
 	var panel := _panel(_screen)
+	panel.add_theme_stylebox_override("panel",_style(Color("#1c2420ee"),Color("#727e72"),12,1,10))
 	_place(panel, ax, ay, bx, by, x1, y1, x2, y2)
 	return panel
 
@@ -528,12 +731,17 @@ func _meter(parent: Node, key: String, caption: String, color: Color) -> void:
 	_hud[key] = bar
 	_hud[key + "_label"] = value
 
+func _drive_button(caption: String, key: String, min_size: Vector2, callback: Callable = Callable()) -> DriveButton:
+	var button := DriveButton.new()
+	button.text = tr(caption)
+	button.custom_minimum_size = min_size
+	button.setup(key,font_scale)
+	if callback.is_valid():
+		button.pressed.connect(callback)
+	return button
+
 func _hold_button(parent: Node, caption: String, key: String, min_size: Vector2) -> Button:
-	var b := Button.new()
-	b.text = tr(caption)
-	b.custom_minimum_size = min_size
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", roundi(17*font_scale))
+	var b := _drive_button(caption,key,min_size)
 	b.button_down.connect(func():
 		_mouse_holds[key] = true
 		_refresh_holds()
@@ -603,7 +811,8 @@ func show_hud() -> void:
 	var upper_right := _box(_screen, true, 5)
 	_place(upper_right,1,0,1,0,-188,10,-10,146)
 	_ui_blockers.append(upper_right)
-	var info := _panel(upper_right, PANEL, 7)
+	var info := _panel(upper_right, Color("#1c2420ee"), 7)
+	info.add_theme_stylebox_override("panel",_style(Color("#1c2420ee"),Color("#727e72"),10,1,7))
 	_hud["info_panel"] = info
 	var info_row := _box(info, false, 3)
 	var coin := _label("0 coins", 14, ACCENT)
@@ -614,15 +823,16 @@ func show_hud() -> void:
 	_hud["coins"] = coin
 	_hud["frame_rate"] = fps
 	var top_actions := _box(upper_right, false, 5)
-	var pause := _button("Pause", func(): pause_requested.emit(), Vector2(0,40))
-	var cam := _button("Camera", func(): camera_requested.emit(), Vector2(0,40))
+	var pause := _drive_button("Pause","pause",Vector2(86,42),func(): pause_requested.emit())
+	var cam := _drive_button("Camera","camera",Vector2(86,42),func(): camera_requested.emit())
 	_expand(pause)
 	_expand(cam)
 	top_actions.add_child(pause)
 	top_actions.add_child(cam)
 	var secondary := _box(upper_right, false, 5)
-	var light := _button("Lights", func(): headlights_requested.emit(), Vector2(0,40))
-	var horn := _button("Horn", func(): horn_requested.emit(), Vector2(0,40))
+	var light := _drive_button("Lights","lights",Vector2(86,42),func(): headlights_requested.emit())
+	var horn := _drive_button("Horn","horn",Vector2(86,42),func(): horn_requested.emit())
+	_hud["light_button"] = light
 	_expand(light)
 	_expand(horn)
 	secondary.add_child(light)
@@ -630,7 +840,7 @@ func show_hud() -> void:
 
 	var cs: float = [0.85,1.0,1.15][control_size_index]
 	var alpha: float = [0.45,0.70,1.0][control_opacity_index]
-	var drive_left := _box(_screen, false, 7)
+	var drive_left := _box(_screen, false, 8)
 	drive_left.modulate.a = alpha
 	if bool(settings_options.get("left_handed",false)):
 		_place(drive_left,1,1,1,1,-12-210*cs,-102*cs,-12,-12)
@@ -644,7 +854,7 @@ func show_hud() -> void:
 	_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wheel.modulate.a = alpha
 	_screen.add_child(_wheel)
-	var wheel_side := 142.0*cs
+	var wheel_side := 158.0*cs
 	if bool(settings_options.get("left_handed",false)):
 		_place(_wheel,1,1,1,1,-wheel_side-12,-wheel_side-12,-12,-12)
 	else:
@@ -653,29 +863,37 @@ func show_hud() -> void:
 	_hold_controls["wheel"] = _wheel
 	_ui_blockers.append(_wheel)
 
-	var drive_right := _box(_screen, false, 7)
+	var drive_right := _box(_screen, false, 8)
 	drive_right.modulate.a = alpha
 	_ui_blockers.append(drive_right)
-	if bool(settings_options.get("left_handed",false)):
-		_place(drive_right,0,1,0,1,12,-122*cs,12+230*cs,-12)
+	var left_handed: bool = bool(settings_options.get("left_handed",false))
+	if left_handed:
+		_place(drive_right,0,1,0,1,12,-143*cs,12+218*cs,-12)
 	else:
-		_place(drive_right,1,1,1,1,-12-230*cs,-122*cs,-12,-12)
-	var reverse := _hold_button(drive_right, "BRAKE\nREV", "brake", Vector2(96,106)*cs)
-	var gas := _hold_button(drive_right, "ACCEL\n▲", "throttle", Vector2(118,106)*cs)
-	gas.add_theme_stylebox_override("normal", _style(Color("#355c47ee"), Color("#5b9772"), 12, 2, 6))
-	reverse.add_theme_stylebox_override("normal", _style(Color("#4c3830ee"), Color("#9a7056"), 12, 2, 6))
+		_place(drive_right,1,1,1,1,-12-218*cs,-143*cs,-12,-12)
+	# Real pedal silhouettes: wider cross-rib brake, taller accelerator.
+	# Both remain full rectangular touch targets, including the relief area.
+	var reverse: Button
+	var gas: Button
+	if left_handed:
+		gas = _hold_button(drive_right, "ACCEL", "throttle", Vector2(91,128)*cs)
+		reverse = _hold_button(drive_right, "BRAKE / REV", "brake", Vector2(112,97)*cs)
+	else:
+		reverse = _hold_button(drive_right, "BRAKE / REV", "brake", Vector2(112,97)*cs)
+		gas = _hold_button(drive_right, "ACCEL", "throttle", Vector2(91,128)*cs)
+	reverse.size_flags_vertical = Control.SIZE_SHRINK_END
+	gas.size_flags_vertical = Control.SIZE_SHRINK_END
 
-	var center := _box(_screen, true, 5)
+	var center := _box(_screen, true, 6)
 	center.modulate.a = alpha
 	_ui_blockers.append(center)
-	_place(center,0.5,1,0.5,1,-125*cs,-122*cs,125*cs,-12)
-	var action := _button("COLLECT / DELIVER", func(): action_requested.emit(), Vector2(244,48)*cs, true)
+	_place(center,0.5,1,0.5,1,-125*cs,-120*cs,125*cs,-12)
+	var action := _drive_button("COLLECT / DELIVER","action",Vector2(244,49)*cs,func(): action_requested.emit())
 	center.add_child(action)
 	_hud["action"] = action
-	var util := _box(center, false, 5)
-	var hand := _hold_button(util, "HANDBRAKE", "handbrake", Vector2(128,50)*cs)
-	hand.add_theme_font_size_override("font_size",12)
-	util.add_child(_button("Recover", func(): recover_requested.emit(), Vector2(104,50)*cs))
+	var util := _box(center, false, 6)
+	_hold_button(util, "HANDBRAKE", "handbrake", Vector2(128,49)*cs)
+	util.add_child(_drive_button("Recover","recover",Vector2(104,49)*cs,func(): recover_requested.emit()))
 
 func show_pause() -> void:
 	if is_instance_valid(_pause_overlay):
@@ -749,6 +967,7 @@ func update_hud(data: Dictionary) -> void:
 			action_default = "RETURN TO GARAGE"
 	_hud["action"].text = str(data.get("action_label", action_default))
 	_hud["action"].disabled = not bool(data.get("action_available", true))
+	_hud["light_button"].status_on = bool(data.get("headlights",false))
 	for key: String in ["fuel", "cargo_condition", "damage"]:
 		var visible_key: String = "cargo_visible" if key == "cargo_condition" else key+"_visible"
 		_hud[key+"_row"].visible = bool(settings_options.get(visible_key,true))
@@ -787,6 +1006,11 @@ func _refresh_holds() -> void:
 	handbrake = active.has("handbrake")
 	if is_instance_valid(_wheel):
 		_wheel.turn = steering
+		_wheel.engaged = active.has("wheel") or _wheel_mouse
+	for key: String in _hold_controls:
+		var control: Control = _hold_controls[key]
+		if control is DriveButton:
+			control.held = active.has(key)
 
 func _action_at(point: Vector2) -> String:
 	for key: String in _hold_controls:
@@ -819,11 +1043,28 @@ func _drag_wheel(point: Vector2) -> void:
 	_wheel_previous = point
 	_refresh_holds()
 
+func _release_touch(index: int) -> bool:
+	if index == _camera_touch:
+		_camera_touch = -1
+		return true
+	if _touch_holds.has(index):
+		if index == _wheel_touch:
+			_wheel_touch = -1
+			_wheel_value = 0.0
+		_touch_holds.erase(index)
+		_refresh_holds()
+		return true
+	return false
+
 func _input(event: InputEvent) -> void:
 	if not _hud_visible or not input_enabled or is_instance_valid(_pause_overlay):
 		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
+		if touch.canceled:
+			if _release_touch(touch.index):
+				get_viewport().set_input_as_handled()
+			return
 		if touch.pressed:
 			var action := _action_at(touch.position)
 			if action == "wheel" and _wheel_touch < 0 and not _wheel_mouse:
@@ -838,15 +1079,7 @@ func _input(event: InputEvent) -> void:
 			elif action.is_empty() and _camera_touch < 0 and _free_look_area(touch.position):
 				_camera_touch = touch.index
 				get_viewport().set_input_as_handled()
-		elif touch.index == _camera_touch:
-			_camera_touch = -1
-			get_viewport().set_input_as_handled()
-		elif _touch_holds.has(touch.index):
-			if touch.index == _wheel_touch:
-				_wheel_touch = -1
-				_wheel_value = 0.0
-			_touch_holds.erase(touch.index)
-			_refresh_holds()
+		elif _release_touch(touch.index):
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag

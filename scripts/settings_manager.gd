@@ -3,7 +3,7 @@ extends RefCounted
 ## Central versioned settings registry. Values are validated independently of UI.
 
 const SAVE_PATH := "user://mountain_settings.cfg"
-const SETTINGS_VERSION := 1
+const SETTINGS_VERSION := 2
 
 var schema: Array[Dictionary] = []
 var values: Dictionary = {}
@@ -55,7 +55,7 @@ func _build_schema() -> void:
 			_choice("button_size","Button size","Choose the size of mobile driving controls.",1,_choices(["Small","Normal","Large"])),
 			_choice("button_opacity","Button opacity","Adjust transparency of on-screen controls.",1,_choices(["45%","70%","100%"])),
 			_bool("left_handed","Left-handed controls","Swap the main touch-control groups.",false),
-			_bool("steering_assist","Steering assist","Use gentle road-following steering assistance.",true)
+			_bool("steering_assist","Auto-steer (optional)","Off: you steer the truck. On: automatic road-following and lane correction.",false)
 		]},
 		{"id":"audio","title":"Audio","description":"Adjust engine audio, horn and overall sound.","note":"The lightweight trial uses engine and horn sounds only. Music and environmental sound layers may be added later.","options":[
 			_slider("master_volume","Master volume","Overall game output volume.",1.0,0.0,1.0,0.05,"percent"),
@@ -179,6 +179,7 @@ func load_settings() -> bool:
 	if error != OK: return false
 	for category: Dictionary in schema:
 		for spec: Dictionary in category.options:
+			if spec.key == "steering_assist" and int(file.get_value("meta","version",1)) < 2: continue
 			if file.has_section_key(category.id,spec.key):
 				var value: Variant = file.get_value(category.id,spec.key)
 				if is_valid(spec.key,value): values[spec.key] = _canonical(spec.key,value)

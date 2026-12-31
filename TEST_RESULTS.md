@@ -1,3 +1,14 @@
+# v0.5 driving update — automated checks
+- Existing regression suite plus new manual-driving, camera and HUD checks run with Godot 4.8.
+- Heavy truck with 3,500 kg cargo completed a U-turn: 169.5° heading before final straightening; zero damage. Positive gear subsequently decreased route distance. Neutral steering retained the commanded world heading on the straight test section.
+- Camera clearance prevented below-road and solid-box penetration in headless ray tests.
+- All 61 bays checked for slope (0), 24 m core, flat approach geometry and separation from bridges. All ten routes retained maximum curvature below 0.04 rad/m; one concave camera shape per streamed chunk and correct layer/mask verified.
+- All 12 HUD size/handedness/steering combinations passed no-overlap, simultaneous input, control release, pointer cancel, focus loss and app pause checks.
+- Reverse-direction bypass selection and staying selected on approach passed. No physical-device rendering, latency, or FPS verified.
+- Raw evidence: docs/v05-local-test.txt. CI reruns the full suite before signing.
+
+## Historical v0.4 evidence
+
 # v0.4 verification — Godot 4.8 headless, 30 Hz fixed-step
 ## Latest local checks
 **269 counted passing assertions**, with ten-route geometry suite separately passing (73,000 m main network and 11 bypasses). No remaining failing checks in the corrected suites. This count includes the rerun of the bridge-specific suite, not duplicated runs.

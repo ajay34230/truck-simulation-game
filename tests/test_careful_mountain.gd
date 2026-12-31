@@ -7,6 +7,7 @@ func _initialize() -> void:call_deferred("_run")
 func _run() -> void:
 	var world=World.new();root.add_child(world)
 	var t=Truck.new();root.add_child(t);t.setup(world,1,{},2200.0)
+	t.steering_assist = true # automated traversal driver
 	var cargo=Cargo.new();cargo.setup("Construction materials",2200.0)
 	var steps:int=0
 	var peak:float=0.0

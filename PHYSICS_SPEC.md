@@ -1,3 +1,7 @@
+# v0.5 manual-control addendum
+Road-relative heading wraps at ±π, preserving world heading as the sampled road frame rotates. Default steering assistance off; assisted traversal tests explicitly opt in. Manual collisions scrub speed and slip without forcing heading toward road center. Signed route velocity determines travel direction separately from transmission direction. Traffic approximate contact broad-phase projects truck length/width by heading; bridge gates and bypass selection recognize return direction. Existing route-constrained truck dynamics, component wear and cargo model remain approximations; no claim of exact real-world dynamics.
+
+
 # Physics design spec — low-poly realism foundation
 
 Scope: physically informed, deterministic gameplay model in SI units for the existing 3-truck road-coordinate solver. Not vehicle-specific engineering validation. Preserve route, branch, bridge admission and NPC contacts. No high-detail graphics. Proposed parameters are tuning seeds; implemented values/tests are recorded separately.

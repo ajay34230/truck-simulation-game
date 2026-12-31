@@ -228,10 +228,11 @@
       "public_state": []
     },
     "scripts/game_ui.gd": {
-      "sha256": "cb8a536af2913be34620ee593e451adad5cd6499ccbf02852e66a8b58b915751",
+      "sha256": "8afc94740da332a86afb7685eae3a1bc22aee929ef84d6fb8d648dcbf5716dda",
       "class": "GameUI",
       "functions": [
         "_ready",
+        "_notification",
         "_make_theme",
         "_style",
         "_clear_screen",
@@ -255,6 +256,7 @@
         "set_menu_feedback",
         "_hud_panel",
         "_meter",
+        "_drive_button",
         "_hold_button",
         "show_hud",
         "show_pause",
@@ -267,6 +269,7 @@
         "_free_look_area",
         "_start_wheel",
         "_drag_wheel",
+        "_release_touch",
         "_input"
       ],
       "signals": [
@@ -302,7 +305,7 @@
       ]
     },
     "scripts/journey_store.gd": {
-      "sha256": "ef7713d7c36fb1a89231baf0e6f396a3b8a1fed71cb7b85d673bf7806cf4705d",
+      "sha256": "ae9293c1205c361a0c84045fe7b2c1d6b294f17065e25a696378241e93f8dbc9",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -328,7 +331,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "fabf30231b51adb847e3cb416b69c4368e0bd886848b3d7cf0a973ab81c16913",
+      "sha256": "646e0abed8aaf3af6f674383691f3e662b76ec3dce237c45d05bc0a21b2fe19d",
       "class": null,
       "functions": [
         "_ready",
@@ -385,11 +388,13 @@
         "_set_quality",
         "_apply_quality",
         "_apply_settings",
+        "_set_journey_assist",
         "_apply_audio",
         "_unhandled_key_input",
         "_physics_process",
         "_process",
         "_update_camera",
+        "_camera_clearance",
         "_update_dashboard"
       ],
       "signals": [],
@@ -467,7 +472,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "cb5a1f0b07fa68c9a4de67efa382bfe00dcc6af832fd8768ca2f18628c925df2",
+      "sha256": "d673468b0c74cf39b9b4d81e06275d3478173e87781a27575a6644b9cb07c009",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -476,6 +481,13 @@
         "_make_bridge",
         "_prepare_region",
         "_ensure_route",
+        "_base_heading",
+        "_bay_clear",
+        "_prepare_turning_bays",
+        "_turning_bay_at",
+        "_bay_blend",
+        "turning_bays",
+        "turning_bay_info",
         "_heading",
         "_grade",
         "_bridge_at",
@@ -493,6 +505,8 @@
         "set_quality",
         "set_vegetation_density",
         "_apply_chunk_quality",
+        "_append_camera_faces",
+        "_update_chunk_camera_collider",
         "_material",
         "_ensure_resources",
         "set_wetness",
@@ -516,6 +530,7 @@
         "_add_box",
         "_add_checkpoint",
         "_add_bridge_sign",
+        "_add_turning_bay_sign",
         "_add_depot"
       ],
       "signals": [],
@@ -554,7 +569,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "d00e5e350c49a1fb7a79d3c6704b8079eb60d2ca30feae7e338f3127d25be1a7",
+      "sha256": "8fcc723358d8375f5fc17697d8762307a2998fceaf877aae89cd1bdf5ad2708d",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -641,7 +656,7 @@
       "public_state": []
     },
     "scripts/traffic.gd": {
-      "sha256": "d44e1730750fb8f3338511df18eb11c8a5d7bd74c94a2cadb98ad5bd63a9a9e9",
+      "sha256": "91b180796e974b81b2ea68959cb4b9f5837a7c7d4c24f7edad7e124c3e21efc4",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -683,7 +698,7 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "9766006582ec1335aad20d74e704cf28fd60a8919657e72a4af4f3d0bfa54ea0",
+      "sha256": "0bb09fee8f5821ed63a6c4f4fdebcc398528f1a1f9b474215a95a93a58b594f7",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -709,6 +724,7 @@
         "choose_detour",
         "restore_branch",
         "_stop_speed",
+        "travel_direction",
         "_bridge_limits",
         "apply_collision_impulse",
         "step",

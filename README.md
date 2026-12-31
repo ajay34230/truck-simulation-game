@@ -1,9 +1,12 @@
 # Truck Simulation Game — Beyond Roads
-## v0.4 Realism Foundation Trial | Android / Godot 4.8
+## v0.5 Driving & Camera Update | Android / Godot 4.8
 
-Original low-poly offline truck-delivery simulator. Ten distinct environments (73 km main roads), 11 bridge bypasses, 3 trucks, 13 career contracts, garage, Quick Drive, persistent settings and local journey slots. Existing v0.2 Mountain APK was confirmed working by the user; v0.3 is the verified prior milestone. v0.4 builds on it without high-detail art.
+Original low-poly offline truck-delivery simulator. Ten distinct environments (73 km main roads), 11 bridge bypasses, 3 trucks, 13 career contracts, garage, Quick Drive, persistent settings and local journey slots. Existing v0.2 Mountain APK was confirmed working by the user; v0.3 is the verified prior milestone. v0.5 adds manual-by-default handling, 61 turning bays, camera clipping protection and original premium low-poly controls without high-detail art.
 
-### Download v0.4 APK
+### v0.5 APK
+See [project status](PROJECT_STATUS.md) for current build verification.
+
+### Previous verified v0.4 APK
 [Direct APK](https://github.com/ajay34230/truck-simulation-game/releases/download/v0.4-beyond-roads/Truck_Simulation_Game_Beyond_Roads_v0.4.apk) · [Release](https://github.com/ajay34230/truck-simulation-game/releases/tag/v0.4-beyond-roads) · [Verified CI run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52767629645). 56.18 MB (53.58 MiB), Android 7.0+, ARM64 and ARMv7. All 269 automated assertions and geometry suite passed in CI. Device FPS and RAM remain unmeasured.
 
 ### Previous verified Android trial (v0.3)

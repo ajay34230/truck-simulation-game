@@ -120,7 +120,7 @@ func _collect_bridge_locks(truck: Node, count: int, truck_on_branch: bool) -> Di
 		var z: float=float(b.end)
 		var owner: int=0
 		# Vehicles already crossing retain priority. Occupancy extends to body ends.
-		var tr_dir: int=-1 if float(truck.speed_mps)<-0.3 else 1
+		var tr_dir: int=int(truck.travel_direction())
 		var half_truck: float=float(truck.get_vehicle_length())*0.5
 		var player_crossing: bool=(tr_s>=a-half_truck and tr_s<=z+12.0) if tr_dir>0 else (tr_s>=a-12.0 and tr_s<=z+half_truck)
 		if not truck_on_branch and player_crossing: owner=tr_dir
@@ -129,10 +129,10 @@ func _collect_bridge_locks(truck: Node, count: int, truck_on_branch: bool) -> Di
 		if owner==0:
 			var nearest: float=34.0
 			var player_eligible: bool=not truck_on_branch and float(truck.get_gross_mass_kg())<=float(b.max_mass_kg)+0.1
-			if player_eligible and tr_s<a:
+			if player_eligible and tr_s<a and tr_dir>0:
 				var gap: float=a-tr_s-float(truck.get_vehicle_length())*0.5
 				if gap>=0.0 and gap<nearest: nearest=gap; owner=1
-			elif player_eligible and tr_s>z and float(truck.speed_mps)<-0.3:
+			elif player_eligible and tr_s>z and tr_dir<0:
 				var gap: float=tr_s-z-float(truck.get_vehicle_length())*0.5
 				if gap>=0.0 and gap<nearest: nearest=gap; owner=-1
 			for i in range(count):
@@ -199,24 +199,30 @@ func _player_constraint(truck: Node, count: int, on_branch: bool) -> void:
 	var limit: float=-1.0
 	var hard_stop: float=-1.0
 	var tr_s: float=float(truck.distance_m)
+	var direction: int = int(truck.travel_direction())
 	if not on_branch:
 		var b: Dictionary=_bridge(tr_s)
 		if not b.is_empty() and bool(b.get("single_lane",true)):
 			var a: float=float(b.start)
 			var owner: int=int(bridge_locks.get(int(b.id),0))
-			if tr_s<a and owner<0:
+			if tr_s<a and owner<0 and direction>0:
 				hard_stop=a-float(truck.get_vehicle_length())*0.5-13.0
 				limit=_speed_to_stop(hard_stop-tr_s,2.3)
 				upcoming_bridge_status="Yield • oncoming traffic crossing the bridge"
 				status=upcoming_bridge_status
-			elif owner==1 and tr_s<float(b.end):
+			elif tr_s>float(b.end) and owner>0 and direction<0:
+				hard_stop=float(b.end)+float(truck.get_vehicle_length())*0.5+13.0
+				limit=_speed_to_stop(tr_s-hard_stop,2.3)
+				upcoming_bridge_status="Yield • oncoming traffic crossing the bridge"
+				status=upcoming_bridge_status
+			elif owner==direction:
 				upcoming_bridge_status="Bridge clear in your direction • proceed cautiously"
 		for i in range(count):
-			if directions[i]<0: continue
-			var gap: float=positions[i]-tr_s-(CAR_LENGTH+float(truck.get_vehicle_length()))*0.5
+			if directions[i]!=direction: continue
+			var gap: float=(positions[i]-tr_s)*float(direction)-(CAR_LENGTH+float(truck.get_vehicle_length()))*0.5
 			var side_gap: float=absf(float(truck.lateral_m)-lanes[i])
 			if gap>=-0.5 and gap<65.0 and side_gap<(CAR_WIDTH+float(truck.get_vehicle_width()))*0.5+0.42:
-				var safe_gap: float=maxf(0.0,gap-4.0-maxf(0.0,float(truck.speed_mps))*0.60)
+				var safe_gap: float=maxf(0.0,gap-4.0-absf(float(truck.route_velocity().x))*0.60)
 				var safe_speed: float=sqrt(maxf(0.0,speeds[i]*speeds[i]+2.0*2.2*safe_gap))
 				if gap<3.0: safe_speed=minf(safe_speed,maxf(0.0,speeds[i]-2.0))
 				if bool(truck.steering_assist):
@@ -229,8 +235,11 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 	var truck_width: float=float(truck.get_vehicle_width())
 	var ds: float=float(truck.distance_m)-positions[i]
 	var dl: float=float(truck.lateral_m)-lanes[i]
-	var long_overlap: float=(truck_length+CAR_LENGTH)*0.5-absf(ds)
-	var side_overlap: float=(truck_width+CAR_WIDTH)*0.5-absf(dl)
+	var heading: float=float(truck.heading_error)
+	var projected_length: float=truck_length*absf(cos(heading))+truck_width*absf(sin(heading))
+	var projected_width: float=truck_width*absf(cos(heading))+truck_length*absf(sin(heading))
+	var long_overlap: float=(projected_length+CAR_LENGTH)*0.5-absf(ds)
+	var side_overlap: float=(projected_width+CAR_WIDTH)*0.5-absf(dl)
 	if long_overlap<=0.0 or side_overlap<=0.0: return
 	var truck_v: Vector2=truck.route_velocity()
 	var car_v:=Vector2(float(directions[i])*speeds[i],lane_rates[i])

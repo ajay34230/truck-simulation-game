@@ -27,7 +27,7 @@ var heading_error: float = 0.0
 var rpm: float = 850.0
 var engine_stress: float = 0.0
 var headlights_on: bool = false
-var steering_assist: bool = true
+var steering_assist: bool = false
 var branch_id: int = 0
 var bridge_status: String = ""
 var traffic_status: String = ""
@@ -203,7 +203,8 @@ func can_choose_detour() -> bool:
 	if branch_id != 0 or not is_instance_valid(_world) or not _world.has_method("branch_info"):
 		return false
 	var b: Dictionary = _world.call("branch_info",distance_m)
-	return not b.is_empty() and int(b.get("branch_id",0)) > 0 and distance_m <= float(b.get("branch_start",0.0))+12.0
+	if b.is_empty() or int(b.get("branch_id",0)) <= 0: return false
+	return distance_m >= float(b.branch_end)-12.0 if travel_direction()<0 else distance_m <= float(b.branch_start)+12.0
 
 func choose_detour() -> bool:
 	if not can_choose_detour(): return false
@@ -227,6 +228,12 @@ func restore_branch(id: int) -> bool:
 func _stop_speed(target_mps: float, meters: float, decel: float) -> float:
 	return sqrt(maxf(0.0,target_mps*target_mps+2.0*maxf(0.45,decel)*maxf(0.0,meters)))
 
+func travel_direction() -> int:
+	# Route direction is independent of the gear: after a U-turn, Drive travels backward along the route.
+	var longitudinal: float = route_velocity().x
+	if absf(longitudinal)>0.15: return -1 if longitudinal<0.0 else 1
+	return -1 if cos(heading_error)<0.0 else 1
+
 func _bridge_limits(current: Dictionary, brake_decel: float, steering: float) -> Dictionary:
 	var limit: float = get_max_speed()
 	var hard_stop: float = -1.0
@@ -245,15 +252,26 @@ func _bridge_limits(current: Dictionary, brake_decel: float, steering: float) ->
 	if branch_id == id and id > 0:
 		var bypass_limit: float = float(b.get("branch_speed_kmh",35.0))/3.6
 		speed_limit_kmh = bypass_limit*3.6
-		var approach: float = maxf(0.0,branch_a-distance_m-3.0)
+		var direction: int = travel_direction()
+		var approach: float = maxf(0.0,distance_m-branch_z-3.0) if direction<0 else maxf(0.0,branch_a-distance_m-3.0)
 		limit = minf(limit,_stop_speed(bypass_limit,approach,brake_decel*0.72))
 		bridge_status = "Bypass • %d km/h" % roundi(speed_limit_kmh)
-		if distance_m >= branch_z:
+		if (direction>0 and distance_m >= branch_z) or (direction<0 and distance_m <= branch_a):
 			branch_id = 0
 		return {"limit":limit,"stop":hard_stop}
-	if branch_id == 0 and can_choose_detour() and absf(steering)>0.68 and signf(steering)==signf(float(b.get("detour_side",1.0))):
+	if steering_assist and branch_id == 0 and can_choose_detour() and absf(steering)>0.68 and signf(steering)==signf(float(b.get("detour_side",1.0)))*float(travel_direction()):
 		if choose_detour():
 			return {"limit":minf(limit,float(b.get("branch_speed_kmh",35.0))/3.6),"stop":hard_stop}
+	if travel_direction() < 0:
+		if distance_m >= a:
+			var posted: float = float(b.get("speed_kmh",30.0))/3.6
+			speed_limit_kmh = posted*3.6
+			limit = minf(limit,_stop_speed(posted,maxf(0.0,distance_m-z-get_vehicle_length()*0.5-9.0),brake_decel*0.72))
+			if overweight and distance_m > z-0.1:
+				hard_stop=z+get_vehicle_length()*0.5+2.0
+				limit=minf(limit,_stop_speed(0.0,distance_m-hard_stop,brake_decel*0.72))
+				bridge_status="Overweight • select bypass" if can_choose_detour() else "Overweight • turn back to bypass junction"
+		return {"limit":limit,"stop":hard_stop}
 	if distance_m <= z:
 		var bridge_limit: float = float(b.get("speed_kmh",30.0))/3.6
 		speed_limit_kmh = bridge_limit*3.6
@@ -356,9 +374,10 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	current=_pose(distance_m)
 	var cap: float=minf(top_speed,float(bridge.limit))
 	var gate: float=float(bridge.stop)
+	var gate_direction: int = travel_direction()
 	if _traffic_limit_mps>=0.0 and not is_on_detour():
 		cap=minf(cap,_traffic_limit_mps)
-		if _traffic_stop_s>=0.0: gate=_traffic_stop_s if gate<0.0 else minf(gate,_traffic_stop_s)
+		if _traffic_stop_s>=0.0: gate=_traffic_stop_s if gate<0.0 else (minf(gate,_traffic_stop_s) if gate_direction>0 else maxf(gate,_traffic_stop_s))
 	# Assisted mode previews upcoming curvature and brakes to a sustainable
 	# lateral-acceleration target. Unassisted driving leaves braking to the player.
 	_curve_timer-=dt
@@ -435,7 +454,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		if absf(_steer)<0.08:
 			target_angle+=clampf((lane_target-lateral_m)*0.10-lateral_slip_mps*0.03,-0.22,0.22)
 		target_angle*=direction
-		var target_yaw: float=(target_angle-heading_error)*2.5+_road_yaw_rate
+		var target_yaw: float=angle_difference(heading_error,target_angle)*2.5+_road_yaw_rate
 		command_angle=clampf(atan(target_yaw*wb/maxf(0.45,speed_abs))*direction,-max_angle,max_angle)
 	var wanted_yaw: float=speed_mps*tan(command_angle)/wb
 	# Friction ellipse: braking and steering share tyre traction.
@@ -443,7 +462,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var lateral_budget: float=sqrt(maxf(0.01,pow(mu*9.81,2.0)-tyre_ax*tyre_ax))
 	var yaw_bound: float=lateral_budget/maxf(0.7,speed_abs)*component_health("steering")
 	_yaw_rate=lerpf(_yaw_rate,clampf(wanted_yaw,-yaw_bound,yaw_bound),minf(1.0,dt*(3.5+mu*4.0)/(1.0+0.20*load_ratio)))
-	heading_error=clampf(heading_error+_yaw_rate*dt,-1.15,1.15)
+	heading_error=wrapf(heading_error+_yaw_rate*dt,-PI,PI)
 	var wind_ax: float=weather_wind*(1.0+float(model_id)*0.28)/(1.0+load_ratio)
 	lateral_acceleration=speed_mps*_yaw_rate+wind_ax
 	var slip_target: float=-signf(lateral_acceleration)*maxf(0.0,absf(lateral_acceleration)-mu*9.81*0.48)*0.18
@@ -454,11 +473,11 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var prior: float=distance_m
 	distance_m=clampf(distance_m+velocity.x*dt/progress_scale,0.0,_route_length())
 	lateral_m+=velocity.y*dt
-	if gate>=0.0 and prior<=gate+0.02 and distance_m>gate and velocity.x>0.0:
+	if gate>=0.0 and ((gate_direction>0 and prior<=gate+0.02 and distance_m>gate and velocity.x>0.0) or (gate_direction<0 and prior>=gate-0.02 and distance_m<gate and velocity.x<0.0)):
 		distance_m=maxf(0.0,gate)
 		speed_mps=0.0
 		lateral_slip_mps=0.0
-	if (distance_m<=0.001 and speed_mps<0.0) or (distance_m>=_route_length()-0.001 and speed_mps>0.0): speed_mps=0.0
+	if (distance_m<=0.001 and velocity.x<0.0) or (distance_m>=_route_length()-0.001 and velocity.x>0.0): speed_mps=0.0
 	# Crossing test operates once per hazard, not once per simulation frame.
 	var hazard: Dictionary=road_profile.hazard
 	if not hazard.is_empty() and road_sim_enabled:
@@ -483,12 +502,12 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var flat0 := Vector3(f0.x,0,f0.z).normalized()
 	var flat1 := Vector3(f1.x,0,f1.z).normalized()
 	var turn: float=atan2(flat1.dot(r0),flat1.dot(flat0))
-	heading_error=clampf(heading_error-turn,-1.15,1.15)
+	heading_error=wrapf(heading_error-turn,-PI,PI)
 	_road_yaw_rate=lerpf(_road_yaw_rate,turn/dt,minf(dt*16.0,1.0))
 	_previous_forward=f1
 	if branch_id>0 and _world.has_method("branch_info"):
 		var b: Dictionary=_world.call("branch_info",distance_m)
-		if b.is_empty() or distance_m>=float(b.get("branch_end",_route_length())):
+		if b.is_empty() or (travel_direction()>0 and distance_m>=float(b.get("branch_end",_route_length()))) or (travel_direction()<0 and distance_m<=float(b.get("branch_start",0.0))):
 			branch_id=0
 			next=_pose(distance_m)
 	var actual_half: float=float(next.get("width",road_half*2.0))*0.5
@@ -515,7 +534,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 				speed_mps=0.0
 			else:
 				speed_mps*=clampf(0.48+0.10/(lateral_impact+0.1),0.48,0.80)
-		heading_error=-side*0.09*direction
+		if steering_assist: heading_error=-side*0.09*direction
 		_yaw_rate*=0.35
 	var load: float=maxf(throttle,brake*0.7 if speed_mps<-0.05 else 0.0)
 	engine_stress=clampf(load*(0.58+maxf(0.0,grade)*2.2+load_ratio*0.27),0.0,1.0)

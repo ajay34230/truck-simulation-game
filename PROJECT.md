@@ -1,5 +1,5 @@
 # Truck Delivery Simulator – Beyond Roads
-## Current developer handoff: v0.4 realism foundation
+## Current developer handoff: v0.5 driving and camera update
 
 **Current checkpoint:** [PROJECT_STATUS.md](PROJECT_STATUS.md) · [RESEARCH_NOTES.md](RESEARCH_NOTES.md) · [PHYSICS_SPEC.md](PHYSICS_SPEC.md) · [ASSET_REGISTRY.md](ASSET_REGISTRY.md) · [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [TEST_RESULTS.md](TEST_RESULTS.md) · [KNOWN_ISSUES.md](KNOWN_ISSUES.md) · [HANDOFF.md](HANDOFF.md). The v0.3 baseline below remains historical and useful for regression.
 
