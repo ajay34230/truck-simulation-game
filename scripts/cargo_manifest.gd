@@ -299,7 +299,7 @@ static func validate(data: Variant,name: String,weight: float,route_length: floa
 		for key in ["s","branch","qty","ruined"]:
 			var val: Variant=p.get(key,null)
 			if not (val is int or val is float) or not is_finite(float(val)):return {}
-		if float(p.s)<0.0 or float(p.s)>route_length or float(p.branch)!=floor(float(p.branch)) or int(p.branch)<0 or int(p.branch)>1300 or float(p.qty)!=floor(float(p.qty)) or int(p.qty)<=0 or int(p.qty)>240 or float(p.ruined)!=floor(float(p.ruined)) or int(p.ruined)<0 or int(p.ruined)>int(p.qty):return {}
+		if float(p.s)<0.0 or float(p.s)>route_length or float(p.branch)!=floor(float(p.branch)) or int(p.branch)<0 or int(p.branch)>99999 or float(p.qty)!=floor(float(p.qty)) or int(p.qty)<=0 or int(p.qty)>240 or float(p.ruined)!=floor(float(p.ruined)) or int(p.ruined)<0 or int(p.ruined)>int(p.qty):return {}
 		sum+=int(p.qty)
 	if sum>int(output.lost):return {}
 	output.packets=entries.duplicate(true)

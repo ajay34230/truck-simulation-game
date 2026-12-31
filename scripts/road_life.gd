@@ -35,6 +35,18 @@ func setup(world: Node) -> void:
 	for file: String in ANIMALS[int(world.region_id)]:
 		for one: String in (GOATS if file=="goat" else [file] as Array[String]): _scene(_path(one))
 
+## The next region: its people and animals are read one at a time while the truck is in the tunnel.
+func move_over(world: Node) -> void:
+	_world = world; clear()
+	for file: String in _scenes.keys():
+		if not file.begins_with("people/"): _scenes.erase(file)
+
+func files() -> Array[String]:
+	var out: Array[String] = []
+	for file: String in ANIMALS[int(_world.region_id)]:
+		for one: String in (GOATS if file=="goat" else [file] as Array[String]): out.append(_path(one))
+	return out
+
 func clear() -> void:
 	for id: int in _people.keys(): _send_home(id)
 	_drop_herd(); events.clear(); _left = _rng.randf_range(350.0,800.0); _road = -1

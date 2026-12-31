@@ -5,6 +5,7 @@ extends MountainWorld
 ## The junction mouth belongs to this road: two round edges from the other road's edge to its own.
 
 const Surfaces = preload("res://scripts/road_surface.gd")
+const Tunnel = preload("res://scripts/tunnel_shape.gd")
 const PAINT := {"asphalt":"#3d4142","concrete":"#85898a","dirt":"#7d6243","gravel":"#8a8376","mud":"#5f4a33","rocky":"#7b6a58","sand":"#b69a6c","snow":"#b3c3ca","wet":"#39433f"}
 const PAD: float = 45.0 # half length of a junction pad on this road
 
@@ -18,7 +19,7 @@ func open(main: MountainWorld, id: int) -> void:
 	_region.surface = info.surface; _region.friction = float(Surfaces.PROFILES[info.surface][0])
 	_region.width = maxf(6.4,float(_region.width)*(0.88 if str(info.surface) in ["dirt","mud","rocky","sand","snow"] else 0.95))
 	_region.road = Color(PAINT[info.surface])
-	total_length = float(info.length); _chunk_count = ceili(total_length/CHUNK_LENGTH)
+	total_length = float(info.length); _chunk_count = ceili(drawn_length()/CHUNK_LENGTH)
 	_quality_index = main._quality_index; _density_override = main._density_override
 	main.add_child(self)
 	_ensure_route()
@@ -26,6 +27,14 @@ func open(main: MountainWorld, id: int) -> void:
 func _ready() -> void: pass
 
 func _is_paved() -> bool: return str(info.surface) in ["asphalt","concrete","wet"]
+
+## The road beyond this metre is a tunnel to the next region: smooth, paved and drawn by tunnel_tube.gd.
+func drawn_length() -> float: return float(info.portal) if float(info.portal)>0.0 else total_length
+
+func _main_pose(s: float) -> Dictionary:
+	var p: Dictionary = super._main_pose(s)
+	if _is_tunnel(s): p.surface = "asphalt"; p.friction = 0.92
+	return p
 
 func has_start_wall() -> bool: return info.start.is_empty()
 func has_end_wall() -> bool: return info.end.is_empty()
@@ -38,7 +47,12 @@ func _ensure_route() -> void:
 	_tunnel = Vector2(-100.0,-100.0)
 	mouths.assign(map.joins(road_id))
 	for m: Dictionary in mouths: _add_pad(float(m.s),PAD,24.0)
-	if has_end_wall(): _turning_bays.append({"id":_turning_bays.size()+1,"center":total_length-45.0,"start":total_length-105.0,"end":total_length+60.0,"flat_start":total_length-72.0,"flat_end":total_length+20.0,"width":TURN_BAY_WIDTH,"heading":0.0})
+	if float(info.portal)>0.0:
+		# A lay-by in front of the tunnel, and a bay to turn round in its middle.
+		var mouth: float = info.portal; var mid: float = mouth+Tunnel.LENGTH*0.5
+		_tunnel = Vector2(mouth,total_length)
+		_turning_bays.append({"id":_turning_bays.size()+1,"center":mouth-85.0,"start":mouth-140.0,"end":mouth-30.0,"flat_start":mouth-110.0,"flat_end":mouth-60.0,"width":TURN_BAY_WIDTH,"heading":0.0})
+		_turning_bays.append({"id":_turning_bays.size()+1,"center":mid,"start":mid-Tunnel.BAY_END,"end":mid+Tunnel.BAY_END,"flat_start":mid-Tunnel.BAY_FLAT,"flat_end":mid+Tunnel.BAY_FLAT,"width":Tunnel.BAY*2.0,"heading":0.0})
 	if float(info.bridge)>0.0:
 		_bridge = {"id":0,"start":float(info.bridge)-15.0,"end":float(info.bridge)+15.0,"width":float(_region.width),"detour_side":1.0}
 	_positions = map.line(road_id).duplicate()
@@ -57,9 +71,11 @@ func _add_pad(at: float, reach: float, wide: float) -> void:
 	_turning_bays.append({"id":_turning_bays.size()+1,"center":at,"start":at-reach,"end":at+reach,"flat_start":at-26.0,"flat_end":at+26.0,"width":wide,"heading":0.0})
 
 func _road_width(s: float) -> float:
+	if float(info.portal)>0.0 and s>=float(info.portal): return Tunnel.half_width(s-float(info.portal))*2.0
 	var base: float = float(_region.width)+0.35*sin(s/210.0+float(road_id))
 	var bay: Dictionary = _turning_bay_at(s)
-	return lerpf(base,float(bay.width),_bay_blend(s,bay)) if not bay.is_empty() else base
+	if not bay.is_empty(): base = lerpf(base,float(bay.width),_bay_blend(s,bay))
+	return lerpf(base,Tunnel.HALF*2.0,smoothstep(float(info.portal)-28.0,float(info.portal)-6.0,s)) if float(info.portal)>0.0 else base
 
 func _bridge_at(s: float) -> Dictionary:
 	return _bridge if not _bridge.is_empty() and s>=float(_bridge.start) and s<float(_bridge.end) else {}
@@ -69,7 +85,7 @@ func hazard_at(s: float) -> Dictionary:
 	if h.is_empty(): return {}
 	h.center = float(h.center)-float(road_id)*37.0
 	var c: float = h.center
-	if c<90.0 or c>total_length-130.0 or not mouth_near(c,75.0).is_empty(): return {}
+	if c<90.0 or c>drawn_length()-130.0-(45.0 if float(info.portal)>0.0 else 0.0) or not mouth_near(c,75.0).is_empty(): return {}
 	if not _bridge.is_empty() and absf(c-float(info.bridge))<35.0: return {}
 	for p: Dictionary in map.place_on(road_id):
 		if absf(float(p.s)-c)<45.0: return {}
@@ -180,7 +196,7 @@ func _surroundings(chunk: Node3D, start: float, end: float) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE+road_id*7717+int(start)*13+region_id*99991
 	var kit := SceneKit.new(); var others: Array[Vector3] = _roads_near(start,end)
 	var clear: Callable = func(s: float, x: float, z: float, reach: float) -> bool:
-		if s>total_length-6.0 or not _bridge.is_empty() and absf(s-float(info.bridge))<34.0: return false
+		if s>drawn_length()-6.0 or not _bridge.is_empty() and absf(s-float(info.bridge))<34.0: return false
 		for q: Vector3 in others:
 			if Vector2(q.x-x,q.z-z).length()<q.y+reach: return false
 		for w: Array in land.water:

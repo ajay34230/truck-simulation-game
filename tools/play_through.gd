@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays whole missions the way a player does: menu offer, driving with gas, brake and steering,
-## loading, tying down, every stop, check posts, detours, region gates, pay. Headless:
+## loading, tying down, every stop, check posts, detours, tunnels to other regions, pay. Headless:
 ##   godot --headless --path . --script res://tools/play_through.gd -- types=supply,fast regions=0,3 seed=1
 ## Prints one PLAY line per mission. Nothing is put in place by hand: the truck drives all the way.
 const Main = preload("res://scenes/main.tscn")

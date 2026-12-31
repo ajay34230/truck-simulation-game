@@ -87,6 +87,8 @@ const ExtraCoins = preload("res://scripts/extra_coins.gd")
 const Places = preload("res://scripts/places.gd")
 const Trucks = preload("res://scripts/fleet.gd")
 const Beside = preload("res://scripts/roadside.gd")
+const RegionSwapScript = preload("res://scripts/region_swap.gd")
+var tunnels: RegionSwapScript = RegionSwapScript.new() # changes the region inside a tunnel
 var delivery_phase: String = "menu"
 var dock: Dock = Dock.new()
 var _dock_items_shown: int = -1
@@ -169,6 +171,7 @@ func _ready() -> void:
 	weather.setup(self,world,truck,camera)
 	cargo_visuals=preload("res://scripts/cargo_visuals.gd").new()
 	add_child(cargo_visuals); cargo_visuals.setup(self,world,truck)
+	tunnels.setup(self); add_child(tunnels)
 	cockpit = CockpitScript.new()
 	add_child(cockpit)
 	ui = UIScript.new()
@@ -301,6 +304,7 @@ func _build_audio() -> void:
 	add_child(horn_audio)
 	sounds = AudioScript.new()
 	add_child(sounds)
+	tunnels.add_echo([engine_audio,horn_audio,sounds.scrape]+sounds._voices)
 
 func _show_menu(page: String = "home") -> void:
 	delivery_phase = "menu"
@@ -380,6 +384,8 @@ func _offer_view(job: Dictionary) -> Dictionary:
 	if with.is_empty(): view.missing = Missions.missing(job,trucks)
 	view.minutes = maxi(1,roundi(Missions.trip_seconds(Missions.ways(job),maxi(0,view.truck),{},Missions.heaviest(job))/60.0))
 	view.place = str(Regions.REGIONS[int(job.region)].name)
+	var ends: int = int(job.stops[-1 if not job.has("back") else 0].region)
+	if ends != int(job.region): view.place = "%s → %s" % [Kit.t(view.place),Kit.t(str(Regions.REGIONS[ends].name))]
 	return view
 
 func _route_stops() -> Array:
@@ -554,7 +560,7 @@ func _target() -> float: return float(_target_spot().s)
 func _road(): return truck.road_world()
 
 ## The truck's place for goods that fell off: every road and bypass has its own number.
-func _lane() -> int: return int(truck.branch_id)+100*int(truck.road_id)
+func _lane() -> int: return int(truck.branch_id)+100*int(truck.road_id)+10000*posmod(int(world.region_id)-int(_job().get("region",0) if delivery_phase != "quick" else quick_config.get("region",0)),10)
 
 func _start_contract(payload: Dictionary = {}) -> void:
 	if delivery_phase != "menu": return
@@ -646,7 +652,7 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	if phase != "quick": weather.set_time(TripRules.time_of_day(journey_id))
 	truck.weather_grip=1.0;truck.weather_wind=0.0
 	truck.set_realtime_shadows(sun.shadow_enabled)
-	world.follow(int(truck.road_id),start,true)
+	world.follow(int(truck.road_id),start,true); tunnels.reset()
 	camera_mode = int(settings_values.get("default_camera",0))
 	camera_yaw=0.0; camera_pitch=0.0
 	headlights = int(weather.time_of_day) == 3
@@ -1409,7 +1415,7 @@ func _return_to_menu(page: String = "home") -> void:
 	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
 	truck.reset_at(0.0)
 	traffic.reset(0.0)
-	world.follow(0,0.0,true)
+	world.follow(0,0.0,true); tunnels.reset()
 	guide.clear(); first_bill = {}
 	camera_mode = 0
 	_show_menu(page)
@@ -1508,7 +1514,7 @@ func _recover() -> void:
 	cargo_work.clear()
 	if dock.busy(): dock.cancel(); truck.set_cargo(_owned_cargo_kg()); _show_dock_goods(0.0 if delivery_phase == "pickup" else 1.0)
 	truck.fuel = clampf(minf(float(truck.fuel),fuel),0.0,100.0)
-	world.follow(int(truck.road_id),float(truck.distance_m))
+	if tunnels.outside: world.follow(int(truck.road_id),float(truck.distance_m))
 	_update_camera(1.0,true)
 	_notify("Back on the road. The cargo got a little damage.")
 
@@ -1724,7 +1730,7 @@ func _physics_process(delta: float) -> void:
 	var previous_damage: float = float(truck.damage)
 	var previous_cargo: float = float(truck.cargo_condition)
 	weather.tick(delta)
-	weather.apply_rules(run_rules)
+	weather.apply_rules(run_rules); tunnels.shelter()
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
 	life.step(delta,truck,traffic,_target_spot() if _is_mission() else {})
@@ -1749,7 +1755,7 @@ func _physics_process(delta: float) -> void:
 		var cargo_enabled: bool=bool(run_rules.get("cargo_damage",true))
 		var move_enabled: bool=bool(run_rules.get("cargo_movement",true))
 		var push: Vector2=truck.load_push if move_enabled else Vector2.ZERO
-		cargo_manifest.step(delta,push.y,push.x,float(truck.bump_g) if move_enabled else 0.0,damage_delta,float(truck.distance_m),_lane(),bool(truck.rolled_over) and move_enabled,cargo_enabled,1.0,absf(float(truck.speed_mps))*delta if move_enabled else 0.0,float(truck.road_profile.get("roughness",0.025)),float(weather.soaking))
+		cargo_manifest.step(delta,push.y,push.x,float(truck.bump_g) if move_enabled else 0.0,damage_delta,float(truck.distance_m),_lane(),bool(truck.rolled_over) and move_enabled,cargo_enabled,1.0,absf(float(truck.speed_mps))*delta if move_enabled else 0.0,float(truck.road_profile.get("roughness",0.025)),float(weather.soaking)*(1.0-tunnels.cover))
 		_step_cargo_work(delta)
 		if before_count!=cargo_manifest.remaining():
 			truck.set_cargo(cargo_manifest.loaded_mass())
@@ -1764,8 +1770,7 @@ func _physics_process(delta: float) -> void:
 	_ask_for_service(delta)
 	active_time += delta
 	_drivers_work(delta)
-	world.follow(int(truck.road_id),float(truck.distance_m))
-	_watch_gate()
+	tunnels.step(delta)
 	if truck.rolled_over and message_timer <= 0.0:
 		_notify("The truck rolled over! Press Recover.", 4.0)
 	if not TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps)).is_empty(): _ask_for_help(); return
@@ -1826,7 +1831,7 @@ func _process(delta: float) -> void:
 		_turn_timer = 0.4
 		if SafeArea.refresh(get_tree()): ui.screen_turned()
 	_step_sounds()
-	sounds.update(delta,settings_values,not paused and delivery_phase in ["pickup","drive","quick"],float(truck.speed_mps),int(weather.target))
+	sounds.update(delta,settings_values,not paused and delivery_phase in ["pickup","drive","quick"],float(truck.speed_mps),int(weather.target) if tunnels.cover < 0.4 else 0)
 	if not paused and delivery_phase not in ["menu","complete"]:
 		var drag: Vector2 = ui.consume_camera_drag()
 		if drag.length_squared()>0.0:
@@ -1853,6 +1858,7 @@ func _process(delta: float) -> void:
 		watch_speed(float(now-_last_frame_usec)/1000.0)
 		_last_frame_usec = now
 	_follow_view(delta)
+	tunnels.light()
 
 func _update_camera(delta: float, snap: bool) -> void:
 	var xform: Transform3D = truck.global_transform
@@ -1958,7 +1964,7 @@ func _update_dashboard() -> void:
 	if delivery_phase in ["pickup","drive","quick"] and action_override.is_empty() and not str(truck.road_warning).is_empty() and bool(settings_values.get("driving_warnings",true)):
 		objective=str(truck.road_warning)
 	elif delivery_phase in ["pickup","drive","quick"] and action_override.is_empty() and bool(settings_values.get("driving_warnings",true)):
-		var caution: String=weather.warning(float(truck.speed_mps))
+		var caution: String=weather.warning(float(truck.speed_mps)) if tunnels.cover < 0.4 else ""
 		if not caution.is_empty(): objective=caution
 	if not bridge.is_empty() and delivery_phase in ["drive","quick"]:
 		var active_branch: int = int(truck.get("branch_id"))
@@ -2042,6 +2048,10 @@ func _directions(otherwise: String) -> String:
 	if metres < 45.0 and guide.gate < 0: return otherwise
 	if guide.wrong_way(float(truck.speed_mps),float(truck.heading_error)): return "Wrong way. Stop, then press TURN ROUND."
 	if _can_turn_round(): return "The next stop is behind you. Press TURN ROUND."
+	if guide.gate >= 0 and int(world.map.roads[int(truck.road_id)].gate) == guide.gate:
+		var there: String = Kit.t(str(Regions.REGIONS[guide.gate].name)); var mouth: float = -tunnels.depth()
+		if mouth <= 0.0: return "%s %s" % [Kit.t("Tunnel to"),there]
+		if mouth < 900.0: return "%s %d m · %s" % [Kit.t("Tunnel in"),roundi(mouth/10.0)*10,there]
 	var next: Dictionary = guide.turn(int(world.region_id))
 	if not next.is_empty() and float(next.in) < 450.0 and float(next.side) != 0.0:
 		return "%s %d m · %s" % [Kit.t("Turn left in" if float(next.side) < 0.0 else "Turn right in"),roundi(float(next.in)/10.0)*10,Kit.t(str(world.map.roads[int(next.road)].name))]
@@ -2056,28 +2066,23 @@ func _map_marks() -> Array:
 			out.append([Vector2(at.x,at.z),2 if i == stop_index and delivery_phase == "drive" else (0 if i < stop_index else 1)])
 	return out
 
-## At the end of a road to a neighbouring region the truck drives on over there.
-func _watch_gate() -> void:
-	var gate: int = int(world.map.roads[int(truck.road_id)].gate)
-	if gate < 0 or float(truck.distance_m) < float(_road().total_length)-46.0 or float(truck.speed_mps)*cos(float(truck.heading_error)) <= 0.0: return
-	_enter_region(gate)
-
-func _enter_region(to: int) -> void:
-	var from: int = int(world.region_id); var speed: float = absf(float(truck.speed_mps))
-	world.configure_region(to); _refresh_route_map(); traffic.setup(world); life.setup(world); last_region = to
-	var gate: Dictionary = world.map.gate_to(from)
-	truck.set_road(int(gate.road))
-	truck.reset_at(float(world.map.length(int(gate.road)))-52.0)
-	truck.heading_error = PI; truck.settle(_road().pose(truck.distance_m)); truck.speed_mps = minf(speed,8.0)
-	traffic.reset(float(truck.distance_m),int(gate.road)); traffic.density = int(run_rules.get("traffic_density",2))
-	weather.reset(to,int(quick_config.get("weather",0)) if delivery_phase == "quick" else _trip_weather(to))
+## The truck is in another region now, still inside the tunnel. region_swap.gd has moved everything.
+func arrived_in(to: int, _from: int) -> void:
+	last_region = to
+	var kind: int = _trip_weather(to)
+	# Free driving keeps the weather that was chosen, where such weather exists.
+	if delivery_phase == "quick" and WeatherScript.SKIES[to].any(func(part: Dictionary) -> bool: return part.has(int(quick_config.get("weather",0)))): kind = int(quick_config.get("weather",0))
+	weather.reset(to,kind)
 	if delivery_phase != "quick": weather.set_time(TripRules.time_of_day(journey_id))
-	world.follow(int(gate.road),float(truck.distance_m),true)
-	guide.clear(); smooth.pause(5.0); _build_minimap(); _show_cargo()
-	if delivery_phase == "drive": _show_stop()
-	_update_camera(1.0,true)
-	_notify("%s %s" % [Kit.t("Welcome to"),Kit.t(str(Regions.REGIONS[to].name))],4.0)
-	_autosave_now()
+	guide.clear(); _guide_timer = 0.0; smooth.pause(3.0)
+	if delivery_phase == "drive": _set_checkpoint(-1.0,false)
+	var jobs: Array[Callable] = [_refresh_route_map,_build_minimap,_show_cargo]
+	for file: String in life.files(): jobs.append(life._scene.bind(file))
+	if delivery_phase == "drive": jobs.append(_show_stop)
+	jobs.append(func() -> void: _notify("%s %s" % [Kit.t("Welcome to"),Kit.t(str(Regions.REGIONS[to].name))],4.0))
+	jobs.append(_autosave_now)
+	tunnels.soon(jobs)
+	tunnels.region_changed.emit(to,kind,int(weather.time_of_day))
 
 ## While goods go on or off, the outside camera turns to the workers and back again afterwards.
 var _watching: bool = false

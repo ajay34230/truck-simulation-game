@@ -146,7 +146,7 @@ const TEXT := {
 	"Factory":"कारखाना", "Farm":"खेत", "Animal food company":"पशु आहार कंपनी", "Fuel company":"ईंधन कंपनी", "Harbour warehouse":"बंदरगाह का गोदाम", "Hill warehouse":"पहाड़ी गोदाम",
 	"Hotel":"होटल", "Village house":"गाँव का घर", "Jungle warehouse":"जंगल का गोदाम", "Market":"बाज़ार", "Milk plant":"दूध प्लांट", "Mine":"खान", "Canyon warehouse":"घाटी का गोदाम",
 	"Power station":"बिजलीघर", "Fuel pump":"पेट्रोल पंप", "Quarry":"पत्थर खदान", "Sawmill":"आरा मिल", "School":"स्कूल", "Building site":"निर्माण स्थल", "Snow warehouse":"बर्फ़ीला गोदाम",
-	"Village warehouse":"गाँव का गोदाम", "Region gate":"क्षेत्र का द्वार", "Stop":"पड़ाव",
+	"Village warehouse":"गाँव का गोदाम", "Region tunnel":"क्षेत्र की सुरंग", "Tunnel to":"सुरंग, आगे", "Tunnel in":"सुरंग", "The tunnel gate opens in a moment.":"सुरंग का द्वार थोड़ी देर में खुलेगा।", "Stop":"पड़ाव",
 	"Tighten load":"माल कसें",
 	"Take cover off":"तिरपाल हटाएँ",
 	"Rain is coming in. Cover the load.":"बारिश अंदर आ रही है। माल ढकें।",

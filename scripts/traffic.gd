@@ -83,6 +83,19 @@ func setup(w: Node) -> void:
 	fleet.warm()
 	reset(0.0)
 
+## The region changed inside a tunnel: vehicles in it stay where they are, seen from the other end.
+func move_over(new_world: Node, from: int, to: int, mouth: float, new_mouth: float, turned: bool, move: Transform3D) -> void:
+	world=new_world; bridge_locks.clear(); _bridge_wait.clear(); _bridge_hold.clear(); turn_asked={}
+	_areas.clear(); _area_road=-1; _signal_at=Vector2(-1,-1); _was_road=-1
+	for i in range(active_count):
+		if waiting[i]>0.0: continue
+		if roads[i]!=from or positions[i]<mouth: _hide(i,0.5+0.4*float(i)); continue
+		roads[i]=to; turning[i]={}; asked[i]=-1.0; _blend[i]=1.0
+		positions[i]=new_mouth+(TunnelShape.LENGTH-(positions[i]-mouth) if turned else positions[i]-mouth)
+		if turned: directions[i]=-directions[i]; lanes[i]=-lanes[i]; lane_rates[i]=-lane_rates[i]
+		actors[i].global_transform=move*actors[i].global_transform
+	_look_at_road(to)
+
 # --- The road network ----------------------------------------------------------
 
 func _road(id: int) -> Node:
