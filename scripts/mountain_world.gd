@@ -219,6 +219,7 @@ func road(id: int) -> MountainWorld:
 		_ensure_route()
 		var made: MountainWorld = load("res://scripts/side_road.gd").new()
 		made.open(self,id); _others[id] = made
+		made._thinning = _thinning
 	return _others[id]
 
 func network() -> RoadMap:
@@ -566,9 +567,10 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 			var line: PackedVector3Array = view.lines[r]; var count: int = ceili(float(line.size()-1)/50.0)
 			for c in count:
 				var gap: float = 1.0e9
-				if r==id and c>=here-STREAM_BEHIND+1 and c<=here+STREAM_AHEAD-1: gap = absf(float(c-here))*CHUNK_LENGTH*0.7
+				var along: bool = r==id and c>=here-STREAM_BEHIND+1 and c<=here+STREAM_AHEAD
+				if along: gap = absf(float(c-here))*CHUNK_LENGTH*0.7
 				for i: int in [c*50,c*50+12,c*50+25,c*50+38,mini(c*50+50,line.size()-1)]: gap = minf(gap,at.distance_to(line[mini(i,line.size()-1)])-30.0)
-				if gap<NEAR_ROAD or (r==id and gap<1.0e8): gaps[Vector2i(r,c)] = gap
+				if gap<NEAR_ROAD or along: gaps[Vector2i(r,c)] = gap
 		for r in map.roads.size():
 			if r>0 and not _others.has(r): continue
 			var w: MountainWorld = road(r)
@@ -578,10 +580,14 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 			if key.x>0 and not _others.has(key.x) or not road(key.x)._active_chunks.has(key.y): _stream_wanted.append(key)
 		_stream_wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return float(gaps[a])<float(gaps[b]))
 	var made: int = 0
-	var spread: bool = build_in_pieces and is_inside_tree() and not all_now
-	while not _stream_wanted.is_empty() and (not spread or pieces_waiting()==0) and (all_now or made<1):
-		var key: Vector2i = _stream_wanted.pop_front()
-		road(key.x)._load_chunk(key.y,spread); made += 1
+	var pieces: bool = build_in_pieces and not all_now
+	while not _stream_wanted.is_empty() and (all_now or made<1):
+		# In pieces only one chunk is under way at a time, unless the truck is already close to it.
+		var key: Vector2i = _stream_wanted.front()
+		var close: bool = view.lines[key.x][mini(key.y*50+25,view.lines[key.x].size()-1)].distance_to(at)<190.0
+		if pieces and not close and _anything_waiting(): break
+		_stream_wanted.pop_front()
+		road(key.x)._load_chunk(key.y,pieces and not close); made += 1
 	var loaded: Dictionary = {}
 	for r in map.roads.size():
 		if r==0 or _others.has(r):
@@ -595,11 +601,18 @@ func _chunk_gap(c: int, at: Vector3) -> float:
 	for i: int in [c*50,c*50+12,c*50+25,c*50+38,c*50+50]: gap = minf(gap,at.distance_to(_positions[mini(i,_positions.size()-1)])-30.0)
 	return gap
 
-func _load_chunk(c: int, spread: bool) -> void:
+func _anything_waiting() -> bool:
+	if not _building.is_empty(): return true
+	for other: MountainWorld in _others.values():
+		if not other._building.is_empty(): return true
+	return false
+
+func _load_chunk(c: int, spread: bool = false) -> void:
 	_ensure_route(); _ensure_resources()
 	if _active_chunks.has(c) or c<0 or c>=_chunk_count: return
 	var chunk: Node3D = _new_chunk(c)
 	_active_chunks[c] = chunk; add_child(chunk)
+	spread = spread and is_inside_tree()
 	if spread: _building[chunk.get_instance_id()] = true; _slice_start = Time.get_ticks_usec()-SLICE_USEC
 	_fill_chunk(c,chunk,spread)
 	if not spread: _apply_chunk_quality(chunk)

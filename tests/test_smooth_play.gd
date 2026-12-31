@@ -51,9 +51,9 @@ func _game()->void:
 	main._start_quick({"truck":0,"region":0,"traffic":3})
 	for i in 3: await process_frame
 	var t=main.traffic;var w=main.weather
-	check(main.sun.shadow_enabled and t.active_count==6 or t.active_count==0,"starts as chosen")
+	check(main.sun.shadow_enabled and t.active_count==4 or t.active_count==0,"starts as chosen")
 	main.truck.reset_at(400.0);t.reset(400.0);t.step(0.03,main.truck,3)
-	check(t.active_count==6,"six vehicles at High traffic")
+	check(t.active_count==4,"four vehicles at High traffic outside the city")
 	var pay:float=float(main.run_rules.reward_multiplier);var sight:float=w.sight_m;var grip:float=float(main.truck.weather_grip)
 	play(33.4,7);play(50.0,4)
 	check(main.smooth.level==1 and not main.sun.shadow_enabled and is_equal_approx(main.get_viewport().scaling_3d_scale,1.0),"first the shadows and small plants")
@@ -64,10 +64,10 @@ func _game()->void:
 	check(is_equal_approx(w.sight_m,sight) and is_equal_approx(float(main.truck.weather_grip),grip),"weather sight and grip are untouched")
 	# Traffic goes last and never disappears in front of the player.
 	play(50.0,20);check(main.smooth.level==Smooth.LAST and t.share<0.5,"last step: less traffic")
-	var popped:=false;var fewest:=6
+	var popped:=false;var fewest:=12
 	for i in 6000:
 		var seen:Dictionary={}
-		for k in 6: seen[t.actors[k]]=t.actors[k].visible and t.positions[k]>main.truck.distance_m-85.0
+		for k in t.active_count: seen[t.actors[k]]=t.actors[k].visible and t.positions[k]>main.truck.distance_m-85.0
 		var before:int=t.active_count
 		main.truck.distance_m=minf(main.truck.distance_m+0.4,4000.0);t.step(0.033,main.truck,3)
 		for k in range(t.active_count,before):

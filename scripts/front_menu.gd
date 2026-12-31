@@ -41,6 +41,7 @@ const Ledger = preload("res://scripts/cargo_manifest.gd")
 const Heat = preload("res://scripts/part_heat.gd")
 const RESTRAINTS := ["rope","straps","chains","net","container"]
 
+var trip_fines: int = 0 # taken on the way, shown on the receipt
 var kit := Kit.new()
 var _screen: Control
 var _dialog: Control
@@ -917,6 +918,7 @@ func _delivery_details(body: BoxContainer) -> void:
 	var trip := kit.box(_grown_panel(columns),true,10)
 	_stat_line(trip,"Cargo",str(_data.get("cargo","")))
 	_stat_line(trip,"Driven","%s / %s" % [_km(_number("distance")),_km(_number("destination",10000.0))],AMBER)
+	if trip_fines > 0: _stat_line(trip,"Traffic fines","−%d" % trip_fines,RED)
 	_stat_line(trip,"Time",_duration(_number("elapsed")))
 	_stat_line(trip,"Cargo condition","%.0f%%" % _number("cargo_condition",100.0),GREEN)
 	var manifest: Dictionary = _data.get("cargo_manifest",{})
@@ -1079,6 +1081,27 @@ func _quick_graphics(data: Dictionary) -> void:
 	_feedback_bar(stack)
 	if bool(now.get("lowered",false)): show_feedback("Automatic draws less right now to stay smooth.")
 
+## Out of fuel or broken down. Two answers only, so nothing can be missed.
+func show_help_call(data: Dictionary) -> void:
+	_clear(_data,"help_call",true)
+	var stack := _overlay_card(620,290 if int(data.price) > int(data.coins) else 262)
+	var fuel: bool = str(data.kind) == "fuel"
+	stack.add_child(kit.label("Out of fuel" if fuel else "The truck broke down",28,AMBER))
+	var text: String = "A helper brings enough fuel to go on." if fuel else "A helper patches the truck so it can go on. Repair it fully in the garage."
+	stack.add_child(kit.label(text,17,INK,true))
+	var price := int(data.price)
+	if price > 0:
+		var chips := kit.box(stack,false,10)
+		_metric(chips,"Price",str(price),AMBER)
+		_metric(chips,"Your coins",str(int(data.coins)))
+		if price > int(data.coins): stack.add_child(kit.label("The rest comes off your next pay.",15,MUTED,true))
+	var buttons := kit.box(stack,false,10)
+	var leave := kit.button("Give up trip",_send.bind("abandon",{}),false,Vector2(0,72))
+	kit.grow(leave); buttons.add_child(leave)
+	var call := kit.button("Call help",_send.bind("call_help",{}),true,Vector2(0,72))
+	kit.grow(call); buttons.add_child(call); _primary = call
+	_feedback_bar(stack)
+
 func show_completion(data: Dictionary) -> void:
 	_clear(data,"completion",true)
 	var stack := _overlay_card(900,508)
@@ -1117,9 +1140,12 @@ func show_completion(data: Dictionary) -> void:
 	_stat_line(pay,"Bonus","+%d" % int(data.get("bonus",_entry(sums,["bonus"],0))),GREEN)
 	var hire := int(_entry(sums,["container_fee"],0))
 	if hire > 0: _stat_line(pay,"Container hire","−%d" % hire,RED)
+	var late := int(_entry(sums,["late_deduction"],0))
+	if late > 0: _stat_line(pay,"Late","−%d" % late,RED)
 	var extra := int(_entry(sums,["multiplier_adjustment"],0))
 	if extra != 0: _stat_line(pay,"Difficulty","%+d" % extra,AMBER)
 	if has_items: _stat_line(pay,"Total","%d" % int(_entry(sums,["total"],0)),AMBER)
+	if int(data.get("help_paid",0)) > 0: _stat_line(pay,"Roadside help, rest","−%d" % int(data.help_paid),RED)
 	trip.add_child(kit.label("Trip",17,INK))
 	_stat_line(trip,"Time",_duration(float(data.get("elapsed",data.get("time",0.0)))))
 	_stat_line(trip,"Fuel used","%.1f%%" % float(data.get("fuel_used",data.get("fuel_consumed",100.0-float(data.get("fuel",100.0))))))

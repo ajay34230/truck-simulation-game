@@ -209,7 +209,7 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	if not _is_integer(difficulty_value,0,4) and not (difficulty_value is String and not difficulty_value.is_empty() and difficulty_value.length() <= 35): return {}
 	for key in ["fuel_sim","vehicle_damage","cargo_damage"]:
 		if not rules[key] is bool: return {}
-	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim","assist_penalty_applied"]:
+	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim","assist_penalty_applied","easy_driving"]:
 		if rules.has(key) and not rules[key] is bool:return {}
 	if not _is_integer(rules.traffic_density,0,4): return {}
 	if not rules.steering_assist is bool and not _is_number(rules.steering_assist,0,2): return {}
