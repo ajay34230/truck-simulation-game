@@ -3,15 +3,17 @@
   "update": "Rehash scripts; parse symbols only when hash changes.",
   "files": {
     "scripts/cargo_body.gd": {
-      "sha256": "3689bcf6ad33e2c35706097525646f960b371f6d8620d7dbdc3700c08332b1a4",
+      "sha256": "ef62c5109b4529d1906c38b3902d6313f552f03af3b9a48dd31413cb799e4eb4",
       "class": "CargoBody",
       "functions": [],
       "signals": [],
-      "preloads": [],
+      "preloads": [
+        "scripts/scene_kit.gd"
+      ],
       "public_state": []
     },
     "scripts/cargo_manifest.gd": {
-      "sha256": "32fe0a79414d3da4486ff743b9e8674f0e3d13afe7ec0b602f3d17a0e703f607",
+      "sha256": "c4d9b8f4c7dd66b8f772cd8c03905575e6195eda6c80386347dbcb51d5d89160",
       "class": "CargoManifest",
       "functions": [
         "setup",
@@ -103,7 +105,7 @@
       ]
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "10ea648c7fd953e142bc1ee0036cdbaf21c12375fdcd6e3f51cc34abcad5fbf5",
+      "sha256": "82a1702275b32ae13cf8413d11723944a488e1b98cb645b9bc0d098e264edcd4",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -116,22 +118,27 @@
         "_material",
         "_piece",
         "_build_interior",
+        "_put_on_dash",
         "_set_quality",
         "set_active",
         "_render_feed",
         "update_view",
+        "_show_outside",
+        "hide_outside",
         "_exit_tree"
       ],
       "signals": [],
       "preloads": [
+        "scripts/safe_area.gd",
         "scripts/safe_area.gd"
       ],
       "public_state": [
-        "show_dash_text"
+        "show_dash_text",
+        "outside"
       ]
     },
     "scripts/dock.gd": {
-      "sha256": "cb9e46bfb4bae3af9d54d1f281c24cf5933a26ea427f26fa8c121ff513d98c1d",
+      "sha256": "5812090882cc79d256a1a43a698d4d3c5d4e53dcb1affe85a0b19ad76eddf1c4",
       "class": "DeliveryDock",
       "functions": [
         "begin",
@@ -139,6 +146,7 @@
         "share",
         "moved",
         "step",
+        "skip",
         "cancel"
       ],
       "signals": [],
@@ -150,6 +158,33 @@
         "done"
       ]
     },
+    "scripts/dock_view.gd": {
+      "sha256": "66abeb5370c57e24db5bf6ecf46dba61748bb7c04a92a8c058748b14b8d1c022",
+      "class": "DockView",
+      "functions": [
+        "setup",
+        "_add_worker",
+        "_add_stack",
+        "_add_hose",
+        "_front",
+        "_tail",
+        "step",
+        "_pump",
+        "_stand"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/scene_kit.gd",
+        "scripts/cargo_body.gd"
+      ],
+      "public_state": [
+        "side",
+        "edge",
+        "loading",
+        "tank",
+        "workers"
+      ]
+    },
     "scripts/drive_input.gd": {
       "sha256": "641531aab8f0382f8f8f084327b36b9bd1f94fc08d73b1a7c50394c938554879",
       "class": "DriveInput",
@@ -159,19 +194,37 @@
       "public_state": []
     },
     "scripts/economy.gd": {
-      "sha256": "2f165ef801cd73166247081c674af3df62661e85279d49c4497c10a15e4594e6",
+      "sha256": "4bfb1905dae0674fa5f8c16117df8c706ef6cae867ed1fc5358543a6114bb026",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
         "_valid_contract",
         "load_progress",
         "save_progress",
+        "own",
+        "_empty_garage",
         "reset_career",
+        "_clear_career",
         "can_start",
+        "body",
+        "has_body",
+        "garage",
+        "buy_body",
+        "has_extra",
+        "extra",
+        "fit_extra",
+        "fit_body",
         "component_level",
         "capacity",
+        "body_room",
         "component_price",
         "truck_catalog",
+        "fuel_price",
+        "record_fuel",
+        "buy_fuel",
+        "give_coins",
+        "add_extra",
+        "use_test_career",
         "pay_help",
         "pay_fine",
         "_spend",
@@ -205,10 +258,14 @@
       "preloads": [
         "scripts/truck.gd",
         "scripts/part_service.gd",
-        "scripts/trip_rules.gd"
+        "scripts/trip_rules.gd",
+        "scripts/fleet.gd",
+        "scripts/missions.gd"
       ],
       "public_state": [
         "coins",
+        "save_path",
+        "truck_fuel",
         "owed",
         "owned",
         "upgrades",
@@ -217,6 +274,12 @@
         "truck_damage",
         "truck_wear",
         "upgrade_investments",
+        "bodies",
+        "extras",
+        "extras_owned",
+        "fitted",
+        "recent_pairs",
+        "done_jobs",
         "completed",
         "selected_truck",
         "selected_contract",
@@ -238,8 +301,26 @@
         "steering_assist"
       ]
     },
+    "scripts/extra_coins.gd": {
+      "sha256": "d80aba611fe13b4d7214cb323bfea0e8bc2a899a1422f06702639f9c70fec5a7",
+      "class": "ExtraCoins",
+      "functions": [],
+      "signals": [],
+      "preloads": [
+        "scripts/test_tools.gd"
+      ],
+      "public_state": []
+    },
+    "scripts/fleet.gd": {
+      "sha256": "09b1d4c000959ad57f9ce7c6f237268b0483b06cb75d4728220b67c0eff3190d",
+      "class": "Fleet",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/front_menu.gd": {
-      "sha256": "261c85c52f0edbee4770df54ab961001181b9269920364a1867742f15b402926",
+      "sha256": "1d41da0868e32b2c762fc4843684d443142bd1e676f370ffa5ddcbb1897e575f",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -282,6 +363,11 @@
         "show_home",
         "_drive_hint",
         "show_page",
+        "_offer_cards",
+        "_job_card",
+        "_missing_text",
+        "_offer_detail",
+        "_quick_missions",
         "_contracts_page",
         "_cargo_choices",
         "_quick_page",
@@ -291,6 +377,8 @@
         "_repair_rows",
         "_badge",
         "_paint_rows",
+        "_extra_rows",
+        "_body_rows",
         "_preview",
         "_career",
         "_achievements",
@@ -306,6 +394,9 @@
         "_show_load_plan",
         "_quick_graphics",
         "show_help_call",
+        "_watch",
+        "_extra_coins",
+        "extra_paid",
         "show_completion"
       ],
       "signals": [
@@ -319,34 +410,52 @@
         "scripts/safe_area.gd"
       ],
       "public_state": [
+        "trip_gifts",
         "trip_fines",
         "kit"
       ]
     },
     "scripts/game_audio.gd": {
-      "sha256": "5cec0e36adcb88882a95ee7045b0ab374e9db6dc7790c25433b803bb7efaf3b1",
+      "sha256": "e6d34400a862b996b66a42ad8f8b86e095f500378f305e184e59da8970be4fc2",
       "class": "GameAudio",
       "functions": [
         "_ready",
         "_player",
+        "cue",
+        "hit",
+        "choose_music",
+        "_next_song",
+        "song_count",
         "update"
       ],
       "signals": [],
       "preloads": [
         "assets/audio/music_road.wav",
         "assets/audio/wind.wav",
-        "assets/audio/rain.wav"
+        "assets/audio/rain.wav",
+        "assets/audio/hit_light.wav",
+        "assets/audio/hit_heavy.wav",
+        "assets/audio/hit_plastic.wav",
+        "assets/audio/crate.wav",
+        "assets/audio/paid.wav",
+        "assets/audio/scrape.wav",
+        "assets/audio/pour.wav"
       ],
       "public_state": [
         "music",
         "wind",
         "rain",
+        "scrape",
+        "pour",
+        "rubbing",
+        "pouring",
+        "played",
         "levels",
         "silent"
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "1486d7ba298efa06775da24f8b6ef45a119ef064495f4f76baff8d28f0220c5a",
+      "sha256": "a8c3062b0143f7afa3aafa7580831641b28760d0e717ebca0ced7546b839414e",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -436,7 +545,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "2151b555a945c842764db84235ebf6118aa594530cb741b2b1c5a96827c20651",
+      "sha256": "9d87d4076e9a16cdf5d58c5e31d3ddde985241a8ef64da67b6cacab4b5d9cb15",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -444,7 +553,7 @@
       "public_state": []
     },
     "scripts/journey_store.gd": {
-      "sha256": "12adcc11eb3e34b60fb55fbb55dd28afe20171d1f3bf2507b54f379f5169293d",
+      "sha256": "c55a861ef1da9c06842caf0ee12e090a293b33e1f6ce92a05eaba42f08debddd",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -468,12 +577,16 @@
         "scripts/part_heat.gd",
         "scripts/cargo_manifest.gd",
         "scripts/economy.gd",
-        "scripts/region_catalog.gd"
+        "scripts/region_catalog.gd",
+        "scripts/missions.gd",
+        "scripts/road_map.gd"
       ],
-      "public_state": []
+      "public_state": [
+        "prefix"
+      ]
     },
     "scripts/land_view.gd": {
-      "sha256": "fc54dd2f9465d896fab0e1d2a1ef50eeb8bb1c452341d3eb586235ff4bb6ddfd",
+      "sha256": "a5e27123c01c2fb6eaf56c95dda4a9a31a715fd37246ab809a8963eccf4a8871",
       "class": "LandView",
       "functions": [
         "setup",
@@ -485,6 +598,10 @@
         "_mesh",
         "_shape",
         "_make_tile",
+        "_make_plants",
+        "set_plants",
+        "_thin",
+        "_in_water",
         "_make_far",
         "_make_water"
       ],
@@ -501,7 +618,7 @@
       ]
     },
     "scripts/main.gd": {
-      "sha256": "b48eb4c84dd8383efb9db59f7f5bcf3b676d8b034c106e56a77a5f85e05b64c9",
+      "sha256": "22012f40b2fa609e16946c3ec4a4442ef51159dcabdc3f02686920933e526537",
       "class": null,
       "functions": [
         "_ready",
@@ -514,6 +631,8 @@
         "_show_menu",
         "_open_page",
         "_menu_data",
+        "_fill_offers",
+        "_offer_view",
         "_route_stops",
         "_home_camera",
         "_garage_camera",
@@ -530,9 +649,13 @@
         "_oldest_slot",
         "_claim_slot",
         "_job",
+        "_is_mission",
         "_plan_stops",
         "_stop",
+        "_target_spot",
         "_target",
+        "_road",
+        "_lane",
         "_start_contract",
         "_start_quick",
         "_begin_drive",
@@ -544,6 +667,9 @@
         "_remove_journey_copies",
         "_feedback",
         "_menu_request",
+        "_set_test_money",
+        "_may_have_extra",
+        "_extra_done",
         "_truck_has_saved_journey",
         "_reset_career",
         "_ask_for_service",
@@ -557,9 +683,12 @@
         "_save_and_apply",
         "_set_graphics",
         "_settings_request",
+        "_choose_songs",
+        "_songs_chosen",
         "_set_checkpoint",
         "_checkpoint_box",
         "_can_secure",
+        "_at_loading",
         "_show_cargo",
         "_can_work_on_cargo",
         "_cargo_work_allowed",
@@ -571,6 +700,7 @@
         "_dock_block",
         "_dock_reason",
         "_load_plan",
+        "_way_meets",
         "_start_loading",
         "_step_dock",
         "_loading_done",
@@ -579,6 +709,7 @@
         "_next_stop",
         "_show_stop",
         "_hand_over",
+        "_final_bill",
         "_show_dock_goods",
         "_notify",
         "_finish_delivery",
@@ -590,6 +721,7 @@
         "_toggle_headlights",
         "_recover",
         "_horn",
+        "_road_news",
         "_traffic_events",
         "_set_controls",
         "_set_quality",
@@ -607,10 +739,21 @@
         "_ask_for_help",
         "_help_price",
         "_call_help",
+        "_step_sounds",
         "_process",
         "_update_camera",
         "_camera_clearance",
-        "_update_dashboard"
+        "_update_dashboard",
+        "_at_pump",
+        "_pump_price",
+        "_step_pump",
+        "_way_left",
+        "_whole_left",
+        "_directions",
+        "_map_marks",
+        "_watch_gate",
+        "_enter_region",
+        "_watch_dock"
       ],
       "signals": [],
       "preloads": [
@@ -637,7 +780,19 @@
         "scripts/hindi_text.gd",
         "assets/audio/horn.wav",
         "scripts/dock.gd",
-        "scripts/cargo_visuals.gd"
+        "scripts/missions.gd",
+        "scripts/dock_view.gd",
+        "scripts/road_events.gd",
+        "scripts/road_life.gd",
+        "scripts/trip_guide.gd",
+        "scripts/test_tools.gd",
+        "scripts/extra_coins.gd",
+        "scripts/places.gd",
+        "scripts/fleet.gd",
+        "scripts/roadside.gd",
+        "scripts/cargo_visuals.gd",
+        "assets/audio/horn_deep.wav",
+        "assets/audio/horn_tune.wav"
       ],
       "public_state": [
         "trip_fines",
@@ -687,6 +842,15 @@
         "created_job",
         "stops",
         "stop_index",
+        "guide",
+        "first_bill",
+        "offers",
+        "quick_offers",
+        "chosen_offer",
+        "life",
+        "happenings",
+        "test_money",
+        "filling",
         "elapsed",
         "active_time",
         "camera_mode",
@@ -734,8 +898,24 @@
         "high_contrast"
       ]
     },
+    "scripts/missions.gd": {
+      "sha256": "0166854584a9fa5b2d068d02a828db2edca3f698ad9fb8a84b21ab08577311cf",
+      "class": "Missions",
+      "functions": [],
+      "signals": [],
+      "preloads": [
+        "scripts/road_map.gd",
+        "scripts/places.gd",
+        "scripts/cargo_manifest.gd",
+        "scripts/fleet.gd",
+        "scripts/part_service.gd",
+        "scripts/truck_powertrain.gd",
+        "scripts/road_surface.gd"
+      ],
+      "public_state": []
+    },
     "scripts/mountain_world.gd": {
-      "sha256": "4c2a04e7f83e90ec96aacf8a65bcf5413e89997d71f410869c15073d453a9bee",
+      "sha256": "54fcdbb21bdb5a6cbf01c9dd6b58780a999589a7c9e369d6a3cc473052d1f403",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -795,6 +975,7 @@
         "set_vegetation_density",
         "set_thinning",
         "_thin_next",
+        "_plant_share",
         "_apply_chunk_quality",
         "_update_chunk_camera_collider",
         "_add_ground_shape",
@@ -825,7 +1006,12 @@
         "_build_chunk",
         "_fill_chunk",
         "_add_mouth",
+        "_is_paved",
+        "_surroundings",
+        "_half_at",
         "_add_place",
+        "_add_gate",
+        "_add_label",
         "_add_junction_sign",
         "_scatter",
         "_add_edge",
@@ -872,6 +1058,33 @@
         "slowest_slice_usec"
       ]
     },
+    "scripts/net_map.gd": {
+      "sha256": "e1e9029a78016d80f1ff440e6cf0c6304b0b6ba547dddbddf240ffe9b5a0ddfe",
+      "class": "NetMap",
+      "functions": [
+        "setup",
+        "_draw"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/road_map.gd",
+        "scripts/trip_guide.gd"
+      ],
+      "public_state": [
+        "region",
+        "way",
+        "stops",
+        "truck"
+      ]
+    },
+    "scripts/own_music.gd": {
+      "sha256": "c46845bcf05d5c439821de87b30defcd1a248dfa070896544fca32d90c79bbfd",
+      "class": "OwnMusic",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/part_heat.gd": {
       "sha256": "9f02aa25e65acbb57f9328a8d1b2004861daecba22b09c7307a2a6354da0cd99",
       "class": "PartHeat",
@@ -883,6 +1096,14 @@
     "scripts/part_service.gd": {
       "sha256": "78fbb0a3404582052e314ae3a5fcb5ea50a477749ab34c2b790ec021fcd38cb1",
       "class": "PartService",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
+    "scripts/places.gd": {
+      "sha256": "a08de35e526f8bc6f113663249216367c7271e70fe27acf90600aa4f5f745596",
+      "class": "Places",
       "functions": [],
       "signals": [],
       "preloads": [],
@@ -926,13 +1147,81 @@
         "water"
       ]
     },
+    "scripts/road_events.gd": {
+      "sha256": "a4f98b39d17f9e11d39a56b5ea114c849e7e46f1194e605364f5b06648501b1a",
+      "class": "RoadEvents",
+      "functions": [
+        "clear",
+        "setup",
+        "closed",
+        "detour_pay",
+        "here",
+        "ahead",
+        "can_help",
+        "help",
+        "words",
+        "step",
+        "_watch_turn",
+        "_box",
+        "_take_down",
+        "_stand",
+        "_place",
+        "_cone",
+        "_build",
+        "_person",
+        "_play",
+        "_touch_cones"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/road_map.gd",
+        "scripts/traffic_fleet.gd"
+      ],
+      "public_state": [
+        "event",
+        "done",
+        "known",
+        "news",
+        "busy",
+        "helping"
+      ]
+    },
+    "scripts/road_life.gd": {
+      "sha256": "8600b056f69253905eedd9557ee7842ff13ddb99be808a6d9548631aea21cdf9",
+      "class": "RoadLife",
+      "functions": [
+        "setup",
+        "clear",
+        "_scene",
+        "_make",
+        "_play",
+        "step",
+        "_meet_people",
+        "_send_home",
+        "_drop_herd",
+        "_start_crossing",
+        "horn",
+        "_step_herd",
+        "_clear",
+        "_touches",
+        "_hit"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "events",
+        "share"
+      ]
+    },
     "scripts/road_map.gd": {
-      "sha256": "d48fe3fff79d8f43e0376abe37c87cd18d64ddd1d212a134bc04c80c969af181",
+      "sha256": "dbb1bd0faceaf6cabd9f420d429a945e855ee3fd1ad237f90e0f0c645f3c7ee5",
       "class": "RoadMap",
       "functions": [
         "_read",
         "joins",
         "length",
+        "gate_to",
+        "seconds",
         "has_road",
         "places_of",
         "place_on",
@@ -1028,8 +1317,43 @@
       "preloads": [],
       "public_state": []
     },
+    "scripts/scene_kit.gd": {
+      "sha256": "be40ba4237233a628f12989d8895db9513bb2ff64b90d68fbdfdafc8ce1fd83a",
+      "class": "SceneKit",
+      "functions": [
+        "spot",
+        "model",
+        "_put",
+        "box",
+        "pole",
+        "cone",
+        "ball",
+        "roof",
+        "log",
+        "lean",
+        "flush",
+        "_batch"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "origin",
+        "basis",
+        "shade",
+        "models",
+        "lists"
+      ]
+    },
+    "scripts/scenery.gd": {
+      "sha256": "ec5639182776be93048874770accec100e54b3deaa11708f024e2c485fbcbb6e",
+      "class": "Scenery",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/settings_manager.gd": {
-      "sha256": "768b41128087ad75329b9fc66b58c54349a8f274baad6020560a43bf52f8b90b",
+      "sha256": "c80ef9fcfbd57e7194b049ee3d9db9becac83d4b0123d5fb9fcf68797fd8686f",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -1064,12 +1388,13 @@
       ]
     },
     "scripts/settings_ui.gd": {
-      "sha256": "fcd4229c2cfa69512e5ab02463894257a2579ac051df187222d9120ef3b0a2b0",
+      "sha256": "41a2ff221895121bfc7829ac5123fce3e230a572c341bcf552fa17dfb7419ce0",
       "class": "SettingsUI",
       "functions": [
         "_ready",
         "show_settings",
         "hide_settings",
+        "refresh",
         "update_context",
         "is_open",
         "draft_values",
@@ -1091,6 +1416,7 @@
         "_select_category",
         "_entry",
         "_build_page",
+        "_build_songs",
         "_option_row",
         "_build_option",
         "_format_slider",
@@ -1119,11 +1445,12 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "63cffd341e29950f9fb3691ab3de3a6fae5811ff666c74a9d9033a4fe90aa966",
+      "sha256": "8c8c963c874fadbc5a1525a4b87c58c89f5694f9ecf971e521b5b54b976ba1f2",
       "class": "SideRoad",
       "functions": [
         "open",
         "_ready",
+        "_is_paved",
         "has_start_wall",
         "has_end_wall",
         "yard_spans",
@@ -1139,7 +1466,10 @@
         "own_mouth_lines",
         "_add_mouth",
         "_mouth_edge_piece",
-        "_near_s"
+        "_near_s",
+        "_scatter",
+        "_surroundings",
+        "_roads_near"
       ],
       "signals": [],
       "preloads": [
@@ -1171,8 +1501,16 @@
       "preloads": [],
       "public_state": []
     },
+    "scripts/test_tools.gd": {
+      "sha256": "205c7852a24828ba128f9ab544c413b6db7dcb7c774efab7919ae32aff6d90d3",
+      "class": "TestTools",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/traffic.gd": {
-      "sha256": "3375b075f5180bcd989617d06b0cef2a935c7536eeef01ff9fb856156c62ff52",
+      "sha256": "f114c052edc27c12f502aeaa02da74e0e5deda2c385abbf9b6350eb1dc374fb2",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -1261,6 +1599,7 @@
         "active_count",
         "events",
         "share",
+        "still",
         "clock"
       ]
     },
@@ -1294,6 +1633,28 @@
       "preloads": [],
       "public_state": []
     },
+    "scripts/trip_guide.gd": {
+      "sha256": "605cd8ec9f1356116e38be90c59324dd7a6e15aa7128658d924e4b3b59c7a0d0",
+      "class": "TripGuide",
+      "functions": [
+        "clear",
+        "update",
+        "left",
+        "turn",
+        "wrong_way",
+        "line"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/road_map.gd"
+      ],
+      "public_state": [
+        "way",
+        "beyond",
+        "closed",
+        "gate"
+      ]
+    },
     "scripts/trip_rules.gd": {
       "sha256": "03d07fffebf132807f9ff44b5b0e655ea0371df61d7f3b858debcb75786573bd",
       "class": "TripRules",
@@ -1303,7 +1664,7 @@
       "public_state": []
     },
     "scripts/truck.gd": {
-      "sha256": "f941720cc927b83e3286bcdd24fd25d35c4ee99d60925c0dc4bbda944d489dd0",
+      "sha256": "e31a78e4281b98ac50d53de86d867257d3ec7ed436c751e114022b4d76b193ef",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -1373,6 +1734,8 @@
         "_material",
         "_box",
         "_build_visual",
+        "_add_extras",
+        "_build_from_model",
         "_build_contact_shadow",
         "_wheel_piece",
         "_update_cargo_visual"
@@ -1385,13 +1748,17 @@
         "scripts/truck_suspension.gd",
         "scripts/part_service.gd",
         "scripts/part_heat.gd",
+        "scripts/truck_model.gd",
         "scripts/cargo_body.gd",
         "scripts/solid_contact.gd",
         "scripts/roadside.gd",
-        "scripts/trip_rules.gd"
+        "scripts/trip_rules.gd",
+        "scripts/fleet.gd"
       ],
       "public_state": [
         "model_id",
+        "frame",
+        "body",
         "cargo_kg",
         "upgrades",
         "distance_m",
@@ -1455,9 +1822,20 @@
         "sink",
         "water_depth",
         "wet_brakes",
+        "barriers",
+        "knock",
+        "rubbing",
         "last_hit",
         "hits"
       ]
+    },
+    "scripts/truck_model.gd": {
+      "sha256": "40e47b700b83edcd7102fdaaf7e1cb01032252cfe61c31783f5764caf5cd5357",
+      "class": "TruckModel",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
     },
     "scripts/truck_powertrain.gd": {
       "sha256": "b6848677192229ba7d5ad21fa108bb5cad687e34ec6dd81b45fc221ea62bb01d",
