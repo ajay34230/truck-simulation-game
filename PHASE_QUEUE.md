@@ -152,9 +152,9 @@ Owner's rules of the same day that bind these groups:
 ## G — UI, options and optimization
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| G01 | PENDING | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
-| G02 | PENDING | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
-| G03 | PENDING | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
+| G01 | DONE | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
+| G02 | DONE | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
+| G03 | DONE | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
 | G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
 | G05 | REALISM | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
 | G06 | PENDING | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
@@ -251,3 +251,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - C01 to C10 DONE (branch v0.7-cargo): tests/test_cargo_care.gd. The old model slid goods to the inside of a turn, and braking pushed them sideways; both are fixed. Measured: straps 0.68 tension after 3 km of good road, rope 0.47; the heavy truck tips at 0.46 g with its load 40 cm aside instead of 0.56 g; medicine open in heavy rain for 5 minutes is worth 47%, covered 100%. A review found six more faults (goods lost for good after a rollover, Recover message hidden, warning that never ended, container under a cover, free container, pick-up while on the side); all fixed with tests. No APK built, at the owner's request. NEXT: join with the off-road branch.
 - Cargo branch v0.7-cargo (3173beb) joined into v0.7-before-realism: 31 suites, 818 PASS lines, 0 failures.
 - D01, D02, D05, D06, D07, D08 DONE: scripts/dock.gd and 45 checks in tests/test_delivery.gd. Plan card before loading (items, weight, bridges too weak), 4 to 14 s of loading item by item, TIE DOWN before leaving, inspection, unloading, one payment. Driving off stops the work and nothing is lost, paid or doubled; a save during the work keeps the finished state only. Perfect, 4 damaged, 5 missing of 14 pay 464, 366, 303 coins on the first job. Boxes stand in for people and forklifts (D03, D04, D09 in realism).
+- G01, G02, G03 DONE: every rule switch acts on a real system and lowers the pay as before; new Lightning flashes and Tie down by itself; warnings on and off, tie-down on and off and saved weather tested in tests/test_delivery.gd (51 checks). No separate switch for heat: it follows Part wear, to keep the settings short.

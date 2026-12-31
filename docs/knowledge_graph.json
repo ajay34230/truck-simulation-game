@@ -420,7 +420,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "8c62aab59cbe4f85aef05280267a4e93005d2879b95ce40176f76257e4617527",
+      "sha256": "4c133c1dad25011a9d0b8acd3918989e2d250984eba164c2cd96f61125b6019a",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -456,7 +456,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "1b1a08988c5944f9accb332471f6cd26169fc4570de9693240320aae86bac2d3",
+      "sha256": "581fa2de49cb8f54a9f5100fd366244aeee694a28e546bb6facbc5ecf76bb526",
       "class": null,
       "functions": [
         "_ready",
@@ -787,7 +787,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "afa220b35fbade4c0b3bc8254633a19ebeb5e4f123e3f5072e46301636d56531",
+      "sha256": "65adcd69ec4a1ab0e5718f7cd18e6b1a369cfa45b150b329ad3c2dc78a56e48e",
       "class": "SettingsManager",
       "functions": [
         "_init",

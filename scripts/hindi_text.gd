@@ -63,6 +63,7 @@ const TEXT := {
 	"Brakes fading • stop and let them cool":"ब्रेक कमज़ोर • रुककर ठंडा होने दें", "Engine too hot • ease off the pedal":"इंजन बहुत गरम • पैडल हल्का करें",
 	"Brakes hot • go slower, let the engine hold":"ब्रेक गरम • धीमे चलें, इंजन से रोकें",
 	# Loading and unloading
+	"Tie down by itself":"माल अपने आप बँधे", "The depot ties your load after loading.":"चढ़ाई के बाद डिपो माल बाँध देता है।",
 	"Stop the truck fully first.":"पहले ट्रक पूरी तरह रोकें।", "Park nearer the middle of the zone.":"घेरे के बीच के पास खड़ा करें।", "Park straight along the road.":"ट्रक को सड़क के साथ सीधा खड़ा करें।",
 	"Loading. Stay stopped.":"माल चढ़ रहा है। रुके रहें।", "Loading # of #. Stay stopped.":"# / # चढ़ा। रुके रहें।", "Unloading # of #. Stay stopped.":"# / # उतरा। रुके रहें।",
 	"The truck moved, so loading stopped.":"ट्रक हिल गया, इसलिए चढ़ाई रुक गई।", "The truck moved, so unloading stopped.":"ट्रक हिल गया, इसलिए उतराई रुक गई।",

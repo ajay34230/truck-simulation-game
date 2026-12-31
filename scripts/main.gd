@@ -1042,6 +1042,7 @@ func _loading_done() -> void:
 	var loaded: Array = [cargo_manifest.original,roundi(cargo_manifest.loaded_mass())]
 	if _fresh_load: _notify("Loaded %d items, %d kg. Tie the load down before you leave." % loaded,5.0)
 	else: _notify("Loaded %d items, %d kg. Now follow the road." % loaded,5.0)
+	if _fresh_load and bool(settings_values.get("auto_tie",false)): _start_cargo_work("tighten")
 	_autosave_now(); _update_dashboard()
 
 func _hand_over() -> void:
