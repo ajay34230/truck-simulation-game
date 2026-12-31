@@ -1,8 +1,8 @@
 # Varieties, 31 December 2026
 
-**State:** light phone versions of 114 models are ready (`../approved/LIGHT_MODELS.md`). Trees, bushes and rocks, 129 to 146, are next.
+**State:** light phone versions of all 132 are ready (`../approved/LIGHT_MODELS.md`), pictures `l1` to `l9`. Bones for walking people and animals come later.
 
-Ajay, 31 Dec, 15:58 his time: "add varieties for now". **Approved: all 132, by Ajay, 31 December 2026, 16:14 his time ("All 132"). Nothing here is in the game or on GitHub yet.** Pictures: `shortlist/v1` to `v7` (the numbers go on after the 38 of ASSET_SHORTLIST.md).
+Ajay, 31 Dec, 15:58 his time: "add varieties for now". **Approved: all 132, by Ajay, 31 December 2026, 16:14 his time ("All 132"). Light copies are on GitHub (branch v0.8-free-models); nothing is in the game yet.** Pictures: `shortlist/v1` to `v7` (the numbers go on after the 38 of ASSET_SHORTLIST.md).
 
 - All are CC0: free in a paid game, no name needed. No sign-in, so we download them ourselves.
 - Mint models are made with its AI modeler: about 19,000 triangles, one mesh, about 2 MB. Before the game: reduce to about 2,000 to 6,000, pictures to 1024 or 512, split the wheels, take off anything that looks like a real badge.

@@ -1,6 +1,6 @@
 # Approved models, made ready for the phone
 
-Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more at 16:14, the hands at 16:49). Lists: `research/ASSET_SHORTLIST.md` (1 to 38) and `research/VARIETIES.md` (39 to 170). Made on a computer in Blender; not yet tried in Godot or on a phone. Nothing here is in the game yet: the realism work brings it in.
+Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more at 16:14, the hands at 16:49). Lists: `research/ASSET_SHORTLIST.md` (1 to 38) and `research/VARIETIES.md` (39 to 170). Made on a computer in Blender; loaded together in Godot 4.8 on a computer (Compatibility renderer, pictures l8 and l9): sizes, directions and see-through leaves are right. Not tried on a phone. Nothing here is in the game yet: the realism work brings it in.
 
 ## How the files are built
 - Real metres, Y up, standing on the ground. Vehicles face minus Z.
@@ -17,7 +17,7 @@ Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more 
 | 7 | 07-clouds | 5 clouds with see-through edges, cut from a real sky photo | 2 each |
 | 8 | 08-box-trailer | Box trailer 12.2 m, plain sides for paintings | 5,228 |
 | 10 | 10-off-road-truck | Off-road truck 6.9 m, three axles, canvas roof | 7,597 |
-| 39 to 170 | vehicles, houses, people, animals, goods | 114 light models, list in LIGHT_MODELS.md | 300 to 8,000 |
+| 39 to 170 | vehicles, houses, people, animals, goods, nature | all 132, in 142 files, list in LIGHT_MODELS.md | 150 to 8,000 |
 
 Clouds: 4 to 6 in the sky at most, because big see-through pictures cost speed. Tint them with the hour of the day. If the frame rate drops, clouds are not drawn (his rule).
 
@@ -29,4 +29,8 @@ Clouds: 4 to 6 in the sky at most, because big see-through pictures cost speed. 
 - The straw roofs of the dhaba and the farm stand had holes; a plain sheet closes them from below.
 - The shipping container has the size of a 20-foot one.
 - People and animals stand still. Bones for walking come later.
-- Still to do: trees, bushes and rocks (129 to 146).
+- Houses, people, animals and goods face plus Z. Only vehicles face minus Z.
+- Trees and bushes: `wood` is the cut trunk, `leaves` are see-through cards, each a real picture of its own part of the crown. Front and back faces are separate, so keep culling on. `NAME_far.glb` is the version for distance: two crossed pictures, 8 triangles.
+- For the leaves, import the picture with mipmaps and keep the alpha cut near 0.4, or far trees flicker. The big shade tree has a 2048 picture; use 1024 on weak phones.
+- Kinds with letters (`_a`, `_b`, `_c`) are different shapes of the same plant. Mossy stones hold six separate stones.
+- The test street (9 buildings, 7 vehicles, 6 people, 4 animals, 7 plants, 4 lamps) has 111,000 triangles. Far versions are needed for more than that.

@@ -94,6 +94,34 @@ Made by the scripts in `tools/`. Size is length x width x height in metres. Peop
 | 126 | Crow | animals/black_crow.glb | 700 | 88 | 0.44 x 0.17 x 0.38 |  |  |
 | 127 | Pigeon | animals/city_pigeon.glb | 640 | 83 | 0.33 x 0.14 x 0.30 |  |  |
 | 128 | Hen | animals/brown_hen.glb | 800 | 93 | 0.36 x 0.16 x 0.40 |  |  |
+| 129 | Wide shade tree | nature/jacaranda_tree.glb | 2,806 | 6100 | 15.43 x 18.31 x 19.11 |  |  |
+| 130 | Slim road tree | nature/tree_small_02.glb | 1,198 | 1658 | 2.76 x 1.55 x 3.91 |  |  |
+| 131 | Old village tree | nature/island_tree_01.glb | 1,292 | 1813 | 2.96 x 3.49 x 4.15 |  |  |
+| 132 | Dry land tree | nature/island_tree_02.glb | 1,166 | 1833 | 2.89 x 2.80 x 2.76 |  |  |
+| 133 | Pines A | nature/pine_tree_01_a.glb | 1,052 | 1619 | 4.76 x 5.11 x 17.54 |  |  |
+| 133 | Pines B | nature/pine_tree_01_b.glb | 1,044 | 1538 | 4.19 x 3.52 x 12.80 |  |  |
+| 133 | Pines C | nature/pine_tree_01_c.glb | 1,011 | 1665 | 3.78 x 4.12 x 15.18 |  |  |
+| 134 | Hill firs A | nature/fir_tree_01_a.glb | 982 | 1698 | 2.77 x 2.78 x 17.55 |  |  |
+| 134 | Hill firs B | nature/fir_tree_01_b.glb | 1,020 | 1632 | 2.59 x 2.57 x 12.52 |  |  |
+| 134 | Hill firs C | nature/fir_tree_01_c.glb | 1,058 | 1286 | 3.67 x 3.56 x 13.32 |  |  |
+| 135 | Green bushes A | nature/searsia_lucida_a.glb | 346 | 426 | 1.13 x 0.93 x 1.15 |  |  |
+| 135 | Green bushes B | nature/searsia_lucida_b.glb | 364 | 411 | 0.82 x 0.58 x 1.23 |  |  |
+| 135 | Green bushes C | nature/searsia_lucida_c.glb | 304 | 402 | 0.74 x 0.96 x 1.02 |  |  |
+| 136 | Dry bushes A | nature/wild_rooibos_bush_a.glb | 152 | 351 | 0.46 x 0.26 x 0.33 |  |  |
+| 136 | Dry bushes B | nature/wild_rooibos_bush_b.glb | 116 | 314 | 0.15 x 0.18 x 0.41 |  |  |
+| 136 | Dry bushes C | nature/wild_rooibos_bush_c.glb | 104 | 321 | 0.18 x 0.23 x 0.32 |  |  |
+| 137 | Leafy plants A | nature/didelta_spinosa_a.glb | 337 | 431 | 1.22 x 1.79 x 1.92 |  |  |
+| 137 | Leafy plants B | nature/didelta_spinosa_b.glb | 347 | 424 | 1.18 x 1.11 x 1.16 |  |  |
+| 137 | Leafy plants C | nature/didelta_spinosa_c.glb | 345 | 381 | 1.05 x 0.82 x 0.94 |  |  |
+| 138 | Big rock wall | nature/namaqualand_cliff_01.glb | 3,497 | 618 | 4.38 x 8.26 x 4.96 |  |  |
+| 139 | Hill side | nature/mountainside.glb | 3,999 | 913 | 5.23 x 10.20 x 10.50 |  |  |
+| 140 | Rock face | nature/rock_face_01.glb | 2,500 | 684 | 3.82 x 4.93 x 3.56 |  |  |
+| 141 | Rough boulder | nature/boulder_01.glb | 900 | 223 | 1.80 x 1.26 x 0.99 |  |  |
+| 142 | Brown boulder | nature/namaqualand_boulder_04.glb | 1,200 | 204 | 2.48 x 2.52 x 1.89 |  |  |
+| 143 | Mossy stones | nature/rock_moss_set_01.glb | 2,520 | 294 | 3.34 x 2.24 x 1.45 |  |  |
+| 144 | Gravel heap | nature/sand_rocks_small_01.glb | 2,600 | 327 | 3.87 x 4.60 x 0.51 |  |  |
+| 145 | Tree stump | nature/tree_stump_01.glb | 1,200 | 263 | 1.58 x 1.42 x 0.57 |  |  |
+| 146 | Fallen branch | nature/dead_tree_trunk_02.glb | 1,796 | 301 | 1.04 x 4.04 x 1.05 |  |  |
 | 147 | Bricks | goods/stack_of_bricks.glb | 2,150 | 250 | 1.27 x 1.28 x 1.10 |  |  |
 | 148 | Cement bag | goods/50kg_cement_bag.glb | 844 | 108 | 0.62 x 0.41 x 0.16 |  |  |
 | 149 | Concrete pipe | goods/concrete_pipe_section.glb | 500 | 87 | 1.14 x 2.25 x 1.20 |  |  |

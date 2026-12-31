@@ -10,6 +10,8 @@ for i,f in enumerate(F):
     new=[o for o in bpy.data.objects if o not in old]; bpy.context.view_layer.update()
     V=np.array([o.matrix_world@Vector(c) for o in new if o.type=='MESH' for c in o.bound_box]); c=(V.min(0)+V.max(0))/2; r=np.linalg.norm(V.max(0)-V.min(0))/2
     M=Matrix.Translation((i%cols*2.05,0,-(i//cols)*2.05))@Matrix.Rotation(math.radians(float(os.environ.get('PITCH','20'))),4,'X')@Matrix.Rotation(math.radians(float(y) if y else yaw),4,'Z')@Matrix.Scale(float(os.environ.get('ZOOM','1.12'))/r,4)@Matrix.Translation(-Vector(c))
+    for o in new:
+        if o.type=='MESH' and o.name.startswith(('leaves','far')): o.visible_shadow=False; o.visible_diffuse=False
     if os.environ.get('SPIN'):
         for o in new:
             if o.name.startswith(('wheel_','axle_')): o.matrix_world=o.matrix_world@Matrix.Rotation(math.radians(float(os.environ['SPIN'])),4,'X')
