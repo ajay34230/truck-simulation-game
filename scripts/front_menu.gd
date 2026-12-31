@@ -507,15 +507,14 @@ func _contracts_page(body: BoxContainer) -> void:
 	var detail := kit.box(side,true,5)
 	if contracts.is_empty(): return
 	var pick: Dictionary = contracts[chosen]
-	detail.add_child(kit.label(str(pick.get("name","")),23,INK,true))
-	detail.add_child(kit.label(str(pick.get("description","")),14,MUTED,true))
-	_stat_line(detail,"Cargo",str(pick.get("cargo","")))
-	_stat_line(detail,"Weight and distance","%d kg · %s" % [int(pick.get("cargo_kg",0)),_km(float(pick.get("distance",0.0)))])
-	_stat_line(detail,"Pay","%d coins" % int(pick.get("reward",0)),AMBER)
-	_stat_line(detail,"Road level","●".repeat(int(pick.get("difficulty",1)))+"○".repeat(maxi(0,3-int(pick.get("difficulty",1)))),AMBER)
-	var spring := Control.new()
-	kit.grow(spring,false,true)
-	detail.add_child(spring)
+	# The facts scroll when a language or text size needs more room, so START always stays on screen.
+	var facts := kit.scroll(detail,5)
+	facts.add_child(kit.label(str(pick.get("name","")),23,INK,true))
+	facts.add_child(kit.label(str(pick.get("description","")),14,MUTED,true))
+	_stat_line(facts,"Cargo",str(pick.get("cargo","")))
+	_stat_line(facts,"Weight and distance","%d kg · %s" % [int(pick.get("cargo_kg",0)),_km(float(pick.get("distance",0.0)))])
+	_stat_line(facts,"Pay","%d coins" % int(pick.get("reward",0)),AMBER)
+	_stat_line(facts,"Road level","●".repeat(int(pick.get("difficulty",1)))+"○".repeat(maxi(0,3-int(pick.get("difficulty",1)))),AMBER)
 	var can_carry := _owned(truck) and _capacity(truck) >= int(pick.get("cargo_kg",0))
 	var truck_row := kit.box(detail,false,8)
 	var truck_text := kit.label("%s\nCarries %d kg" % [_truck_name(truck),_capacity(truck)],15,INK if can_carry else RED,true)

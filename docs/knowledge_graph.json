@@ -168,7 +168,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "2389d03eca40bc676d5305373b41d0697e7d258a191e87b56875aeca9c9b427f",
+      "sha256": "616760964832567956d7ae1c2cc0bbc30570d8f186f5472a1022c6db5444030a",
       "class": "FrontMenu",
       "functions": [
         "_ready",
