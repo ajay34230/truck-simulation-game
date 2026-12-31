@@ -89,7 +89,7 @@ func warm() -> void:
 	for kind: String in TYPES: build(kind).free()
 
 ## Which paintings drive in which region, so that a phone holds only a few of them: sheet numbers of box trucks and buses.
-const LOCAL: Dictionary = {0:[2,4,7],1:[1,6,8,11],2:[1,8,12,14],3:[3,5,9],4:[2,7],5:[3,10,14],6:[4,9,13],7:[5,6,11],8:[10,12,13],9:[9,12,13]}
+const LOCAL: Dictionary = {0:[2,4,7],1:[6,11],2:[1,8,12,14],3:[3,5,9],4:[2,7],5:[3,10,14],6:[4,9,13],7:[5,6,11],8:[10,12,13],9:[9,12,13]}
 var region: int = -1: # -1: all
 	set(v):
 		if v!=region: paintings.clear()

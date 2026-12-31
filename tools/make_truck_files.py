@@ -3,7 +3,7 @@
 (NAME_c, _n, _orm .jpg; red of _orm = where the body paint is). Prints the mean brightness under the mask, which
 scripts/truck_model.gd needs to repaint the body.
 
-    python3 tools/make_truck_files.py FOLDER_WITH_GLB NAME assets/realism/trucks [legs] [white] [orange] [traffic]
+    python3 tools/make_truck_files.py FOLDER_WITH_GLB NAME assets/realism/trucks [legs] [white] [orange] [traffic] [glass=...]
 
 legs: lifts a trailer's landing legs, as they are on the road.
 white: the white cab is body paint too (the mask of the approved copy holds only the bed or tank); its brightness is "mean cab".
@@ -29,6 +29,14 @@ if "white" in sys.argv[4:]:
     lum = (rgb / 255) ** 2.2 @ np.array([0.2126, 0.7152, 0.0722], np.float32); own = bright * (1 - old); print(name, "mean cab", round(float((lum * own).sum() / own.sum()), 4), "mean rest", round(float((lum * old * (1 - bright)).sum() / (old * (1 - bright)).sum()), 4))
     mask = Image.fromarray((np.maximum(old, bright) * 255).astype(np.uint8))
 orm = Image.open(f"{out}/{name}_orm.jpg").convert("RGB").split(); Image.merge("RGB", (mask.resize(orm[1].size), orm[1], orm[2])).save(f"{out}/{name}_orm.jpg", quality=90)
+for word in sys.argv[4:]: # glass=x0,y0,x1,y1;... in parts of the picture: windows as blue as the body are glass, not paint
+    if not word.startswith("glass="): continue
+    pix = np.asarray(colour, np.float32).copy(); m2 = np.asarray(mask.resize(colour.size), np.float32).copy(); w, h = colour.size
+    for box in word[6:].split(";"):
+        x0, y0, x1, y1 = [int(float(k) * w) for k in box.split(",")]; part_ = pix[y0:y1, x0:x1]; dark = np.clip((136 - part_.max(2)) / 10, 0, 1)
+        m2[y0:y1, x0:x1] *= 1 - dark; grey = part_.mean(2, keepdims=True) * np.array([0.52, 0.58, 0.64]); pix[y0:y1, x0:x1] = part_ * (1 - dark[..., None]) + grey * dark[..., None]
+    colour = Image.fromarray(pix.astype(np.uint8)); colour.save(f"{out}/{name}_c.jpg", quality=92); mask = Image.fromarray(m2.astype(np.uint8)); o3 = Image.open(f"{out}/{name}_orm.jpg").split()
+    Image.merge("RGB", (mask.resize(o3[1].size), o3[1], o3[2])).save(f"{out}/{name}_orm.jpg", quality=90)
 if "traffic" in sys.argv[4:]: # quarter-size pictures for the same model in the traffic
     colour.resize((512, 512), Image.LANCZOS).save(f"{out}/{name}_t_c.jpg", quality=88); Image.open(f"{out}/{name}_orm.jpg").resize((256, 256), Image.LANCZOS).save(f"{out}/{name}_t_orm.jpg", quality=88)
 c = (np.asarray(colour, np.float32) / 255) ** 2.2; w = np.asarray(mask.resize(colour.size), np.float32) / 255

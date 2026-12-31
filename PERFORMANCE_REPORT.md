@@ -69,6 +69,7 @@ All inside the limits above, the triangles at Low come closest (93 of 180 thousa
 
 | Region | Draws more because of the pictures | Most draws | Picture memory at most |
 |---|---|---|---|
+| 1 desert with the real truck bodies (21:55) | 2 on average, 5 at worst | 109 | about 98 MB, up to 110,000 triangles |
 | 1 desert | 2 on average, 4 at worst | 133 | 94 MB (91 before) |
 | 2 city | 4 on average, 13 at worst | 122 | 75 MB |
 | 5 villages | 2 on average, 4 at worst | 125 | 82 MB before the pictures were made smaller |

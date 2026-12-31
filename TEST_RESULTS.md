@@ -189,6 +189,8 @@ simple_menu (new paths, every button pressed, English and Hindi), menu_settings,
 
 ## The owner's pictures, 2026-12-31
 
+31 December, 21:55, after the real truck bodies: all 63 test groups pass on a computer; `test_traffic.gd` now allows 28 materials and 4,000 triangles for a far version, because the trucks have real pictures and shapes.
+
 All 63 test groups pass on a computer. `tests/test_own_pictures.gd`, 36 checks: every board, hoarding, wall and poster is found by its name and used somewhere, every small sign is used, all stand upright and beside the road in all ten regions, painted buses and trucks are in the traffic, the player's box truck and trailer wear a bought painting. road_signs, traffic, realism_files, chunk_pieces, regions, roadside, world_geometry, service_centres, v06_matrix, hud_controls, highway_truck, smooth_play, menu_settings and simple_menu pass.
 
 ## Controlled measurements (simulation, not real-world calibration)

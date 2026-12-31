@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 21:55 | All 63 test groups pass with the real truck bodies; windows of the Summit Hauler are glass again; pictures of every truck and of an Indian highway truck to choose from sent to him |
 | 21:45 | All eight smaller trucks have real bodies (first the starter pickup); traffic trucks too; his 29 new pictures are on trucks, buses and shops; hoarding lamps moved off the words, fuel prices in rupees, kilometre stones clear of the railing |
 | 21:42 | Wish: "Ensure to update repo foe all files" (push after every small step) |
 | 21:30 | Wish: "Change the truck first", before the city footpaths. Open question to him: should the highway truck change to an Indian look |
