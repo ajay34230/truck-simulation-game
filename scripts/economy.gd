@@ -10,6 +10,7 @@ const HISTORY_LIMIT := 80
 const MAX_COINS := 1000000000
 const WearTruck=preload("res://scripts/truck.gd")
 const Parts=preload("res://scripts/part_service.gd")
+const CONTAINER_SHARE := 0.08
 const COMPONENTS: Array[String] = ["engine", "brakes", "suspension", "tyres", "fuel", "cargo_capacity", "durability"]
 const COMPONENT_NAMES := {"engine":"Engine", "brakes":"Brakes", "suspension":"Suspension", "tyres":"Tyres", "fuel":"Fuel capacity", "cargo_capacity":"Cargo capacity", "durability":"Durability"}
 const COMPONENT_BASE_PRICE := {"engine":180,"brakes":130,"suspension":140,"tyres":120,"fuel":100,"cargo_capacity":160,"durability":140}
@@ -453,18 +454,23 @@ func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: 
 		cargo_base=base-transport_fee
 		cargo_factor=clampf(float(manifest.get("value_factor",0.0)),0.0,1.0)
 		cargo_paid=cargo_base*cargo_factor
+		# The fee is for goods that arrive usable. An empty or ruined load earns nothing.
+		if cargo_factor<=0.0: transport_fee=0.0
 	var clean_rate: float = 0.10 if damage < 2.0 and condition > 98.0 and cargo_factor>0.98 else 0.0
 	var adjusted: float = (transport_fee+cargo_paid)*damage_factor
 	var factor: float = _num(multiplier,1.0,0.25,1.5)
 	var raw: float = adjusted*(1.0+fuel_rate+time_rate+clean_rate)
 	var base_after_penalty: int = roundi(adjusted)
 	var raw_int: int = roundi(raw)
-	var total: int = maxi(1,roundi(raw*factor))
+	# A closed container needs no care on the way, so hiring one for other goods costs a share.
+	var container_fee: int = roundi(base*CONTAINER_SHARE) if bool(manifest.get("hired_container",false)) and cargo_factor>0.0 else 0
+	var total: int = maxi(0 if not manifest.is_empty() and cargo_factor<=0.0 else 1,roundi(raw*factor)-container_fee)
+	var good_paid: int = roundi(cargo_base*float(manifest.get("good",0))/maxf(1.0,float(manifest.get("original",1))))
 	return {"base_reward":int(base),"penalties":int(base)-base_after_penalty,"bonus":raw_int-base_after_penalty,
 		"fuel_bonus":roundi(adjusted*fuel_rate),"time_bonus":roundi(adjusted*time_rate),"clean_bonus":roundi(adjusted*clean_rate),
 		"cargo_factor":cargo_factor,"damage_factor":damage_factor,"driving_performance":roundi((cargo_factor*0.60+damage_factor*0.25+_num(fuel,0,0,100)/100.0*0.15)*100),
-		"multiplier":factor,"multiplier_adjustment":total-raw_int,"pre_multiplier":raw_int,"total":total,
-		"manifest":manifest.duplicate(true),"transport_fee":roundi(transport_fee),"cargo_base":roundi(cargo_base),"cargo_paid":roundi(cargo_paid),
+		"multiplier":factor,"multiplier_adjustment":total-raw_int+container_fee,"container_fee":container_fee,"pre_multiplier":raw_int,"total":total,
+		"manifest":manifest.duplicate(true),"transport_fee":roundi(transport_fee),"cargo_base":roundi(cargo_base),"cargo_paid":roundi(cargo_paid),"good_paid":good_paid,"partial_paid":roundi(cargo_paid)-good_paid,
 		"cargo_deduction":roundi(cargo_base)-roundi(cargo_paid),"vehicle_deduction":roundi(transport_fee+cargo_paid)-base_after_penalty}
 
 func calculate_reward(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float) -> int:

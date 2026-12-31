@@ -25,6 +25,8 @@ var _slow_told: bool = false
 var cargo_manifest= CargoLedger.new()
 var weather=WeatherScript.new()
 var cargo_visuals: Node3D
+var cargo_work: Dictionary = {} # tightening or covering in progress: kind, seconds left
+var _cargo_told: Dictionary = {}
 const ENGINE_SOUND = preload("res://assets/audio/engine.wav")
 const Pedals = preload("res://scripts/drive_input.gd")
 const AudioScript = preload("res://scripts/game_audio.gd")
@@ -287,7 +289,7 @@ func _open_page(page: String) -> void:
 
 func _menu_data() -> Dictionary:
 	var data: Dictionary = economy.career_data()
-	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"can_secure":_can_secure()},true)
+	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"can_secure":_can_secure(),"can_work":_can_work_on_cargo()},true)
 	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].name,"cargo":"Free drive cargo" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
 	data["continue_slot"] = _valid_slot()
 	data["graphics"] = {"quality":quality,"shadows":sun.shadow_enabled,"battery_saver":bool(settings_values.get("battery_saver",false)),"lowered":_graphics_lowered}
@@ -473,13 +475,14 @@ func _start_quick(payload: Dictionary) -> void:
 	var start := clampf(float(payload.get("start",0)),0.0,float(world.total_length)-20.0)
 	if not _claim_slot("quick_start",payload): return
 	journey_id = _new_id()
-	quick_config = {"truck":ti,"region":region,"start":start,"cargo_kg":cargo,"traffic":clampi(int(payload.get("traffic",2)),0,3),"fuel":bool(payload.get("fuel",true)),"damage":bool(payload.get("damage",true)),"weather":clampi(int(payload.get("weather",0)),0,11),"time_of_day":clampi(int(payload.get("time_of_day",0)),0,3)}
+	quick_config = {"truck":ti,"region":region,"start":start,"cargo_kg":cargo,"cargo_type":str(payload.cargo_type) if CargoLedger.QUICK_LOADS.has(payload.get("cargo_type","")) else CargoLedger.QUICK_LOADS[0],"traffic":clampi(int(payload.get("traffic",2)),0,3),"fuel":bool(payload.get("fuel",true)),"damage":bool(payload.get("damage",true)),"weather":clampi(int(payload.get("weather",0)),0,11),"time_of_day":clampi(int(payload.get("time_of_day",0)),0,3)}
 	run_rules = _make_rules({"traffic_density":quick_config.traffic,"fuel_sim":quick_config.fuel,"vehicle_damage":quick_config.damage,"cargo_damage":quick_config.damage})
 	destination = float(world.total_length)
 	_build_minimap()
 	truck.setup(world,ti,economy.upgrade_stats(ti),cargo)
 	cargo_manifest=CargoLedger.new()
-	if cargo>0.0:cargo_manifest.setup("Food supplies",cargo)
+	if cargo>0.0:cargo_manifest.setup(str(quick_config.cargo_type),cargo)
+	_show_cargo()
 	_begin_drive("quick",start)
 	_set_checkpoint(-1.0,false)
 	_update_dashboard()
@@ -487,6 +490,7 @@ func _start_quick(payload: Dictionary) -> void:
 
 func _begin_drive(phase: String, start: float) -> void:
 	truck.reset_at(start)
+	cargo_work.clear(); _cargo_told.clear()
 	traffic.reset(start)
 	traffic.density = int(run_rules.get("traffic_density",2))
 	truck.steering_assist = bool(run_rules.get("steering_assist",false))
@@ -576,10 +580,10 @@ func _load_journey(slot: int = -1) -> void:
 	if not saved_manifest.is_empty():
 		cargo_manifest.restore(saved_manifest)
 	elif float(snap.cargo_kg)>0.0:
-		var cargo_name: String="Food supplies" if phase=="quick" else str(EconomyScript.CONTRACTS[economy.selected_contract].cargo)
+		var cargo_name: String=str(quick_config.get("cargo_type","Food supplies")) if phase=="quick" else str(EconomyScript.CONTRACTS[economy.selected_contract].cargo)
 		cargo_manifest.setup(cargo_name,float(snap.cargo_kg),float(snap.cargo_condition))
 	if cargo_manifest.original>0:
-		truck.set_cargo_shift(cargo_manifest.shift);truck.set_cargo_securement(cargo_manifest.securement)
+		_show_cargo()
 	if phase != "quick" and bool(run_rules.get("vehicle_damage",true)): truck.damage = maxf(truck.damage,float(economy.truck_catalog()[ti].get("damage",0.0)))
 	last_recovery_distance = float(snap.get("last_recovery_distance",0.0))
 	# Resume stationary at the saved station: avoids spawning with stale motion/contact state.
@@ -646,10 +650,15 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 			if economy.set_color(index,str(payload.get("color",""))): _preview_truck(index); _open_page(menu_page)
 		"secure_cargo":
 			if _can_secure() and CargoLedger.SECURING.has(str(payload.get("method",""))):
-				cargo_manifest.securement=str(payload.method);cargo_manifest.shift=0.0;cargo_manifest.slide_velocity=0.0
-				truck.set_cargo_securement(cargo_manifest.securement)
+				cargo_work.clear()
+				cargo_manifest.secure_with(str(payload.method))
+				_show_cargo()
 				_autosave_now();_open_page(menu_page);_feedback("Cargo held with: "+cargo_manifest.securement.capitalize())
 			else:_feedback("Stop at the pickup first.")
+		"cargo_work":
+			if _cargo_work_allowed(str(payload.get("kind",""))):
+				_resume(); _start_cargo_work(str(payload.kind))
+			else:_feedback("Stop the truck to work on the load.")
 		"repair_component":
 			if delivery_phase=="menu" and economy.repair_component(index,str(payload.get("component",""))): _preview_truck(index);_open_page(menu_page)
 			else:_feedback("Not enough coins")
@@ -847,14 +856,73 @@ func _checkpoint_box(pos: Vector3,size: Vector3,mat: Material) -> void:
 func _can_secure() -> bool:
 	return delivery_phase=="drive" and cargo_manifest.original>0 and float(truck.distance_m)<15.0 and absf(float(truck.speed_mps))<1.0
 
+## The load's look and its pull on the truck follow the ledger.
+func _show_cargo() -> void:
+	cargo_manifest.tank_kg=float(truck.get_capacity())
+	var tension: float=cargo_manifest.tension if CargoLedger.STRETCH.has(cargo_manifest.securement) else 1.0
+	truck.set_cargo_look({"held":cargo_manifest.securement,"covered":cargo_manifest.covered,"tank":cargo_manifest.is_tank(),"tension":snappedf(tension,0.1)},cargo_manifest.height_offset())
+	truck.set_cargo_shift(cargo_manifest.shift,cargo_manifest.shift_long)
+
+func _can_work_on_cargo() -> bool:
+	return delivery_phase in ["drive","quick"] and cargo_manifest.remaining()>0 and absf(float(truck.speed_mps))<0.5 and not bool(truck.rolled_over) and bool(run_rules.get("cargo_damage",true))
+
+func _cargo_work_allowed(kind: String) -> bool:
+	if not cargo_work.is_empty() or not _can_work_on_cargo(): return false
+	match kind:
+		"tighten": return cargo_manifest.can_tighten()
+		"cover": return cargo_manifest.can_cover() and not cargo_manifest.covered
+		"uncover": return cargo_manifest.can_cover() and cargo_manifest.covered
+	return false
+
+## The one thing the load needs now, for the action button. Empty when it is fine.
+func _cargo_need() -> String:
+	if not cargo_work.is_empty() or not _can_work_on_cargo(): return ""
+	if delivery_phase=="drive" and absf(float(truck.distance_m)-destination)<=16.0: return ""
+	if float(WeatherScript.SOAK[int(weather.target)])>0.0 and cargo_manifest.rain_harm()>0.0 and _cargo_work_allowed("cover"): return "cover"
+	return "tighten" if cargo_manifest.needs_tightening() else ""
+
+func _start_cargo_work(kind: String) -> void:
+	var seconds: float=4.0
+	if kind=="tighten": seconds=5.0 if cargo_manifest.offset().length()>0.05 else 3.0
+	cargo_work={"kind":kind,"left":seconds}
+	_notify("Tightening the load. Stay stopped." if kind=="tighten" else ("Covering the load. Stay stopped." if kind=="cover" else "Taking the cover off. Stay stopped."),seconds)
+	_update_dashboard()
+
+func _step_cargo_work(delta: float) -> void:
+	if cargo_work.is_empty(): return
+	if not _can_work_on_cargo():
+		cargo_work.clear(); _notify("The truck moved, so the work stopped."); return
+	cargo_work.left=float(cargo_work.left)-delta
+	if float(cargo_work.left)>0.0: return
+	var kind: String=str(cargo_work.kind)
+	cargo_work.clear()
+	if kind=="tighten":
+		cargo_manifest.tighten(); _cargo_told.erase("loose"); _notify("The load is tight again.")
+	else:
+		cargo_manifest.covered=kind=="cover"; _cargo_told.erase("wet")
+		_notify("The load is covered." if cargo_manifest.covered else "The cover is off.")
+	_show_cargo(); _autosave_now(); _update_dashboard()
+
+## Says each problem once, until it is fixed.
+func _cargo_advice() -> void:
+	if message_timer>0.0 or bool(truck.rolled_over) or not cargo_work.is_empty() or not bool(settings_values.get("driving_warnings",true)) or not bool(run_rules.get("cargo_damage",true)): return
+	if CargoLedger.STRETCH.has(cargo_manifest.securement) and cargo_manifest.tension<CargoLedger.LOOSE and not _cargo_told.has("loose"):
+		_cargo_told.loose=true; _notify("The load is loose. Stop and tighten it.",4.0)
+	elif cargo_manifest.soak>0.03 and not cargo_manifest.covered and float(weather.soaking)>0.05 and cargo_manifest.can_cover() and not _cargo_told.has("wet"):
+		_cargo_told.wet=true; _notify("Rain is wetting the load. Stop and cover it.",4.0)
+
 func _action() -> void:
 	if paused: return
-	if delivery_phase in ["drive","quick"] and absf(float(truck.speed_mps))<1.0 and cargo_manifest.can_recover(float(truck.distance_m),int(truck.branch_id)):
+	if delivery_phase in ["drive","quick"] and absf(float(truck.speed_mps))<1.0 and not bool(truck.rolled_over) and cargo_manifest.can_recover(float(truck.distance_m),int(truck.branch_id)):
 		var count: int=cargo_manifest.recover(float(truck.distance_m),int(truck.branch_id))
 		truck.set_cargo(cargo_manifest.loaded_mass());truck.cargo_condition=cargo_manifest.quality()
 		_notify("Picked up %d damaged items"%count);_autosave_now();_update_dashboard();return
 	if delivery_phase in ["drive","quick"] and truck.has_method("choose_detour") and bool(truck.call("choose_detour")):
 		_notify("Bypass chosen. Drive slowly through the junction."); return
+	if not cargo_work.is_empty(): return
+	var need: String=_cargo_need()
+	if not need.is_empty():
+		_start_cargo_work(need); return
 	if delivery_phase == "pickup":
 		if absf(truck.distance_m) > 15.0 or absf(truck.speed_mps) > 1.2 or absf(truck.lateral_m)>2.0:
 			_notify("Stop at the green pickup zone.")
@@ -865,11 +933,12 @@ func _action() -> void:
 		else:
 			truck.cargo_kg = float(c.cargo_kg)
 		cargo_manifest.setup(str(c.cargo),float(c.cargo_kg))
-		truck.set_cargo_securement(cargo_manifest.securement)
+		_show_cargo()
 		truck.animate_cargo_loading()
 		delivery_phase = "drive"
 		_set_checkpoint(destination,false)
 		_notify("Loaded %d items, %d kg. Now follow the road."%[cargo_manifest.original,roundi(cargo_manifest.loaded_mass())],5.0)
+		if _cargo_need()=="cover": _notify("Loaded. Rain ahead: press COVER LOAD first.",5.0)
 		_autosave_now()
 	elif delivery_phase == "drive":
 		if absf(truck.distance_m - destination) > 16.0:
@@ -880,7 +949,9 @@ func _action() -> void:
 			last_completion = economy.complete_detailed(economy.selected_contract,truck.cargo_condition,truck.damage,truck.fuel,elapsed,float(run_rules.get("reward_multiplier",1.0)),float(truck.distance_m),journey_id,cargo_manifest.receipt() if cargo_manifest.original>0 else {})
 			last_reward = int(last_completion.get("reward",0))
 			var agent_line: String="Everything is here in excellent condition. Great work!"
-			if cargo_manifest.lost>0:agent_line="Some items are missing, so the pay is lower."
+			if cargo_manifest.good+cargo_manifest.partial<=0:agent_line="Nothing usable arrived, so there is no pay."
+			elif cargo_manifest.lost>0:agent_line="Some items are missing, so the pay is lower."
+			elif cargo_manifest.rain_damaged>0:agent_line="Rain got into the load, so the pay is lower. Cover it next time."
 			elif cargo_manifest.ruined>0:agent_line="Several items are ruined. Drive more gently next time."
 			elif cargo_manifest.partial>0:agent_line="Some items are damaged, so the pay is lower."
 			last_completion.agent_dialogue=agent_line
@@ -978,8 +1049,9 @@ func _recover() -> void:
 	truck.damage = clampf(maxf(float(truck.damage),dmg) + (3.0 if run_rules.get("vehicle_damage",true) else 0.0),0.0,100.0)
 	truck.cargo_condition = clampf(minf(float(truck.cargo_condition),cargo) - (2.0 if run_rules.get("cargo_damage",true) else 0.0),0.0,100.0)
 	if cargo_manifest.original>0 and bool(run_rules.get("cargo_damage",true)):
-		cargo_manifest.apply_damage(3.0); cargo_manifest.shift=0.0; cargo_manifest.slide_velocity=0.0
-		truck.cargo_condition=cargo_manifest.quality();truck.set_cargo_shift(0.0)
+		cargo_manifest.apply_damage(3.0); cargo_manifest.recentre()
+		truck.cargo_condition=cargo_manifest.quality();_show_cargo()
+	cargo_work.clear()
 	truck.fuel = clampf(minf(float(truck.fuel),fuel),0.0,100.0)
 	world.update_stream(truck.distance_m)
 	_update_camera(1.0,true)
@@ -1128,13 +1200,17 @@ func _physics_process(delta: float) -> void:
 		var damage_delta: float=maxf(0.0,previous_cargo-float(truck.cargo_condition))
 		var cargo_enabled: bool=bool(run_rules.get("cargo_damage",true))
 		var move_enabled: bool=bool(run_rules.get("cargo_movement",true))
-		cargo_manifest.step(delta,float(truck.longitudinal_acceleration) if move_enabled else 0.0,float(truck.lateral_acceleration) if move_enabled else 0.0,float(truck.bump_g),damage_delta,float(truck.distance_m),int(truck.branch_id),bool(truck.rolled_over) and move_enabled,cargo_enabled,1.0)
+		var push: Vector2=truck.load_push if move_enabled else Vector2.ZERO
+		cargo_manifest.step(delta,push.y,push.x,float(truck.bump_g) if move_enabled else 0.0,damage_delta,float(truck.distance_m),int(truck.branch_id),bool(truck.rolled_over) and move_enabled,cargo_enabled,1.0,absf(float(truck.speed_mps))*delta if move_enabled else 0.0,float(truck.road_profile.get("roughness",0.025)),float(weather.soaking))
+		_step_cargo_work(delta)
 		if before_count!=cargo_manifest.remaining():
 			truck.set_cargo(cargo_manifest.loaded_mass())
-			_notify(cargo_manifest.warning,4.0)
-			_autosave_now()
-		elif not cargo_manifest.warning.is_empty() and message_timer<=0.0 and bool(settings_values.get("driving_warnings",true)):_notify(cargo_manifest.warning,2.5)
-		truck.set_cargo_shift(cargo_manifest.shift)
+			if not cargo_manifest.warning.is_empty() and not bool(truck.rolled_over):_notify(cargo_manifest.warning,4.0)
+			# A leak runs item by item; it is saved with the next ordinary save.
+			if not (cargo_manifest.is_tank() and bool(truck.rolled_over)):_autosave_now()
+		elif not cargo_manifest.warning.is_empty() and not bool(truck.rolled_over) and message_timer<=0.0 and bool(settings_values.get("driving_warnings",true)):_notify(cargo_manifest.warning,2.5)
+		_cargo_advice()
+		_show_cargo()
 		truck.cargo_condition=cargo_manifest.quality() if cargo_enabled else 100.0
 	if delivery_phase in ["drive","quick"]: elapsed += delta
 	_ask_for_service(delta)
@@ -1282,9 +1358,13 @@ func _update_dashboard() -> void:
 		status_text = "DELIVERED"
 	var bridge: Dictionary = world.bridge_info(float(truck.distance_m))
 	var action_override := ""
+	var need: String = _cargo_need()
 	if delivery_phase in ["drive","quick"] and cargo_manifest.original>0:
-		if cargo_manifest.can_recover(float(truck.distance_m),int(truck.branch_id)) and absf(float(truck.speed_mps))<1.0:
+		if cargo_manifest.can_recover(float(truck.distance_m),int(truck.branch_id)) and absf(float(truck.speed_mps))<1.0 and not bool(truck.rolled_over):
 			action_override="PICK UP CARGO";objective="Fallen cargo is near. Pick it up."
+		elif not need.is_empty():
+			action_override="COVER LOAD" if need=="cover" else "TIGHTEN LOAD"
+			objective="Rain is coming in. Cover the load." if need=="cover" else "The load is loose. Tighten it."
 		elif delivery_phase=="drive":
 			objective+=" · %d/%d items"%[cargo_manifest.remaining(),cargo_manifest.original]
 	if delivery_phase in ["pickup","drive","quick"] and action_override.is_empty() and not str(truck.road_warning).is_empty() and bool(settings_values.get("driving_warnings",true)):

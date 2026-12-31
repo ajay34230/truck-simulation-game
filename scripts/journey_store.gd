@@ -259,9 +259,9 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	if not manifest is Dictionary:return {}
 	if not manifest.is_empty():
 		if phase=="pickup":return {}
-		var cargo_name: String="Food supplies" if quick else str(Economy.CONTRACTS[int(contract)].cargo)
+		var cargo_name: String=str(quick_config.get("cargo_type","Food supplies")) if quick else str(Economy.CONTRACTS[int(contract)].cargo)
 		var mass: float=float(quick_config.get("cargo_kg",cargo_default)) if quick else cargo_default
-		if not _is_number(mass,0.01,15000.0):return {}
+		if not _is_number(mass,0.01,15000.0) or (quick and not CargoLedger.QUICK_LOADS.has(cargo_name)):return {}
 		var validated: Dictionary=CargoLedger.validate(manifest,cargo_name,mass,region_length)
 		if validated.is_empty():return {}
 		var remaining: int=int(validated.good)+int(validated.partial)+int(validated.ruined)

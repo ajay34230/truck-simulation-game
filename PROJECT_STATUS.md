@@ -1,3 +1,6 @@
+# v0.7 cargo (branch v0.7-cargo, no APK)
+Loads shift, tie-downs loosen, covers keep rain out, tanks surge, saves and pay follow: docs/CARGO.md. Group C complete; join with the off-road branch next.
+
 # v0.6 — driving and simple menu (A08 to A18 and M01 to M07 complete)
 - Engine torque runs through a real gearbox: load-aware automatic, launch slip, shift pause, engine braking, reverse gear.
 - Four springs per truck on the sampled road; body and wheels show the simulated movement. One-sided potholes that can be avoided.

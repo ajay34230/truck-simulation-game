@@ -66,16 +66,16 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 ## C — cargo simulation
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| C01 | PENDING | Audit existing cargo ledger; define missing per-category mass/fragility/friction/packaging/CG/weather sensitivity data. |
-| C02 | PENDING | Quantities and loaded mass conservation after load/loss/recovery; contract capacity checks. |
-| C03 | PENDING | Securing strength by rope/straps/chains/net/racks/container, menu interactions only if functional. |
-| C04 | PENDING | Cargo shift model based on acceleration, load, securing and slope; secured vs loose and braking/turning scenarios. |
-| C05 | PENDING | Couple cargo CG shift to vehicle load model; greater risk during shift, no arbitrary randomness. |
-| C06 | PENDING | Detached cargo pool triggers from actual force; max objects maintained and recovery ledger correct. |
-| C07 | PENDING | Liquid/tanker simplified slosh model; bounded response, compare empty/full/partial tank. |
-| C08 | PENDING | Rain-sensitive cargo and cover effectiveness; clear-vs-wet exposure checks. |
-| C09 | PENDING | Save/load cargo states and recovery identity; lost quantity persists without duplication. |
-| C10 | PENDING | Quantity payment test for good/partial/lost, no double deductions, fixed fee + actual accepted item value; clear receipt. |
+| C01 | DONE | Audit existing cargo ledger; define missing per-category mass/fragility/friction/packaging/CG/weather sensitivity data. |
+| C02 | DONE | Quantities and loaded mass conservation after load/loss/recovery; contract capacity checks. |
+| C03 | DONE | Securing strength by rope/straps/chains/net/racks/container, menu interactions only if functional. |
+| C04 | DONE | Cargo shift model based on acceleration, load, securing and slope; secured vs loose and braking/turning scenarios. |
+| C05 | DONE | Couple cargo CG shift to vehicle load model; greater risk during shift, no arbitrary randomness. |
+| C06 | DONE | Detached cargo pool triggers from actual force; max objects maintained and recovery ledger correct. |
+| C07 | DONE | Liquid/tanker simplified slosh model; bounded response, compare empty/full/partial tank. |
+| C08 | DONE | Rain-sensitive cargo and cover effectiveness; clear-vs-wet exposure checks. |
+| C09 | DONE | Save/load cargo states and recovery identity; lost quantity persists without duplication. |
+| C10 | DONE | Quantity payment test for good/partial/lost, no double deductions, fixed fee + actual accepted item value; clear receipt. |
 
 ## D — delivery experience
 | ID | State | Task / acceptance gate |
@@ -223,3 +223,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - A16 DONE: GitHub run 52894336480 on commit 0034c27 passed tools/test.sh, export, signature and package checks; test APK version 0.6.0, code 6, com.beyondroads.trucksimulation.trial06. Not published, not tried on a phone. NEXT: phone test H01 to H03; suggested next group C (cargo).
 - M08, M09 DONE (v0.6.1): 38 checks in tests/test_turn_and_graphics.gd. Full run: 26 of 26 suites, 684 PASS lines, 0 failures. Found and fixed on the way: a graphics change during a paused night trip lit the road like day, and shadows made the picture brighter.
 - v0.6.1 build: GitHub run 52899111459 on commit c9a091e passed the suite, export and package checks; not published. Test APK version 0.6.1, code 7, same app ID and signing key as the 0.6.0 test APK built here, so it updates over it.
+- C01 to C10 DONE (branch v0.7-cargo): tests/test_cargo_care.gd. The old model slid goods to the inside of a turn, and braking pushed them sideways; both are fixed. Measured: straps 0.68 tension after 3 km of good road, rope 0.47; the heavy truck tips at 0.46 g with its load 40 cm aside instead of 0.56 g; medicine open in heavy rain for 5 minutes is worth 47%, covered 100%. A review found six more faults (goods lost for good after a rollover, Recover message hidden, warning that never ended, container under a cover, free container, pick-up while on the side); all fixed with tests. No APK built, at the owner's request. NEXT: join with the off-road branch.

@@ -6,6 +6,8 @@ const GRIP = [1.0,0.88,0.74,0.70,0.95,0.60,0.78,0.42,1.0,1.0,0.91,1.0]
 const VISIBILITY = [1600.0,850.0,350.0,220.0,100.0,480.0,130.0,120.0,1250.0,1500.0,220.0,1050.0]
 const WIND = [0.0,0.08,0.18,0.48,0.02,0.12,0.42,0.45,0.03,0.50,0.05,0.04]
 const DARK = [0.0,0.13,0.35,0.61,0.18,0.18,0.30,0.34,0.28,0.05,0.16,0.04]
+# How fast open goods get wet, 1 = heavy rain. Snow wets them slowly.
+const SOAK = [0.0,0.45,1.0,1.0,0.0,0.20,0.0,0.30,0.0,0.0,0.0,0.0]
 const CLOUD = preload("res://assets/environment/cloud_layer.png")
 const THUNDER = preload("res://assets/environment/thunder.wav")
 var target: int = 0
@@ -14,6 +16,7 @@ var wind: float = 0.0
 var visibility_m: float = 1600.0
 var darkness: float = 0.0
 var wetness: float = 0.0
+var soaking: float = 0.0
 var time_s: float = 0.0
 var _visual_timer: float = 0.0
 var _next_flash: float = 16.0
@@ -83,7 +86,7 @@ func reset(region_id: int, selected_weather: int=0) -> void:
 	target=clampi(selected_weather,0,NAMES.size()-1)
 	time_of_day=clampi(int(_game.quick_config.get("time_of_day",0)),0,3) if is_instance_valid(_game) and _game is Node and "quick_config" in _game else 0
 	time_s=0.0; _visual_timer=0.3; _next_flash=16.0; _flash=0; _thunder_due=-1.0
-	grip=1.0; wind=0.0; visibility_m=1600; darkness=0.0; wetness=0.0
+	grip=1.0; wind=0.0; visibility_m=1600; darkness=0.0; wetness=0.0; soaking=0.0
 	_apply_visuals()
 	if not _headless and is_instance_valid(_cloud): _cloud.position=_camera.global_position+Vector3(0,125,0)
 
@@ -98,6 +101,7 @@ func tick(delta: float) -> void:
 	visibility_m=lerpf(visibility_m,float(VISIBILITY[target]),blend)
 	darkness=lerpf(darkness,float(DARK[target]),blend)
 	wetness=lerpf(wetness,0.45 if target==1 else (1.0 if target in [2,3] else 0.0),blend)
+	soaking=lerpf(soaking,float(SOAK[target]),blend)
 	if is_instance_valid(_truck):
 		_truck.weather_grip=grip
 		# Signed lateral acceleration; high-sided/empty combinations are evaluated by truck.
