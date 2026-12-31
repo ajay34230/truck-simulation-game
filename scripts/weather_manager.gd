@@ -12,6 +12,8 @@ const SOUND: float = 343.0 # m/s
 ## Share of the open-field wind that reaches the road, by region.
 const EXPOSED = [1.1,1.0,0.6,0.5,1.1,0.85,1.2,0.9,0.7,0.7]
 const DARK = [0.0,0.13,0.35,0.61,0.18,0.18,0.30,0.34,0.28,0.05,0.16,0.04]
+# How fast open goods get wet, 1 = heavy rain. Snow wets them slowly.
+const SOAK = [0.0,0.45,1.0,1.0,0.0,0.20,0.0,0.30,0.0,0.0,0.0,0.0]
 const CLOUD = preload("res://assets/environment/cloud_layer.png")
 const THUNDER = preload("res://assets/environment/thunder.wav")
 var target: int = 0
@@ -25,6 +27,7 @@ var dust: float = 0.0 # 0..1, sand in the air and as a film on hard roads
 var sight_m: float = 1600.0 # how far one can see now, with gusts of rain, dust or snow
 var _snow_grip: float = 0.60
 var _strikes: int = 0
+var soaking: float = 0.0
 var time_s: float = 0.0
 var _visual_timer: float = 0.0
 var _next_flash: float = 16.0
@@ -95,7 +98,7 @@ func reset(region_id: int, selected_weather: int=0) -> void:
 	target=clampi(selected_weather,0,NAMES.size()-1)
 	time_of_day=clampi(int(_game.quick_config.get("time_of_day",0)),0,3) if is_instance_valid(_game) and _game is Node and "quick_config" in _game else 0
 	time_s=0.0; _visual_timer=0.3; _next_flash=16.0; _flash=0; _thunder_due=-1.0
-	grip=1.0; wind=0.0; visibility_m=1600; darkness=0.0; wetness=0.0
+	grip=1.0; wind=0.0; visibility_m=1600; darkness=0.0; wetness=0.0; soaking=0.0
 	snow_cover=0.0; dust=0.0; sight_m=1600.0; _strikes=0; _snow_grip=float(SNOW_GRIP.get(target,0.60))
 	_apply_visuals()
 	if not _headless and is_instance_valid(_cloud): _cloud.position=_camera.global_position+Vector3(0,125,0)
@@ -111,6 +114,7 @@ func tick(delta: float) -> void:
 	visibility_m=lerpf(visibility_m,float(VISIBILITY[target]),blend)
 	darkness=lerpf(darkness,float(DARK[target]),blend)
 	wetness=lerpf(wetness,0.45 if target==1 else (1.0 if target in [2,3] else 0.0),blend)
+	soaking=lerpf(soaking,float(SOAK[target]),blend)
 	snow_cover=lerpf(snow_cover,1.0 if target in [5,7] else 0.0,blend)
 	dust=lerpf(dust,1.0 if target==6 else 0.0,blend)
 	if target in [5,7]: _snow_grip=lerpf(_snow_grip,float(SNOW_GRIP[target]),blend)

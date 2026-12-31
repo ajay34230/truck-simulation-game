@@ -35,6 +35,8 @@ First level: 11 side buttons (Home, Career, Contracts, World map, Garage, Achiev
 | Exit with confirm | Exit | `exit` | Works |
 | Pause: resume, save, restart, recover, abandon, main menu | Pause | `resume` `save_journey` `restart_delivery` `recover` `abandon` `main_menu` | Works |
 | Delivery details, cargo restraint | Pause > Delivery details | `secure_cargo` | Works |
+| Tighten load, cover load, take cover off (truck stopped) | Pause > Trip, or the action button when needed | `cargo_work` | Works |
+| Free drive load: food, furniture, machinery, drinking water | Jobs > Free drive | `quick_start` payload `cargo_type` | Works |
 | Truck status | Pause > Truck status | - | Works |
 | Results: next contract, garage, main menu | After a delivery | `next_contract` `garage` `main_menu` | Works |
 | Save slots 1-3: save, load, delete | Settings > Save & storage | `save_journey` `load_journey` `delete_journey` | Works |

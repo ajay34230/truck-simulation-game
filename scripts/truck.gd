@@ -8,6 +8,7 @@ const Loads = preload("res://scripts/vehicle_loads.gd")
 const Powertrain = preload("res://scripts/truck_powertrain.gd")
 const Suspension = preload("res://scripts/truck_suspension.gd")
 const Parts = preload("res://scripts/part_service.gd")
+const CargoBody = preload("res://scripts/cargo_body.gd")
 const RAIL_HEIGHT: float = 0.62 # m, where a guard rail or kerb pushes on the truck
 const WEAR_COMPONENTS = ["engine","transmission","suspension","tyres","brakes","chassis","steering","bodywork","fuel_system","cargo_platform"]
 const TRUCK_NAMES: Array[String] = ["Trail Pickup", "Cargo 4×2", "Summit Hauler"]
@@ -69,7 +70,12 @@ var _since_shift: float = 1.0
 var _shift_left: float = 0.0 # seconds of reduced drive remaining in this gear change
 var _torque_build: float = 0.0 # 0..1, smooth throttle response
 var _last_hazard: int = -1
-var _cargo_visual_offset: float = 0.0
+var cargo_shift: Vector2 = Vector2.ZERO # m, load moved right (x) and toward the cab (y)
+var cargo_rise: float = 0.0 # m, this load's centre of gravity above the usual height
+var load_push: Vector2 = Vector2.ZERO # m/s2 the body gives the load, grade included: right, forward
+var _cargo_look: Dictionary = {}
+var _cargo_rest: Vector3 = Vector3.ZERO
+var _cargo_dims: Vector3 = Vector3.ONE
 var _cargo_securement: String = "straps"
 var lateral_slip_mps: float = 0.0
 var lateral_acceleration: float = 0.0
@@ -119,7 +125,7 @@ func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_carg
 	component_wear.clear()
 	for key in WEAR_COMPONENTS: component_wear[key]=0.0
 	weather_grip=1.0; weather_wind=0.0; wear_enabled=true; road_sim_enabled=true
-	road_profile={}; road_warning=""; bump_g=0.0; _last_hazard=-1; _cargo_visual_offset=0.0; _cargo_securement="straps"
+	road_profile={}; road_warning=""; bump_g=0.0; _last_hazard=-1; cargo_shift=Vector2.ZERO; cargo_rise=0.0; load_push=Vector2.ZERO; _cargo_look={}; _cargo_securement="straps"
 	headlights_on = false
 	_build_visual()
 	reset_at(0.0)
@@ -150,15 +156,22 @@ func _wear_from_use(metres: float, load: float, load_ratio: float, grade: float,
 func component_health(key: String) -> float:
 	return maxf(0.25,1.0-float(component_wear.get(key,0.0))*0.0075)
 
-func set_cargo_shift(offset: float) -> void:
-	_cargo_visual_offset=clampf(offset,-0.7,0.7)
-	if is_instance_valid(_cargo_visual): _cargo_visual.position.x=_cargo_visual_offset
+func set_cargo_shift(offset: float, forward: float = 0.0) -> void:
+	# Moves the load's weight as well as its picture: see _update_contact_loads.
+	cargo_shift=Vector2(clampf(offset,-1.15,1.15),clampf(forward,-0.8,0.8))
+	CargoBody.place(_cargo_visual,_cargo_rest,_cargo_dims,cargo_shift,bool(_cargo_look.get("tank",false)))
+
+func set_cargo_look(look: Dictionary, rise: float = 0.0) -> void:
+	cargo_rise=rise
+	if look==_cargo_look: return
+	_cargo_look=look.duplicate()
+	_cargo_securement=str(look.get("held",_cargo_securement))
+	_update_cargo_visual()
 
 func set_cargo_securement(method: String) -> void:
-	_cargo_securement=method
-	if is_instance_valid(_cargo_visual):
-		for child in _cargo_visual.get_children():
-			if str(child.name).begins_with("TieDown"): child.visible=method!="unsecured"
+	var look: Dictionary=_cargo_look.duplicate()
+	look["held"]=method
+	set_cargo_look(look,cargo_rise)
 
 func animate_cargo_loading() -> void:
 	if DisplayServer.get_name()=="headless" or not is_instance_valid(_cargo_visual):return
@@ -216,15 +229,20 @@ func reset_at(s: float) -> void:
 
 func _update_contact_loads(pose_value: Dictionary) -> void:
 	# Estimated CG geometry for the original three low-poly trucks, not manufacturer data.
-	center_of_gravity = Loads.combined_cg(float(_spec.mass),cargo_kg,float(_spec.empty_front),float(_spec.cargo_front),float(_spec.empty_cg_y),float(_spec.cargo_cg_y))
+	center_of_gravity = Loads.combined_cg(float(_spec.mass),cargo_kg,float(_spec.empty_front),float(_spec.cargo_front),float(_spec.empty_cg_y),float(_spec.cargo_cg_y)+cargo_rise)
+	var share: float=cargo_kg/maxf(1.0,get_gross_mass_kg())
+	center_of_gravity.x=clampf(center_of_gravity.x+share*cargo_shift.y/float(_spec.base),0.05,0.95)
 	var grade: float=clampf(float(pose_value.get("slope",0.0)),-0.35,0.35)
 	var normal_g: float=Loads.G/sqrt(1.0+grade*grade)
 	# Effective contact forces include grade gravity projected into truck-local axes.
 	var slope_g: float=normal_g*grade
 	var ax: float=longitudinal_acceleration+slope_g*cos(heading_error)
 	var ay: float=lateral_acceleration-slope_g*sin(heading_error)
-	_support_ay=ay
-	contact_loads=Loads.contacts(get_gross_mass_kg(),float(_spec.base),get_track_width(),center_of_gravity.x,center_of_gravity.y,ax,ay,normal_g)
+	load_push=Vector2(ay,ax)
+	# A load that slid outward tips the truck like extra cornering.
+	var aside: float=share*cargo_shift.x
+	_support_ay=ay-normal_g*aside/maxf(0.1,center_of_gravity.y)
+	contact_loads=Loads.contacts(get_gross_mass_kg(),float(_spec.base),get_track_width(),center_of_gravity.x,center_of_gravity.y,ax,_support_ay,normal_g)
 	front_axle_load=Loads.front(contact_loads)
 	rear_axle_load=Loads.rear(contact_loads)
 
@@ -884,6 +902,7 @@ func _build_visual() -> void:
 	_cargo_visual = Node3D.new()
 	_cargo_visual.name = "Cargo"
 	_cargo_visual.position = Vector3(0, deck_y + 0.125, deck_z)
+	_cargo_rest=_cargo_visual.position
 	_visual.add_child(_cargo_visual)
 	# Geometry is shared by all wheels/hubs; 12 sides is enough for distant/mobile.
 	_wheel_mesh = CylinderMesh.new()
@@ -952,23 +971,13 @@ func _wheel_piece(parent: Node3D, mesh: Mesh, mat: Material) -> void:
 func _update_cargo_visual() -> void:
 	if not is_instance_valid(_cargo_visual):
 		return
-	for child: Node in _cargo_visual.get_children():
-		_cargo_visual.remove_child(child)
-		child.queue_free()
 	if cargo_kg <= 0.001:
+		for child: Node in _cargo_visual.get_children(): child.queue_free()
 		return
 	var width: float = float(_spec["width"])
 	var length: float = float(_spec["length"])
 	var fraction: float = clampf(cargo_kg / maxf(get_capacity(), 1.0), 0.10, 1.25)
 	var cargo_dims := Vector3(width * 0.80, (0.48 + fraction * 0.75) * (0.78 if model_id == 0 else 1.0), minf(length * 0.40, length - 2.30))
-	var columns: int=2
-	var rows: int=3 if fraction>0.50 else 2
-	var cell:=Vector3(cargo_dims.x/float(columns)-0.018,cargo_dims.y,cargo_dims.z/float(rows)-0.025)
-	for j in range(rows):
-		for i in range(columns):
-			var pos:=Vector3(-cargo_dims.x*0.5+(float(i)+0.5)*cargo_dims.x/float(columns),cargo_dims.y*0.5,-cargo_dims.z*0.5+(float(j)+0.5)*cargo_dims.z/float(rows))
-			_box(_cargo_visual,"Crate_%d_%d"%[i,j],pos,cell,_mat_cargo)
-	# Dark tie-down bars read clearly without detailed textures or per-cargo meshes.
-	for z: float in [-cargo_dims.z * 0.33, cargo_dims.z * 0.33]:
-		_box(_cargo_visual, "TieDown%d" % roundi(z*1000.0), Vector3(0.0, cargo_dims.y + 0.012, z), Vector3(cargo_dims.x + 0.035, 0.025, 0.065), _mat_dark)
-	set_cargo_securement(_cargo_securement)
+	_cargo_dims=cargo_dims
+	CargoBody.build(_cargo_visual,cargo_dims,3 if fraction>0.50 else 2,_cargo_look,_mat_cargo,_mat_dark)
+	CargoBody.place(_cargo_visual,_cargo_rest,_cargo_dims,cargo_shift,bool(_cargo_look.get("tank",false)))

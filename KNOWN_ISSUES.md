@@ -1,3 +1,8 @@
+# v0.7 cargo limits
+- Holding, loosening, soaking and liquid values are game estimates, not measured on a truck. The load moves as one block; bed rails do not add holding force.
+- A crash damages cargo but does not slide it. Liquid does not push the truck forward or back, it only moves weight.
+- Phone feel, button timing and Hindi wording are untested.
+
 # v0.6 limits
 - All vehicle values are game estimates, not a real truck. Rear pairs and tandems count as one wheel; no anti-roll bar.
 - Phone frame rate, memory, touch feel, tilt, controller and sound are untested. Hindi needs a native reader. 3D road signs stay English.
@@ -21,7 +26,7 @@
 # Known issues and explicit scope limits
 - Route-coordinate vehicle solver remains an approximation; no calibrated real-truck model, articulated trailer, proper wheel contact solver, full free-roam collision bodies or rigid-body cargo field.
 - Road hazard strips show deterministic locations; physical response is analytic, not individual mesh collider deformation.
-- Cargo loss uses a compact packet ledger and pooled visual crate proxies; recovery requires stopping nearby. Simple worker proxies and representative loading motion exist; item-specific equipment/worker animations, staged unloading, liquid slosh, tarpaulin and weather damage are not fully implemented.
+- Cargo loss uses a compact packet ledger and pooled visual crate proxies; recovery requires stopping nearby. Simple worker proxies and representative loading motion exist; item-specific equipment/worker animations and staged unloading are not fully implemented.
 - Lighting and weather use low-cost procedural artwork, not true sampled HDRI, volumetric clouds, genuine reflection captures, physically accurate haze distortion, wipers or accumulation.
 - Near/mid mountain LOD changes happen at chunk-batch distance. Visual LOD transitions need real-device review.
 - The other nine region visual identities remain at v0.3 low-poly level; weather and physical systems are shared, but individual HD imagery passes remain approval-gated.

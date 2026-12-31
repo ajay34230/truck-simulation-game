@@ -2,8 +2,16 @@
   "schema": 1,
   "update": "Rehash scripts; parse symbols only when hash changes.",
   "files": {
+    "scripts/cargo_body.gd": {
+      "sha256": "3689bcf6ad33e2c35706097525646f960b371f6d8620d7dbdc3700c08332b1a4",
+      "class": "CargoBody",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/cargo_manifest.gd": {
-      "sha256": "692bfedf1d7ebfe3fd46ab04da8c94d150b78d8da738eb74b3936bbef62c56b0",
+      "sha256": "74e2d73d586ce2c71cfcb11d0df4c8cdadfdfd90f03721e023a35c8bca8130d8",
       "class": "CargoManifest",
       "functions": [
         "setup",
@@ -11,9 +19,29 @@
         "loaded_mass",
         "quality",
         "value_factor",
+        "recentre",
+        "offset",
+        "is_tank",
+        "_profile",
+        "rain_harm",
+        "height_offset",
+        "hired_container",
+        "can_cover",
+        "cover_effect",
+        "can_tighten",
+        "needs_tightening",
+        "_by_hand",
+        "tighten",
+        "secure_with",
+        "holding_g",
+        "tank_fill",
         "cycle_securement",
         "apply_damage",
         "step",
+        "_step_tension",
+        "_step_slide",
+        "_step_liquid",
+        "_step_rain",
         "lose_items",
         "can_recover",
         "recover",
@@ -35,6 +63,15 @@
         "securement",
         "shift",
         "slide_velocity",
+        "shift_long",
+        "slide_long",
+        "tension",
+        "tightened",
+        "covered",
+        "soak",
+        "rain_accumulator",
+        "rain_damaged",
+        "tank_kg",
         "damage_accumulator",
         "packets",
         "warning"
@@ -92,7 +129,7 @@
       "public_state": []
     },
     "scripts/economy.gd": {
-      "sha256": "5d85c9a7feae982b48c829e7da60bb30428e6fec8a80336a941d482c8825ca2b",
+      "sha256": "2de69bdeb20abb0a2444b72f855000608a46e7f54b18392d93c7696606fcfa8b",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -168,7 +205,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "727d64cd6de7d87451d982b5b481f54fa9f78f3487d9031a8a7618f37cfc44f8",
+      "sha256": "2204896e83cfebe777900ea6a5f51846dfc1d34b8444a6e1321936eadfa49cd7",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -241,6 +278,7 @@
       "preloads": [
         "scripts/menu_kit.gd",
         "scripts/part_service.gd",
+        "scripts/cargo_manifest.gd",
         "scripts/safe_area.gd"
       ],
       "public_state": [
@@ -360,7 +398,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "4b8457305724dd3bd4e64da078a63abd20172921034db9e07d3d7b229bd6e4ef",
+      "sha256": "b5332b27402667e7f0ae2f62f3f7e7c6c9fc9135e394eae83a9d8771a395c76f",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -368,7 +406,7 @@
       "public_state": []
     },
     "scripts/journey_store.gd": {
-      "sha256": "6dcb6e211d33e1a5286c319249cd707f0e800a69d84eed9e7847836ecb004f97",
+      "sha256": "a9d7e3c5c605e442e5ae090b0ecdead4ff2a72b7d4865a2a0d005359b1bf0bd1",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -396,7 +434,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "d13579a9ae5e3d14addb78e142048c6ef6678055f4e113b9488beb40e735a07a",
+      "sha256": "e2baf2f1ca543c0631bbff16c666c0e13bd96adcd926c21439fb1936c79ae745",
       "class": null,
       "functions": [
         "_ready",
@@ -449,6 +487,13 @@
         "_set_checkpoint",
         "_checkpoint_box",
         "_can_secure",
+        "_show_cargo",
+        "_can_work_on_cargo",
+        "_cargo_work_allowed",
+        "_cargo_need",
+        "_start_cargo_work",
+        "_step_cargo_work",
+        "_cargo_advice",
         "_action",
         "_notify",
         "_finish_delivery",
@@ -505,6 +550,7 @@
         "cargo_manifest",
         "weather",
         "cargo_visuals",
+        "cargo_work",
         "economy",
         "settings",
         "journeys",
@@ -839,7 +885,7 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "d61ce3258311a154622fa4fc946dedf4c109e01d1ceaa24bd9dca48be0ecbb00",
+      "sha256": "01be3128b5288902c1a25c80c39da28426b82e4da424cac1ca1ab0646a6c4895",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -850,6 +896,7 @@
         "_wear_from_use",
         "component_health",
         "set_cargo_shift",
+        "set_cargo_look",
         "set_cargo_securement",
         "animate_cargo_loading",
         "get_capacity",
@@ -904,7 +951,8 @@
         "scripts/vehicle_loads.gd",
         "scripts/truck_powertrain.gd",
         "scripts/truck_suspension.gd",
-        "scripts/part_service.gd"
+        "scripts/part_service.gd",
+        "scripts/cargo_body.gd"
       ],
       "public_state": [
         "model_id",
@@ -951,6 +999,9 @@
         "road_contact",
         "tip_angle",
         "engine_brake_force",
+        "cargo_shift",
+        "cargo_rise",
+        "load_push",
         "lateral_slip_mps",
         "lateral_acceleration",
         "longitudinal_acceleration"
@@ -983,7 +1034,7 @@
       "public_state": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "e75057626dad0b161ca86abce9d47158a9644110e7bb70fd11639ad70828c1d1",
+      "sha256": "8d10a26a1f81278d25335314a4890948008805ace9c7af039c9b513166b75c9d",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -1011,6 +1062,7 @@
         "snow_cover",
         "dust",
         "sight_m",
+        "soaking",
         "time_s",
         "time_of_day"
       ]

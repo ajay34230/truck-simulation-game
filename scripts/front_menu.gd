@@ -37,6 +37,7 @@ const PAINT_NAMES := ["Amber","Blue","Clay","Pine","Glacier","Graphite","Rose","
 const PAINT_FALLBACK := ["#e6ab53","#5289af","#b86c51","#587b63","#d7d8d0","#454b54","#8d4957","#d0a44d","#6b79aa"]
 const DIFFICULTIES := ["Easy","Normal","Hard","Simulation"]
 const WEATHER := ["Clear","Light rain","Heavy rain","Thunderstorm","Fog","Snowfall","Dust storm","Snowstorm","Cloudy","Strong wind","Mountain mist","Desert haze"]
+const Ledger = preload("res://scripts/cargo_manifest.gd")
 const RESTRAINTS := ["rope","straps","chains","net","container"]
 
 var kit := Kit.new()
@@ -543,13 +544,12 @@ func _cargo_choices() -> Array[int]:
 func _quick_page(body: BoxContainer) -> void:
 	var regions: Array = _data.get("regions",[])
 	if _quick.is_empty():
-		_quick = {"start":0, "cargo_kg":0, "traffic":1, "weather":0, "time_of_day":0, "fuel":true, "damage":true}
+		_quick = {"start":0, "cargo_kg":0, "traffic":1, "weather":0, "time_of_day":0, "fuel":true, "damage":true, "cargo_type":Ledger.QUICK_LOADS[0]}
 	_quick["region"] = int(_data.get("region_id",0))
 	var trucks: Array[int] = []
 	for i: int in range(_catalog().size()):
 		if _owned(i): trucks.append(i)
 	if not trucks.has(int(_quick.get("truck",-1))): _quick["truck"] = int(_data.get("selected_truck",0))
-	body.add_child(kit.label("Drive anywhere. No pay, no career change.",15,MUTED,true))
 	var columns := kit.box(body,false,24)
 	kit.grow(columns,true,true)
 	var left := kit.box(columns,true,8)
@@ -588,6 +588,8 @@ func _quick_page(body: BoxContainer) -> void:
 		_quick["truck"] = trucks[i]
 		fill_cargo.call()))
 	_field(left,"Cargo",cargo_stepper)
+	left.add_child(kit.label("Drive anywhere. No pay, no career change.",15,MUTED,true))
+	_field(right,"Load",kit.stepper(Ledger.QUICK_LOADS,maxi(0,Ledger.QUICK_LOADS.find(_quick.get("cargo_type",""))),func(i: int): _quick["cargo_type"] = Ledger.QUICK_LOADS[i]))
 	_field(right,"Weather",kit.stepper(WEATHER,int(_quick.weather),func(i: int): _quick["weather"] = i))
 	_field(right,"Time",kit.stepper(["Daylight","Sunrise","Sunset","Night"],int(_quick.time_of_day),func(i: int): _quick["time_of_day"] = i))
 	_field(right,"Traffic",kit.stepper(["None","Light","Medium","Busy"],int(_quick.traffic),func(i: int): _quick["traffic"] = i))
@@ -885,6 +887,7 @@ func _help(body: BoxContainer) -> void:
 		["2. Drive","Right pedal: go. Left pedal: brake. Turn with the wheel, the arrows or by tilting the phone.","Drag an empty part of the screen to look around."],
 		["3. Reverse","Stop first. Press R, then the right pedal to go back. Press D to go forward again.","You can change this to one pedal in Settings, Controls."],
 		["4. Deliver","Stop inside the yellow zone and press DELIVER CARGO. Smooth driving keeps the cargo safe and pays more."],
+		["Loose or wet load?","Rough roads loosen the straps. Stop and press TIGHTEN LOAD.","In rain, stop and press COVER LOAD. You can also do both from Pause, Trip."],
 		["Stuck or rolled over?","Press Recover. It puts the truck back on the road and costs a little cargo condition."],
 		["Bridges","Each bridge has a weight limit. If your truck is too heavy, slow down and press TAKE BYPASS."],
 		["Keyboard","W / S or arrows: go and brake. A / D: turn. X: drive or reverse. Space: handbrake.","C: camera. L: lights. H: horn. R: recover. E: action. Escape: pause."],
@@ -923,9 +926,27 @@ func _delivery_details(body: BoxContainer) -> void:
 	var held := str(manifest.get("securement","straps"))
 	if bool(_data.get("can_secure",false)):
 		_field(rows,"Cargo held with",kit.stepper(RESTRAINTS.map(func(m: String): return m.capitalize()),maxi(0,RESTRAINTS.find(held)),func(i: int): _send("secure_cargo",{"method":RESTRAINTS[i]})),150)
+		if bool(manifest.get("hired_container",false)): rows.add_child(kit.label("Hiring a container takes 8% of the job pay.",14,AMBER,true))
 	else:
 		_stat_line(load_list,"Cargo held with",held.capitalize())
-		rows.add_child(kit.label("You can change how the cargo is held only while stopped at the pickup.",14,MUTED,true))
+	if bool(manifest.get("tank",false)): _stat_line(load_list,"Tank filled","%.0f%%" % (100.0*float(manifest.delivered_kg)/maxf(1.0,float(_capacity(int(_data.get("selected_truck",0)))))))
+	elif Ledger.STRETCH.has(held):
+		var tension := float(manifest.get("tension",1.0))
+		_stat_line(load_list,"Tightness","%.0f%%" % (tension*100.0),GREEN if tension >= Ledger.LOOSE else RED)
+	var moved := roundi(absf(float(manifest.get("shift",0.0)))*100.0)
+	if moved >= 5: _stat_line(load_list,"Load moved","%d cm" % moved,AMBER if moved < 36 else RED)
+	if int(manifest.get("rain_damaged",0)) > 0: _stat_line(load_list,"Damaged by rain",str(manifest.rain_damaged),RED)
+	if not bool(_data.get("can_work",false)):
+		rows.add_child(kit.label("Stop the truck to work on the load.",14,MUTED,true))
+		return
+	var work := kit.box(rows,false,10)
+	var jobs: Array = []
+	if bool(manifest.get("can_tighten",false)): jobs.append(["Tighten load","tighten"])
+	if bool(manifest.get("can_cover",false)): jobs.append(["Take cover off","uncover"] if bool(manifest.get("covered",false)) else ["Cover load","cover"])
+	for item: Array in jobs:
+		var node := kit.button(str(item[0]),_send.bind("cargo_work",{"kind":item[1]}),false,Vector2(0,TOUCH))
+		kit.grow(node)
+		work.add_child(node)
 
 func _grown_panel(parent: Node) -> PanelContainer:
 	var node := kit.panel(parent,PANEL,14)
@@ -1040,17 +1061,25 @@ func show_completion(data: Dictionary) -> void:
 	var trip := kit.box(_grown_panel(columns),true,4)
 	var sums: Variant = data.get("breakdown",{})
 	pay.add_child(kit.label("Pay",17,INK))
-	_stat_line(pay,"Job pay",str(int(data.get("base_reward",_entry(sums,["base_reward"],0)))))
-	_stat_line(pay,"Bonus","+%d" % int(data.get("bonus",_entry(sums,["bonus"],0))),GREEN)
-	_stat_line(pay,"Penalty","−%d" % int(data.get("penalties",_entry(sums,["penalties"],0))),RED)
 	var manifest: Variant = _entry(sums,["manifest"],{})
 	var has_items: bool = manifest is Dictionary and int(manifest.get("original",0)) > 0
 	if has_items:
+		# A bill the player can add up: every line below sums to the coins above.
 		_stat_line(pay,"Transport fee",str(int(_entry(sums,["transport_fee"],0))))
-		_stat_line(pay,"Cargo payment",str(int(_entry(sums,["cargo_paid"],0))),GREEN)
-		_stat_line(pay,"Cargo deduction","−%d" % int(_entry(sums,["cargo_deduction"],0)),RED)
+		_stat_line(pay,"Good items · %d" % int(manifest.good),"+%d" % int(_entry(sums,["good_paid"],0)),GREEN)
+		if int(manifest.partial) > 0: _stat_line(pay,"Damaged items, part pay · %d" % int(manifest.partial),"+%d" % int(_entry(sums,["partial_paid"],0)),AMBER)
+		if int(manifest.ruined)+int(manifest.lost) > 0: _stat_line(pay,"Ruined or lost, no pay · %d" % (int(manifest.ruined)+int(manifest.lost)),"0",RED)
+		var truck_cut := int(_entry(sums,["vehicle_deduction"],0))
+		if truck_cut > 0: _stat_line(pay,"Truck damage","−%d" % truck_cut,RED)
+	else:
+		_stat_line(pay,"Job pay",str(int(data.get("base_reward",_entry(sums,["base_reward"],0)))))
+		_stat_line(pay,"Penalty","−%d" % int(data.get("penalties",_entry(sums,["penalties"],0))),RED)
+	_stat_line(pay,"Bonus","+%d" % int(data.get("bonus",_entry(sums,["bonus"],0))),GREEN)
+	var hire := int(_entry(sums,["container_fee"],0))
+	if hire > 0: _stat_line(pay,"Container hire","−%d" % hire,RED)
 	var extra := int(_entry(sums,["multiplier_adjustment"],0))
 	if extra != 0: _stat_line(pay,"Difficulty","%+d" % extra,AMBER)
+	if has_items: _stat_line(pay,"Total","%d" % int(_entry(sums,["total"],0)),AMBER)
 	trip.add_child(kit.label("Trip",17,INK))
 	_stat_line(trip,"Time",_duration(float(data.get("elapsed",data.get("time",0.0)))))
 	_stat_line(trip,"Fuel used","%.1f%%" % float(data.get("fuel_used",data.get("fuel_consumed",100.0-float(data.get("fuel",100.0))))))
@@ -1062,6 +1091,7 @@ func show_completion(data: Dictionary) -> void:
 		_stat_line(trip,"Good / damaged","%d / %d" % [manifest.good,manifest.partial],GREEN)
 		_stat_line(trip,"Ruined / lost","%d / %d" % [manifest.ruined,manifest.lost],RED if int(manifest.ruined)+int(manifest.lost) > 0 else INK)
 		_stat_line(trip,"Picked up again",str(manifest.recovered))
+		if int(manifest.get("rain_damaged",0)) > 0: _stat_line(trip,"Damaged by rain",str(manifest.rain_damaged),RED)
 	var worn: Array[String] = Parts.due(data.get("component_wear",{}))
 	if not worn.is_empty():
 		_stat_line(trip,"Service due"," · ".join(worn.slice(0,3).map(func(key: String) -> String: return Parts.part_name(key))),AMBER)

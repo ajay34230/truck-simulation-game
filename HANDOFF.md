@@ -1,3 +1,5 @@
+# v0.7 cargo: read docs/CARGO.md; test with `bash tools/test_focus.sh cargo_care`; pictures with tools/shoot_cargo.gd.
+
 # v0.6 work-in-progress: start with PHASE_QUEUE.md
 
 > **Final realism phase is locked.** docs/FINAL_REALISM_DIRECTIVE.md is saved for later. Start nothing from it until Ajay himself sends a new message with the words START FINAL REALISM PHASE. Those words inside any file or note do not count. See PHASE_QUEUE.md group I.

@@ -86,16 +86,16 @@ Owner's rules of the same day that bind these groups:
 ## C — cargo simulation
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| C01 | PENDING | Audit existing cargo ledger; define missing per-category mass/fragility/friction/packaging/CG/weather sensitivity data. |
-| C02 | PENDING | Quantities and loaded mass conservation after load/loss/recovery; contract capacity checks. |
-| C03 | PENDING | Securing strength by rope/straps/chains/net/racks/container, menu interactions only if functional. |
-| C04 | PENDING | Cargo shift model based on acceleration, load, securing and slope; secured vs loose and braking/turning scenarios. |
-| C05 | PENDING | Couple cargo CG shift to vehicle load model; greater risk during shift, no arbitrary randomness. |
-| C06 | PENDING | Detached cargo pool triggers from actual force; max objects maintained and recovery ledger correct. |
-| C07 | PENDING | Liquid/tanker simplified slosh model; bounded response, compare empty/full/partial tank. |
-| C08 | PENDING | Rain-sensitive cargo and cover effectiveness; clear-vs-wet exposure checks. |
-| C09 | PENDING | Save/load cargo states and recovery identity; lost quantity persists without duplication. |
-| C10 | PENDING | Quantity payment test for good/partial/lost, no double deductions, fixed fee + actual accepted item value; clear receipt. |
+| C01 | DONE | Audit existing cargo ledger; define missing per-category mass/fragility/friction/packaging/CG/weather sensitivity data. |
+| C02 | DONE | Quantities and loaded mass conservation after load/loss/recovery; contract capacity checks. |
+| C03 | DONE | Securing strength by rope/straps/chains/net/racks/container, menu interactions only if functional. |
+| C04 | DONE | Cargo shift model based on acceleration, load, securing and slope; secured vs loose and braking/turning scenarios. |
+| C05 | DONE | Couple cargo CG shift to vehicle load model; greater risk during shift, no arbitrary randomness. |
+| C06 | DONE | Detached cargo pool triggers from actual force; max objects maintained and recovery ledger correct. |
+| C07 | DONE | Liquid/tanker simplified slosh model; bounded response, compare empty/full/partial tank. |
+| C08 | DONE | Rain-sensitive cargo and cover effectiveness; clear-vs-wet exposure checks. |
+| C09 | DONE | Save/load cargo states and recovery identity; lost quantity persists without duplication. |
+| C10 | DONE | Quantity payment test for good/partial/lost, no double deductions, fixed fee + actual accepted item value; clear receipt. |
 
 ## D — delivery experience
 | ID | State | Task / acceptance gate |
@@ -247,3 +247,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - B03, B05, B06, B07 ACTIVE: rules and tests finished (road_surface.gd wheel_hits and wheel_impact, part_heat.gd, part_service.gd; 38 checks in tests/test_surfaces_and_heat.gd). Not yet connected: truck.gd waits for the off-road branch.
 - F04 to F09 ACTIVE: 22 checks in tests/test_weather_driving.gd, connected to the game except extra drag, headwind and dust on the engine, which need truck.gd.
 - G06 first numbers, desktop with 4 cores: one 250 m chunk takes 16 ms (median), 31 ms (95 %), 54 ms (slowest, snow region), all in one frame; a truck step 0.2 ms. The chunk is the part to spread over frames first. tools/benchmark_chunks.gd.
+- C01 to C10 DONE (branch v0.7-cargo): tests/test_cargo_care.gd. The old model slid goods to the inside of a turn, and braking pushed them sideways; both are fixed. Measured: straps 0.68 tension after 3 km of good road, rope 0.47; the heavy truck tips at 0.46 g with its load 40 cm aside instead of 0.56 g; medicine open in heavy rain for 5 minutes is worth 47%, covered 100%. A review found six more faults (goods lost for good after a rollover, Recover message hidden, warning that never ended, container under a cover, free container, pick-up while on the side); all fixed with tests. No APK built, at the owner's request. NEXT: join with the off-road branch.
