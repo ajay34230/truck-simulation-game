@@ -19,7 +19,7 @@ func _run() -> void:
 	main = M.instantiate(); root.add_child(main)
 	for i in 4: await process_frame
 	main.economy.coins = 2350
-	main._settings_request("apply",{"values":{"language":1 if OS.get_environment("SHOT_HINDI") == "1" else 0,"steering_mode":int(OS.get_environment("SHOT_STEER")) if OS.has_environment("SHOT_STEER") else 1}})
+	main._settings_request("apply",{"values":{"text_size":int(OS.get_environment("SHOT_TEXT")) if OS.has_environment("SHOT_TEXT") else 1,"high_contrast":OS.get_environment("SHOT_CONTRAST") == "1","language":1 if OS.get_environment("SHOT_HINDI") == "1" else 0,"steering_mode":int(OS.get_environment("SHOT_STEER")) if OS.has_environment("SHOT_STEER") else 1}})
 	main._open_page("home")
 	if take.call("home"): await _shot("home")
 	for item in [["jobs","contracts"],["free_drive","quick_drive"],["map","map"],["garage","garage"],["career","career"],["awards","achievements"],["driver","profile"],["help","help"],["credits","credits"]]:

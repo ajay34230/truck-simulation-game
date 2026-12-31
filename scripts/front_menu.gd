@@ -500,7 +500,7 @@ func _contracts_page(body: BoxContainer) -> void:
 		line.add_child(pay)
 	var side := kit.panel(columns,PANEL,14)
 	side.custom_minimum_size.x = 372
-	var detail := kit.box(side,true,8)
+	var detail := kit.box(side,true,5)
 	if contracts.is_empty(): return
 	var pick: Dictionary = contracts[chosen]
 	detail.add_child(kit.label(str(pick.get("name","")),23,INK,true))
@@ -592,7 +592,9 @@ func _quick_page(body: BoxContainer) -> void:
 		kit.grow(caption)
 		switches.add_child(caption)
 		switches.add_child(kit.toggle(bool(_quick[key]),func(on: bool): _quick[key] = on))
-	var launch := kit.start_button("START",func(): _send("quick_start",_quick.duplicate(true)),360)
+	var launch := kit.start_button("START",func(): _send("quick_start",_quick.duplicate(true)),110)
+	launch.custom_minimum_size.x = 420
+	launch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	launch.disabled = trucks.is_empty()
 	body.add_child(launch)
 	_primary = launch
@@ -619,7 +621,7 @@ func _map_page(body: BoxContainer) -> void:
 	if _in_game():
 		list.add_child(kit.label(str(_data.get("region_name","")),22,INK,true))
 		_stat_line(list,"Driven",_km(_number("distance")),GREEN)
-		_stat_line(list,"Left",_km(maxf(0.0,_number("destination",length)-_number("distance"))),AMBER)
+		_stat_line(list,"Remaining",_km(maxf(0.0,_number("destination",length)-_number("distance"))),AMBER)
 	else:
 		var regions: Array = _data.get("regions",[])
 		list.add_child(kit.stepper(regions.map(func(r): return str(r.name)),int(_data.get("region_id",0)),func(i: int): _send("map_region",{"index":i}),150))

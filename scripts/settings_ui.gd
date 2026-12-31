@@ -102,18 +102,31 @@ func set_draft_value(key: String, value: Variant) -> bool:
 ## A control on the page changed. Safe settings are saved now; risky graphics
 ## settings wait for the "Try it" bar.
 func _changed(key: String, value: Variant) -> void:
+	var before: Variant = _draft.get(key)
 	if not set_draft_value(key,value): return
+	if key.begins_with("pad_"): _swap_pad_button(key,before)
 	if not _manager.get_spec(key).get("risky",false):
 		var saved: Dictionary = _baseline.duplicate(true)
 		saved[key] = _draft[key]
+		if key.begins_with("pad_"):
+			for other: String in _manager.PAD_ACTIONS: saved[other] = _draft[other]
 		_save(saved)
-	if key in ["preset","text_size","language","high_contrast","steering_mode"]: _rebuild.call_deferred()
+	if key in ["preset","text_size","language","high_contrast","steering_mode"] or key.begins_with("pad_"): _rebuild.call_deferred()
+
+## One controller button does one thing: the action that had it gets the old one.
+func _swap_pad_button(key: String, before: Variant) -> void:
+	if int(_draft[key]) == 0: return
+	for other: String in _manager.PAD_ACTIONS:
+		if other != key and _draft[other] == _draft[key]: _draft[other] = before
 
 func _save(values: Dictionary) -> void:
 	request.emit("apply",{"values":values.duplicate(true)})
 	_baseline = values
 	_feedback = "Saved"
 	_refresh_footer()
+
+func _rebuild_now() -> void:
+	if is_instance_valid(_root): _build_shell()
 
 func _rebuild() -> void:
 	if not is_instance_valid(_root): return
@@ -282,7 +295,10 @@ func _build_page() -> void:
 		elif id == "info": _build_info()
 		for spec: Dictionary in entry.options:
 			resettable = true
-			if _manager.is_common(str(spec.key)): _build_option(spec)
+			if _manager.is_common(str(spec.key)):
+				_build_option(spec)
+				if spec.key == "steering_mode" and int(_draft.steering_mode) == 2 and Input.get_accelerometer() == Vector3.ZERO:
+					_content.add_child(kit.label("No tilt sensor answers on this device. The wheel on the screen works instead.",15,ACCENT,true))
 			else: extra.append(spec)
 		if not str(entry.note).is_empty(): notes.append(str(entry.note))
 	if not extra.is_empty():
@@ -434,7 +450,7 @@ func _build_storage() -> void:
 	var exists := _slot_exists(_slot)
 	var in_game := bool(_context.get("in_game",false))
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation",8)
 	grid.add_theme_constant_override("v_separation",8)
 	stack.add_child(grid)
@@ -443,12 +459,15 @@ func _build_storage() -> void:
 		["Save here",in_game,func(): _ask(exists,"Replace this slot?","The trip in slot %d will be replaced." % (_slot+1),"Replace","save_journey")],
 		["Delete trip",exists,func(): _ask(true,"Delete this trip?","Slot %d will be empty. Your career stays." % (_slot+1),"Delete","delete_journey")],
 		["Make backup",exists,func(): _ask(false,"","","","export_slot")],
-		["Restore backup",true,func(): _ask(exists,"Replace this slot?","The trip in slot %d will be replaced." % (_slot+1),"Replace","import_slot")]
+		["Restore backup",true,func(): _ask(exists,"Replace this slot?","The trip in slot %d will be replaced." % (_slot+1),"Replace","import_slot")],
+		["Copy trip code",exists,func(): _ask(false,"","","","copy_code")],
+		["Paste trip code",true,func(): _ask(exists,"Replace this slot?","The trip in slot %d will be replaced." % (_slot+1),"Replace","paste_code")]
 	]:
 		var node := kit.button(str(item[0]),item[2])
 		node.disabled = not item[1]
 		kit.grow(node)
 		grid.add_child(node)
+	_content.add_child(kit.label("A trip code is text. Copy it here, send it to yourself, and paste it on another phone.",14,MUTED,true))
 	var kb := maxf(0.0,float(_context.get("storage_bytes",0)))/1024.0
 	_content.add_child(kit.label("The game uses %.1f KB for saves." % kb,14,MUTED,true))
 

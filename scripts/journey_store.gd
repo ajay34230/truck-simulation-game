@@ -12,6 +12,7 @@ const VERSION: int = 1
 const FORMAT: String = "beyond-roads-mountain-journey"
 const MAX_BYTES: int = 65536
 const PREFIX: String = "user://mountain_journey_slot_"
+const CODE_PREFIX: String = "BR1-"
 const EXCHANGE_PREFIX: String = "user://mountain_journey_exchange_"
 const VALID_PHASES: Array[String] = ["pickup","drive","quick","quick_drive"]
 
@@ -88,6 +89,27 @@ func import_slot(slot: int = 0) -> Error:
 	var envelope: Dictionary = _read_envelope(path)
 	if envelope.is_empty(): return ERR_FILE_CORRUPT
 	return _write_atomic(slot_path(slot),str(envelope.raw))
+
+## The same checked save file as short text, so it can leave the phone through
+## the clipboard. Reading it back runs every check that a file import runs.
+func trip_code(slot: int = 0) -> String:
+	if not _valid_slot(slot): return ""
+	var envelope: Dictionary = _read_envelope(slot_path(slot))
+	if envelope.is_empty(): return ""
+	return CODE_PREFIX+Marshalls.raw_to_base64(str(envelope.raw).to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
+
+func load_trip_code(code: String, slot: int = 0) -> Error:
+	code = code.strip_edges()
+	if not _valid_slot(slot) or not code.begins_with(CODE_PREFIX) or code.length() > MAX_BYTES: return ERR_INVALID_DATA
+	var packed: PackedByteArray = Marshalls.base64_to_raw(code.trim_prefix(CODE_PREFIX))
+	if packed.is_empty(): return ERR_INVALID_DATA
+	var raw: PackedByteArray = packed.decompress_dynamic(MAX_BYTES,FileAccess.COMPRESSION_GZIP)
+	if raw.is_empty(): return ERR_INVALID_DATA
+	var check: String = slot_path(slot)+".code"
+	if _write_atomic(check,raw.get_string_from_utf8()) != OK: return ERR_CANT_CREATE
+	var valid: bool = not _read_envelope(check).is_empty()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(check))
+	return _write_atomic(slot_path(slot),raw.get_string_from_utf8()) if valid else ERR_INVALID_DATA
 
 func _digest(payload: String, saved_at: int) -> String:
 	return (FORMAT+"|"+str(VERSION)+"|"+str(saved_at)+"|"+payload).sha256_text()

@@ -18,6 +18,9 @@ var weather=WeatherScript.new()
 var cargo_visuals: Node3D
 const ENGINE_SOUND = preload("res://assets/audio/engine.wav")
 const Pedals = preload("res://scripts/drive_input.gd")
+const AudioScript = preload("res://scripts/game_audio.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
+const Hindi = preload("res://scripts/hindi_text.gd")
 const HORN_SOUND = preload("res://assets/audio/horn.wav")
 
 var economy = EconomyScript.new()
@@ -36,6 +39,8 @@ var autosave_timer: float = 0.0
 var route_full: PackedVector2Array = PackedVector2Array()
 var route_branches: Array = []
 var last_completion: Dictionary = {}
+var last_trip_code: String = ""
+var unhandled_actions: Array[String] = []
 var failure_reason: String = ""
 var is_settings_open: bool = false
 var brightness_base: float = 1.0
@@ -51,6 +56,7 @@ var last_region: int = 0
 var sun: DirectionalLight3D
 var engine_audio: AudioStreamPlayer
 var horn_audio: AudioStreamPlayer
+var sounds
 var checkpoint: Node3D
 var delivery_phase: String = "menu"
 var destination: float = 2500.0
@@ -78,6 +84,10 @@ func _ready() -> void:
 	# phones show more of the road instead of black side bars.
 	get_tree().quit_on_go_back = false
 	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	Hindi.install()
+	var pad_accept := InputEventJoypadButton.new()
+	pad_accept.button_index = JOY_BUTTON_A
+	if not InputMap.event_is_action(pad_accept,"ui_accept"): InputMap.action_add_event("ui_accept",pad_accept)
 	headless = DisplayServer.get_name() == "headless"
 	economy.load_progress()
 	settings.load_settings()
@@ -230,6 +240,8 @@ func _build_audio() -> void:
 	horn_audio.stream = HORN_SOUND
 	horn_audio.volume_db = -12
 	add_child(horn_audio)
+	sounds = AudioScript.new()
+	add_child(sounds)
 
 func _show_menu(page: String = "home") -> void:
 	delivery_phase = "menu"
@@ -440,7 +452,7 @@ func _start_contract(payload: Dictionary = {}) -> void:
 func _start_quick(payload: Dictionary) -> void:
 	if delivery_phase != "menu": return
 	var ti := clampi(int(payload.get("truck",economy.selected_truck)),0,2)
-	if not economy.owned[ti]: front.show_feedback("Choose an owned truck."); return
+	if not economy.owned[ti]: front.show_feedback("Buy this truck first."); return
 	var cargo := clampf(float(payload.get("cargo_kg",0)),0.0,float(economy.capacity(ti)))
 	var region := clampi(int(payload.get("region",0)),0,Regions.REGIONS.size()-1)
 	_set_region(region)
@@ -497,20 +509,20 @@ func _snapshot() -> Dictionary:
 func _save_journey(slot: int = -1, notify: bool = true, overwrite: bool = false) -> bool:
 	var snap: Dictionary = _snapshot()
 	if snap.is_empty():
-		if notify: _feedback("No active journey to save.")
+		if notify: _feedback("No trip to save")
 		return false
 	if slot < 0: slot = journey_slot
 	var existing: Dictionary = journeys.load_snapshot(slot)
 	# A manual save must not silently overwrite another active journey.
 	if not overwrite and not existing.is_empty() and str(existing.get("journey_id","")) != journey_id and not economy.has_completed_journey(str(existing.get("journey_id",""))):
-		if notify: _feedback("Slot occupied by another journey. Delete it first.")
+		if notify: _feedback("Slot is not empty")
 		return false
 	var ok: bool = journeys.save_snapshot(snap,slot) == OK
 	if ok: journey_slot = slot; autosave_timer = 0.0
 	if notify:
 		if is_settings_open and settings_ui.has_method("update_context"):
 			settings_ui.update_context({"in_game":true,"slots":journeys.slot_info(),"current_slot":journey_slot,"storage_bytes":_storage_bytes()})
-		_feedback("Journey saved in slot %d." % (slot+1) if ok else "Could not save journey.")
+		_feedback("Saved in slot %d" % (slot+1) if ok else "Could not save")
 	return ok
 
 func _autosave_now() -> void:
@@ -518,11 +530,11 @@ func _autosave_now() -> void:
 
 func _load_journey(slot: int = -1) -> void:
 	if slot < 0: slot = _valid_slot()
-	if slot < 0: _feedback("No valid saved journey."); return
+	if slot < 0: _feedback("No saved trip"); return
 	var snap: Dictionary = journeys.load_snapshot(slot)
-	if snap.is_empty() or economy.has_completed_journey(str(snap.get("journey_id",""))): _feedback("Invalid or completed journey."); return
+	if snap.is_empty() or economy.has_completed_journey(str(snap.get("journey_id",""))): _feedback("This trip cannot be loaded"); return
 	var ti := int(snap.truck_id)
-	if ti < 0 or ti >= 3 or not economy.owned[ti] or float(snap.cargo_kg)>float(economy.capacity(ti)): _feedback("Saved truck or cargo is no longer available."); return
+	if ti < 0 or ti >= 3 or not economy.owned[ti] or float(snap.cargo_kg)>float(economy.capacity(ti)): _feedback("You no longer own this truck"); return
 	journey_slot = slot; journey_id = str(snap.journey_id)
 	run_rules = snap.run_rules.duplicate(true)
 	# Never silently restore legacy auto-steering. The current explicit setting wins.
@@ -606,26 +618,26 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 			if delivery_phase == "menu" and index>=0 and index<3: _preview_truck(index)
 		"buy_truck": _buy_truck(index)
 		"sell_truck":
-			if _truck_has_saved_journey(index): _feedback("Delete saved journeys for this truck before selling.")
+			if _truck_has_saved_journey(index): _feedback("A saved trip uses this truck. Finish or delete it first.")
 			elif economy.sell(index): _preview_truck(economy.selected_truck); _open_page(menu_page)
 			else: _feedback("This truck cannot be sold.")
 		"upgrade_component":
 			if economy.upgrade_component(index,str(payload.get("component","engine"))): _preview_truck(index); _open_page(menu_page)
-			else: _feedback("Upgrade unavailable or insufficient coins.")
+			else: _feedback("Not enough coins")
 		"color_truck":
 			if economy.set_color(index,str(payload.get("color",""))): _preview_truck(index); _open_page(menu_page)
 		"secure_cargo":
 			if _can_secure() and CargoLedger.SECURING.has(str(payload.get("method",""))):
 				cargo_manifest.securement=str(payload.method);cargo_manifest.shift=0.0;cargo_manifest.slide_velocity=0.0
 				truck.set_cargo_securement(cargo_manifest.securement)
-				_autosave_now();_open_page(menu_page);_feedback("Cargo secured: "+cargo_manifest.securement.capitalize())
-			else:_feedback("Stop near pickup before changing cargo restraints.")
+				_autosave_now();_open_page(menu_page);_feedback("Cargo held with: "+cargo_manifest.securement.capitalize())
+			else:_feedback("Stop at the pickup first.")
 		"repair_component":
 			if delivery_phase=="menu" and economy.repair_component(index,str(payload.get("component",""))): _preview_truck(index);_open_page(menu_page)
-			else:_feedback("Repair unavailable or insufficient coins.")
+			else:_feedback("Not enough coins")
 		"repair_truck":
 			if economy.repair(index): _preview_truck(index); _open_page(menu_page)
-			else: _feedback("Repair unavailable or insufficient coins.")
+			else: _feedback("Not enough coins")
 		"settings": _open_settings()
 		"resume": _resume()
 		"restart_delivery": _restart()
@@ -640,7 +652,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"exit":
 			_autosave_now()
 			get_tree().quit()
-		_: push_error("Menu action has no handler: "+action)
+		_: unhandled_actions.append(action); push_error("Menu action has no handler: "+action)
 
 func _truck_has_saved_journey(index: int) -> bool:
 	for slot in range(3):
@@ -679,6 +691,9 @@ func _open_settings(category: String = "") -> void:
 func _show_settings_screen() -> void:
 	settings_ui.show_settings(settings,{"in_game":delivery_phase in ["pickup","drive","quick"],"slots":journeys.slot_info(),"current_slot":journey_slot,"storage_bytes":_storage_bytes()})
 
+func _refresh_storage() -> void:
+	settings_ui.update_context({"in_game":delivery_phase in ["pickup","drive","quick"],"slots":journeys.slot_info(),"current_slot":journey_slot,"storage_bytes":_storage_bytes()})
+
 func _storage_bytes() -> int:
 	var total: int = 0
 	var dir := DirAccess.open("user://")
@@ -696,25 +711,37 @@ func _settings_request(action: String,payload: Dictionary) -> void:
 		"apply":
 			if settings.set_values(payload.get("values",{})):
 				settings.save_settings(); _apply_settings(settings.values)
-			else: _feedback("Invalid settings; previous settings kept.")
+			else: _feedback("Could not save")
 		"back":
 			settings_ui.hide_settings(); is_settings_open = false
 			_apply_settings(settings.values)
 			_open_page(settings_return_page)
 		"save_journey": _save_journey(slot,true,bool(payload.get("overwrite",false)))
 		"load_journey": _load_journey(slot)
-		"delete_journey": journeys.delete_slot(slot); _show_settings_screen(); _feedback("Save slot deleted.")
-		"export_slot": _feedback("Exported to local journey exchange file." if journeys.export_slot(slot)==OK else "Export failed: no valid saved journey.")
+		"delete_journey": journeys.delete_slot(slot); _refresh_storage(); _feedback("Trip deleted")
+		"export_slot": _feedback("Backup made" if journeys.export_slot(slot)==OK else "No trip here")
 		"import_slot":
-			if journeys.has_valid(slot) and not bool(payload.get("overwrite",false)): _feedback("Confirm replacing the existing slot first.")
+			if journeys.has_valid(slot) and not bool(payload.get("overwrite",false)): _feedback("Slot is not empty")
 			else:
 				var imported: bool = journeys.import_slot(slot)==OK
-				_show_settings_screen(); _feedback("Imported local journey file." if imported else "No valid local exchange file.")
+				_refresh_storage(); _feedback("Backup restored" if imported else "No backup for this slot")
+		"copy_code":
+			var code: String = journeys.trip_code(slot)
+			if not code.is_empty(): DisplayServer.clipboard_set(code)
+			last_trip_code = code
+			_feedback("Code copied" if not code.is_empty() else "No trip here")
+		"paste_code":
+			var pasted: String = str(payload.get("code",DisplayServer.clipboard_get()))
+			if journeys.has_valid(slot) and not bool(payload.get("overwrite",false)): _feedback("Slot is not empty")
+			else:
+				var fits: bool = journeys.load_trip_code(pasted,slot) == OK
+				_refresh_storage()
+				_feedback("Trip added" if fits else "Not a trip code")
 		"reset_career": _reset_career()
 		"help","credits","privacy":
 			settings_ui.hide_settings(); is_settings_open=false; _open_page(action)
 		"exit": _menu_request("exit",{})
-		_: push_error("Settings action has no handler: "+action)
+		_: unhandled_actions.append(action); push_error("Settings action has no handler: "+action)
 
 func _set_checkpoint(s: float, pickup: bool) -> void:
 	if is_instance_valid(checkpoint):
@@ -744,7 +771,7 @@ func _set_checkpoint(s: float, pickup: bool) -> void:
 	pad.position.y = 0.04
 	checkpoint.add_child(pad)
 	var label := Label3D.new()
-	label.text = "CARGO PICKUP" if pickup else "DELIVERY ZONE"
+	label.text = Kit.t("CARGO PICKUP" if pickup else "DELIVERY ZONE")
 	label.position = Vector3(0,4,0)
 	label.pixel_size = 0.02
 	label.font_size = 42
@@ -763,7 +790,7 @@ func _set_checkpoint(s: float, pickup: bool) -> void:
 	_checkpoint_box(Vector3(side,2.5,0),Vector3(4.1,0.5,4.9),roof_mat)
 	_checkpoint_box(Vector3(side-1.9,0.7,1.0),Vector3(0.5,1.25,0.45),worker_mat)
 	_checkpoint_box(Vector3(side-1.9,1.52,1.0),Vector3(0.32,0.36,0.31),head_mat)
-	var agent:=Label3D.new();agent.text="LOADING AGENT" if pickup else "RECEIVING AGENT"
+	var agent:=Label3D.new();agent.text=Kit.t("LOADING AGENT" if pickup else "RECEIVING AGENT")
 	agent.position=Vector3(side-1.9,2.05,1.0);agent.font_size=28;agent.pixel_size=0.012;agent.billboard=BaseMaterial3D.BILLBOARD_ENABLED;checkpoint.add_child(agent)
 
 func _checkpoint_box(pos: Vector3,size: Vector3,mat: Material) -> void:
@@ -779,9 +806,9 @@ func _action() -> void:
 	if delivery_phase in ["drive","quick"] and absf(float(truck.speed_mps))<1.0 and cargo_manifest.can_recover(float(truck.distance_m),int(truck.branch_id)):
 		var count: int=cargo_manifest.recover(float(truck.distance_m),int(truck.branch_id))
 		truck.set_cargo(cargo_manifest.loaded_mass());truck.cargo_condition=cargo_manifest.quality()
-		_notify("Recovered %d damaged cargo items."%count);_autosave_now();_update_dashboard();return
+		_notify("Picked up %d damaged items"%count);_autosave_now();_update_dashboard();return
 	if delivery_phase in ["drive","quick"] and truck.has_method("choose_detour") and bool(truck.call("choose_detour")):
-		_notify("Alternate road selected. Drive slowly through the junction."); return
+		_notify("Bypass chosen. Drive slowly through the junction."); return
 	if delivery_phase == "pickup":
 		if absf(truck.distance_m) > 15.0 or absf(truck.speed_mps) > 1.2 or absf(truck.lateral_m)>2.0:
 			_notify("Stop at the green pickup zone.")
@@ -796,20 +823,20 @@ func _action() -> void:
 		truck.animate_cargo_loading()
 		delivery_phase = "drive"
 		_set_checkpoint(destination,false)
-		_notify("Loaded %d items (%d kg), %s. Change restraints in Delivery Details."%[cargo_manifest.original,roundi(cargo_manifest.loaded_mass()),cargo_manifest.securement],5.0)
+		_notify("Loaded %d items, %d kg. Now follow the road."%[cargo_manifest.original,roundi(cargo_manifest.loaded_mass())],5.0)
 		_autosave_now()
 	elif delivery_phase == "drive":
 		if absf(truck.distance_m - destination) > 16.0:
 			_notify("Reach the delivery zone first.")
 		elif absf(truck.speed_mps) > 1.0 or absf(truck.lateral_m) > 2.0:
-			_notify("Park fully in the zone and stop the truck.")
+			_notify("Park inside the zone and stop.")
 		else:
 			last_completion = economy.complete_detailed(economy.selected_contract,truck.cargo_condition,truck.damage,truck.fuel,elapsed,float(run_rules.get("reward_multiplier",1.0)),float(truck.distance_m),journey_id,cargo_manifest.receipt() if cargo_manifest.original>0 else {})
 			last_reward = int(last_completion.get("reward",0))
 			var agent_line: String="Everything is here in excellent condition. Great work!"
-			if cargo_manifest.lost>0:agent_line="The manifest shows missing items. Your payment was adjusted."
-			elif cargo_manifest.ruined>0:agent_line="Several items are unusable. Drive more carefully next time."
-			elif cargo_manifest.partial>0:agent_line="Some items are damaged. We reduced the cargo payment."
+			if cargo_manifest.lost>0:agent_line="Some items are missing, so the pay is lower."
+			elif cargo_manifest.ruined>0:agent_line="Several items are ruined. Drive more gently next time."
+			elif cargo_manifest.partial>0:agent_line="Some items are damaged, so the pay is lower."
 			last_completion.agent_dialogue=agent_line
 			if bool(run_rules.get("vehicle_damage",true)):
 				economy.record_condition(truck.model_id,truck.damage)
@@ -878,7 +905,7 @@ func _switch_camera() -> void:
 	camera_mode = (camera_mode + 1) % modes
 	camera_yaw=0.0; camera_pitch=0.0
 	if camera_mode != 1 and is_instance_valid(cockpit): cockpit.set_active(false)
-	_notify(["Chase camera","Cabin camera","Bumper camera","Wide camera","Parked orbit camera"][camera_mode],1.5)
+	_notify(["View from behind","View from the cabin","View from the bumper","Wide view","View around the truck"][camera_mode],1.5)
 
 func _set_drive_mode(mode: String) -> void:
 	if paused or not delivery_phase in ["pickup","drive","quick"] or mode == ui.drive_mode: return
@@ -891,7 +918,7 @@ func _set_drive_mode(mode: String) -> void:
 func _toggle_headlights() -> void:
 	headlights = not headlights
 	truck.set_headlights(headlights)
-	_notify("Headlights ON" if headlights else "Headlights OFF",1.5)
+	_notify("Lights on" if headlights else "Lights off",1.5)
 
 func _recover() -> void:
 	if not delivery_phase in ["drive","pickup","quick"]: return
@@ -910,7 +937,7 @@ func _recover() -> void:
 	truck.fuel = clampf(minf(float(truck.fuel),fuel),0.0,100.0)
 	world.update_stream(truck.distance_m)
 	_update_camera(1.0,true)
-	_notify("Recovered. Cargo penalty applied.")
+	_notify("Back on the road. The cargo got a little damage.")
 
 func _horn() -> void:
 	if not headless: horn_audio.play()
@@ -936,6 +963,7 @@ func _apply_quality(index: int) -> void:
 
 func _apply_settings(values: Dictionary) -> void:
 	settings_values = values.duplicate(true)
+	TranslationServer.set_locale("hi" if int(values.get("language",0)) == 1 else "en")
 	quality = clampi(int(values.get("preset",1)),0,3)
 	var fps: int = int(values.get("fps_limit",30))
 	if bool(values.get("battery_saver",false)): fps = mini(fps,20)
@@ -984,12 +1012,41 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.physical_keycode == KEY_X and not paused and delivery_phase != "menu": _set_drive_mode("D" if ui.drive_mode == "R" else "R")
 	elif event.physical_keycode == KEY_E and delivery_phase != "menu": _action()
 
+## Controller buttons. Start always pauses; B goes back in menus.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventJoypadButton or not event.pressed: return
+	var driving: bool = delivery_phase in ["pickup","drive","quick"] and not paused
+	if event.button_index == JOY_BUTTON_START:
+		if driving or paused: _go_back()
+	elif not driving:
+		if event.button_index == JOY_BUTTON_B: _go_back()
+	else:
+		match settings.pad_action_for(event.button_index,settings_values):
+			"pad_action": _action()
+			"pad_horn": _horn()
+			"pad_camera": _switch_camera()
+			"pad_reverse": _set_drive_mode("D" if ui.drive_mode == "R" else "R")
+			"pad_lights": _toggle_headlights()
+			"pad_recover": _recover()
+
+func _read_controller() -> void:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.is_empty():
+		ui.apply_pad(0.0,0.0,0.0,false); return
+	var id: int = pads[0]
+	var held: int = settings.PAD_CODES[clampi(int(settings_values.get("pad_handbrake",2)),0,settings.PAD_CODES.size()-1)]
+	ui.apply_pad(Input.get_joy_axis(id,JOY_AXIS_LEFT_X),Input.get_joy_axis(id,JOY_AXIS_TRIGGER_RIGHT),Input.get_joy_axis(id,JOY_AXIS_TRIGGER_LEFT),held >= 0 and Input.is_joy_button_pressed(id,held))
+	var look := Vector2(Input.get_joy_axis(id,JOY_AXIS_RIGHT_X),Input.get_joy_axis(id,JOY_AXIS_RIGHT_Y))
+	if look.length() > 0.2: ui.add_camera_drag(look*7.0)
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(truck) or paused or delivery_phase == "menu" or delivery_phase == "complete": return
-	var throttle := maxf(float(ui.throttle),1.0 if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP) else 0.0)
-	var brake := maxf(float(ui.brake),1.0 if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) else 0.0)
-	var steer := clampf(float(ui.steering) + (-1.0 if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT) else 0.0) + (1.0 if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT) else 0.0),-1.0,1.0)
-	var hb := bool(ui.handbrake) or Input.is_physical_key_pressed(KEY_SPACE)
+	_read_controller()
+	if int(settings_values.get("steering_mode",1)) == 2: ui.apply_tilt(Input.get_accelerometer(),delta)
+	var throttle := maxf(maxf(float(ui.throttle),float(ui.pad.gas)),1.0 if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP) else 0.0)
+	var brake := maxf(maxf(float(ui.brake),float(ui.pad.brake)),1.0 if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) else 0.0)
+	var steer := clampf(float(ui.steering) + float(ui.pad.steer) + (-1.0 if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT) else 0.0) + (1.0 if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT) else 0.0),-1.0,1.0)
+	var hb := bool(ui.handbrake) or bool(ui.pad.handbrake) or Input.is_physical_key_pressed(KEY_SPACE)
 	steer = clampf(steer * float(settings_values.get("steering_sensitivity",1.0)) * (-1.0 if settings_values.get("invert_steering",false) else 1.0),-1.0,1.0)
 	throttle = clampf(throttle*float(settings_values.get("accelerator_sensitivity",1.0)),0.0,1.0)
 	brake = clampf(brake*float(settings_values.get("brake_sensitivity",1.0)),0.0,1.0)
@@ -1034,16 +1091,17 @@ func _physics_process(delta: float) -> void:
 	active_time += delta
 	world.update_stream(truck.distance_m)
 	if truck.rolled_over and message_timer <= 0.0:
-		_notify("Truck overturned! Tap RECOVER or R.", 4.0)
+		_notify("The truck rolled over! Press Recover.", 4.0)
 	if delivery_phase == "drive" and (truck.fuel<=0.0 or truck.damage>=100.0 or truck.cargo_condition<=0.0 and cargo_manifest.original==0):
 		last_reward=0
 		last_completion={"reward":0,"xp_earned":0,"breakdown":{"base_reward":0,"bonus":0,"penalties":0,"total":0}}
 		if bool(run_rules.get("vehicle_damage",true)):
 			economy.record_condition(truck.model_id,truck.damage);economy.record_component_wear(truck.model_id,truck.component_wear)
-		_finish_delivery(false,"Truck disabled, fuel exhausted, or cargo destroyed.")
+		_finish_delivery(false,"The truck broke down, the fuel ran out or the cargo was destroyed.")
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera): return
+	sounds.update(delta,settings_values,not paused and delivery_phase in ["pickup","drive","quick"],float(truck.speed_mps),int(weather.target))
 	if not paused and delivery_phase not in ["menu","complete"]:
 		var drag: Vector2 = ui.consume_camera_drag()
 		if drag.length_squared()>0.0:
@@ -1069,7 +1127,7 @@ func _process(delta: float) -> void:
 		quality_timer = 0.0
 		if bool(settings_values.get("auto_optimize",true)) and not headless and delivery_phase in ["drive","quick"] and not paused and active_time > 12.0 and Engine.get_frames_per_second() < float(Engine.max_fps)*0.8 and quality > 0:
 			_apply_quality(quality - 1)
-			_notify("Graphics adjusted to protect 30 FPS.")
+			_notify("Graphics lowered to keep the game smooth.")
 
 func _update_camera(delta: float, snap: bool) -> void:
 	var xform: Transform3D = truck.global_transform
@@ -1153,15 +1211,15 @@ func _update_dashboard() -> void:
 		objective = "%s · Drive where you like" % str(Regions.REGIONS[int(world.region_id)].name)
 		status_text = "FREE DRIVE"
 	elif delivery_phase == "complete":
-		objective = "Delivery complete · +%d coins · ACTION: garage" % last_reward
-		status_text = "SUCCESS"
+		objective = "Delivery complete"
+		status_text = "DELIVERED"
 	var bridge: Dictionary = world.bridge_info(float(truck.distance_m))
 	var action_override := ""
 	if delivery_phase in ["drive","quick"] and cargo_manifest.original>0:
 		if cargo_manifest.can_recover(float(truck.distance_m),int(truck.branch_id)) and absf(float(truck.speed_mps))<1.0:
-			action_override="RECOVER CARGO";objective="Fallen cargo nearby. Recover damaged items."
+			action_override="PICK UP CARGO";objective="Fallen cargo is near. Pick it up."
 		elif delivery_phase=="drive":
-			objective+=" • %d/%d items"%[cargo_manifest.remaining(),cargo_manifest.original]
+			objective+=" · %d/%d items"%[cargo_manifest.remaining(),cargo_manifest.original]
 	if delivery_phase in ["pickup","drive","quick"] and action_override.is_empty() and not str(truck.road_warning).is_empty() and bool(settings_values.get("driving_warnings",true)):
 		objective=str(truck.road_warning)
 	if not bridge.is_empty() and delivery_phase in ["drive","quick"]:
@@ -1172,7 +1230,7 @@ func _update_dashboard() -> void:
 			status_text = "BRIDGE · %d KM/H · %.1f T" % [int(bridge.get("speed_kmh",25)),float(bridge.get("max_mass_kg",0))/1000.0]
 			if truck.has_method("can_choose_detour") and bool(truck.call("can_choose_detour")):
 				action_override="TAKE BYPASS"
-				objective="Alternate road available. Slow down and press TAKE BYPASS."
+				objective="A bypass is near. Slow down and press TAKE BYPASS."
 		var warning: String = str(truck.bridge_status)
 		if not str(traffic.upcoming_bridge_status).is_empty(): warning=str(traffic.upcoming_bridge_status)
 		if not warning.is_empty(): objective=warning

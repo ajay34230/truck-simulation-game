@@ -63,6 +63,7 @@ var _camera_drag: Vector2 = Vector2.ZERO
 var _ui_blockers: Array[Control] = []
 ## One-press controls. They are read from raw touches as well, because Godot
 ## buttons only follow the first finger and a driver already holds a pedal.
+var pad: Dictionary = {"steer":0.0,"gas":0.0,"brake":0.0,"handbrake":false}
 var _tap_controls: Dictionary = {}
 var _tap_touches: Dictionary = {}
 
@@ -475,7 +476,7 @@ func configure_settings(options: Dictionary) -> void:
 	settings_options = options.duplicate()
 	control_size_index = clampi(int(options.get("button_size",1)),0,2)
 	control_opacity_index = clampi(int(options.get("button_opacity",2)),0,2)
-	_wheel_mode = int(options.get("steering_mode",0)) == 1
+	_wheel_mode = int(options.get("steering_mode",0)) >= 1
 	font_scale = float([0.9,1.0,1.13][clampi(int(options.get("text_size",1)),0,2)])
 
 func hide_hud() -> void:
@@ -1025,7 +1026,7 @@ func update_hud(data: Dictionary) -> void:
 	var total := maxf(1.0, float(data.get("total", 10000.0)))
 	var miles: bool = int(settings_options.get("distance_units",0)) == 1
 	var divisor: float = 1609.344 if miles else 1000.0
-	_hud["distance"].text = "%.1f / %.1f %s" % [distance/divisor,total/divisor,"mi" if miles else "km"]
+	_hud["distance"].text = Kit.t("%.1f / %.1f %s" % [distance/divisor,total/divisor,"mi" if miles else "km"])
 	_hud["objective"].text = Kit.t(str(data.get("objective", "Mountain delivery")))
 	var status_text := str(data.get("status", "Follow the route."))
 	for key: String in ["region", "bridge_status"]:
@@ -1061,6 +1062,9 @@ func consume_camera_drag() -> Vector2:
 	var accumulated := _camera_drag
 	_camera_drag = Vector2.ZERO
 	return accumulated
+
+func add_camera_drag(amount: Vector2) -> void:
+	_camera_drag += amount
 
 func _reset_holds() -> void:
 	_mouse_holds.clear()
@@ -1113,6 +1117,24 @@ func _free_look_area(point: Vector2) -> bool:
 		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return false
 	return true
+
+## Steering from tilting the phone. Right side down steers right. The wheel on
+## the screen shows the result, and a finger on it takes over. Returns false
+## when the device has no sensor, so the wheel keeps working by hand.
+func apply_tilt(gravity: Vector3, delta: float) -> bool:
+	if gravity.length() < 1.0: return false
+	if not input_enabled or _wheel_mouse or _touch_holds.values().has("wheel"): return true
+	var angle: float = asin(clampf(gravity.x/gravity.length(),-1.0,1.0))
+	var usable: float = signf(angle)*maxf(0.0,absf(angle)-deg_to_rad(2.0))
+	var goal: float = clampf(usable/deg_to_rad(30.0)*float(settings_options.get("tilt_sensitivity",1.0)),-1.0,1.0)
+	steering = lerpf(steering,goal,1.0-exp(-12.0*delta))
+	if is_instance_valid(_wheel): _wheel.turn = steering
+	return true
+
+## Stick, triggers and held buttons of a connected controller.
+func apply_pad(steer: float, gas: float, stop: float, hold: bool) -> void:
+	pad = {"steer":steer if absf(steer) > 0.12 else 0.0,"gas":gas if gas > 0.05 else 0.0,"brake":stop if stop > 0.05 else 0.0,"handbrake":hold}
+	if is_instance_valid(_wheel) and absf(float(pad.steer)) > 0.0: _wheel.turn = float(pad.steer)
 
 func _start_wheel(point: Vector2) -> void:
 	_wheel_value = 0.0

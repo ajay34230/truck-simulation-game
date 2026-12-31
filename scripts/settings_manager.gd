@@ -30,6 +30,18 @@ func _choices(labels: Array) -> Array:
 	for i in range(labels.size()): result.append({"value":i,"label":str(labels[i])})
 	return result
 
+## Position in this list is the saved value. "Off" leaves the action unassigned.
+const PAD_BUTTONS := ["Off","A","B","X","Y","LB","RB","Back","L3","R3","D-pad up","D-pad down","D-pad left","D-pad right"]
+const PAD_CODES := [-1,JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_LEFT_STICK,JOY_BUTTON_RIGHT_STICK,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]
+const PAD_ACTIONS := ["pad_action","pad_handbrake","pad_horn","pad_camera","pad_reverse","pad_lights","pad_recover"]
+
+## Which setting owns this controller button, or "" when none does.
+func pad_action_for(code: int, current: Dictionary) -> String:
+	for key: String in PAD_ACTIONS:
+		var at: int = int(current.get(key,0))
+		if at > 0 and at < PAD_CODES.size() and PAD_CODES[at] == code: return key
+	return ""
+
 ## Shown first on each settings page. The rest waits under "Advanced".
 const COMMON := [
 	"steering_mode","reverse_mode","steering_sensitivity","left_handed","steering_assist",
@@ -59,22 +71,32 @@ func _build_schema() -> void:
 			_bool("fps_counter","Show frame rate","Shows FPS while driving.",false)
 		]},
 		{"id":"controls","title":"Controls","description":"Steering, pedals and buttons.","note":"","options":[
-			_choice("steering_mode","Steering","How you turn the truck.",1,_choices(["Buttons","Steering wheel"])),
+			_choice("steering_mode","Steering","How you turn the truck.",1,_choices(["Buttons","Steering wheel","Tilt phone"])),
 			_choice("reverse_mode","Going back","D / N / R buttons, or hold the brake pedal.",0,_choices(["D / N / R","Hold brake"])),
 			_slider("steering_sensitivity","Steering strength","Higher turns faster.",1.0,0.5,1.5,0.05,"percent"),
 			_bool("left_handed","Left-handed layout","Pedals on the left, steering on the right.",false),
 			_bool("steering_assist","Auto-steer","The truck follows the road by itself. Hard jobs pay less with it.",false),
 			_slider("brake_sensitivity","Brake strength","How hard the brake pedal works.",1.0,0.5,1.5,0.05,"percent"),
 			_slider("accelerator_sensitivity","Gas strength","How hard the gas pedal works.",1.0,0.5,1.5,0.05,"percent"),
+			_slider("tilt_sensitivity","Tilt strength","Higher needs less tilting.",1.0,0.5,2.0,0.05,"percent"),
 			_bool("invert_steering","Reverse left and right","Swaps the steering direction.",false),
 			_choice("button_size","Button size","Size of the driving controls.",1,_choices(["Small","Normal","Large"])),
-			_choice("button_opacity","Button visibility","How solid the driving controls look.",1,_choices(["45%","70%","100%"]))
+			_choice("button_opacity","Button visibility","How solid the driving controls look.",1,_choices(["45%","70%","100%"])),
+			_choice("pad_action","Controller: load / deliver","Button on a connected controller.",1,_choices(PAD_BUTTONS)),
+			_choice("pad_handbrake","Controller: handbrake","Button on a connected controller.",2,_choices(PAD_BUTTONS)),
+			_choice("pad_horn","Controller: horn","Button on a connected controller.",3,_choices(PAD_BUTTONS)),
+			_choice("pad_camera","Controller: view","Button on a connected controller.",4,_choices(PAD_BUTTONS)),
+			_choice("pad_reverse","Controller: D / R","Button on a connected controller.",5,_choices(PAD_BUTTONS)),
+			_choice("pad_lights","Controller: lights","Button on a connected controller.",6,_choices(PAD_BUTTONS)),
+			_choice("pad_recover","Controller: recover","Button on a connected controller.",7,_choices(PAD_BUTTONS))
 		]},
 		{"id":"audio","title":"Sound","description":"Volume of the game.","note":"","options":[
 			_slider("master_volume","Main volume","All game sound.",1.0,0.0,1.0,0.05,"percent"),
+			_slider("music_volume","Music","Calm road music, made for this game.",0.5,0.0,1.0,0.05,"percent"),
 			_bool("mute","Mute","Turns all sound off.",false),
 			_slider("engine_volume","Engine","Truck motor sound.",0.8,0.0,1.0,0.05,"percent"),
-			_slider("horn_volume","Horn","Truck horn sound.",0.8,0.0,1.0,0.05,"percent")
+			_slider("horn_volume","Horn","Truck horn sound.",0.8,0.0,1.0,0.05,"percent"),
+			_slider("ambience_volume","Wind and rain","Sound of the weather and the road wind.",0.6,0.0,1.0,0.05,"percent")
 		]},
 		{"id":"gameplay","title":"Game","description":"Difficulty, units and saving.","note":"Difficulty and simulation rules start with your next trip. Turning a rule off lowers the pay. Simulation difficulty keeps every rule on.","options":[
 			_choice("difficulty","Difficulty","Harder jobs pay more.",1,_choices(["Easy","Normal","Hard","Simulation"])),
@@ -94,7 +116,9 @@ func _build_schema() -> void:
 			_bool("driving_warnings","Driving warnings","Tells you about grip, cargo and road dangers.",true),
 			_choice("autosave_interval","Save every","Time between saves.",60,[{"value":30,"label":"30 seconds"},{"value":60,"label":"60 seconds"},{"value":120,"label":"120 seconds"}])
 		]},
-		{"id":"language","title":"Language","description":"Language of the game.","note":"","options":[]},
+		{"id":"language","title":"Language","description":"Language of the game.","note":"","options":[
+			_choice("language","Language / भाषा","Menus, help and driving messages.",0,_choices(["English","हिन्दी"]))
+		]},
 		{"id":"hud","title":"Driving screen","description":"What you see while driving.","note":"","options":[
 			_bool("minimap_visible","Small map","Shows the road and your truck.",true),
 			_bool("hud_hide","Hide the gauges","Clean view. Buttons and pause stay.",false),
@@ -114,6 +138,7 @@ func _build_schema() -> void:
 		]},
 		{"id":"accessibility","title":"Easier to see","description":"Text and motion.","note":"","options":[
 			_choice("text_size","Text size","Size of the words in the game.",1,_choices(["Small","Normal","Large"])),
+			_bool("high_contrast","Strong contrast","Black panels with white edges and brighter text.",false),
 			_bool("reduced_motion","Less motion","Stops camera drift and moving effects.",false)
 		]},
 		{"id":"info","title":"Help and about","description":"","note":"","options":[]},

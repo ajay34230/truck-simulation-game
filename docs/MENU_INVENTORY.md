@@ -149,3 +149,62 @@ Touch size: the 540-pixel-high canvas is about 411 dp high on a common phone, so
 13. Driving: gauge with real speed, gear and RPM; D / N / R selector; icon buttons for pause, camera, lights, horn, recover.
 14. Placeholders to build: map stops and truck position, tilt steering, controller with remapping, music, wind and rain sound, Hindi, high contrast, save code that can leave the phone, real version text.
 15. Not built: Realistic graphics, which waits for the owner.
+
+## C. After the change (M03 to M06)
+
+First level: 5 choices. DRIVE, Jobs, Garage, Profile, Settings. The checks below run in tests/test_simple_menu.gd, which presses the real buttons.
+
+| Old page or action | Where it is now | Status |
+|---|---|---|
+| Continue journey | Home > DRIVE (the button names the trip) | Works |
+| New game, Reset career | Settings > More > New game | Works |
+| Quick drive and its 9 options | Jobs > Free drive | Works |
+| Career, delivery history | Profile > Career | Works |
+| Difficulty | Jobs > Jobs, and Settings > Game | Works |
+| Contracts | Jobs > Jobs (choose, then START) | Works |
+| World map | Jobs > Map; during a trip Pause > Map | Works; real depots, bridges, limits and delivery points, live truck position, "Drive here" |
+| Garage: preview, use, buy, sell | Garage, under the truck | Works |
+| Garage: upgrades, repair, paint | Garage tabs Upgrade, Repair, Paint | Works |
+| Achievements | Profile > Awards | Works |
+| Profile, owned trucks, farthest route | Profile > Driver | Works |
+| Help | Settings > More > How to drive | Works |
+| Credits, Privacy | Settings > More > About & privacy (one page, real version number) | Works |
+| Exit | Settings > More > Exit game, or Back on Home | Works |
+| Save, load, delete, export, import | Settings > More > Saved trips (export and import are now Make / Restore backup) | Works |
+| Pause: resume, save, recover, restart, abandon, main menu | Pause (Abandon is now "Give up job") | Works |
+| Delivery details, restraint | Pause > Trip | Works |
+| Truck status | Pause > Truck | Works |
+| Results | After a delivery | Works |
+| All 56 old settings | Settings > Controls, Graphics, Sound, Game, Screen; rare ones under Advanced | Works; same ids and defaults |
+
+### Placeholders built
+
+| Was | Now |
+|---|---|
+| Invented map stops | Read from the world and the job list |
+| Truck missing on the trip map | Green dot at the real position |
+| RPM not shown | Gauge with the truck's own RPM, gear and redline |
+| Reverse only by holding the brake | D / N / R buttons; the old way is Settings > Controls > Going back |
+| Android back closed the game | One step back everywhere; asks before exit |
+| Menu buttons refused focus | Keyboard and controller can move through every page |
+| Tilt steering | Settings > Controls > Steering > Tilt phone. Needs two project.godot lines, see below |
+| Controller and remapping | Sticks and triggers drive; 7 actions can be moved to other buttons |
+| Music, environment sound | Original road music, wind that follows speed, rain that follows weather |
+| Languages | Complete Hindi for menus, settings, help, results and driving messages |
+| More assistive features | Strong contrast |
+| Export that could not leave the phone | Trip code to copy and paste |
+| Full save slots stopped a new job | Offers to replace the oldest trip |
+
+New setting ids: `reverse_mode` `tilt_sensitivity` `music_volume` `ambience_volume` `high_contrast` `language` `pad_action` `pad_handbrake` `pad_horn` `pad_camera` `pad_reverse` `pad_lights` `pad_recover`.
+
+### Still open
+
+| Item | Why |
+|---|---|
+| Realistic graphics | Waits for the owner's approval |
+| Tilt sensor on Android | Godot reads it only with `input_devices/sensors/enable_accelerometer=true` in project.godot; until then the wheel on the screen is used and the page says so |
+| Other languages (Spanish, French, German, Portuguese, Arabic, Russian, Japanese, Chinese) | Each needs a full text table and a review by a speaker; Arabic also needs right-to-left pages. They are not shown |
+| Road signs in the 3D world | Stay in English (distance, bridge and destination boards in mountain_world.gd) |
+| Manual gear choice | Needs a new function in truck.gd |
+| Phone checks | Touch size, tilt, controller, sound and Hindi font were not tried on a real phone |
+| `GameUI.show_menu()` | Old v0.1 menu kept only for its public API; no button opens it. Its list still has a disabled "Realistic (future)" row |
