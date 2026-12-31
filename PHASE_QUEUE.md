@@ -100,14 +100,14 @@ Owner's rules of the same day that bind these groups:
 ## D — delivery experience
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| D01 | PENDING | Pickup zone entry and parked/stop eligibility; reject moving/off-zone pickup. |
-| D02 | PENDING | Manifest and weight preview; route begins after explicit loading. |
+| D01 | DONE | Pickup zone entry and parked/stop eligibility; reject moving/off-zone pickup. |
+| D02 | DONE | Manifest and weight preview; route begins after explicit loading. |
 | D03 | REALISM | Low-poly worker/pickup agent scripted interaction (no expensive NPC AI). |
 | D04 | REALISM | Bounded representative forklift/loading animation with cancellable state, no duplicate cargo. |
-| D05 | PENDING | Secure cargo and departure confirmation; update actual loaded mass. |
-| D06 | PENDING | Receiving zone stop/parking, inspection and exact manifested quantities. |
-| D07 | PENDING | Unloading sequence with receiver dialogue; prevent repeat payout or skip. |
-| D08 | PENDING | Valid result receipt + XP/coins/save, next contract and garage actions; test perfect/damaged/missing deliveries. |
+| D05 | DONE | Secure cargo and departure confirmation; update actual loaded mass. |
+| D06 | DONE | Receiving zone stop/parking, inspection and exact manifested quantities. |
+| D07 | DONE | Unloading sequence with receiver dialogue; prevent repeat payout or skip. |
+| D08 | DONE | Valid result receipt + XP/coins/save, next contract and garage actions; test perfect/damaged/missing deliveries. |
 | D09 | REALISM | Distinct loading arrangements for existing destination types; reuse simple models. Milestone regression. |
 
 ## E — road graph and traffic
@@ -248,3 +248,5 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - F04 to F09 ACTIVE: 22 checks in tests/test_weather_driving.gd, connected to the game except extra drag, headwind and dust on the engine, which need truck.gd.
 - G06 first numbers, desktop with 4 cores: one 250 m chunk takes 16 ms (median), 31 ms (95 %), 54 ms (slowest, snow region), all in one frame; a truck step 0.2 ms. The chunk is the part to spread over frames first. tools/benchmark_chunks.gd.
 - C01 to C10 DONE (branch v0.7-cargo): tests/test_cargo_care.gd. The old model slid goods to the inside of a turn, and braking pushed them sideways; both are fixed. Measured: straps 0.68 tension after 3 km of good road, rope 0.47; the heavy truck tips at 0.46 g with its load 40 cm aside instead of 0.56 g; medicine open in heavy rain for 5 minutes is worth 47%, covered 100%. A review found six more faults (goods lost for good after a rollover, Recover message hidden, warning that never ended, container under a cover, free container, pick-up while on the side); all fixed with tests. No APK built, at the owner's request. NEXT: join with the off-road branch.
+- Cargo branch v0.7-cargo (3173beb) joined into v0.7-before-realism: 31 suites, 818 PASS lines, 0 failures.
+- D01, D02, D05, D06, D07, D08 DONE: scripts/dock.gd and 45 checks in tests/test_delivery.gd. Plan card before loading (items, weight, bridges too weak), 4 to 14 s of loading item by item, TIE DOWN before leaving, inspection, unloading, one payment. Driving off stops the work and nothing is lost, paid or doubled; a save during the work keeps the finished state only. Perfect, 4 damaged, 5 missing of 14 pay 464, 366, 303 coins on the first job. Boxes stand in for people and forklifts (D03, D04, D09 in realism).

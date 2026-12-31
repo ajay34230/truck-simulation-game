@@ -62,6 +62,15 @@ const TEXT := {
 	"Strong gusts • hold the wheel":"तेज़ झोंके • स्टीयरिंग थामे रखें",
 	"Brakes fading • stop and let them cool":"ब्रेक कमज़ोर • रुककर ठंडा होने दें", "Engine too hot • ease off the pedal":"इंजन बहुत गरम • पैडल हल्का करें",
 	"Brakes hot • go slower, let the engine hold":"ब्रेक गरम • धीमे चलें, इंजन से रोकें",
+	# Loading and unloading
+	"Stop the truck fully first.":"पहले ट्रक पूरी तरह रोकें।", "Park nearer the middle of the zone.":"घेरे के बीच के पास खड़ा करें।", "Park straight along the road.":"ट्रक को सड़क के साथ सीधा खड़ा करें।",
+	"Loading. Stay stopped.":"माल चढ़ रहा है। रुके रहें।", "Loading # of #. Stay stopped.":"# / # चढ़ा। रुके रहें।", "Unloading # of #. Stay stopped.":"# / # उतरा। रुके रहें।",
+	"The truck moved, so loading stopped.":"ट्रक हिल गया, इसलिए चढ़ाई रुक गई।", "The truck moved, so unloading stopped.":"ट्रक हिल गया, इसलिए उतराई रुक गई।",
+	"The receiver checks the load. Stay stopped.":"लेने वाला माल जाँच रहा है। रुके रहें।", "Receiver: # good, # damaged, # missing or ruined. Unloading.":"लेने वाला: # सही, # खराब, # गायब या बेकार। माल उतर रहा है।",
+	"Loaded # items, # kg. Tie the load down before you leave.":"# सामान, # किग्रा चढ़ा। चलने से पहले माल बाँधें।", "Tie the load down before you leave.":"चलने से पहले माल बाँधें।",
+	"The load is tied down. Drive safely.":"माल बँध गया। संभलकर चलाएँ।", "TIE DOWN":"माल बाँधें", "START LOADING":"चढ़ाई शुरू करें", "Not now":"अभी नहीं",
+	"Items and weight":"सामान और वज़न", "Your truck carries":"आपका ट्रक ढोता है", "Truck and load together":"ट्रक और माल साथ में", "Held by":"किससे बँधा", "Bridges too weak, take the bypass":"कमज़ोर पुल, बाईपास लें",
+	"Handle with care":"संभालकर", "Fragile":"नाज़ुक", "In rain":"बारिश में", "Cover the load":"माल ढकें",
 	# Results
 	"DELIVERED":"पहुँचा दिया", "DELIVERY FAILED":"डिलीवरी असफल", "Job pay":"काम की कमाई", "Bonus":"बोनस", "Penalty":"जुर्माना", "Transport fee":"ढुलाई शुल्क", "Cargo payment":"माल की कमाई", "Cargo deduction":"माल की कटौती",
 	"Fuel used":"ईंधन खर्च", "Driving score":"ड्राइविंग अंक", "Items loaded / delivered":"लदे / पहुँचे सामान", "Next job":"अगला काम",

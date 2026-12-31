@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 ## Walks the real menu with real button presses: few first choices, nothing
 ## lost, nothing pretended, back works everywhere, Hindi is complete.
 const M = preload("res://scenes/main.tscn")
@@ -147,11 +148,14 @@ func _run() -> void:
 		press_all(func():
 			home(); rich(); clear_slots(); press("Garage"); main.front._preview(truck_index))
 	var start_trip := func():
+		home(); rich(); clear_slots(); follow(["Jobs","START"]); Help.pick_up(main)
+	var load_plan := func():
 		home(); rich(); clear_slots(); follow(["Jobs","START"]); main.truck.reset_at(0.0); main._action()
+	press_all(func(): load_plan.call())
 	for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]:
 		press_all(func(): start_trip.call(); main._toggle_pause(); follow(path))
 	press_all(func():
-		start_trip.call(); main.truck.reset_at(main.destination); main._action())
+		start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
 	home(); start_trip.call(); main._save_journey(0,false); home(); press("DRIVE")
 	for tab: Array in main.settings_ui.TABS:
 		var open_tab := func(in_trip: bool):
@@ -279,7 +283,8 @@ func _run() -> void:
 		for tab: Array in main.settings_ui.TABS: open_pages.append(func(): home(); follow(["Settings",tab[1],"Advanced"]))
 		for title in ["How to drive","About & privacy","New game","Exit game"]: open_pages.append(func(): home(); follow(["Settings","More",title]))
 		for path: Array in [[],["Map"],["Trip"],["Truck"],["Restart"],["Give up job"]]: open_pages.append(func(): start_trip.call(); main._toggle_pause(); follow(path))
-		open_pages.append(func(): start_trip.call(); main.truck.reset_at(main.destination); main._action())
+		open_pages.append(func(): start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
+		open_pages.append(func(): load_plan.call())
 		open_pages.append(func(): start_trip.call(); main._finish_delivery(false,"The truck broke down, the fuel ran out or the cargo was destroyed."))
 		for open in open_pages:
 			open.call(); texts(layer(),sink)
@@ -303,7 +308,7 @@ func _run() -> void:
 	for hit in literal.search_all(FileAccess.get_file_as_string("res://scripts/main.gd")):
 		var text: String = (hit.get_string(1)+hit.get_string(2)+hit.get_string(3)).replace("%d","5").replace("%.1f","5.0").replace("%.2f","5.0").replace("%s · ","")
 		if not text.contains("%s") and Kit.t(text) == text: untranslated[text] = true
-	for text in ["Pothole ahead • slow to 18 km/h","Speed Breaker ahead • slow to 25 km/h","Overweight • reverse to bypass junction (8.0 t max)","Overweight • select bypass (7.6 t max)","Single-lane bridge • 22 km/h • 8.0 t max","Low grip • reduce speed","Yield • oncoming traffic crossing the bridge","3 cargo items fell — stop nearby to recover","Bypass • 40 km/h","Slower vehicle ahead • maintain a safe gap"]:
+	for text in ["Pothole ahead • slow to 18 km/h","Speed Breaker ahead • slow to 25 km/h","Overweight • reverse to bypass junction (8.0 t max)","Overweight • select bypass (7.6 t max)","Single-lane bridge • 22 km/h • 8.0 t max","Low grip • reduce speed","Yield • oncoming traffic crossing the bridge","3 cargo items fell — stop nearby to recover","Bypass • 40 km/h","Slower vehicle ahead • maintain a safe gap","Fog • keep under 45 km/h","Heavy rain • keep under 45 km/h","Dust storm • keep under 45 km/h","Snow • keep under 45 km/h","Strong gusts • hold the wheel","Brakes fading • stop and let them cool","Brakes hot • go slower, let the engine hold","Engine too hot • ease off the pedal","Stop the truck fully first.","Park nearer the middle of the zone.","Park straight along the road.","The truck moved, so unloading stopped.","TIE DOWN"]:
 		var out: String = Kit.t(text)
 		for hit in word.search_all(out.replace("km/h","")): untranslated[text] = true
 	check(untranslated.is_empty(),"Hindi covers every menu text and driving message; left: "+str(untranslated.keys().slice(0,40)))
@@ -327,7 +332,8 @@ func _run() -> void:
 		var screens: Array[Callable] = []
 		for path: Array in [[]]+TAB_PATHS.values()+[["Garage","Repair"],["Garage","Paint"],["Settings"],["Settings","More"]]: screens.append(func(): home(); follow(path))
 		for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]: screens.append(func(): start_trip.call(); main._toggle_pause(); follow(path))
-		screens.append(func(): start_trip.call(); main.truck.reset_at(main.destination); main._action())
+		screens.append(func(): load_plan.call())
+		screens.append(func(): start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
 		for i in screens.size():
 			screens[i].call(); await process_frame; await process_frame
 			for button in all_buttons(layer()):

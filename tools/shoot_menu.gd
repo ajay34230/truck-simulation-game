@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 ## Real rendered frames of the running game, not mock-ups.
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --resolution 1280x720 --rendering-driver opengl3 --script tools/shoot_menu.gd -- <folder> [name ...]
 const M = preload("res://scenes/main.tscn")
@@ -40,7 +41,7 @@ func _run() -> void:
 	main.settings_ui.go_back()
 	if take.call("graphics") or take.call("driving") or take.call("cabin") or take.call("pause") or take.call("trip") or take.call("done"):
 		main._menu_request("start_contract",{"index":0})
-		main.truck.reset_at(0.0); main._action()
+		Help.pick_up(main)
 		main.set_physics_process(true)
 		main.ui._mouse_holds["throttle"] = true; main.ui._refresh_holds()
 		for i in 260: await physics_frame
@@ -57,5 +58,5 @@ func _run() -> void:
 			main._menu_request("navigate",{"page":"delivery_details"}); await _shot("trip")
 		main._resume(); main.set_physics_process(false)
 		if take.call("done"):
-			main.truck.reset_at(main.destination); main._action(); await _shot("done")
+			main.truck.reset_at(main.destination); Help.hand_over(main); await _shot("done")
 	main.queue_free(); quit()

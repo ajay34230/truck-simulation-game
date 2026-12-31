@@ -15,4 +15,12 @@ All values are game estimates. Code: `scripts/cargo_manifest.gd` (rules, no node
 | Pay | fixed fee + full pay for good items + 40% for damaged. Nothing usable: no pay. Hiring a container for goods that do not normally travel in one costs 8% |
 | Saves | new fields are optional, so v0.6 saves load tight, dry and uncovered |
 
-Not built here: realistic goods, cover cloth, tank model and sounds (realism phase); water as a career job (free drive only); loading and unloading scenes (group D).
+Not built here: realistic goods, cover cloth, tank model and sounds (realism phase); water as a career job (free drive only); people and forklifts at the depot (realism phase).
+
+# Loading and delivery (group D)
+`scripts/dock.gd` holds the rules, `main.gd` moves the weight and pays, `front_menu.gd` shows the plan. Test: `tests/test_delivery.gd`; pictures: `tools/shoot_delivery.gd`.
+1. Stop in the green zone: within 16 m, 2 m of its middle, straight, still. Backing in counts. A short line says what is wrong.
+2. The plan shows goods, items, weight, the truck's total weight and how many bridges on the way are too weak.
+3. Loading takes 4 to 14 s. The weight grows item by item. Driving off stops it and leaves the goods at the depot.
+4. Goods come aboard untied (tension 0.4). TIE DOWN takes 3 s; whoever drives off without it has a loose load.
+5. At the end the receiver checks (2.5 s), says how many are good, damaged and missing, then unloads. Payment happens once, after the last item.

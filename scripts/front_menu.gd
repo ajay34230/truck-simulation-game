@@ -465,6 +465,9 @@ func show_page(page: String, data: Dictionary) -> void:
 		"graphics":
 			_quick_graphics(data)
 			return
+		"load_plan":
+			_show_load_plan(data)
+			return
 	var pages := {
 		"career":[_career,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
 		"contracts":[_contracts_page,JOB_TABS], "quick_drive":[_quick_page,JOB_TABS], "map":[_map_page,JOB_TABS],
@@ -1008,6 +1011,37 @@ func show_pause(data: Dictionary) -> void:
 		var node := kit.button(str(item[1]),item[2],false,Vector2(0,70))
 		kit.grow(node)
 		item[0].add_child(node)
+	_feedback_bar(stack)
+
+## Before loading: what goes on the truck and what it means for the road ahead.
+func _show_load_plan(data: Dictionary) -> void:
+	_clear(data,"load_plan",true)
+	var plan: Dictionary = data.get("load_plan",{})
+	var stack := _overlay_card(760,452)
+	var head := kit.box(stack,false,10)
+	var title := kit.label(str(plan.get("name","")),24,INK)
+	kit.grow(title)
+	head.add_child(title)
+	head.add_child(kit.label(_km(float(plan.get("distance",0.0))),16,MUTED))
+	head.add_child(kit.label("%d coins" % int(plan.get("pay",0)),18,AMBER))
+	# The facts scroll in large text, so both buttons always stay on screen.
+	var facts := kit.scroll(stack,6)
+	_stat_line(facts,"Cargo",str(plan.get("cargo","")))
+	_stat_line(facts,"Items and weight","%d · %d kg" % [int(plan.get("items",0)),int(plan.get("kg",0))])
+	var full: bool = int(plan.get("kg",0)) > int(plan.get("capacity",0))*9/10
+	_stat_line(facts,"Your truck carries","%d kg" % int(plan.get("capacity",0)),AMBER if full else INK)
+	_stat_line(facts,"Truck and load together","%.1f t" % (float(plan.get("gross",0))/1000.0))
+	_stat_line(facts,"Held by",str(plan.get("held","")).capitalize())
+	if int(plan.get("weak_bridges",0)) > 0: _stat_line(facts,"Bridges too weak, take the bypass",str(int(plan.weak_bridges)),RED)
+	if bool(plan.get("fragile",false)): _stat_line(facts,"Handle with care","Fragile",AMBER)
+	if bool(plan.get("keep_dry",false)): _stat_line(facts,"In rain","Cover the load",AMBER)
+	var buttons := kit.box(stack,false,10)
+	buttons.add_child(kit.button("Not now",_send.bind("back",{}),false,Vector2(170,84)))
+	var go := kit.start_button("START LOADING",_send.bind("start_loading",{}),20)
+	go.custom_minimum_size.y = 84
+	kit.grow(go)
+	buttons.add_child(go)
+	_primary = go
 	_feedback_bar(stack)
 
 ## Graphics during a trip: a low bar, so the road above shows every change at once.

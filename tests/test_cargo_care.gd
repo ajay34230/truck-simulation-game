@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 ## C01 to C10: load data, tie-downs, sliding, weight shift, liquid, rain, cover, saves and pay.
 const Cargo = preload("res://scripts/cargo_manifest.gd")
 const Game = preload("res://scenes/main.tscn")
@@ -178,7 +179,7 @@ func _truck() -> void:
 func _drive_phase(job: int = 0) -> void:
 	main._return_to_menu(); for i in 3: main.journeys.delete_slot(i)
 	main.economy.owned = [true,true,true]; main.economy.selected_contract = job
-	main._start_contract({"index":job}); main.truck.reset_at(0.0); main._action()
+	main._start_contract({"index":job}); Help.pick_up(main)
 
 func _ticks(count: int) -> void:
 	for i in count: main._physics_process(DT)
@@ -213,7 +214,7 @@ func _trip() -> void:
 	main._save_journey(slot,false); main._load_journey(slot)
 	check(again == 0 and main.cargo_manifest.lost == 0 and main.cargo_manifest.remaining() == main.cargo_manifest.original and main.cargo_manifest.recover(20.0,0) == 0,"fallen goods are picked up once, also after a reload")
 	main.truck.reset_at(main.destination); main.truck.speed_mps = 0.0; var coins: int = main.economy.coins
-	main._action(); var paid: int = main.economy.coins-coins; main._action()
+	Help.hand_over(main); var paid: int = main.economy.coins-coins; main._action()
 	check(paid > 0 and paid == main.last_reward and main.economy.coins == coins+paid,"delivery pays once")
 	# Pause page actions.
 	_drive_phase(); main.cargo_manifest.tension = 0.6; main._toggle_pause(); main._menu_request("cargo_work",{"kind":"tighten"})

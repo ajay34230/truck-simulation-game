@@ -69,6 +69,7 @@ func remaining() -> int:return good+partial+ruined
 func loaded_mass() -> float:return float(remaining())*unit_mass
 func quality() -> float:return 100.0*(float(good)+float(partial)*0.4)/float(remaining()) if remaining()>0 else 0.0
 func value_factor() -> float:return (float(good)+float(partial)*0.4)/float(original) if original>0 else 0.0
+func is_fragile() -> bool:return _fragility>=0.7
 func recentre() -> void:shift=0.0;slide_velocity=0.0;shift_long=0.0;slide_long=0.0
 func offset() -> Vector2:return Vector2(shift,shift_long)
 func is_tank() -> bool:return TANKS.has(cargo_type)

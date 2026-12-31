@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 const M = preload("res://scenes/main.tscn")
 const S = preload("res://scripts/settings_manager.gd")
 const J = preload("res://scripts/journey_store.gd")
@@ -61,7 +62,7 @@ func _run() -> void:
 	main._menu_request("navigate",{"page":"contracts"})
 	main._menu_request("start_contract",{"index":0})
 	check(main.delivery_phase=="pickup" and main.run_rules.fuel_sim==false and main.run_rules.reward_multiplier<1.0,"career settings frozen with reduced reward multiplier")
-	main._action()
+	Help.pick_up(main)
 	check(main.delivery_phase=="drive" and main.journeys.has_valid(main.journey_slot),"pickup auto-saved journey")
 	main.truck.reset_at(1000.0); main.truck.fuel=77.0; main.elapsed=63.0
 	var identifier: String = main.journey_id
@@ -80,7 +81,7 @@ func _run() -> void:
 	check(main.run_rules.difficulty==2 and main.run_rules.fuel_sim==false,"mid-run gameplay setting cannot alter locked reward rules")
 	main.truck.reset_at(main.destination); main.truck.fuel=100.0; main.truck.damage=0.0; main.truck.cargo_condition=100.0
 	var prior: int = main.economy.coins
-	main._action()
+	Help.hand_over(main)
 	check(main.delivery_phase=="complete" and main.economy.coins>prior and main.economy.xp>0 and main.economy.has_completed_journey(identifier),"delivery completion rewards XP/coins and records ID")
 	check(not main.journeys.has_valid(0) and not main.journeys.has_valid(1),"completion removes duplicate slot copies")
 	var duplicate: Dictionary = main.economy.complete_detailed(0,100,0,100,63,1.0,2500,identifier)

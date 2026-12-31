@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 ## Every upgrade changes the driving, and every part wears, asks for care and recovers.
 const T=preload("res://scripts/truck.gd")
 const P=preload("res://scripts/part_service.gd")
@@ -127,7 +128,7 @@ func _run()->void:
 	var price:int=main.economy.component_repair_price(0,"engine");var coins:int=main.economy.coins
 	main._menu_request("repair_component",{"index":0,"component":"engine"})
 	check(main.economy.coins==coins-price and main.economy.parts_due(0)==["tyres"],"replacing the engine costs %d coins and clears it"%price)
-	main._menu_request("start_contract",{"index":0});main.truck.reset_at(0.0);main._action()
+	main._menu_request("start_contract",{"index":0});Help.pick_up(main)
 	main._service_timer=0.0;main._ask_for_service(0.1)
 	check(str(main.message).begins_with("Tyres · Service due"),"the truck asks for tyre service while driving: "+str(main.message))
 	main.message="";main._service_timer=0.0;main._ask_for_service(0.1)

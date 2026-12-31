@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 ## Real frames of the load: xvfb-run ... --script tools/shoot_cargo.gd -- <folder>
 const M = preload("res://scenes/main.tscn")
 var main
@@ -17,7 +18,7 @@ func _run() -> void:
 	main = M.instantiate(); root.add_child(main); for i in 4: await process_frame
 	for i in 3: main.journeys.delete_slot(i)
 	main.economy.owned = [true,true,true]; main.economy.selected_truck = 1; main.economy.selected_contract = 2
-	main._start_contract({"index":2}); main.truck.reset_at(0.0); main._action(); main.set_physics_process(false)
+	main._start_contract({"index":2}); Help.pick_up(main); main.set_physics_process(false)
 	var c = main.cargo_manifest; var t = main.truck
 	t.reset_at(420.0)
 	# Loose straps after rough driving: a hard right turn, straight from the rules.
@@ -39,7 +40,7 @@ func _run() -> void:
 	# A trip with some damage, rain and loss, delivered.
 	c.good -= 9; c.partial += 7; c.rain_damaged = 5; c.ruined += 2; c.lose_items(3,500.0,0); t.set_cargo(c.loaded_mass())
 	t.cargo_condition = c.quality(); t.damage = 6.0; t.fuel = 71.0; main.elapsed = 1500.0
-	t.reset_at(main.destination); main._action(); await _shot("4-receipt")
+	t.reset_at(main.destination); Help.hand_over(main); await _shot("4-receipt")
 	main._return_to_menu(); main._open_page("quick_drive"); await _shot("5-free-drive")
 	main._start_quick({"truck":1,"region":0,"start":0,"cargo_kg":1250,"cargo_type":"Drinking water"}); main.set_physics_process(false)
 	t.reset_at(420.0); cam.make_current(); _view(cam,Vector3(5.2,3.2,8.2)); await _shot("6-water-tank")

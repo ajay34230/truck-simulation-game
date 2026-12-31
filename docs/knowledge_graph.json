@@ -11,7 +11,7 @@
       "public_state": []
     },
     "scripts/cargo_manifest.gd": {
-      "sha256": "74e2d73d586ce2c71cfcb11d0df4c8cdadfdfd90f03721e023a35c8bca8130d8",
+      "sha256": "74f6f11ae4610ea1420110235401db4e3bd348e22bf86ac0c82ab79470aacd54",
       "class": "CargoManifest",
       "functions": [
         "setup",
@@ -19,6 +19,7 @@
         "loaded_mass",
         "quality",
         "value_factor",
+        "is_fragile",
         "recentre",
         "offset",
         "is_tank",
@@ -120,6 +121,26 @@
         "show_dash_text"
       ]
     },
+    "scripts/dock.gd": {
+      "sha256": "9cfa0f62f60e44a773176403eae8492f6344d762304f741aa936dcf45e2b0a66",
+      "class": "DeliveryDock",
+      "functions": [
+        "begin",
+        "busy",
+        "share",
+        "moved",
+        "step",
+        "cancel"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "kind",
+        "items",
+        "total",
+        "done"
+      ]
+    },
     "scripts/drive_input.gd": {
       "sha256": "641531aab8f0382f8f8f084327b36b9bd1f94fc08d73b1a7c50394c938554879",
       "class": "DriveInput",
@@ -205,7 +226,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "2204896e83cfebe777900ea6a5f51846dfc1d34b8444a6e1321936eadfa49cd7",
+      "sha256": "a3f8dad1c3ba9a6e26df616598aa2716fc0b514bbc533706a2def91be75923ac",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -269,6 +290,7 @@
         "_truck_status",
         "_overlay_card",
         "show_pause",
+        "_show_load_plan",
         "_quick_graphics",
         "show_completion"
       ],
@@ -398,7 +420,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "b5332b27402667e7f0ae2f62f3f7e7c6c9fc9135e394eae83a9d8771a395c76f",
+      "sha256": "8c62aab59cbe4f85aef05280267a4e93005d2879b95ce40176f76257e4617527",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -434,7 +456,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "e2baf2f1ca543c0631bbff16c666c0e13bd96adcd926c21439fb1936c79ae745",
+      "sha256": "277af451cb72b813988807969bcc6d07fb22442bc7335cd0a37f704fb6b503b2",
       "class": null,
       "functions": [
         "_ready",
@@ -465,6 +487,7 @@
         "_start_contract",
         "_start_quick",
         "_begin_drive",
+        "_owned_cargo_kg",
         "_snapshot",
         "_save_journey",
         "_autosave_now",
@@ -495,6 +518,14 @@
         "_step_cargo_work",
         "_cargo_advice",
         "_action",
+        "_dock_block",
+        "_dock_reason",
+        "_load_plan",
+        "_start_loading",
+        "_step_dock",
+        "_loading_done",
+        "_hand_over",
+        "_show_dock_goods",
         "_notify",
         "_finish_delivery",
         "_return_to_menu",
@@ -544,6 +575,7 @@
         "scripts/menu_kit.gd",
         "scripts/hindi_text.gd",
         "assets/audio/horn.wav",
+        "scripts/dock.gd",
         "scripts/cargo_visuals.gd"
       ],
       "public_state": [
@@ -587,6 +619,7 @@
         "sounds",
         "checkpoint",
         "delivery_phase",
+        "dock",
         "destination",
         "elapsed",
         "active_time",

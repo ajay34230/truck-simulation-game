@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 
 const W = preload("res://scripts/mountain_world.gd")
 const T = preload("res://scripts/truck.gd")
@@ -80,7 +81,7 @@ func _run() -> void:
 	main.economy.selected_contract = 0
 	main._start_contract()
 	check(main.delivery_phase == "pickup","start contract -> pickup")
-	main._action()
+	Help.pick_up(main)
 	check(main.delivery_phase == "drive" and main.truck.cargo_kg == 350.0,"pickup -> cargo loaded and drive")
 	# Stage a genuine closing contact on the oncoming lane, away from endpoint spawning.
 	main.truck.reset_at(200.0)
@@ -121,7 +122,7 @@ func _run() -> void:
 		steps += 1
 	for i in range(45): main.truck.step(1.0/30.0,0.0,0.0,0.0,true)
 	print("PARK distance=%.2f target=%.2f speed=%.2f" % [main.truck.distance_m,main.destination,main.truck.speed_mps])
-	main._action()
+	Help.hand_over(main)
 	check(main.delivery_phase == "complete" and main.last_reward > 0 and main.economy.coins > 400,"delivery -> rewarded -> completed; reward %d" % main.last_reward)
 	var saved = E.new()
 	saved.load_progress()
