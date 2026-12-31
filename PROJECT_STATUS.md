@@ -1,3 +1,5 @@
+> **2026-12-31: the newest work is on branch `v0.7-before-realism`. Start with [HANDOFF.md there](https://github.com/ajay34230/truck-simulation-game/blob/v0.7-before-realism/HANDOFF.md).** This branch (main) still holds the v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. The text below describes that older state.
+
 # v0.6 physics foundation — A01–A07 source checkpoint (not APK release)
 The phase-tracking supervisor owns [PHASE_QUEUE.md](PHASE_QUEUE.md) (93 tracked rows including baseline, gates and future work). A01–A07 are complete and regression-tested; A08 (powertrain integration) is READY. Follow [zero-cost development workflow](docs/DEVELOPMENT_WORKFLOW.md).
 - Pure four-contact load model plus live mass-weighted CG and axle load telemetry on all three trucks. Per-model wheelbase, center-to-center track, cargo CG and driven-wheel layout are estimated.

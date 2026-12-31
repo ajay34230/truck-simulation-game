@@ -1,3 +1,5 @@
+> **2026-12-31: the newest work is on branch `v0.7-before-realism`. Start with [HANDOFF.md there](https://github.com/ajay34230/truck-simulation-game/blob/v0.7-before-realism/HANDOFF.md).** This branch (main) still holds the v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. The text below describes that older state.
+
 # Truck Simulation Game — Beyond Roads
 ## v0.5 Driving & Camera Update | Android / Godot 4.8
 
