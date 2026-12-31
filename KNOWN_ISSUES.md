@@ -1,4 +1,6 @@
 # v0.6 limits
+
+- v0.7 off-road: not tried on a phone. No crash sound yet. The stops for overweight trucks and for giving way at one-lane bridges are a brake and a message, not a drawn gate. Tree crowns do not block the camera. A fallen tree is no longer solid. On-screen gas is on or off, so in soft ground the driver taps it.
 - All vehicle values are game estimates, not a real truck. Rear pairs and tandems count as one wheel; no anti-roll bar.
 - Phone frame rate, memory, touch feel, tilt, controller and sound are untested. Hindi needs a native reader. 3D road signs stay English.
 - Potholes at the posted 18 km/h can shake the suspension as much as slightly faster crossings, because of its natural rhythm; damage still falls with speed.

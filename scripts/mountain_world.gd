@@ -52,6 +52,8 @@ var _slopes: PackedFloat32Array = PackedFloat32Array()
 var _curves: PackedFloat32Array = PackedFloat32Array() # rad/m, right turn positive
 var roadside: Roadside = null # road edges, open strips and everything solid
 var _falling: Array[Dictionary] = []
+var _frames: Dictionary = {} # bypass position and right vector by (s, id)
+var _rows: Dictionary = {} # drawn cross-sections of the strips by (station, side)
 var _crate_mesh: BoxMesh
 var _tuft_mesh: ArrayMesh
 var _active_chunks: Dictionary = {}
@@ -97,7 +99,7 @@ func configure_region(id: int) -> void:
 	_active_chunks.clear()
 	_stream_center = -100
 	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear(); _curves.clear()
-	roadside = null; _falling.clear()
+	roadside = null; _falling.clear(); _frames.clear(); _rows.clear()
 	_headings.clear(); _bridges.clear(); _checkpoints.clear(); _turning_bays.clear()
 	_geometry_material = null
 	_ensure_route()
@@ -593,10 +595,23 @@ func _is_tunnel(s: float) -> bool:
 	return s >= _tunnel.x and s < _tunnel.y
 
 func _point(s: float, offset: float, dy: float = 0.0, branch_id: int = 0) -> Vector3:
-	var p: Dictionary = _main_pose(s) if branch_id == 0 else pose(s,branch_id)
-	var position_value: Vector3 = p["position"]
-	var right_value: Vector3 = p["right"]
-	return position_value + right_value * offset + Vector3.UP * dy
+	if branch_id!=0:
+		var frame: Array = _branch_frame(s,branch_id)
+		return Vector3(frame[0])+Vector3(frame[1])*offset+Vector3.UP*dy
+	# Same numbers as _main_pose without building a Dictionary: drawing calls this thousands of times.
+	var past: float = s-clampf(s,0.0,total_length)
+	var q: float = clampf(s,0.0,total_length)/SAMPLE_STEP
+	var i: int = mini(int(q),_positions.size()-2); var u: float = q-float(i)
+	var f: Vector3 = _forwards[i].lerp(_forwards[i+1],u).normalized()
+	return _positions[i].lerp(_positions[i+1],u)+f*past+f.cross(Vector3.UP).normalized()*offset+Vector3.UP*dy
+
+func _branch_frame(s: float, branch_id: int) -> Array:
+	var key := Vector2(s,branch_id)
+	if not _frames.has(key):
+		if _frames.size()>600: _frames.clear()
+		var p: Dictionary = pose(s,branch_id)
+		_frames[key] = [p.position,p.right]
+	return _frames[key]
 
 func _terrain_point(s: float, side: float, distance_index: int) -> Vector3:
 	var p: Dictionary = _main_pose(s)
@@ -607,10 +622,14 @@ func _terrain_point(s: float, side: float, distance_index: int) -> Vector3:
 	return _natural_point(p,s,side,distance_index)
 
 func _strip_row(station: int, side: float) -> PackedVector2Array:
+	var key := Vector2(station,side)
+	if _rows.has(key): return _rows[key]
+	if _rows.size()>200: _rows.clear()
 	var s: float = float(station)*SAMPLE_STEP
 	var p: Dictionary = _main_pose(s)
 	var y: float = Vector3(p.position).y
-	return roadside.row(station,side,_natural_point(p,s,side,3).y-y,_natural_point(p,s,side,5).y-y)
+	_rows[key] = roadside.row(station,side,_natural_point(p,s,side,3).y-y,_natural_point(p,s,side,5).y-y)
+	return _rows[key]
 
 func _natural_point(p: Dictionary, s: float, side: float, distance_index: int) -> Vector3:
 	var width: float = float(p.width)*0.5
@@ -959,36 +978,40 @@ func _build_chunk(chunk_index: int) -> Node3D:
 
 ## One 5 m piece of road edge. Its road side stands exactly on the solid line of roadside.gd.
 func _add_edge(st: SurfaceTool, posts: Array[Transform3D], s0: float, s1: float, lat0: float, lat1: float, side: float, branch: int) -> void:
+	var origin: Array[Vector3] = [_point(s0,lat0,0.0,branch),_point(s1,lat1,0.0,branch)]
+	var out: Array[Vector3] = [(_point(s0,lat0+side,0.0,branch)-origin[0]),(_point(s1,lat1+side,0.0,branch)-origin[1])]
 	var look: String = str(roadside.style.edge)
 	if branch==0 and _is_bridge((s0+s1)*0.5): look = "log" if region_id==3 else "rail"
 	match look:
 		"concrete": # sloped concrete block, with a yellow band in every second piece
 			var body: Color = Color("#b9b6ac")
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,-0.2,0.09,0.86,body)
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.09,0.86,0.36,0.86,body.lightened(0.08))
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.36,0.86,0.52,-0.2,body.darkened(0.12))
-			if int(s0/SAMPLE_STEP)%2==0: _edge_band(st,s0+0.6,s1-0.6,lat0,lat1,side,branch,0.045,0.50,0.062,0.70,Color("#d9a93c"))
+			_edge_band(st,origin,out,0.0,-0.2,0.09,0.86,body)
+			_edge_band(st,origin,out,0.09,0.86,0.36,0.86,body.lightened(0.08))
+			_edge_band(st,origin,out,0.36,0.86,0.52,-0.2,body.darkened(0.12))
+			if int(s0/SAMPLE_STEP)%2==0: _edge_band(st,[origin[0].lerp(origin[1],0.12),origin[0].lerp(origin[1],0.88)],out,0.045,0.50,0.062,0.70,Color("#d9a93c"))
 		"stone": # low stone wall
 			var stone: Color = Color(_region.rock).lerp(Color("#8d8674"),0.5)*(0.92+0.10*sin(s0*1.7)); stone.a=1.0
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,-0.25,0.05,0.80,stone)
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.05,0.80,0.45,0.80,stone.lightened(0.14))
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.45,0.80,0.50,-0.4,stone.darkened(0.12))
+			_edge_band(st,origin,out,0.0,-0.25,0.05,0.80,stone)
+			_edge_band(st,origin,out,0.05,0.80,0.45,0.80,stone.lightened(0.14))
+			_edge_band(st,origin,out,0.45,0.80,0.50,-0.4,stone.darkened(0.12))
 		"log": # two thick logs on posts
 			for y: float in [0.26,0.66]:
 				var wood: Color = Color("#7a5a38") if y<0.5 else Color("#8d6a43")
-				_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,y,0.0,y+0.22,wood)
-				_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,y+0.22,0.18,y+0.22,wood.lightened(0.12))
-				_edge_band(st,s0,s1,lat0,lat1,side,branch,0.18,y+0.22,0.18,y,wood.darkened(0.15))
+				_edge_band(st,origin,out,0.0,y,0.0,y+0.22,wood)
+				_edge_band(st,origin,out,0.0,y+0.22,0.18,y+0.22,wood.lightened(0.12))
+				_edge_band(st,origin,out,0.18,y+0.22,0.18,y,wood.darkened(0.15))
 			_edge_post(posts,s0,lat0+side*0.09,branch,1.75)
 		_: # steel guard rail
 			var steel: Color = Color(0.70,0.71,0.68)
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,0.44,0.05,0.62,steel.darkened(0.10))
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.05,0.62,0.0,0.82,steel)
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,0.82,0.12,0.82,steel.lightened(0.10))
+			_edge_band(st,origin,out,0.0,0.44,0.05,0.62,steel.darkened(0.10))
+			_edge_band(st,origin,out,0.05,0.62,0.0,0.82,steel)
+			_edge_band(st,origin,out,0.0,0.82,0.12,0.82,steel.lightened(0.10))
 			_edge_post(posts,s0,lat0+side*0.14,branch,1.0)
 
-func _edge_band(st: SurfaceTool, s0: float, s1: float, lat0: float, lat1: float, side: float, branch: int, in0: float, y0: float, in1: float, y1: float, color_value: Color) -> void:
-	_quad(st,_point(s0,lat0+side*in0,y0,branch),_point(s0,lat0+side*in1,y1,branch),_point(s1,lat1+side*in0,y0,branch),_point(s1,lat1+side*in1,y1,branch),color_value)
+func _edge_band(st: SurfaceTool, origin: Array[Vector3], out: Array[Vector3], in0: float, y0: float, in1: float, y1: float, color_value: Color) -> void:
+	var a: Vector3 = out[0]*in0+Vector3.UP*y0; var b: Vector3 = out[0]*in1+Vector3.UP*y1
+	var c: Vector3 = out[1]*in0+Vector3.UP*y0; var d: Vector3 = out[1]*in1+Vector3.UP*y1
+	_quad(st,origin[0]+a,origin[0]+b,origin[1]+c,origin[1]+d,color_value)
 
 func _edge_post(posts: Array[Transform3D], s: float, lat: float, branch: int, thick: float) -> void:
 	posts.append(Transform3D(Basis.IDENTITY.scaled(Vector3(thick,1.0,thick)),_point(s,lat,0.40,branch)))
