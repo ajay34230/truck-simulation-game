@@ -8,7 +8,7 @@ const FOLDER: String = "res://assets/truck_parts/"
 ## roof = height of the cab roof, front_top = z of its front edge, cab_half = half its width,
 ## cab_back = z behind the cab, nose = z of the front, bumper = height of the bumper's middle,
 ## chassis = height of the frame, tank = z of the side tank's middle, stack_x = side of the exhausts.
-const POINTS: Dictionary = {}
+const POINTS: Dictionary = {"8/semi_truck_tractor":{"roof":3.02,"front_top":-1.35,"cab_half":1.0,"cab_back":1.72,"nose":-3.93,"bumper":0.62,"chassis":0.74,"tank":0.55,"stack_x":1.27}}
 ## What each upgrade level adds: [part, level it appears at].
 const SHOWN: Dictionary = {
 	"engine":[["exhaust_right",1],["exhaust_left",3]], "brakes":[["discs",1]], "tyres":[["road_tyres",1],["mud_tyres",3]],

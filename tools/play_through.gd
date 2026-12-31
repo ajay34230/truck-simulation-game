@@ -1,6 +1,7 @@
 extends SceneTree
 ## Plays whole missions the way a player does: menu offer, driving with gas, brake and steering,
 ## loading, tying down, every stop, check posts, detours, tunnels to other regions, pay. Headless:
+## truck=8 drives only with that truck of the garage.
 ##   godot --headless --path . --script res://tools/play_through.gd -- types=supply,fast regions=0,3 seed=1
 ## over=1 picks missions that lead through a tunnel, turn=1 turns round once in the middle of each tunnel.
 ## Prints one PLAY line per mission. Nothing is put in place by hand: the truck drives all the way.
@@ -39,14 +40,17 @@ func _run() -> void:
 	if arg.has("trouble"): trouble = Array(str(arg.trouble).split(",")); expected = trouble.size()
 	turn_in = "1" if arg.get("turn","0")=="1" else ""
 	var rng := RandomNumberGenerator.new(); rng.seed = int(arg.get("seed","1"))
+	var mine: Array = main.economy.garage() # truck=8: only that one
+	if arg.has("truck"): mine = mine.filter(func(g: Dictionary) -> bool: return int(g.truck)==int(arg.truck))
 	for type: String in arg.get("types",",".join(M.TYPES.keys())).split(","):
 		for r: String in arg.get("regions","0").split(","):
 			var job: Dictionary = {}
 			for t in 3000:
-				job = M.make(int(r),{"level":int(arg.get("level","6")),"trucks":main.economy.garage(),"recent":[]},rng,arg.get("quick","0")=="1",true,[],[],arg.get("over","0")=="1")
+				job = M.make(int(r),{"level":int(arg.get("level","6")),"trucks":mine,"recent":[]},rng,arg.get("quick","0")=="1",true,[],[],arg.get("over","0")=="1")
 				if not job.is_empty() and job.type==type: break
 				job = {}
 			if job.is_empty(): print("PLAY %s region %s: no such job here"%[type,r]); continue
+			if arg.has("truck"): main.economy.selected_truck = int(arg.truck)
 			save_at = 0.5 if arg.get("save","0")=="1" else -1.0
 			Engine.max_fps = 0
 			await play(job)

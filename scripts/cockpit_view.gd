@@ -398,8 +398,11 @@ func _render_feed(index: int, truck: Node3D) -> void:
 			direction = Vector3(0,-0.34,1.0).normalized()
 	if _shape==1 and index!=3: # cameras as tried out for the cabin model: beside the doors and at the back of the truck
 		var way: float = [-1.0,0.0,1.0][index]
-		loc = Vector3(way*1.45,eye-0.16,offset.z-0.96) if index!=1 else Vector3(0,eye+0.1,rear_edge)
-		direction = Vector3(way*tan(deg_to_rad(9.0)),-tan(deg_to_rad(5.0 if index!=1 else 14.0)),1.0).normalized()
+		loc = Vector3(way*(float(truck.get_vehicle_width())*0.5+0.17),eye-0.16,offset.z-0.96) if index!=1 else Vector3(0,eye+0.1,rear_edge)
+		direction = Vector3(way*tan(deg_to_rad(3.5)),-tan(deg_to_rad(5.0 if index!=1 else 14.0)),1.0).normalized()
+	var hung: Node3D = truck.get("trailer") as Node3D
+	if hung!=null and not bool(hung.left_behind) and index in [1,3]: # the cameras behind sit on the trailer's doors
+		xform = hung.global_transform; loc.z = hung.end_back()+0.12; loc.y = 3.1 if index==1 else 1.27
 	var feed_camera := _view_cameras[index]
 	feed_camera.global_position = xform * loc
 	feed_camera.look_at(feed_camera.global_position + xform.basis * direction,Vector3.UP)

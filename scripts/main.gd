@@ -396,7 +396,7 @@ func _home_camera() -> void:
 	var basis: Basis = truck.global_transform.basis
 	var forward: Vector3 = -basis.z.normalized()
 	var right: Vector3 = basis.x.normalized()
-	var reach: float = 1.0+0.28*float(truck.frame)
+	var reach: float = 1.0+0.28*float(truck.frame)+(0.55 if truck.trailer!=null else 0.0)
 	camera.global_position = truck.global_position + (forward*5.6 + right*3.6)*reach + Vector3.UP*2.0*reach
 	camera.look_at(truck.global_position+Vector3.UP*1.05*reach,Vector3.UP)
 
@@ -406,7 +406,7 @@ func _garage_camera() -> void:
 	var forward: Vector3 = -basis.z.normalized()
 	var right: Vector3 = basis.x.normalized()
 	# Aim beside the truck so it stands in the free area left of the work panel.
-	var reach: float = 1.0+0.22*float(truck.frame)
+	var reach: float = 1.0+0.22*float(truck.frame)+(0.55 if truck.trailer!=null else 0.0)
 	camera.global_position = origin + (forward*6.4 + right*6.4)*reach + Vector3.UP*3.4*reach
 	camera.look_at(origin+Vector3.UP*0.4,Vector3.UP)
 	var screen_right: Vector3 = camera.global_transform.basis.x
@@ -417,6 +417,7 @@ func _preview_truck(index: int) -> void:
 	truck.reset_at(0.0)
 	truck.damage = float(economy.truck_catalog()[index].get("damage",0.0))
 	truck.wear_state(economy.truck_catalog()[index].get("wear",{}))
+	truck.set_dirt(float(economy.truck_dirt[index]))
 	world.follow(0,0.0,true)
 	truck.set_realtime_shadows(sun.shadow_enabled)
 	if menu_page in ["garage","truck_garage"]: _garage_camera()
@@ -581,7 +582,7 @@ func _start_contract(payload: Dictionary = {}) -> void:
 	_build_minimap()
 	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
 	truck.damage = float(economy.truck_damage[economy.selected_truck]); truck.fuel = float(economy.truck_fuel[economy.selected_truck])
-	truck.wear_state(economy.truck_wear[economy.selected_truck])
+	truck.set_dirt(float(economy.truck_dirt[economy.selected_truck])); truck.wear_state(economy.truck_wear[economy.selected_truck])
 	if not bool(run_rules.vehicle_damage): truck.damage = 0.0
 	_plan_stops()
 	offers.clear(); quick_offers.clear(); chosen_offer = 0
@@ -942,7 +943,7 @@ func _record_abandoned_condition() -> void:
 	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("fuel_sim",true)): economy.record_fuel(truck.model_id,truck.fuel); economy.save_progress()
 	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
-		economy.record_component_wear(truck.model_id,truck.component_wear)
+		economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
 
 func _restart() -> void:
 	_record_abandoned_condition()
@@ -1245,7 +1246,7 @@ func _load_plan() -> Dictionary:
 	var c: Dictionary = _job()
 	var ledger := CargoLedger.new()
 	ledger.setup(str(c.cargo),float(c.cargo_kg))
-	var gross: float = float(truck.SPECS[truck.model_id].mass)+ledger.loaded_mass()
+	var gross: float = Fleet.empty_mass(int(truck.model_id))+ledger.loaded_mass()
 	var weak: int = 0
 	for bridge: Dictionary in world.bridges():
 		if (float(bridge.start) < destination if not _is_mission() else _way_meets(bridge)) and float(bridge.max_mass_kg) < gross: weak += 1
@@ -1363,7 +1364,7 @@ func _hand_over() -> void:
 	last_completion.agent_dialogue=agent_line
 	if bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
-		economy.record_component_wear(truck.model_id,truck.component_wear)
+		economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
 	if bool(run_rules.get("fuel_sim",true)): economy.record_fuel(truck.model_id,truck.fuel); economy.save_progress()
 	_garage_gift = true; _delivery_gift = ExtraCoins.worth("delivery",last_reward)
 	_finish_delivery(bool(last_completion.get("ok",true)))
@@ -1795,7 +1796,7 @@ func _physics_process(delta: float) -> void:
 		last_reward=0
 		last_completion={"reward":0,"xp_earned":0,"breakdown":{"base_reward":0,"bonus":0,"penalties":0,"total":0}}
 		if bool(run_rules.get("vehicle_damage",true)):
-			economy.record_condition(truck.model_id,truck.damage);economy.record_component_wear(truck.model_id,truck.component_wear)
+			economy.record_condition(truck.model_id,truck.damage);economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
 		_finish_delivery(false,"The cargo was destroyed.")
 
 ## Out of fuel or broken down: the trip waits until help is called or the player gives up.
@@ -1816,7 +1817,7 @@ func _tow() -> void:
 	var price: int = service.tow_price()
 	if delivery_phase == "drive":
 		economy.pay_help(price)
-		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear)
+		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
 	truck.fuel = maxf(float(truck.fuel),TripRules.HELP_FUEL); truck.damage = minf(float(truck.damage),99.0)
 	service.tow(); elapsed += ServiceCentre.TOW_SECONDS; traffic.make_room(int(truck.road_id),float(truck.distance_m),26.0)
 	world.follow(int(truck.road_id),float(truck.distance_m),true); guide.clear()
@@ -1828,7 +1829,7 @@ func _call_help(free: bool = false) -> void:
 	if kind.is_empty() or not delivery_phase in ["drive","quick"]: return
 	if delivery_phase == "drive":
 		if not free: economy.pay_help(_help_price(kind))
-		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear)
+		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear,truck.dirt)
 	if float(truck.fuel) <= 0.0: truck.fuel = TripRules.HELP_FUEL
 	if float(truck.damage) >= 100.0: truck.damage = TripRules.HELP_DAMAGE
 	elapsed += TripRules.HELP_SECONDS
@@ -1844,7 +1845,7 @@ func _step_sounds() -> void:
 	var working: bool = live and dock.busy() and dock.kind in ["load","unload"]
 	var tank: bool = working and CargoLedger.TANKS.has(str(_job().cargo))
 	sounds.pouring = tank or live and filling >= 0.0
-	if working and not tank and dock.moved() != _crates_heard: sounds.cue("crate",0.55,settings_values); sounds.road.call_out("worker",truck.global_position+truck.global_transform.basis.z*float(truck.get_vehicle_length())*0.5,0.7)
+	if working and not tank and dock.moved() != _crates_heard: sounds.cue("crate",0.55,settings_values); sounds.road.call_out("worker",truck.behind(0.0,0.0),0.7)
 	_crates_heard = dock.moved() if working else 0
 
 var _crates_heard: int = 0
@@ -1912,7 +1913,8 @@ func _update_camera(delta: float, snap: bool) -> void:
 	match camera_mode:
 		4:
 			if not bool(settings_values.get("reduced_motion",false)): free_orbit += delta * 0.35
-			wanted = center + Vector3(sin(free_orbit)*9.0,4.8,cos(free_orbit)*9.0)
+			var ring: float = 16.0 if truck.trailer != null else 9.0
+			wanted = center + Vector3(sin(free_orbit)*ring,4.8,cos(free_orbit)*ring)
 			target = center + Vector3.UP * 1.2
 		1:
 			wanted = xform * (truck.get_cab_camera_offset()+Vector3(0.0,float(settings_values.get("seat_height",0.0)),float(settings_values.get("seat_back",0.0)))*0.01)
@@ -1925,11 +1927,15 @@ func _update_camera(delta: float, snap: bool) -> void:
 			wanted = center + Vector3.UP * 1.0 + ahead * (2.5 + float(truck.frame) * 0.9)
 			target = wanted + ahead * 30.0 + Vector3.UP * 0.2
 		3:
-			wanted = center + Vector3.UP * 8.5 - ahead * 16.0 + side * 5.0
+			wanted = center + (Vector3.UP * 8.5 - ahead * 16.0 + side * 5.0) * (1.6 if truck.trailer!=null else 1.0)
 			target = center + ahead * 5.0 + Vector3.UP * 0.7
 		_:
 			wanted = center + Vector3.UP * 5.0 - ahead * 10.0
 			target = center + ahead * 6.0 + Vector3.UP * 0.8
+			if truck.trailer != null and not bool(truck.trailer.left_behind):
+				# Behind and above the trailer, so that the road ahead of the cab stays in view.
+				wanted = center + Vector3.UP * 9.0 - ahead.rotated(Vector3.UP,-float(truck.trailer.fold)*0.45) * 21.0
+				target = center + ahead * 3.0 + Vector3.UP * 1.0
 	if camera_mode in [0,3,4]:
 		var offset: Vector3 = (wanted-center).rotated(Vector3.UP,camera_yaw)
 		if absf(camera_pitch)>0.001: offset=offset.rotated(side,camera_pitch)

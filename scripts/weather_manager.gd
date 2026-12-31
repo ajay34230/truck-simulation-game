@@ -268,6 +268,7 @@ func _drive_truck(gust: float) -> void:
 		var soft: float=1.0 if str(profile.get("name","")) in ["mud","dirt"] else 0.25
 		_truck.weather_drag=snow_cover*(0.018 if target==7 else 0.007)+wetness*0.010*soft
 		if _truck.weather_drag<0.0001: _truck.weather_drag=0.0
+	if "weather_wet" in _truck: _truck.weather_wet=wetness
 	if "weather_dust" in _truck: _truck.weather_dust=dust if dust>0.001 else 0.0
 
 ## Trip rules that the player switched off take away the effect, never the picture.

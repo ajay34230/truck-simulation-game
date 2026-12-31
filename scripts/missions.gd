@@ -113,22 +113,22 @@ static func _part(levels: Dictionary, key: String) -> float: return clampf(float
 ## Metres per second this truck keeps on a slope at full power, by the same engine data as driving.
 static func climb_speed(truck: int, levels: Dictionary, kg: float, grade: float, rolling: float = 0.014) -> float:
 	var spec: Dictionary = Trucks.SPECS[truck]; var frame: int = Trucks.frame(truck)
-	var mass: float = float(spec.mass)+kg
+	var mass: float = Trucks.empty_mass(truck)+kg
 	var pull: float = mass*9.81*(maxf(0.0,grade)+rolling)
-	var scale: float = 1.0+_part(levels,"engine")*Parts.ENGINE_POWER
+	var scale: float = float(spec.get("power",1.0))*(1.0+_part(levels,"engine")*Parts.ENGINE_POWER)
 	var best: float = 0.0
 	for gear in range(1,7):
 		var v: float = 1.0
 		while v<float(spec.max_speed)*(1.0+Parts.ENGINE_SPEED*_part(levels,"engine")):
-			var force: float = minf(Drive.drive_force(frame,gear,v,float(spec.wheel),1.0)*scale,float(spec.mass)*float(spec.engine)*1.12*scale)
+			var force: float = minf(Drive.drive_force(frame,gear,v,float(spec.wheel),1.0)*scale,Trucks.empty_mass(truck)*float(spec.engine)*1.12*scale)
 			if force<pull+(1.65+float(frame)*0.9)*v*v: break
 			best = maxf(best,v); v += 0.5
 	return best
 
 ## Metres to stop from 40 km/h going down this slope.
 static func stop_metres(truck: int, levels: Dictionary, kg: float, grade: float, grip: float) -> float:
-	var spec: Dictionary = Trucks.SPECS[truck]; var mass: float = float(spec.mass)+kg
-	var slow: float = minf(float(spec.mass)*float(spec.brake)*(1.0+_part(levels,"brakes")*Parts.BRAKE_FORCE)/mass,grip*0.9*(1.0+_part(levels,"tyres")*Parts.TYRE_GRIP)*9.81)-9.81*maxf(0.0,grade)
+	var spec: Dictionary = Trucks.SPECS[truck]; var mass: float = Trucks.empty_mass(truck)+kg
+	var slow: float = minf(Trucks.empty_mass(truck)*float(spec.brake)*(1.0+_part(levels,"brakes")*Parts.BRAKE_FORCE)/mass,grip*0.9*(1.0+_part(levels,"tyres")*Parts.TYRE_GRIP)*9.81)-9.81*maxf(0.0,grade)
 	return 999.0 if slow<=0.1 else pow(40.0/3.6,2.0)/(2.0*slow)
 
 ## Seconds for the whole way: the usual speed of each road, less where the hill is too steep for it.

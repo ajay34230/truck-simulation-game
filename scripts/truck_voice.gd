@@ -15,7 +15,8 @@ const ENGINES: Array[Dictionary] = [
 	{"idle":"engines/dairy_idle","pull":"engines/dairy_pull","at":Vector2(750,2000),"horn":"horns/dairy","start":"engines/start_diesel","loud":0.0},
 	{"idle":"engines/feed_idle","pull":"engines/feed_pull","at":Vector2(750,1800),"horn":"horns/feed","start":"engines/start_diesel","loud":0.0},
 	{"idle":"engines/mini_idle","pull":"engines/mini_pull","at":Vector2(850,2300),"horn":"horns/mini","start":"engines/start_pickup","loud":-1.0},
-	{"idle":"engines/water_idle","pull":"engines/water_pull","at":Vector2(750,1700),"horn":"horns/water","start":"engines/start_heavy","loud":0.0}
+	{"idle":"engines/water_idle","pull":"engines/water_pull","at":Vector2(750,1700),"horn":"horns/water","start":"engines/start_heavy","loud":0.0},
+	{"idle":"traffic/truck","pull":"engines/hauler_pull","at":Vector2(720,1850),"horn":"horns/truck_1","start":"engines/start_heavy","loud":1.0}
 ]
 
 ## Sounds of worn parts. part = the wear that causes it, from = wear % where it starts to be heard

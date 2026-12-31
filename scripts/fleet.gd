@@ -13,7 +13,8 @@ const TRUCKS: Array[Dictionary] = [
 	{"name":"Dairy Truck","description":"Cool milk tank • collects from dairies","price":25000,"capacity_kg":3000,"color":"#6b79aa","frame":1,"body":"milk_tank","model":"milk_tanker_small"},
 	{"name":"Animal Food Truck","description":"Closed box • keeps feed and goods dry","price":22000,"capacity_kg":3000,"color":"#587b63","frame":1,"body":"box","model":"box_truck_small"},
 	{"name":"Mini Truck","description":"Small • high sides • the first step up","price":14000,"capacity_kg":1200,"color":"#e8b430","frame":0,"body":"open","model":"mini_truck_yellow"},
-	{"name":"Water Truck","description":"Drinking water tank • camps, schools and villages","price":24000,"capacity_kg":3100,"color":"#5aa0d8","frame":1,"body":"water_tank","model":"water_tanker_small"}
+	{"name":"Water Truck","description":"Drinking water tank • camps, schools and villages","price":24000,"capacity_kg":3100,"color":"#5aa0d8","frame":1,"body":"water_tank","model":"water_tanker_small"},
+	{"name":"Highway Truck","description":"Long trailer • the heaviest loads • turn wide","price":90000,"capacity_kg":12000,"color":"#1f3f78","frame":2,"body":"trailer","model":"semi_truck_tractor"}
 ]
 
 const SPECS: Array[Dictionary] = [
@@ -24,7 +25,12 @@ const SPECS: Array[Dictionary] = [
 	{"mass":5100.0,"capacity":3000.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.5,"wheel":0.55,"base":4.0,"empty_front":0.52,"empty_cg_y":1.02,"cargo_front":0.22,"cargo_cg_y":1.60,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#6b79aa")},
 	{"mass":5000.0,"capacity":3000.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.6,"wheel":0.55,"base":4.1,"empty_front":0.52,"empty_cg_y":1.05,"cargo_front":0.22,"cargo_cg_y":1.60,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#587b63")},
 	{"mass":2300.0,"capacity":1200.0,"engine":3.6,"max_speed":24.0,"brake":7.3,"width":2.0,"length":5.3,"wheel":0.44,"base":3.1,"empty_front":0.53,"empty_cg_y":0.86,"cargo_front":0.2,"cargo_cg_y":1.40,"tyre_width":0.25,"front_driven":true,"fuel_rate":0.052,"color":Color("#e8b430")},
-	{"mass":5200.0,"capacity":3100.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.5,"wheel":0.55,"base":4.0,"empty_front":0.52,"empty_cg_y":1.02,"cargo_front":0.22,"cargo_cg_y":1.62,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#5aa0d8")}
+	{"mass":5200.0,"capacity":3100.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.5,"wheel":0.55,"base":4.0,"empty_front":0.52,"empty_cg_y":1.02,"cargo_front":0.22,"cargo_cg_y":1.62,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#5aa0d8")},
+	# power = the same engine family, stronger. rated = kilograms its own springs are made for. trailer: hitch = metres from
+	# the truck's middle back to the coupling, pin = from the trailer's front to the coupling, axle = its wheels behind its middle,
+	# on_truck = share of trailer and load that rests on the truck.
+	{"mass":9000.0,"capacity":12000.0,"engine":3.3,"max_speed":23.0,"brake":6.75,"width":2.55,"length":7.9,"wheel":0.52,"base":5.7,"empty_front":0.52,"empty_cg_y":1.10,"cargo_front":0.10,"cargo_cg_y":1.85,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.080,"color":Color("#1f3f78"),"power":1.7,"rated":7600.0,
+		"trailer":{"model":"semi_box_trailer","mass":6000.0,"length":12.2,"width":2.55,"wheel":0.49,"hitch":3.0,"pin":0.65,"axle":3.815,"on_truck":0.42}}
 ]
 
 ## Bodies. A two-axle or three-axle open truck can take another body in the garage, cheaper than
@@ -55,9 +61,17 @@ const BODIES: Dictionary = {
 	"fuel_tank":{"name":"Fuel tank","room":0.88,"price":9500,"model":"fuel_tanker_small"},
 	"milk_tank":{"name":"Milk tank","room":0.88,"price":8500,"model":"milk_tanker_small"},
 	"box":{"name":"Closed box","room":0.90,"price":7000,"model":"box_truck_small"},
-	"water_tank":{"name":"Water tank","room":0.88,"price":8000,"model":"water_tanker_small"}
+	"water_tank":{"name":"Water tank","room":0.88,"price":8000,"model":"water_tanker_small"},
+	"trailer":{"name":"Trailer","room":1.0,"price":0,"model":"","fixed":true}
 }
+
 const BODY_PRICE: Array[float] = [0.45,1.0,1.8] # by frame
+
+## The bodies a truck with an open bed can wear.
+static func bodies() -> Array: return BODIES.keys().filter(func(b: String) -> bool: return not BODIES[b].has("fixed"))
+
+## Truck and empty trailer together.
+static func empty_mass(truck: int) -> float: return float(SPECS[truck].mass)+float(SPECS[truck].get("trailer",{}).get("mass",0.0))
 
 static func count() -> int: return TRUCKS.size()
 
@@ -81,7 +95,7 @@ static func body_for(cargo: String) -> String:
 	return {"Fuel":"fuel_tank","Milk":"milk_tank"}.get(cargo,"")
 
 static func carries(body: String, cargo: String, wanted: String = "") -> bool:
-	if wanted!="" and body!=wanted: return false
+	if wanted!="" and body!=wanted and not (body=="trailer" and wanted=="box"): return false
 	match body:
 		"fuel_tank": return cargo=="Fuel"
 		"milk_tank": return cargo=="Milk"

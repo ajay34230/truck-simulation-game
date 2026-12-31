@@ -35,7 +35,7 @@ const TEXT := {
 	"Himalayan Mountains":"हिमालय के पहाड़", "Metropolitan City":"महानगर", "Dense Forest":"घना जंगल", "Snow-covered Mountains":"बर्फ़ से ढके पहाड़", "Rural Villages":"गाँव-देहात", "Coastal Region":"तटीय इलाका",
 	"Rocky Canyon":"पथरीली घाटी", "Industrial Region":"औद्योगिक इलाका", "Tropical Hills":"हरी पहाड़ियाँ",
 	# Garage
-	"Trail Pickup":"ट्रेल पिकअप", "Cargo 4×2":"कार्गो 4×2", "Cargo #×#":"कार्गो #×#", "Summit Hauler":"समिट हॉलर", "Condition #%":"हालत #%", "In use":"इस्तेमाल में", "Use this truck":"यही ट्रक लें", "Buy":"खरीदें", "Sell":"बेचें",
+	"Trail Pickup":"ट्रेल पिकअप", "Cargo 4×2":"कार्गो 4×2", "Cargo #×#":"कार्गो #×#", "Summit Hauler":"समिट हॉलर", "Highway Truck":"हाईवे ट्रक", "Long trailer • the heaviest loads • turn wide":"लंबा ट्रेलर • सबसे भारी माल • चौड़ा मोड़ लें", "Trailer":"ट्रेलर", "The trailer is folded • drive forward":"ट्रेलर मुड़ गया है • आगे चलाएँ", "The trailer scrapes • swing out wider":"ट्रेलर रगड़ रहा है • और चौड़ा मोड़ें", "Condition #%":"हालत #%", "In use":"इस्तेमाल में", "Use this truck":"यही ट्रक लें", "Buy":"खरीदें", "Sell":"बेचें",
 	"Sell this truck?":"यह ट्रक बेचें?", "Its upgrades are sold too.":"इसके अपग्रेड भी बिक जाएँगे।", "Buy this truck to work on it.":"इस पर काम करने के लिए पहले खरीदें।",
 	"Engine":"इंजन", "Brakes":"ब्रेक", "Suspension":"सस्पेंशन", "Tyres":"टायर", "Fuel tank":"ईंधन टंकी", "Durability":"मज़बूती", "Cargo capacity":"माल क्षमता", "MAX":"पूरा",
 	"Transmission":"गियरबॉक्स", "Chassis":"चेसिस", "Steering":"स्टीयरिंग", "Bodywork":"बॉडी", "Fuel System":"ईंधन प्रणाली", "Cargo Platform":"माल प्लेटफ़ॉर्म", "Body":"ढाँचा",

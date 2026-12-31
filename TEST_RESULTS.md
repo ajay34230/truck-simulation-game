@@ -1,5 +1,13 @@
 # Test results
 
+## Highway truck with trailer (P06), 2026-12-31 (branch v0.8-realism)
+
+- All 60 test groups pass. New: `highway_truck` (33 checks: weights, brakes, cut in a bend, folding, walls, service centre, dirt, save).
+- **Found by running all groups:** `hud_controls` failed since the indicator buttons came in (52 instead of 64 wide, lying over the steering). They were pushed in 5d77b42 without that result being read, so the cabin test app on his phone has the small buttons. Fixed.
+- Robot missions with the highway truck: 8 of 8 paid, in regions 0, 1, 2, 4, 6, 7 and 9, loads of 6.6 to 11 t, one through three tunnels with a turn, one with leaving and loading on the way.
+- Service centres: tools and tests need their own fresh `XDG_DATA_HOME`; a used one gave five false failures.
+- Nothing of this ran on a phone.
+
 ## Desert complete (P07.8 to P07.16), 2026-12-31 (branch v0.8-realism)
 
 - All 58 test groups pass: 1659 checks, 0 failures, no script error.

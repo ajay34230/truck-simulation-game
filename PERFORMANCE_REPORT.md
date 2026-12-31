@@ -2,6 +2,17 @@
 
 **No number here comes from a phone.** Target: 30 pictures a second on a phone with 4 GB. All values were measured on a build computer with 4 cores.
 
+## Highway truck in the desert (P06.12), 2026-12-31
+
+`look_check.gd`, truck=8, noon. Draw calls / thousand triangles; all picture memory in MB. All inside the limits (300/90/90, 380/180/140, 450/280/200, 550/420/280).
+
+| Level | Chase | Cabin | From the front | Pictures |
+|---|---|---|---|---|
+| Ultra Lite | 60 / 54 | 55 / 77 | 84 / 67 | 88 |
+| Low | 80 / 101 | 80 / 132 | 99 / 97 | 95 |
+| Medium | 84 / 194 | 83 / 221 | 102 / 142 | 121 |
+| High | 85 / 198 | 83 / 221 | 103 / 153 | 122 |
+
 ## Realism phase: the plain game before it (P01.3) and the limits (P01.4), 2026-12-31
 
 `tools/look_check.gd`: six fixed places and one 3 minute drive (2.9 km) from the cabin per region, no traffic, clear, midday. Run twice, the pictures are the same to the last dot. "Drive" includes the driving screen, which alone costs about 150 draw calls.

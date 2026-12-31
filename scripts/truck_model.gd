@@ -4,10 +4,33 @@ extends RefCounted
 ## looks at it: the model is stretched to the length, width and wheel size of the truck's numbers.
 
 const FOLDER: String = "res://assets/vehicles/"
+## Realistic models: the shape alone, their pictures beside it (tools/make_truck_files.py). mean = brightness of the painted
+## area; lamp and signal = where the right head lamp and front indicator are, in metres of the drawn truck.
+const REAL_FOLDER: String = "res://assets/realism/trucks/"
+const REAL: Dictionary = {
+	"semi_truck_tractor":{"mean":0.054,"lamps":[Vector3(0.93,1.11,-3.90),Vector3(0.77,1.11,-3.90)],"signal":Vector3(0.98,1.37,-3.33)},
+	"semi_box_trailer":{"mean":0.6985}
+}
+const PAINT: Shader = preload("res://scripts/truck_paint.gdshader")
+static var _coats: Dictionary = {}
+
+static func _coat(file: String) -> ShaderMaterial:
+	if not _coats.has(file):
+		var m := ShaderMaterial.new(); m.shader = PAINT; m.set_shader_parameter("mean",REAL[file].mean)
+		for part: Array in [["colour_map","c"],["normal_map","n"],["orm_map","orm"]]: m.set_shader_parameter(part[0],load(REAL_FOLDER+file+"_"+part[1]+".jpg"))
+		_coats[file] = m
+	return _coats[file]
+
+## Road dirt on a realistic model, 0 clean to 1.
+static func dirty(root: Node, much: float, colour: Color) -> void:
+	for n: Node in root.find_children("*","MeshInstance3D",true,false):
+		var m: MeshInstance3D = n
+		if m.material_override is ShaderMaterial and (m.material_override as ShaderMaterial).shader==PAINT: m.set_instance_shader_parameter("dirt",Color(colour.r,colour.g,colour.b,much))
+
 ## Returns {"root","wheels":[nodes that roll],"front":[nodes that steer]}. Wheel nodes stand at
 ## truck size directly under root, so the springs can move them up and down in metres.
 static func build(file: String, color: Color, length: float, width: float, radius: float) -> Dictionary:
-	var near: Node3D = (load(FOLDER+file+".glb") as PackedScene).instantiate()
+	var near: Node3D = (load((REAL_FOLDER if REAL.has(file) else FOLDER)+file+".glb") as PackedScene).instantiate()
 	var root := Node3D.new(); root.name = "Model"
 	var wheels: Array[Node3D] = []; var front: Array[Node3D] = []; var found: Array = []; var box := AABB()
 	for n: Node in near.find_children("*","MeshInstance3D",true,false):
@@ -30,5 +53,10 @@ static func build(file: String, color: Color, length: float, width: float, radiu
 		else: roll.position = place; root.add_child(roll)
 		wheels.append(roll)
 	# The player's colour goes on the painted area; tank or box keep the model's own.
+	if REAL.has(file):
+		for n: Node in root.find_children("*","MeshInstance3D",true,false):
+			var m: MeshInstance3D = n; m.material_override = _coat(file); m.set_instance_shader_parameter("paint_1",color)
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if m.name=="body" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return {"root":root,"wheels":wheels,"front":front,"real":true}
 	VehiclePaint.apply(root,color)
 	return {"root":root,"wheels":wheels,"front":front}

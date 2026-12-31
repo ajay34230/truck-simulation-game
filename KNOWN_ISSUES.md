@@ -1,5 +1,12 @@
 # Known issues and limits
 
+## Highway truck, open points (31 December 2026)
+
+- In a service centre the trailer waits outside and is there again when the truck has driven off; there is no coupling by hand.
+- Small vehicles that stand beside the trailer while it cuts a corner are pushed aside.
+- Dirt shows only on realistic models, so for now only on this truck. Scratches (P06.10) and painted names (P06.8) are not made.
+- The same closed cabin is used in every truck.
+
 ## Desert, open points (31 December 2026)
 
 Small polish step P07.18, after the cabin (seen in the six pictures sent to the owner):
@@ -11,7 +18,7 @@ Small polish step P07.18, after the cabin (seen in the six pictures sent to the 
 Also open:
 
 - Still plain there: solar panels, the farm's red barn, the clinic's cross, the round huts. The palms' leaves look thin from near by.
-- The player's truck and all traffic are still the simple ones; the approved ones come with P06 and P17.
+- The other eight trucks and all traffic are still the simple ones; the approved ones come with P17.
 - Never run on a phone: speed, heat and loading time of the new desert are unknown until the owner's test.
 
 ## Cabin, open points (31 December 2026)

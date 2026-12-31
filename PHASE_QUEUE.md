@@ -204,7 +204,7 @@ Owner's rules of the same day that bind these groups:
 | P03 | Light, sky and quality levels | 10 | DONE on the computer | P03.1 to P03.10 | cabin lamp and street lamps come with P05 and P15 |
 | P04 | A different look for every mission, kept in the save | 5 | ACTIVE | P04.1 | P04.2 |
 | P05 | The cabin | 20 | APPROVED 2026-12-31 | P05.1 to P05.15 | left: a real recorded click for the indicators (needs his approval), rain on the glass comes with P08.9 |
-| P06 | The highway truck with trailer | 13 | ACTIVE | choice of truck 171 and trailer 8 | P06.1, P06.3, P06.4 |
+| P06 | The highway truck with trailer | 13 | WAITS FOR HIS LOOK (P06.13) | P06.1 to P06.7, P06.9, P06.12 (31 December) | left: P06.8 painted names (his painting pictures), P06.10 scratches, P06.11 attachment slot; dust only shows on realistic models |
 | P07 | Desert, the pattern region | 17 | APPROVED 2026-12-31 | P07.1 to P07.17 | left: polish step P07.18 |
 | P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
 | P09 | Rocky Canyon | 10 | WAITS | - | - |

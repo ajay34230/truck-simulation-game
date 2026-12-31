@@ -10,6 +10,11 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 19:46 | The highway truck with its bending trailer is in the game (P06.1 to P06.7, P06.9, P06.12), 9th truck of the garage; waits for his look (P06.13). Dust and mud build up on it. The indicator buttons were too small and lay over the steering: now full size, above the small buttons |
+| 19:44 | Faults from his phone, cabin test app: the truck breaks down very soon, and the help options do not work. Next in line |
+| 19:44 | His wish: a small joystick to look around instead of dragging a finger over the picture |
+| 19:36 | His wish: a realistic app icon. Three choices rendered from the game's highway truck, he picks one; then it becomes the Android icon in all sizes |
+| 19:18 | "Yes, go on" to the highway truck and trailer |
 | 19:10 | Test app v0.8 with the cabin built (code 10, installs over the desert test app, 123 MB, arm64, checked unpacked on a computer). STOP: waits for his word before the highway truck |
 | 18:58 | His wish "make desert edges natural Luke sand": sand lies over the road edge and the white line, the red bank has sand at its foot and on top, the land slopes to the river at bridges |
 | 18:55 | The three cabin points he asked for: clean window edges, natural skin in the shade, indicators and hazard lights with buttons, green arrows on the dials |

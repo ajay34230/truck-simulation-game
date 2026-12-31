@@ -986,18 +986,18 @@ func _build_hud() -> void:
 		var middle := _box(_screen,true,0)
 		middle.modulate.a = maxf(alpha,0.6)
 		_ui_blockers.append(middle)
-		if left_handed: _place(middle,0.5,1,0.5,1,156,-224,220,-160)
-		else: _place(middle,0.5,1,0.5,1,-220,-224,-156,-160)
+		if left_handed: _place(middle,0.5,1,0.5,1,156,-372,220,-308)
+		else: _place(middle,0.5,1,0.5,1,-220,-298,-156,-234)
 		_tap_button(middle,"Centre","centre","centre",64,func(): tilt.centre(); centre_requested.emit())
 	var light := _tap_button(signal_column,"Lights","lights","lights",64,func(): headlights_requested.emit())
 	_hud["light_button"] = light
 	_tap_button(signal_column,"Horn","horn","horn",64,func(): horn_requested.emit())
 
-	# Indicators outside the small columns; the hazard button only shows while the truck is slow or it is on.
-	for item: Array in [["signal_left","Left",-1,-278,-64],["signal_right","Right",1,226,-64],["hazard","Hazard",0,226,-126]]:
+	# Indicators above the small columns; the hazard button only shows while the truck is slow or it is on.
+	for item: Array in [["signal_left","Left",-1,-220,-224],["signal_right","Right",1,156,-224],["hazard","Hazard",0,156,-298]]:
 		var holder := _box(_screen,true,0); holder.modulate.a = maxf(alpha,0.6); _ui_blockers.append(holder)
-		_place(holder,0.5,1,0.5,1,item[3],item[4],int(item[3])+52,int(item[4])+52)
-		_hud[item[0]] = _tap_button(holder,str(item[1]),str(item[0]),str(item[0]),52,func(): signal_requested.emit(int(item[2])))
+		_place(holder,0.5,1,0.5,1,item[3],item[4],int(item[3])+64,int(item[4])+64)
+		_hud[item[0]] = _tap_button(holder,str(item[1]),str(item[0]),str(item[0]),64,func(): signal_requested.emit(int(item[2])))
 
 	# Steering in one corner, pedals in the other.
 	var steer := _box(_screen,false,10)

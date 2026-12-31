@@ -82,7 +82,7 @@ func _front(z: float) -> Vector3: return Vector3(side*(edge+4.9),0.0,z)
 
 ## The back of the truck in this node's own metres.
 func _tail(truck: Node3D, out: float, height: float) -> Vector3:
-	return to_local(truck.to_global(Vector3(0,height,float(truck.get_vehicle_length())*0.5+out)))
+	return to_local(truck.behind(out,height) if truck.has_method("behind") else truck.to_global(Vector3(0,height,float(truck.get_vehicle_length())*0.5+out)))
 
 ## Called every frame. dock = the running job, or null while nobody works.
 func step(dock: DeliveryDock, delta: float, truck: Node3D) -> void:

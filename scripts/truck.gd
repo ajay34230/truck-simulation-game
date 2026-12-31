@@ -10,6 +10,7 @@ const Suspension = preload("res://scripts/truck_suspension.gd")
 const Parts = preload("res://scripts/part_service.gd")
 const Heat = preload("res://scripts/part_heat.gd")
 const WIND_SPEED: float = 28.0 # m/s of headwind for each unit of weather_headwind
+const Trailer = preload("res://scripts/trailer.gd")
 const TruckModel = preload("res://scripts/truck_model.gd")
 const CargoBody = preload("res://scripts/cargo_body.gd")
 const Contact = preload("res://scripts/solid_contact.gd")
@@ -58,6 +59,11 @@ var easy: bool=false # easy driving, set at the start of a trip
 var _last_grip: float=1.0
 var weather_headwind: float = 0.0 # positive = against the nose
 var weather_drag: float = 0.0 # extra rolling drag of snow or soaked ground, share of weight
+const DIRT: Dictionary = {"gravel":Color(0.55,0.46,0.36),"dirt":Color(0.42,0.30,0.20),"mud":Color(0.24,0.17,0.11),"sand":Color(0.66,0.50,0.35),"snow":Color(0.80,0.83,0.87),"rocky":Color(0.50,0.45,0.40),"field":Color(0.40,0.30,0.20)}
+var weather_wet: float = 0.0 # 0..1
+var dirt: float = 0.0 # 0 clean to 1; only looks, seen on the realistic models
+var _dirt_colour := Color(0.42,0.31,0.21)
+var _dirt_shown: float = -1.0
 var weather_dust: float = 0.0 # 0..1
 var heat: Dictionary = {"brakes":20.0,"engine":82.0} # C
 var component_wear: Dictionary = {}
@@ -114,6 +120,8 @@ var _map: Node
 var road_id: int = 0 # 0 = the region's main road, 1 to 10 = the other roads of the map
 var _spec: Dictionary = SPECS[0]
 var _visual: Node3D
+var trailer: Trailer # only behind the highway truck
+var trailer_load: float = 0.0 # N on the trailer's own wheels
 ## Head lamps: strength, reach in metres, half angle. Dipped beams light about 45 m of road.
 const BEAM := Vector3(16.0,75.0,34.0)
 var _contact_shadow: MeshInstance3D
@@ -157,6 +165,8 @@ var _under: Array = [] # ground under FL, FR, RL, RR
 var _rear_brake_material: StandardMaterial3D
 
 func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_cargo_kg: float = 0.0) -> void:
+	if is_instance_valid(trailer): trailer.queue_free()
+	trailer = null; trailer_load = 0.0
 	_world = world; _map = world; road_id = 0
 	model_id = clampi(p_model_id, 0, SPECS.size() - 1)
 	_spec = SPECS[model_id]
@@ -170,7 +180,7 @@ func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_carg
 	component_wear.clear()
 	for key in WEAR_COMPONENTS: component_wear[key]=0.0
 	weather_grip=1.0; weather_wind=0.0; wear_enabled=true; road_sim_enabled=true
-	weather_headwind=0.0; weather_drag=0.0; weather_dust=0.0; heat=Heat.start(_region())
+	weather_headwind=0.0; weather_drag=0.0; weather_dust=0.0; weather_wet=0.0; heat=Heat.start(_region())
 	road_profile={}; road_warning=""; bump_g=0.0; cargo_shift=Vector2.ZERO; cargo_rise=0.0; load_push=Vector2.ZERO; _cargo_look={}; _cargo_securement="straps"
 	headlights_on = false; signal_way=0; hazard=false; signal_lit=false
 	_build_visual()
@@ -202,10 +212,25 @@ func _care(key: String) -> float:
 	# Upgraded parts wear more slowly.
 	return 1.0/(1.0+Parts.SLOWER_WEAR*_level(key))
 
+## Dust and mud settle with every kilometre, quicker off the asphalt and in wind with sand; rain on asphalt washes some off.
+func _get_dirty(metres: float) -> void:
+	var ground: String=str(road_profile.get("name","asphalt")); var soft: bool=DIRT.has(ground); var wet: bool=weather_wet>0.5
+	var per_km: float=(0.16 if wet else 0.09) if soft else (-0.06 if wet else 0.022+0.05*weather_dust)
+	dirt=clampf(dirt+metres*0.001*per_km,0.0 if per_km>0.0 else minf(dirt,0.15),1.0)
+	if soft: _dirt_colour=_dirt_colour.lerp(DIRT[ground],minf(1.0,metres*0.002))
+	if absf(dirt-_dirt_shown)>0.01: _show_dirt()
+
+func set_dirt(much: float) -> void: dirt=clampf(much,0.0,1.0); _show_dirt()
+
+func _show_dirt() -> void:
+	_dirt_shown=dirt
+	if is_instance_valid(_visual): TruckModel.dirty(_visual,dirt,_dirt_colour)
+	if is_instance_valid(trailer): TruckModel.dirty(trailer,dirt,_dirt_colour)
+
 func _wear_from_use(metres: float, load: float, load_ratio: float, grade: float, dt: float) -> void:
 	# Ordinary use ages every part a little; crashes and potholes add to it elsewhere.
 	if not wear_enabled or metres<=0.0: return
-	var braking: float=(service_brake_forces.x+service_brake_forces.y)*absf(speed_mps)*dt/float(_spec["mass"])
+	var braking: float=(service_brake_forces.x+service_brake_forces.y)*absf(speed_mps)*dt/_empty_mass()
 	var used: Dictionary=Parts.use_wear(metres,load_ratio,float(road_profile.get("roughness",0.025)),load,rpm/get_redline_rpm(),braking,lateral_acceleration/9.81,grade,float(road_profile.get("tyre_wear",1.0)),cargo_kg/maxf(1.0,get_capacity()))
 	used.brakes*=Heat.brake_wear(heat.brakes); used.engine*=Heat.engine_wear(heat.engine)*(1.0+0.5*weather_dust)
 	used.tyres*=1.0+Parts.UNEVEN_TYRES*float(component_wear.get("suspension",0.0))*0.01
@@ -287,11 +312,13 @@ func reset_at(s: float) -> void:
 	if is_instance_valid(_visual):
 		_visual.rotation = Vector3.ZERO
 		_visual.position = Vector3.ZERO
+	if is_instance_valid(trailer): trailer.left_behind=false; trailer.straighten(); trailer.follow(self,_pose,0.0)
 
 func _update_contact_loads(pose_value: Dictionary) -> void:
 	# Estimated CG geometry for the original three low-poly trucks, not manufacturer data.
-	center_of_gravity = Loads.combined_cg(float(_spec.mass),cargo_kg,float(_spec.empty_front),float(_spec.cargo_front),float(_spec.empty_cg_y),float(_spec.cargo_cg_y)+cargo_rise)
-	var share: float=cargo_kg/maxf(1.0,get_gross_mass_kg())
+	center_of_gravity = Loads.combined_cg(float(_spec.mass),_on_truck(),float(_spec.empty_front),float(_spec.cargo_front),float(_spec.empty_cg_y),float(_spec.cargo_cg_y)+cargo_rise)
+	var own: float=float(_spec.mass)+_on_truck()
+	var share: float=_on_truck()/maxf(1.0,own)
 	center_of_gravity.x=clampf(center_of_gravity.x+share*cargo_shift.y/float(_spec.base),0.05,0.95)
 	var grade: float=clampf(float(pose_value.get("slope",0.0)),-0.35,0.35)
 	var normal_g: float=Loads.G/sqrt(1.0+grade*grade)
@@ -303,16 +330,17 @@ func _update_contact_loads(pose_value: Dictionary) -> void:
 	# A load that slid outward tips the truck like extra cornering.
 	var aside: float=share*cargo_shift.x
 	_support_ay=ay-normal_g*aside/maxf(0.1,center_of_gravity.y)
-	contact_loads=Loads.contacts(get_gross_mass_kg(),float(_spec.base),get_track_width(),center_of_gravity.x,center_of_gravity.y,ax,_support_ay,normal_g)
+	trailer_load=maxf(0.0,get_gross_mass_kg()-own)*normal_g
+	contact_loads=Loads.contacts(own,float(_spec.base),get_track_width(),center_of_gravity.x,center_of_gravity.y,ax,_support_ay,normal_g)
 	front_axle_load=Loads.front(contact_loads)
 	rear_axle_load=Loads.rear(contact_loads)
 
 func _refresh_suspension() -> void:
 	# Springs depend only on truck, cargo, upgrade and wear, so rebuild on change.
-	var key := Vector3(cargo_kg,_level("suspension"),snappedf(component_health("suspension"),0.02))
+	var key := Vector3(_on_truck(),_level("suspension"),snappedf(component_health("suspension"),0.02))
 	if key==_suspension_key: return
 	var old: Dictionary=suspension_params
-	suspension_params=Suspension.params_for(frame,_spec,cargo_kg,key.y,key.z)
+	suspension_params=Suspension.params_for(frame,_spec,_on_truck(),key.y,key.z)
 	if suspension.primed and not old.is_empty(): Suspension.rebase(suspension,old,suspension_params)
 	_suspension_key=key
 
@@ -359,7 +387,28 @@ func is_on_detour() -> bool:
 	return Vector3(_pose(distance_m).position).distance_to(Vector3(main.position))>3.25
 
 func get_gross_mass_kg() -> float:
-	return float(_spec["mass"])+cargo_kg
+	return _empty_mass()+cargo_kg
+
+func _pulls() -> bool: return is_instance_valid(trailer) and not trailer.left_behind
+func _empty_mass() -> float: return float(_spec["mass"])+(float(trailer.spec.mass) if _pulls() else 0.0)
+## Kilograms that rest on the truck's own wheels besides its own weight.
+func _on_truck() -> float:
+	if not is_instance_valid(trailer): return cargo_kg
+	return 0.0 if trailer.left_behind else (float(trailer.spec.mass)+cargo_kg)*float(trailer.spec.on_truck)
+
+## Metres from the truck's middle to the end of everything it is, in a direction of the road (1 = more metres, -1 = less).
+func reach(way: float) -> float:
+	var half: float=get_vehicle_length()*0.5
+	return maxf(half,(float(trailer.route.tail_s)-distance_m)*way) if _pulls() and trailer.route.has("tail_s") else half
+
+## A point behind the back doors, in the world: of the trailer, if there is one.
+func behind(out: float, height: float) -> Vector3:
+	return trailer.behind(out,height) if _pulls() else to_global(Vector3(0,height,get_vehicle_length()*0.5+out))
+
+## The trailer waits outside a service centre and is there again afterwards.
+func leave_trailer(wait: bool) -> void:
+	if not is_instance_valid(trailer) or trailer.left_behind==wait: return
+	trailer.left_behind=wait; trailer.straighten(); _suspension_key=Vector3(-1,-1,-1); _refresh_suspension(); trailer.follow(self,_pose,0.0)
 
 func get_vehicle_width() -> float: return float(_spec["width"])
 func get_vehicle_length() -> float: return float(_spec["length"])
@@ -533,7 +582,7 @@ func _dig(strip: Dictionary, wanted: float, limit: float, speed_abs: float, dt: 
 	# Spinning wheels on soft ground dig in; rain makes it worse. Rolling on or easy gas frees them.
 	var soft: float=float(strip.get("soft",0.0))*off_road*(1.0+1.2*(1.0-minf(1.0,weather_grip)))
 	var spin: float=clampf(wanted/maxf(1.0,limit)-1.0,0.0,1.5)
-	var heavy: float=0.7+0.6*cargo_kg/maxf(1.0,float(_spec.mass))
+	var heavy: float=0.7+0.6*cargo_kg/maxf(1.0,_empty_mass())
 	if spin>0.0 and speed_abs<2.5: sink=minf(0.85,sink+soft*spin*heavy*0.16*dt)
 	else: sink=maxf(0.0,sink-dt*(0.10+speed_abs*0.22))
 	if off_road<=0.0: sink=maxf(0.0,sink-dt*0.6)
@@ -556,6 +605,7 @@ func move_over(map: Node, road: int, s: float, turned: bool) -> void:
 	_traffic_limit_mps=-1.0; _traffic_stop_s=-1.0
 	var p: Dictionary=_pose(distance_m); _previous_forward=Vector3(p.forward).normalized()
 	_place(p)
+	if is_instance_valid(trailer): trailer.follow(self,_pose,0.0)
 
 func _follow_wheels(p: Dictionary) -> Dictionary:
 	# At a fork the truck is on whichever road it is driven onto.
@@ -691,6 +741,7 @@ func settle(p: Dictionary) -> void:
 		ground_roll=atan((float(_under[1].h)+float(_under[3].h)-float(_under[0].h)-float(_under[2].h))*0.5/get_track_width())
 		_lift_v=0.0; bump_g=0.0; airborne=false
 	_place(p)
+	if is_instance_valid(trailer): trailer.straighten(); trailer.follow(self,_pose,0.0)
 
 func _slam(speed_down: float) -> void:
 	# Landing or hitting a bank with the wheels: springs, tyres and cargo take it.
@@ -719,6 +770,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 			_visual.rotation.z = lerpf(_visual.rotation.z,_roll_direction*PI*0.5,minf(dt*3.8,1.0))
 			_visual.position.y = lerpf(_visual.position.y,0.70,minf(dt*3.5,1.0))
 		_gear_update(0.0,dt)
+		if is_instance_valid(trailer): trailer.follow(self,_pose,dt)
 		return
 
 	throttle=clampf(throttle,0.0,1.0)
@@ -730,7 +782,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	if easy:
 		var lock: float=Style.easy_steer(speed_mps,float(_spec.base),get_track_width(),center_of_gravity.y,_last_grip)
 		_steer=clampf(_steer,-lock,lock)
-	var mass_empty: float=float(_spec["mass"])
+	var mass_empty: float=_empty_mass()
+	var carried: float=float(_spec["mass"])+_on_truck()
 	var mass: float=get_gross_mass_kg()
 	var load_ratio: float=cargo_kg/mass_empty
 	var engine_level: float=_level("engine","engine_power")
@@ -770,7 +823,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	# grade, rolling resistance and quadratic air resistance / gross vehicle mass.
 	# Engine torque goes through the selected gear and final drive to the tyres.
 	var wheel_radius: float=float(_spec["wheel"])
-	var engine_scale: float=(1.0+engine_level*Parts.ENGINE_POWER)*condition*component_health("engine")*component_health("transmission")*(Heat.engine_power(heat.engine) if wear_enabled else 1.0)*(Style.EASY_ENGINE if easy else 1.0)
+	var engine_scale: float=float(_spec.get("power",1.0))*(1.0+engine_level*Parts.ENGINE_POWER)*condition*component_health("engine")*component_health("transmission")*(Heat.engine_power(heat.engine) if wear_enabled else 1.0)*(Style.EASY_ENGINE if easy else 1.0)
 	var pedal: float=throttle if speed_mps>=-0.12 else brake
 	_torque_build=move_toward(_torque_build,1.0 if pedal>0.025 else 0.35,dt*(3.2 if pedal>0.025 else 2.0))
 	var drive_gear: int=_gear_index
@@ -787,9 +840,9 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	engine_force=minf(maxf(0.0,engine_force),tractive_force_limit)
 	engine_tractive_force=engine_force
 	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)*(Heat.brake_fade(heat.brakes) if wear_enabled else 1.0)*(Style.EASY_BRAKES if easy else 1.0)
-	var max_brake_split: Vector2=Loads.brake_split(rated_brake,contact_loads,mu)
+	var max_brake_split: Vector2=_brake_split(rated_brake,mu)
 	var brake_force: float=max_brake_split.x+max_brake_split.y
-	var longitudinal_capacity: float=mu*Loads.total(contact_loads)
+	var longitudinal_capacity: float=mu*(Loads.total(contact_loads)+trailer_load)
 	service_brake_forces=Vector2.ZERO; brake_grip_limited=false
 	var brake_decel: float=brake_force/maxf(1.0,mass)
 	var gravity_force: float=-mass*9.81*grade*cos(heading_error)/sqrt(1.0+grade*grade)
@@ -876,11 +929,14 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	applied_tyre_force=clampf(force-external_force,-longitudinal_capacity,longitudinal_capacity)
 	if handbrake: applied_tyre_force=0.0 # existing distinct parking-brake model
 	elif service_braking and absf(old_speed)>0.12 and applied_tyre_force*old_speed<0.0:
-		service_brake_forces=Loads.brake_split(absf(applied_tyre_force),contact_loads,mu)
+		service_brake_forces=_brake_split(absf(applied_tyre_force),mu)
 		applied_tyre_force=-signf(old_speed)*(service_brake_forces.x+service_brake_forces.y)
 		brake_grip_limited=(brake>0.055 and rated_brake*brake>=longitudinal_capacity-1.0) or absf(applied_tyre_force)>=longitudinal_capacity-1.0
 		force=external_force+applied_tyre_force
 	speed_mps=clampf(speed_mps+force/mass*dt,-6.0,top_speed)
+	if _pulls() and speed_mps<0.0:
+		speed_mps=maxf(speed_mps,-2.6) # nobody backs a trailer faster
+		if trailer.folded(true) or trailer.blocked: speed_mps=0.0
 	if service_braking and old_speed>0.12 and speed_mps<0.0: speed_mps=0.0
 	if service_braking and throttle>0.025 and old_speed<-0.12 and speed_mps>0.0: speed_mps=0.0
 	if handbrake and absf(speed_mps)<0.06: speed_mps=0.0
@@ -890,7 +946,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	# assist is optional. A tire grip limit shrinks steering at speed.
 	speed_abs=absf(speed_mps)
 	lateral_force_capacity=Loads.lateral_capacity(contact_loads,mu)
-	var max_lateral_ax: float=lateral_force_capacity/maxf(1.0,mass)
+	var max_lateral_ax: float=lateral_force_capacity/maxf(1.0,carried)
 	var max_angle: float=minf(0.52,atan(max_lateral_ax*wb*0.74/maxf(3.0,speed_abs*speed_abs)))
 	var command_angle: float=_steer*max_angle
 	var direction: float=-1.0 if speed_mps<-0.12 else 1.0
@@ -912,7 +968,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var wanted_yaw: float=speed_mps*tan(command_angle)/wb
 	# Friction ellipse: braking and steering share tyre traction.
 	combined_lateral_budget=Loads.combined_lateral_limit(lateral_force_capacity,longitudinal_capacity,applied_tyre_force)
-	var lateral_budget: float=combined_lateral_budget/maxf(1.0,mass)
+	var lateral_budget: float=combined_lateral_budget/maxf(1.0,carried)
 	var yaw_bound: float=lateral_budget/maxf(0.7,speed_abs)*component_health("steering")
 	_yaw_rate=lerpf(_yaw_rate,clampf(wanted_yaw,-yaw_bound,yaw_bound),minf(1.0,dt*(3.5+mu*4.0)/(1.0+0.20*load_ratio)))
 	heading_error=wrapf(heading_error+_yaw_rate*dt,-PI,PI)
@@ -990,6 +1046,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	engine_stress=clampf(load*(0.58+maxf(0.0,grade)*2.2+load_ratio*0.27),0.0,1.0)
 	add_wear("engine",maxf(0.0,engine_stress-0.9)*dt*0.08)
 	add_wear("transmission",maxf(0.0,engine_stress-0.9)*dt*0.04)
+	_get_dirty(absf(distance_m-prior)*progress_scale)
 	_wear_from_use(absf(distance_m-prior)*progress_scale,load,load_ratio,grade,dt)
 	_step_heat(old_speed,load,handbrake,region,dt)
 	_step_rollover(speed_abs,dt)
@@ -1004,13 +1061,41 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_update_contact_loads(next)
 	_place(next)
 	_update_visual(dt,service_braking,shoulder)
+	if is_instance_valid(trailer): _step_trailer(next,dt)
+
+## Brake force of the front wheels and of all wheels behind them. The trailer's wheels take their share by weight.
+func _brake_split(demand: float, mu: float) -> Vector2:
+	if trailer_load<=0.0: return Loads.brake_split(demand,contact_loads,mu)
+	var back: float=minf(mu*trailer_load,demand*trailer_load/maxf(1.0,trailer_load+Loads.total(contact_loads)))
+	return Loads.brake_split(demand-back,contact_loads,mu)+Vector2(0.0,back)
+
+func _step_trailer(p: Dictionary, dt: float) -> void:
+	trailer.follow(self,_pose,dt)
+	if trailer.left_behind: return
+	trailer.blocked=false
+	if trailer.folded(speed_mps<=0.0 or _gear_index<0) and road_warning.is_empty(): road_warning="The trailer is folded • drive forward"
+	var side: Beside=_roadside()
+	if side==null or trailer.route.is_empty() or branch_id>0: return
+	var at: float=float(trailer.route.s); var room: float=float(trailer.spec.length)*0.5+2.0
+	if absf(float(trailer.route.lat))+absf(sin(float(trailer.route.heading)))*room+float(trailer.spec.width)*0.5<float(_pose(at).width)*0.5+Beside.EDGE and barriers.is_empty(): return
+	if _world.has_method("in_junction") and (bool(_world.call("in_junction",at)) or bool(_world.call("in_junction",distance_m))): return
+	var lines: Array=barriers.duplicate(); var posts: Array=[]
+	for i in range(floori((at-room)/Beside.STEP)-1,floori((at+room)/Beside.STEP)+2):
+		var near: Dictionary=side.solids(i); lines.append_array(near.lines); posts.append_array(near.posts)
+	var felt: Dictionary=trailer.touch(lines,posts,side.broken,speed_mps)
+	for id: int in felt.broke: _world.call("knock_down",id,Vector2(trailer._dir.x,trailer._dir.z)*speed_mps)
+	if bool(felt.stop): trailer.blocked=true; if speed_mps<0.0: speed_mps=0.0
+	if float(felt.rub)>0.0 and absf(speed_mps)>0.2:
+		rubbing=maxf(rubbing,absf(speed_mps)); speed_mps=move_toward(speed_mps,0.0,0.9*dt)
+		add_wear("bodywork",absf(speed_mps)*dt*0.05)
+		if road_warning.is_empty(): road_warning="The trailer scrapes • swing out wider"
 
 func _step_heat(old_speed: float, load: float, handbrake: bool, region: int, dt: float) -> void:
 	# Brakes turn the truck's motion into heat; the engine warms with the power it gives.
 	if not wear_enabled: return
 	var into_brakes: float=(service_brake_forces.x+service_brake_forces.y)*absf(old_speed)
 	if handbrake: into_brakes=maxf(0.0,old_speed*old_speed-speed_mps*speed_mps)*0.5*get_gross_mass_kg()/dt
-	heat.brakes=Heat.brake_step(heat.brakes,(Style.EASY_USE if easy else 1.0)*into_brakes/float(_spec.mass),speed_mps,Heat.air(region),dt)
+	heat.brakes=Heat.brake_step(heat.brakes,(Style.EASY_USE if easy else 1.0)*into_brakes/_empty_mass(),speed_mps,Heat.air(region),dt)
 	heat.engine=Heat.engine_step(heat.engine,Powertrain.power_share(frame,rpm,load),speed_mps,Heat.air(region),component_health("engine"),dt)
 
 func set_body_color(value: String) -> void:
@@ -1297,23 +1382,36 @@ func _add_extras(width: float, length: float, radius: float) -> void:
 ## The trucks and bodies that come from the free models.
 func _build_from_model(file: String, color: Color, width: float, length: float, radius: float) -> void:
 	var made: Dictionary = TruckModel.build(file,color,length,width,radius)
-	_visual.add_child(made.root)
+	_visual.add_child(made.root); var real: bool = bool(made.get("real",false))
 	for steer: Node3D in made.front: _front_axle_pivots.append(steer)
 	for wheel: Node3D in made.wheels: _wheel_pivots.append(wheel)
 	_unit_box = BoxMesh.new(); _unit_box.size = Vector3.ONE
 	for side: float in [-1.0,1.0]:
-		_box(_visual,"TailLamp",Vector3(side*width*0.38,radius*1.75,length*0.5+0.02),Vector3(0.24,0.16,0.05),_rear_brake_material)
-		_box(_visual,"Headlamp",Vector3(side*width*0.36,radius*1.75,-length*0.5-0.02),Vector3(0.26,0.17,0.05),_headlight_material)
+		if real:
+			_box(_visual,"TailLamp",Vector3(side*0.42,0.80,length*0.5+0.01),Vector3(0.20,0.12,0.03),_rear_brake_material)
+			for at: Vector3 in TruckModel.REAL[file].lamps:
+				var lens := MeshInstance3D.new(); var round_glass := SphereMesh.new(); round_glass.radius=0.062; round_glass.height=0.124; round_glass.radial_segments=12; round_glass.rings=6
+				lens.name="Headlamp"; lens.mesh=round_glass; lens.material_override=_headlight_material; lens.position=at*Vector3(side,1,1); lens.scale.z=0.35; lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _visual.add_child(lens)
+		else:
+			_box(_visual,"TailLamp",Vector3(side*width*0.38,radius*1.75,length*0.5+0.02),Vector3(0.24,0.16,0.05),_rear_brake_material)
+			_box(_visual,"Headlamp",Vector3(side*width*0.36,radius*1.75,-length*0.5-0.02),Vector3(0.26,0.17,0.05),_headlight_material)
 		var lamp := SpotLight3D.new()
 		lamp.position = Vector3(side*width*0.34,radius*1.8,-length*0.5-0.08); lamp.rotation.x = -0.105
 		lamp.light_color = Color("#fff3cc"); lamp.light_energy = BEAM.x*_lamp_share; lamp.spot_range = BEAM.y; lamp.spot_angle = BEAM.z; lamp.spot_attenuation = 0.7; lamp.spot_angle_attenuation = 1.6; lamp.shadow_enabled = false; lamp.visible = headlights_on
 		_visual.add_child(lamp); lamp.light_cull_mask &= ~(1<<19); _head_lights.append(lamp) # not into its own cabin (CockpitView.CABIN_LAYER)
-	_build_signals(width,length,radius*1.75)
+	_build_signals(width,length,radius*1.75) if not real else _build_signals(TruckModel.REAL[file].signal.x*2.0+0.09,-TruckModel.REAL[file].signal.z*2.0,TruckModel.REAL[file].signal.y)
+	if _spec.has("trailer"): _hang_trailer(color)
+	_show_dirt()
 	# Goods stand inside the tank or box; only the open mini truck shows them on its bed.
 	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,radius*1.9,length*0.20); _cargo_rest = _cargo_visual.position
 	_cargo_visual.visible = body=="open"
 	_visual.add_child(_cargo_visual)
 	_update_cargo_visual(); set_headlights(headlights_on)
+
+func _hang_trailer(color: Color) -> void:
+	var was: bool = false; var angle: float = 0.0
+	if is_instance_valid(trailer): was = trailer.left_behind; angle = trailer.fold; trailer.queue_free()
+	trailer = Trailer.new(); add_child(trailer); trailer.setup(_spec.trailer,Color("#e9e7e1"),_rear_brake_material,_signal_materials); trailer.fold = angle; trailer.left_behind = was
 
 func _build_contact_shadow(width: float, length: float) -> void:
 	# A single unshaded oval supplies inexpensive contact grounding on Ultra Lite.

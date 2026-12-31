@@ -136,7 +136,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "79c137d0b373200ce5c41be32620247632ae20764f3e53213b38d7b73e1d405d",
+      "sha256": "99842f51767e598e4ec3a64964933752a24e448b4a9c00b430e8c5a20c74f921",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -217,7 +217,7 @@
       "uses": []
     },
     "scripts/dock_view.gd": {
-      "sha256": "580fbe1b94434ebeea84d57a6a58ab99d32ad0ebacc2770b07ae5c0e53d43526",
+      "sha256": "39532283341f3b9a8dba631ec7f4bcf399eb77a629d388d81b9f4db55051dde1",
       "class": "DockView",
       "functions": [
         "setup",
@@ -259,7 +259,7 @@
       "uses": []
     },
     "scripts/economy.gd": {
-      "sha256": "9835eddee6c6a5aa170dd06add7c2c55cb237d0edfa02e7cc6ed93e1f3674169",
+      "sha256": "261ebaebfa62d63b9633866db40bfb9cf24d157a3c7194747910cc5428bc8126",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -338,6 +338,7 @@
         "truck_colors",
         "truck_damage",
         "truck_wear",
+        "truck_dirt",
         "upgrade_investments",
         "bodies",
         "extras",
@@ -406,7 +407,7 @@
       "uses": []
     },
     "scripts/fleet.gd": {
-      "sha256": "9f2e44a77e378e3dfb0e097144813d8ac236a3dfe9ccfb3595079de3c99a7c55",
+      "sha256": "0fe4d7a6df0551ec850575bd32f1e7663bf6da4a160466a7037f0fb6d96558b8",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -582,7 +583,7 @@
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "70b792a6adb22a138005dfb872b5182cc10cc8bf80a4f55405c696ebaacdcc1d",
+      "sha256": "d9d0b64acbf3a2744949f563272a7bac25500d7d6eeaa5f540793cc4866b6aa8",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -691,7 +692,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "80e2f4a55c6504a9d40b7c4dbf63a9d704300d4021389ca13cc5c365b2af2fb2",
+      "sha256": "071ee664fca818380f816da529588aca8ff8bfb40326ad9a29c699657c842b62",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -794,7 +795,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "065762d5ddc687a1a337930c99a2a0aa2212450eaf8e958bea07a11d4a85d443",
+      "sha256": "70dc9b0ff3836b964e6910d266aae68830b47efbb07f0c2acebe2101223ad7df",
       "class": null,
       "functions": [
         "_ready",
@@ -1127,7 +1128,7 @@
       "uses": []
     },
     "scripts/missions.gd": {
-      "sha256": "b568097ff34632d5056de458b33f55496f1c1b2b23e93b43bd8b4765210154c3",
+      "sha256": "0bee8c11341e7238775d9c8a96abb42fb37f18376bd737454de2e7df07e5bee7",
       "class": "Missions",
       "functions": [],
       "signals": [],
@@ -1814,7 +1815,7 @@
       ]
     },
     "scripts/service_centre.gd": {
-      "sha256": "2b2c93651d8a064538945f96f14e9656ac7846551179bf7cd7692f352c161214",
+      "sha256": "e0afcc7cc20ba8f91127bce8e3448ae4bb491d2c16f60708cbc8645d40fdde68",
       "class": "ServiceCentre",
       "functions": [
         "setup",
@@ -1901,7 +1902,7 @@
       ]
     },
     "scripts/service_orders.gd": {
-      "sha256": "e9180f3993ce6b31d8808f2c96b44cf9f05056c3fac78de9073e931dd5b7525e",
+      "sha256": "dce1309b48625687e9c1b1aef745d702f12c036dbffa99dc3a33dc9a58c015b8",
       "class": "ServiceOrders",
       "functions": [],
       "signals": [],
@@ -2160,7 +2161,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "2c80aa3b066c43549ea83f3c8f4aab118218351f65841d8714bb8429ae45cdff",
+      "sha256": "36e9789e4a8932bc4cf3557e00dede33df414492477a3ed43b59a5aef6ba77b0",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -2209,6 +2210,7 @@
         "_next_light",
         "_tell",
         "_watch_player",
+        "_trailer_contact",
         "_vehicle_contact",
         "step",
         "_place",
@@ -2293,6 +2295,38 @@
       "public_state": [],
       "uses": []
     },
+    "scripts/trailer.gd": {
+      "sha256": "17d2d709f8c6e0896786ca0ba65c7fa17d7f15cda309c7eaf6c4cfd571f072ee",
+      "class": "TruckTrailer",
+      "functions": [
+        "setup",
+        "wheels_back",
+        "middle_back",
+        "end_back",
+        "straighten",
+        "behind",
+        "folded",
+        "follow",
+        "_on_road",
+        "_stand",
+        "touch"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/solid_contact.gd"
+      ],
+      "public_state": [
+        "fold",
+        "spec",
+        "left_behind",
+        "route",
+        "blocked"
+      ],
+      "uses": [
+        "SolidContact",
+        "TruckModel"
+      ]
+    },
     "scripts/trip_guide.gd": {
       "sha256": "c0050244dbae90f5cbd4774c8612296a523cea19c2a5c79ea9ba26459865b558",
       "class": "TripGuide",
@@ -2329,7 +2363,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "26e9c7727d836838839e55b98cd3dd9564d1b4600705d9940428cd5110417954",
+      "sha256": "ab99f78bf66b47fe43afb807c5733426dcfb4d4984eb316d1b5f93b8fb29438a",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2339,6 +2373,9 @@
         "wear_state",
         "add_wear",
         "_care",
+        "_get_dirty",
+        "set_dirt",
+        "_show_dirt",
         "_wear_from_use",
         "component_health",
         "set_cargo_shift",
@@ -2357,6 +2394,12 @@
         "_pose",
         "is_on_detour",
         "get_gross_mass_kg",
+        "_pulls",
+        "_empty_mass",
+        "_on_truck",
+        "reach",
+        "behind",
+        "leave_trailer",
         "get_vehicle_width",
         "get_vehicle_length",
         "get_track_width",
@@ -2386,6 +2429,8 @@
         "settle",
         "_slam",
         "step",
+        "_brake_split",
+        "_step_trailer",
         "_step_heat",
         "set_body_color",
         "set_realtime_shadows",
@@ -2410,6 +2455,7 @@
         "_build_visual",
         "_add_extras",
         "_build_from_model",
+        "_hang_trailer",
         "_build_contact_shadow",
         "_wheel_piece",
         "_update_cargo_visual"
@@ -2422,6 +2468,7 @@
         "scripts/truck_suspension.gd",
         "scripts/part_service.gd",
         "scripts/part_heat.gd",
+        "scripts/trailer.gd",
         "scripts/truck_model.gd",
         "scripts/cargo_body.gd",
         "scripts/solid_contact.gd",
@@ -2460,6 +2507,8 @@
         "easy",
         "weather_headwind",
         "weather_drag",
+        "weather_wet",
+        "dirt",
         "weather_dust",
         "heat",
         "component_wear",
@@ -2491,6 +2540,8 @@
         "lateral_acceleration",
         "longitudinal_acceleration",
         "road_id",
+        "trailer",
+        "trailer_load",
         "off_road",
         "lift",
         "ground_pitch",
@@ -2519,22 +2570,25 @@
         "TruckParts",
         "TruckPowertrain",
         "TruckSuspension",
+        "TruckTrailer",
         "VehicleLoads"
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "52ba892fc56a6eb4933a266d4f2e6852c4970aea7f44253ab842742713208ba1",
+      "sha256": "4043921d69a061836de4947d9adc25a0baf16a3bd4378e0341212516c77ab673",
       "class": "TruckModel",
       "functions": [],
       "signals": [],
-      "preloads": [],
+      "preloads": [
+        "scripts/truck_paint.gdshader"
+      ],
       "public_state": [],
       "uses": [
         "VehiclePaint"
       ]
     },
     "scripts/truck_parts.gd": {
-      "sha256": "3e4d709bc71b16479152da9456327077303b358e5806e3e3fbf2e462f7d0bf4d",
+      "sha256": "4565795067efbd5a8cf9e02abdf06636e677b6214141f5438b88bc6d7966f89e",
       "class": "TruckParts",
       "functions": [],
       "signals": [],
@@ -2554,7 +2608,7 @@
       "uses": []
     },
     "scripts/truck_suspension.gd": {
-      "sha256": "ca65458f4d38b6a84ad7bf6e1680a12d43aae041355ea79e063851e769efcba1",
+      "sha256": "ceec6f7864d838eb49cf12a967f6a433acaefe5ba74345c11febc6bfe0e08bfd",
       "class": "TruckSuspension",
       "functions": [],
       "signals": [],
@@ -2567,7 +2621,7 @@
       ]
     },
     "scripts/truck_voice.gd": {
-      "sha256": "0c6430fcdc556467a5cdf3d77605049f2b5bd8a68ebc3f6e0a84a1bc60ae5de9",
+      "sha256": "803db87a3cbada41931a3cc470dafd777a2ccd57807cbf0eb8d705350a3f34a0",
       "class": "TruckVoice",
       "functions": [],
       "signals": [],
@@ -2664,7 +2718,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "2fb6282b6c4694dc84a566fe3a322fe3d7fb1fdf7c2cd9caf67a738f30e119e9",
+      "sha256": "914ecac322e364f6d39ce019bc668f64c8105069ebdf706ea7d7f74679c58d9f",
       "class": "WeatherManager",
       "functions": [
         "setup",

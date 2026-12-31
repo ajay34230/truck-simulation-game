@@ -119,7 +119,7 @@ func _move_doors(delta: float) -> void:
 func drive(delta: float, throttle: float, brake: float, steer: float, handbrake: bool) -> Array:
 	hint = ""
 	_look_for()
-	if place.is_empty() or not _on_trip(): stage = ""; return [throttle,brake,steer,handbrake]
+	if place.is_empty() or not _on_trip(): stage = ""; _truck().leave_trailer(false); return [throttle,brake,steer,handbrake]
 	var truck: Node = _truck(); var p: Vector3 = _spot(); var side: float = float(place.side)
 	var along: float = p.x*side # metres past the middle, counted along the road
 	var ahead: float = 1.0 if cos(float(truck.heading_error)) >= 0.0 else -1.0; var speed: float = float(truck.speed_mps)
@@ -130,7 +130,9 @@ func drive(delta: float, throttle: float, brake: float, steer: float, handbrake:
 		if not _inside(p,half): _want[here] = 1.0; _want[1-here] = 0.0
 		if _inside(p) and not bool(truck.rolled_over) and absf(sin(float(truck.heading_error))) < 0.45 and speed >= -0.3 and signf(along)*ahead <= 0.0+(1.0 if absf(along) < 1.5 else 0.0): stage = "in"; _way = ahead
 		elif along*ahead < 0.0 and absf(p.x) < 34.0 and p.z > -6.0 and absf(speed) < 9.0: hint = "Service centre. Drive in slowly."
+	if stage.is_empty() and absf(p.x) > Hall.HALF+16.0: truck.leave_trailer(false)
 	if stage == "in":
+		truck.leave_trailer(true)
 		if not _inside(p,1.0) or speed < -0.8: stage = ""; return [throttle,brake,steer,handbrake]
 		hint = "The service centre takes over."
 		var left: float = -along*_way; var stop: float = speed*speed/(2.0*3.2)
@@ -279,6 +281,7 @@ func start() -> bool:
 	# From here on everything is paid and saved; what follows is only shown.
 	count += 1; jobs = list
 	truck.damage = float(done.damage)
+	if truck.has_method("set_dirt"): truck.set_dirt(0.0)
 	if bool(truck.wear_enabled): truck.wear_state(done.wear)
 	truck.refit(_before); _tried = {}; _game._show_cargo(); _game._service_states.clear()
 	_game._autosave_now()

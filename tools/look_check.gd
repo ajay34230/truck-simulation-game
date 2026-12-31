@@ -49,6 +49,13 @@ func _place(name: String) -> void:
 			var p: Dictionary = main.world.pose(START+26.0)
 			eye.global_position = p.position+p.right*(float(p.width)*0.5+2.5)+Vector3.UP*1.6
 			eye.look_at(main.truck.global_position+Vector3.UP*1.2,Vector3.UP); eye.make_current()
+		"dirty": _place("front"); main.truck._dirt_colour = main.truck.DIRT.sand; main.truck.set_dirt(0.8)
+		"front":
+			_stand(0,START,0); var t: Transform3D = main.truck.global_transform
+			eye.global_position = t*Vector3(7.5,2.0,-10.5); eye.look_at(t*Vector3(0,1.7,2.0),Vector3.UP); eye.make_current()
+		"behind":
+			_stand(0,START,0); var t: Transform3D = main.truck.global_transform
+			eye.global_position = t*Vector3(9.0,2.6,19.0); eye.look_at(t*Vector3(0,1.6,4.0),Vector3.UP); eye.make_current()
 		"bridge":
 			var s: float = START
 			for x in range(200,int(main.world.total_length)-200,20):

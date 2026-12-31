@@ -56,7 +56,7 @@ static func run(economy: MountainEconomy, truck: int, order: Dictionary, state: 
 		if float(wear.get(key,0.0)) > 0.01: paid += part_price(truck,state,key); wear[key] = 0.0; repairs += 1
 	economy._spend(paid)
 	if not free:
-		economy.truck_damage[truck] = damage; economy.truck_wear[truck] = wear.duplicate()
+		economy.truck_damage[truck] = damage; economy.truck_wear[truck] = wear.duplicate(); economy.truck_dirt[truck] = 0.0 # washed too
 		economy.stats["total_repairs"] = int(economy.stats.get("total_repairs",0))+repairs
 	for c: String in order.levels: economy.upgrade_component(truck,c)
 	for part: String in order.looks: economy.fit_extra(truck,part,str(order.looks[part]))

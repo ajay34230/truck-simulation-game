@@ -62,6 +62,7 @@ var component_upgrades: Array = _fill({}) # bonus levels atop each baseline
 var truck_colors: Array = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color))
 var truck_damage: Array = _fill(0.0)
 var truck_wear: Array = _fill({})
+var truck_dirt: Array = _fill(0.0) # 0 clean to 1, only looks
 var upgrade_investments: Array = _fill(0)
 var bodies: Array = _fill([]) # extra bodies bought for each truck
 var extras: Array = _fill({}) # what is on each truck, by part, see Fleet.EXTRAS
@@ -153,7 +154,7 @@ func load_progress() -> void:
 	owed = int(_num(f.get_value("progress","owed",0),0,0,MAX_COINS))
 	var lists: Dictionary = {}
 	for key: String in ["owned","upgrades"]: lists[key] = f.get_value("progress",key,[])
-	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted","truck_fuel","extras","drivers","service_stamps"]: lists[key] = f.get_value("career",key,[])
+	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","truck_dirt","upgrade_investments","bodies","fitted","truck_fuel","extras","drivers","service_stamps"]: lists[key] = f.get_value("career",key,[])
 	_empty_garage()
 	var had: Variant = f.get_value("career","extras_owned",[])
 	if had is Array:
@@ -174,6 +175,7 @@ func load_progress() -> void:
 		var color: String = _normalized_color(at.call("truck_colors",i,""))
 		if not color.is_empty(): truck_colors[i] = color
 		truck_damage[i] = _num(at.call("truck_damage",i,0.0),0,0,100)
+		truck_dirt[i] = _num(at.call("truck_dirt",i,0.0),0,0,1)
 		truck_fuel[i] = _num(at.call("truck_fuel",i,100.0),100,0,100)
 		upgrade_investments[i] = int(_num(at.call("upgrade_investments",i,0),0,0,MAX_COINS))
 		drivers[i] = Company.valid(at.call("drivers",i,{}))
@@ -185,7 +187,7 @@ func load_progress() -> void:
 		var extra_bodies: Variant = at.call("bodies",i,[])
 		if extra_bodies is Array and Fleet.can_change(i):
 			for body: Variant in extra_bodies:
-				if body is String and Fleet.BODIES.has(body) and body != "open" and not bodies[i].has(body): bodies[i].append(body)
+				if body is String and Fleet.bodies().has(body) and body != "open" and not bodies[i].has(body): bodies[i].append(body)
 		var on: Variant = at.call("fitted",i,"")
 		if on is String and has_body(i,on): fitted[i] = on
 	completed = int(_num(f.get_value("progress","completed",0),0,0,MAX_COINS))
@@ -248,7 +250,7 @@ func save_progress() -> Error:
 	f.set_value("meta","version",SAVE_VERSION)
 	for key in ["coins","owed","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
 		f.set_value("progress",key,get(key))
-	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","extras","extras_owned","drivers","recent_pairs","done_jobs","truck_fuel","service_stamps"]:
+	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","truck_dirt","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","extras","extras_owned","drivers","recent_pairs","done_jobs","truck_fuel","service_stamps"]:
 		f.set_value("career",key,get(key))
 	for key in ["quality","control_size","control_opacity","steering_sensitivity","difficulty","traffic_density","fuel_sim","vehicle_damage","cargo_damage","steering_assist"]:
 		f.set_value("settings",key,get(key))
@@ -266,7 +268,7 @@ func own(first: int) -> void:
 
 func _empty_garage() -> void:
 	service_stamps = _fill({}); truck_fuel = _fill(100.0); extras = _fill({}); extras_owned = []; drivers = _fill({})
-	owned = _fill(false,true); upgrades = _fill(0); component_upgrades = _fill({}); truck_damage = _fill(0.0); truck_wear = _fill({}); upgrade_investments = _fill(0); bodies = _fill([])
+	owned = _fill(false,true); upgrades = _fill(0); component_upgrades = _fill({}); truck_damage = _fill(0.0); truck_wear = _fill({}); truck_dirt = _fill(0.0); upgrade_investments = _fill(0); bodies = _fill([])
 	truck_colors = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color)); fitted = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
 
 func reset_career() -> Error:
@@ -312,7 +314,7 @@ func garage(all: bool = false) -> Array:
 	return out
 
 func buy_body(i: int, name: String) -> bool:
-	if not _valid_truck(i) or not owned[i] or not Fleet.BODIES.has(name) or not Fleet.can_change(i) or has_body(i,name): return false
+	if not _valid_truck(i) or not owned[i] or not Fleet.bodies().has(name) or not Fleet.can_change(i) or has_body(i,name): return false
 	var price: int = Fleet.body_price(i,name)
 	if coins < price: return false
 	_spend(price); bodies[i].append(name); fitted[i] = name
@@ -362,7 +364,7 @@ func truck_catalog() -> Array:
 		t.upgrade_price = upgrade_price(i)
 		t.owned = bool(owned[i])
 		t.body = body(i); t.can_change_body = Fleet.can_change(i); t.body_name = str(Fleet.BODIES[body(i)].name)
-		t.bodies = Fleet.BODIES.keys().map(func(b: String) -> Dictionary: return {"id":b,"name":str(Fleet.BODIES[b].name),"owned":has_body(i,b),"on":b==body(i),"price":Fleet.body_price(i,b),"kg":roundi(float(TRUCKS[i].capacity_kg)*(1.0 if b==str(TRUCKS[i].body) else float(Fleet.BODIES[b].room)))})
+		t.bodies = Fleet.bodies().map(func(b: String) -> Dictionary: return {"id":b,"name":str(Fleet.BODIES[b].name),"owned":has_body(i,b),"on":b==body(i),"price":Fleet.body_price(i,b),"kg":roundi(float(TRUCKS[i].capacity_kg)*(1.0 if b==str(TRUCKS[i].body) else float(Fleet.BODIES[b].room)))})
 		t.extras = extras[i].duplicate(); t.extras_owned = extras_owned.duplicate()
 		t.color = str(truck_colors[i])
 		t.colors = COLORS.duplicate()
@@ -468,7 +470,7 @@ func sell(i: int) -> bool:
 	upgrades[i] = 0
 	component_upgrades[i] = {}
 	truck_damage[i] = 0.0
-	truck_wear[i]={}
+	truck_wear[i]={}; truck_dirt[i]=0.0
 	upgrade_investments[i] = 0
 	service_stamps[i] = {}; extras[i] = {}; drivers[i] = {}; bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
 	truck_colors[i] = TRUCKS[i].color
@@ -523,9 +525,10 @@ func set_color(i: int, color: Variant) -> bool:
 	save_progress()
 	return true
 
-func record_component_wear(i: int, state: Dictionary) -> bool:
+func record_component_wear(i: int, state: Dictionary, dirt: float = -1.0) -> bool:
 	if not _valid_truck(i) or not owned[i]:return false
-	var changed:=false
+	var changed: bool=dirt>=0.0 and absf(dirt-float(truck_dirt[i]))>0.01
+	if changed: truck_dirt[i]=clampf(dirt,0.0,1.0)
 	for key in WearTruck.WEAR_COMPONENTS:
 		var before: float=float(truck_wear[i].get(key,0.0))
 		var after: float=maxf(before,_num(state.get(key,0.0),0,0,100))
@@ -569,7 +572,7 @@ func repair(i: int) -> bool:
 	if price <= 0 or coins < price: return false
 	_spend(price)
 	truck_damage[i] = 0.0
-	truck_wear[i]={}
+	truck_wear[i]={}; truck_dirt[i]=0.0
 	stats["total_repairs"] = int(stats["total_repairs"])+1
 	save_progress()
 	return true

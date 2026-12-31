@@ -13,7 +13,7 @@ All sounds are real recordings from freesound.org. The owner wants no sound made
 
 ## How a truck sounds
 
-Each of the 8 trucks has its own engine (one recording at rest, one pulling, mixed by engine speed and throttle) and its own horn. A new truck has only its engine, tyres and the driver's clicks. Wear and damage add recorded sounds on top. They follow the same wear that the workshop repairs, so they are gone after the repair.
+Each of the 9 trucks has its own engine (one recording at rest, one pulling, mixed by engine speed and throttle) and its own horn. A new truck has only its engine, tyres and the driver's clicks. Wear and damage add recorded sounds on top. They follow the same wear that the workshop repairs, so they are gone after the repair.
 
 | You hear | Worn part | Starts at | Loudest at |
 | --- | --- | --- | --- |

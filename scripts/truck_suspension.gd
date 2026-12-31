@@ -95,7 +95,7 @@ static func params_for(model: int, spec: Dictionary, cargo_kg: float, suspension
 	var level: float=clampf(suspension_level,0.0,10.0)
 	var mass: float=float(spec.mass)
 	var cargo: float=maxf(0.0,cargo_kg)
-	var rated: float=float(spec.capacity)
+	var rated: float=float(spec.get("rated",spec.capacity))
 	var unsprung: Vector2=m.unsprung
 	var front_empty: float=mass*float(spec.empty_front)
 	var cargo_front: float=float(spec.cargo_front)

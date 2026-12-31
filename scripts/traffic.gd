@@ -42,6 +42,8 @@ var active_count: int = 0
 var events: Array[Dictionary] = [] # {"kind","fine","text"}: main.gd shows them and takes the coins
 ## Automatic graphics lowers this share. The chosen density and the pay stay as they are.
 var share: float = 1.0
+## Metres from the truck's middle to its end in a direction of the road; a trailer makes it longer behind.
+static func _reach(truck: Node, way: float) -> float: return float(truck.reach(way)) if truck.has_method("reach") else float(truck.get_vehicle_length())*0.5
 var turn_asked: Dictionary = {} # the player wants to turn round: road, s, dir, lane, for (seconds)
 var still: Array = [] # things standing on a road: road, s, lane, length, width, wall, dir
 var clock: float = 0.0
@@ -286,7 +288,7 @@ func _collect_bridge_locks(truck: Node, count: int, truck_on_branch: bool, dt: f
 		var crossing: bool=false
 		# Vehicles already crossing keep the bridge. Occupancy extends to body ends.
 		var tr_dir: int=int(truck.travel_direction())
-		var half_truck: float=float(truck.get_vehicle_length())*0.5
+		var half_truck: float=_reach(truck,-float(tr_dir))
 		var player_crossing: bool=(tr_s>=a-half_truck and tr_s<=z+12.0) if tr_dir>0 else (tr_s>=a-12.0 and tr_s<=z+half_truck)
 		if truck_here and not truck_on_branch and player_crossing: owner=tr_dir; crossing=true
 		# Whoever stands on the boards goes first, before one who only comes near.
@@ -382,9 +384,9 @@ func _leader(i: int, truck: Node, truck_here: bool) -> Dictionary:
 		if gap>speeds[i]*speeds[i]/7.0 and gap<near or gap>-0.8 and speeds[i]<0.6: near=minf(near,gap); best={"gap":gap,"speed":0.0,"lane":turn_asked.lane,"length":9.0,"width":2.4,"thing":true,"wall":true}
 	if truck_here:
 		var tr_s: float=float(truck.distance_m)
-		var gap: float=(tr_s-positions[i])*float(directions[i])-(lengths[i]+float(truck.get_vehicle_length()))*0.5
+		var gap: float=(tr_s-positions[i])*float(directions[i])-lengths[i]*0.5-_reach(truck,-float(directions[i]))
 		if gap>-(lengths[i]+float(truck.get_vehicle_length()))*0.5 and gap<near and _overlap(i,float(truck.lateral_m),float(truck.get_vehicle_width()),0.45):
-			best={"gap":gap,"speed":maxf(0.0,Vector2(truck.route_velocity()).x*float(directions[i])),"lane":float(truck.lateral_m),"length":float(truck.get_vehicle_length()),"width":float(truck.get_vehicle_width())}
+			best={"gap":gap,"speed":maxf(0.0,Vector2(truck.route_velocity()).x*float(directions[i])),"lane":float(truck.lateral_m),"length":_reach(truck,1.0)+_reach(truck,-1.0),"width":float(truck.get_vehicle_width())}
 	return best
 
 ## Free road for overtaking: straight, wide, no bridge, tunnel or junction, nobody coming.
@@ -432,7 +434,7 @@ func _step_passing(i: int, lead: Dictionary, truck: Node, truck_here: bool) -> v
 		if gap>-bodies-6.0 and gap<bodies+1.0+closing*0.6+closing*closing/7.0: alongside=true
 		elif gap>0.0 and gap<bodies+24.0: ahead=true
 	if truck_here and int(truck.travel_direction())==directions[i]:
-		var gap: float=(float(truck.distance_m)-positions[i])*float(directions[i]); var bodies: float=(lengths[i]+float(truck.get_vehicle_length()))*0.5
+		var gap: float=(float(truck.distance_m)-positions[i])*float(directions[i]); var bodies: float=lengths[i]*0.5+_reach(truck,-float(directions[i]))
 		if gap>-bodies-6.0 and gap<bodies+1.0: alongside=true
 		elif gap>0.0 and gap<bodies+24.0: ahead=true
 	for thing: Dictionary in still:
@@ -641,6 +643,27 @@ func _watch_player(dt: float, truck: Node, road: int) -> void:
 			if float(lamp.gap)-nose>0.0 and (float(lamp.line)-s)*float(way)-nose<=0.0 and rules.broken("signal"): _tell("signal")
 	_was_road=road; _was_s=s
 
+## A vehicle that runs into the side or back of the trailer: it is pushed off and stops; the long truck feels a knock.
+func _trailer_contact(i: int, truck: Node) -> void:
+	var t: Node3D=truck.get("trailer") if "trailer" in truck else null
+	if t==null or t.route.is_empty() or not actors[i].visible: return
+	var half := Vector2(float(t.spec.width)*0.5,float(t.spec.length)*0.5); var car: Node3D=actors[i]
+	var own: Vector3=t.to_local(car.global_position); own.z-=t.middle_back()
+	if absf(own.y)>3.0 or absf(own.z)>half.y+lengths[i] or absf(own.x)>half.x+lengths[i]: return
+	var nose: Vector3=t.global_basis.inverse()*-car.global_basis.z; var along: float=absf(nose.z); var across: float=absf(nose.x)
+	var over := Vector2(half.x+(widths[i]*along+lengths[i]*across)*0.5-absf(own.x),half.y+(lengths[i]*along+widths[i]*across)*0.5-absf(own.z))
+	if over.x<=0.0 or over.y<=0.0: return
+	var closing: float=speeds[i]*(absf(nose.x) if over.x<over.y else absf(nose.z))+absf(float(truck.speed_mps))*(absf(sin(t.fold)) if over.x<over.y else 1.0)
+	var n: Vector3=t.global_basis*(Vector3(signf(own.x),0,0) if over.x<over.y else Vector3(0,0,signf(own.z))); var push: float=minf(over.x,over.y)+0.03
+	var p: Dictionary=_road(roads[i]).pose(positions[i]); var f: Vector3=p.forward; var r: Vector3=p.right
+	positions[i]+=n.dot(f)*push; lanes[i]+=n.dot(r)*push
+	speeds[i]=0.0 if over.x>=over.y or across>0.5 else speeds[i]*0.7
+	passing[i]=false; turning[i]={}
+	if closing>1.5 and cooldown[i]<=0.0:
+		cooldown[i]=4.0; status="Vehicle contact • slow down"
+		if absf(float(truck.speed_mps))>1.5 and rules.broken("crash"): _tell("crash")
+		truck.apply_collision_impulse(Vector2.ZERO,Vector2.ZERO,closing,0.5*masses[i]*closing*closing*0.5)
+
 func _vehicle_contact(i: int, truck: Node) -> void:
 	var truck_length: float=float(truck.get_vehicle_length())
 	var truck_width: float=float(truck.get_vehicle_width())
@@ -717,6 +740,7 @@ func step(dt: float, truck: Node, quality: int) -> void:
 	var delta: float=clampf(dt,0.0,0.075)
 	clock+=delta
 	if float(turn_asked.get("for",0.0))>0.0: turn_asked.for-=delta
+	var long: bool="trailer" in truck and truck.trailer!=null and not truck.trailer.left_behind
 	var tr_s: float=float(truck.distance_m)
 	var road: int=int(truck.get("road_id") if "road_id" in truck else 0)
 	var way: int=int(truck.travel_direction())
@@ -755,6 +779,7 @@ func step(dt: float, truck: Node, quality: int) -> void:
 			positions[i]=stop_s
 			speeds[i]=0.0
 		if not on_branch and (roads[i]==road and absf(positions[i]-tr_s)<16.0 or roads[i]!=road and car.visible): _vehicle_contact(i,truck)
+		if not on_branch and long: _trailer_contact(i,truck)
 		_place(i,w,sight,truck,delta)
 	_player_constraint(truck,road,on_branch)
 	_watch_player(delta,truck,road)
