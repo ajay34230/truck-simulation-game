@@ -40,7 +40,7 @@ func has_start_wall() -> bool: return info.start.is_empty()
 func has_end_wall() -> bool: return info.end.is_empty()
 
 func yard_spans() -> Array:
-	return map.place_on(road_id).filter(func(p: Dictionary) -> bool: return str(p.kind)!="gate").map(func(p: Dictionary) -> Array: return [float(p.side),int(float(p.s)/SAMPLE_STEP)-4,int(float(p.s)/SAMPLE_STEP)+5])
+	return map.place_on(road_id).filter(func(p: Dictionary) -> bool: return str(p.kind)!="gate").map(yard_of)
 
 func _ensure_route() -> void:
 	if not _positions.is_empty(): return

@@ -68,6 +68,8 @@ var extras: Array = _fill({}) # what is on each truck, by part, see Fleet.EXTRAS
 var extras_owned: Array = [] # "part/id"
 var drivers: Array = _fill({}) # hired driver of each truck, see Company
 var fitted: Array = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
+var service_stamps: Array = _fill({}) # last order of each truck at a service centre: trip, count
+var hold_saves: bool = false # several changes, one save
 var recent_pairs: Array = [] # places the last missions ran between, newest first
 var done_jobs: Array = [] # finished missions, newest first: quick play makes shorter ones like them
 var completed: int = 0
@@ -151,7 +153,7 @@ func load_progress() -> void:
 	owed = int(_num(f.get_value("progress","owed",0),0,0,MAX_COINS))
 	var lists: Dictionary = {}
 	for key: String in ["owned","upgrades"]: lists[key] = f.get_value("progress",key,[])
-	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted","truck_fuel","extras","drivers"]: lists[key] = f.get_value("career",key,[])
+	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted","truck_fuel","extras","drivers","service_stamps"]: lists[key] = f.get_value("career",key,[])
 	_empty_garage()
 	var had: Variant = f.get_value("career","extras_owned",[])
 	if had is Array:
@@ -178,6 +180,8 @@ func load_progress() -> void:
 		var look: Variant = at.call("extras",i,{})
 		if look is Dictionary:
 			for part: String in Fleet.EXTRAS: if look.get(part,"") is String and has_extra(part,str(look.get(part,""))): extras[i][part] = str(look[part])
+		var stamp: Variant = at.call("service_stamps",i,{})
+		if stamp is Dictionary and stamp.get("trip","") is String and valid_journey_id(str(stamp.get("trip",""))): service_stamps[i] = {"trip":str(stamp.trip),"count":int(_num(stamp.get("count",0),0,0,100000))}
 		var extra_bodies: Variant = at.call("bodies",i,[])
 		if extra_bodies is Array and Fleet.can_change(i):
 			for body: Variant in extra_bodies:
@@ -239,11 +243,12 @@ func load_progress() -> void:
 	_check_achievements()
 
 func save_progress() -> Error:
+	if hold_saves: return OK
 	var f := ConfigFile.new()
 	f.set_value("meta","version",SAVE_VERSION)
 	for key in ["coins","owed","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
 		f.set_value("progress",key,get(key))
-	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","extras","extras_owned","drivers","recent_pairs","done_jobs","truck_fuel"]:
+	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","extras","extras_owned","drivers","recent_pairs","done_jobs","truck_fuel","service_stamps"]:
 		f.set_value("career",key,get(key))
 	for key in ["quality","control_size","control_opacity","steering_sensitivity","difficulty","traffic_density","fuel_sim","vehicle_damage","cargo_damage","steering_assist"]:
 		f.set_value("settings",key,get(key))
@@ -260,7 +265,7 @@ func own(first: int) -> void:
 	for i in TRUCKS.size(): owned[i] = i < maxi(1,first)
 
 func _empty_garage() -> void:
-	truck_fuel = _fill(100.0); extras = _fill({}); extras_owned = []; drivers = _fill({})
+	service_stamps = _fill({}); truck_fuel = _fill(100.0); extras = _fill({}); extras_owned = []; drivers = _fill({})
 	owned = _fill(false,true); upgrades = _fill(0); component_upgrades = _fill({}); truck_damage = _fill(0.0); truck_wear = _fill({}); upgrade_investments = _fill(0); bodies = _fill([])
 	truck_colors = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color)); fitted = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
 
@@ -465,7 +470,7 @@ func sell(i: int) -> bool:
 	truck_damage[i] = 0.0
 	truck_wear[i]={}
 	upgrade_investments[i] = 0
-	extras[i] = {}; drivers[i] = {}; bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
+	service_stamps[i] = {}; extras[i] = {}; drivers[i] = {}; bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
 	truck_colors[i] = TRUCKS[i].color
 	if selected_truck == i: selected_truck = 0
 	drivers[selected_truck] = {} # the player always has a truck to drive

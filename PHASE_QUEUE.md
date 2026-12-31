@@ -175,6 +175,16 @@ Owner's rules of the same day that bind these groups:
 | G08 | DONE | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
 | G09 | DONE | Full headless end-to-end stress suite; no unverified performance claims. |
 
+## S — service centres (owner's request 2026-12-31, branch v0.8-service-centres)
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| S01 | DONE | Places on straight, level, free ground in every region, on the map, walls solid. |
+| S02 | DONE | Upgrades and style items show on every truck through named attachment points; free models only. |
+| S03 | DONE | Drive in, door, list, work scene with skip, drive out; loaded truck and running job too. |
+| S04 | DONE | One order = one payment = one save; closing the app inside is safe. |
+| S05 | DONE | Way to the nearest centre, tow truck, Hindi. |
+| S06 | READY | Join into `v0.8-realism`; then finishes, mirrors, wash and sharper models as listed in docs/SERVICE_CENTRES.md. |
+
 ## H — physical Android acceptance
 | ID | State | Task / acceptance gate |
 |---|---|---|
@@ -325,6 +335,7 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P02.1 to P02.5 DONE 2026-12-31: tools/make_phone_copy.py and tools/pack_plants.py make every copy named in docs/realism/PHONE_COPIES.csv (28 skies, 7 desert cliffs, 13 surfaces, dust, rain on glass, 4 trees: 24 MB). P02.6 DONE: scripts/realism_kit.gd, one shared material per surface, three amounts of detail, leaves the memory when unused; no surface is on the road yet (that is P07). P02.8 DONE: tests/test_realism_files.gd.
 - P03 DONE 2026-12-31: scripts/real_sky.gd and look_catalogue.gd. One sky per trip chosen by its id, one in memory; sun, haze and even light follow it; a film curve in one colour step gives real whites at every level (before it, the two low levels showed a flat grey sky, because a scaled picture holds nothing brighter than 1); shadows from Medium up; new settings Sky, Reflections, Smooth edges; automatic graphics in his order, clouds first. The cloud picture is the old one until the approved one (shortlist no. 7) is ready.
 - P05.2 DONE 2026-12-31: he approved all 38 of docs/realism/ASSET_SHORTLIST.md. Not in the game yet.
-- Beside this branch, all 2026-12-31 and on a computer only: service centres finished (draft pull request 7, joins next); region tunnels finished and joined here; sounds cut and tried in a test copy, wait for his yes.
+- Service centres (S01 to S05) joined into this branch, 2026-12-31. Sounds approved by the owner, join next.
 - RT01 DONE, 2026-12-31, on the owner's request ("Region comes when we cross tunnels"): tunnels between the ten regions, branch v0.8-region-tunnels from v0.7-before-realism (6df1844). Ways, missions, guide, pay, saves, traffic and turning round go through them; the old region leaves memory inside. 53 groups, 1441 PASS lines, 20 crossings with level memory, change 0.6 to 1.5 ms (docs/ROAD_NETWORK.md, TEST_RESULTS.md, PERFORMANCE_REPORT.md). Not tried on a phone.
 - RT02 DONE 2026-12-31: joined into `v0.8-realism`; the sky of the next region is loaded inside the tunnel.
+- S01 to S05 DONE, 2026-12-31 (branch v0.8-service-centres): tests/test_service_centres.gd, 95 checks; with `-- all` every one of the 8 trucks in all 10 regions, 80 visits from both sides, no scratch. Prices equal the menu garage, one coin short buys nothing, a kill after paying keeps the work and takes the coins once. Worn tyre grip floor on soft ground 0.2 to 0.45. Full run: 1520 PASS lines in 54 groups, 0 failures. Computer only.

@@ -11,6 +11,8 @@ Music (`music_road.wav`), wind and rain loops are original: `tools/generate_audi
 | `assets/vehicles/` | Kayque Rotondo; Kay Lousberg (cars, taxi) | CC0, see `assets/vehicles/LICENCES.md` |
 | `assets/models/people`, `buildings`, `cargo`, `nature`, `roadside` | Kayque Rotondo | CC0 |
 | `assets/models/herd/`, `assets/vehicles/forklift.glb`, `hindu_temple_*`, `indian_*` | Mint (mint.gg) | CC0 |
+| `assets/models/workshop/` | Mint (mint.gg), pages `https://mint.gg/free-3d-models/` + metal-prefab-garage, rolling-shutter-door, stacked-tire-pile, engine-hoist-crane, wooden-workbench, red-oil-drum, industrial-gas-cylinder, blank-shop-signboard. Cut down for phones. | CC0 |
+| `assets/truck_parts/` | Mint (mint.gg), same address + off-road-mud-tire (tyre_mud), low-poly-car-wheel (tyre_road, rim_star), alloy-wheel-rim (rim_spoke), brake-disc-and-caliper, coilover-shock-absorber (coil_spring), trumpet (air_horn), rugged-camping-flashlight (spot_lamp), cartoon-semi-truck (exhaust, visor), semi-truck-tractor (bumper), industrial-gas-cylinder (side_tank). Single parts, cut down, new materials. | CC0 |
 | `assets/models/animals/` (not in this repository) | Quaternius | Free to use in games. Not published here as separate files, so Git ignores the folder. Copy them in with `tools/get_private_models.sh` before a build. Without them no animals cross. |
 
 ## Realistic look (branch v0.8-realism)

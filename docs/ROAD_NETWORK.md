@@ -110,6 +110,6 @@ triangles end after 140 to 230 m (`SceneKit.flush()`).
 Heights and hills are game estimates. A region's land grid is 20 m, so nothing finer than that
 exists away from the roads. Not measured on a phone yet; see PERFORMANCE_REPORT.md for times.
 
-## Coming with a finished branch
+## Service centres (v0.8)
 
-- **Service centres** (`v0.8-service-centres`, not joined): 34 places of kind `service`, added after all others, so the numbers of older places in saves stay the same. When roads move, `tools/maps/find_service_spots.gd` runs again.
+Kind `service`, added after all other places from `scripts/maps/service_spots.gd`, so the numbers of older places stay the same in saves. The yard beside the road is wider there (`yard_of()` in `mountain_world.gd` and `side_road.gd`), walls and shut doors are solid (`roadside.gd`). Missions never use them as stops. Run `tools/maps/find_service_spots.gd` again when roads move. More: [SERVICE_CENTRES.md](SERVICE_CENTRES.md).

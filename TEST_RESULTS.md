@@ -22,6 +22,12 @@ Godot 4.8, headless, on a computer with 4 cores. **Not tried on a phone.**
 - With the tank emptied on purpose, two of them needed one more help call than planned; both arrived. A loaded Summit Hauler that never filled
   up ran dry on 18.8 km; with one stop at a pump it arrived with 97 % of the goods.
 
+## v0.8 service centres, 2026-12-31 (branch v0.8-service-centres)
+
+`bash tools/test_focus.sh all`: **54 of 54 groups passed, 1520 PASS lines, 0 failures.** Godot 4.8, headless, on a computer. No phone, no app built.
+
+New group service_centres, 95 checks: every truck in and out by a robot driver, doors, prices equal the menu garage, one coin short, paid once, killed after paying, tow, way to the nearest centre, every upgrade and style item visible on eight trucks. With `-- all` (not part of the full run) it makes 80 visits: 8 trucks in 10 regions, from both sides, no scratch. simple_menu now also reads the pages of the service centre in English and Hindi (91 checks).
+
 ## v0.7 before realism, 2026-12-31 (branch v0.7-before-realism)
 
 `bash tools/test_focus.sh all`: **53 of 53 groups passed, 1428 PASS lines, 0 failures** (with the private animal files in place). Godot 4.8, headless, on a computer.

@@ -72,6 +72,7 @@ func press_all(open: Callable, skip: Array = []) -> void:
 	open.call()
 	var count: int = all_buttons(layer()).size()
 	for i in count:
+		if i%6 == 0: await process_frame # so many pages at once would fill the engine's message queue
 		open.call()
 		var list := all_buttons(layer())
 		if i >= list.size() or list[i].disabled or skip.has(list[i].text): continue
@@ -144,24 +145,24 @@ func _run() -> void:
 	check(seen.has("exit"),"exit reachable from home")
 	for page: String in TAB_PATHS:
 		for i in (4 if page == "garage" else 1):
-			press_all(func():
+			await press_all(func():
 				home(); rich(); clear_slots()
 				follow(TAB_PATHS[page])
 				if page == "garage":
 					press(["Upgrade","Body","Repair","Paint"][i]))
 	for truck_index in [1,2]:
-		press_all(func():
+		await press_all(func():
 			home(); rich(); clear_slots(); press("Garage"); main.front._preview(truck_index))
 	# The second truck is owned and open, so other bodies can be bought and put on.
-	press_all(func(): home(); rich(); clear_slots(); main.economy.bodies[1] = ["box"]; press("Garage"); main.front._garage_tab = "body"; main.front._preview(1))
+	await press_all(func(): home(); rich(); clear_slots(); main.economy.bodies[1] = ["box"]; press("Garage"); main.front._garage_tab = "body"; main.front._preview(1))
 	var start_trip := func():
 		home(); rich(); clear_slots(); press("Jobs"); press_main_job(); press("START"); Help.pick_up(main)
 	var load_plan := func():
 		home(); rich(); clear_slots(); press("Jobs"); press_main_job(); press("START"); main.truck.reset_at(0.0); main._action()
-	press_all(func(): load_plan.call())
+	await press_all(func(): load_plan.call())
 	for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]:
-		press_all(func(): start_trip.call(); main._toggle_pause(); follow(path))
-	press_all(func():
+		await press_all(func(): start_trip.call(); main._toggle_pause(); follow(path))
+	await press_all(func():
 		start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
 	home(); start_trip.call(); main._save_journey(0,false); home(); press("DRIVE")
 	for tab: Array in main.settings_ui.TABS:
@@ -170,7 +171,7 @@ func _run() -> void:
 			if in_trip: main._toggle_pause()
 			else: home()
 			press("Settings"); press(str(tab[1])); press("Advanced")
-		for in_trip in ([false,true] if tab[0] == "more" else [false]): press_all(open_tab.bind(in_trip),["Exit game"])
+		for in_trip in ([false,true] if tab[0] == "more" else [false]): await press_all(open_tab.bind(in_trip),["Exit game"])
 	home(); press("Settings"); press("Graphics"); main.settings_ui._changed("fps_limit",45)
 	home(); press("Settings"); press("Graphics"); main.settings_ui._changed("fps_limit",30)
 	check(main.settings.values.fps_limit == 30 and press("Undo") and main.settings.values.fps_limit == 45,"a graphics change can be undone by button")
@@ -284,6 +285,7 @@ func _run() -> void:
 	check(main.delivery_phase == "menu" and is_instance_valid(main.front._dialog) and press("Replace") and main.delivery_phase == "pickup","full trip slots can be replaced on the spot")
 
 	# Honest words, and complete Hindi.
+	var in_service := func(): main.economy.coins = 90000; main.truck.damage = 40.0; main.truck.component_wear["tyres"] = 75.0; main.service.tow(); main.service._go("closing"); main.service._go("choose")
 	var english: Array[String] = []
 	var visit := func(sink: Array[String]):
 		var open_pages: Array[Callable] = [func(): home()]
@@ -296,6 +298,8 @@ func _run() -> void:
 		for path: Array in [[],["Map"],["Trip"],["Truck"],["Restart"],["Give up job"]]: open_pages.append(func(): start_trip.call(); main._toggle_pause(); follow(path))
 		open_pages.append(func(): start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
 		open_pages.append(func(): load_plan.call())
+		for tab: Array in ServicePage.TABS: open_pages.append(func(): start_trip.call(); in_service.call(); ServicePage.tab = str(tab[0]); main._open_page("service"))
+		open_pages.append(func(): start_trip.call(); in_service.call(); main._menu_request("service_all",{}); main._menu_request("service_toggle",{"list":"levels","key":"engine"}); main._menu_request("service_start",{}))
 		open_pages.append(func(): start_trip.call(); main._finish_delivery(false,"The truck broke down, the fuel ran out or the cargo was destroyed."))
 		for open in open_pages:
 			await process_frame # so many pages at once would fill the engine's message queue
@@ -317,6 +321,8 @@ func _run() -> void:
 			if not LATIN_OK.has(hit.get_string()): untranslated[text.left(70)] = true
 		if text.contains("#"): untranslated[text.left(70)] = true
 	var literal := RegEx.create_from_string("(?:_notify|_feedback|show_feedback)\\(\"([^\"]+)\"|(?:objective|status_text|action_override)\\s*:?=\\s*\"([^\"]+)\"|\"([A-Z][^\"]{3,})\" if hints")
+	for hit in RegEx.create_from_string("(?:hint = |_notify\\(|_feedback\\(|return )\"([A-Z][^\"%]{5,})\"").search_all(FileAccess.get_file_as_string("res://scripts/service_centre.gd")):
+		if Kit.t(hit.get_string(1)) == hit.get_string(1): untranslated[hit.get_string(1)] = true
 	for hit in literal.search_all(FileAccess.get_file_as_string("res://scripts/main.gd")):
 		var text: String = (hit.get_string(1)+hit.get_string(2)+hit.get_string(3)).replace("%d","5").replace("%.1f","5.0").replace("%.2f","5.0").replace("%s · ","")
 		if not text.contains("%s") and Kit.t(text) == text: untranslated[text] = true

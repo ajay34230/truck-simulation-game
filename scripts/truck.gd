@@ -169,6 +169,13 @@ func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_carg
 	_build_visual()
 	reset_at(0.0)
 
+## New parts, wheels or paint without losing place, speed, load, wear or heat.
+func refit(p_upgrades: Dictionary) -> void:
+	var lamps: bool = headlights_on
+	upgrades = p_upgrades.duplicate(); upgrades["body"] = body
+	_build_visual(); _suspension_key = Vector3(-1,-1,-1); _refresh_suspension()
+	set_headlights(lamps); set_cargo_shift(cargo_shift.x,cargo_shift.y); _update_visual(0.0,false,false)
+
 func _region() -> int:
 	var id: Variant=_world.get("region_id") if is_instance_valid(_world) else null
 	return int(id) if id!=null else 0
@@ -1147,7 +1154,7 @@ func _build_visual() -> void:
 	_rear_brake_material.emission = Color("#ff4638")
 	_rear_brake_material.emission_energy_multiplier = 1.25
 	var file: String = Models.model(model_id,body)
-	if file!="": _build_from_model(file,source_color,width,length,radius); _add_extras(width,length,radius); return
+	if file!="": _build_from_model(file,source_color,width,length,radius); _add_extras(width,length,radius); TruckParts.fit(self,_visual,_wheel_pivots); return
 	var base_y: float = radius * 1.45
 	var body_height: float = 0.54 if frame == 0 else 0.47
 	var cab_z: float = -length * 0.5 + (0.91 if frame == 0 else 0.97)
@@ -1230,7 +1237,7 @@ func _build_visual() -> void:
 			_wheel_piece(pivot, _hub_mesh, _mat_steel)
 	_update_cargo_visual()
 	set_headlights(headlights_on)
-	_add_extras(width,length,radius)
+	_add_extras(width,length,radius); TruckParts.fit(self,_visual,_wheel_pivots)
 
 ## What the player bought for the look: stripes painted along both sides, other headlights.
 func _add_extras(width: float, length: float, radius: float) -> void:

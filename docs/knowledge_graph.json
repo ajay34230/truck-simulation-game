@@ -223,7 +223,7 @@
       "uses": []
     },
     "scripts/economy.gd": {
-      "sha256": "ad7f4ce1516794dbfdd4294ae373c027374ede7bc57613a1716a86010caba497",
+      "sha256": "9835eddee6c6a5aa170dd06add7c2c55cb237d0edfa02e7cc6ed93e1f3674169",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -308,6 +308,8 @@
         "extras_owned",
         "drivers",
         "fitted",
+        "service_stamps",
+        "hold_saves",
         "recent_pairs",
         "done_jobs",
         "completed",
@@ -353,7 +355,7 @@
       ]
     },
     "scripts/fleet.gd": {
-      "sha256": "efe26315e6b6a56607fb465a072ae1b4cd89990692a068d3fe0f3e5de1806305",
+      "sha256": "b86a6796525ac5ad31271d152bd4faf0775455d59d0cd4d6e3edfb0dcc06c06e",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -362,7 +364,7 @@
       "uses": []
     },
     "scripts/front_menu.gd": {
-      "sha256": "d14d42f536fb890ff5cb6f2ef8a8afeea2aaa6366e5b523c0bc017355e9ae70a",
+      "sha256": "3a3e8526a9021d34ef98459b68ad1f9e93f3ca4e5893d27ace219f394928dddd",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -467,7 +469,8 @@
         "NetMap",
         "PartHeat",
         "PartService",
-        "Roadside"
+        "Roadside",
+        "ServicePage"
       ]
     },
     "scripts/game_audio.gd": {
@@ -612,7 +615,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "410bd1f715532c0117d3c3c95e106bd7fafe923c033f36fa91aa1e8afea755b4",
+      "sha256": "ae04a534dee4408e6f2b6c75444961e5e5a90fb8ced07c92e7f722af6d633c73",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -625,7 +628,7 @@
       ]
     },
     "scripts/journey_store.gd": {
-      "sha256": "c55a861ef1da9c06842caf0ee12e090a293b33e1f6ce92a05eaba42f08debddd",
+      "sha256": "ad1d8565c784bba8d311b1c1622f7ef498f714ffb337a7ee6ce2851439a16ecd",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -713,7 +716,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "0cbdd70339cb039397c8d1e76c98bf2e202841887bb2a5ea262afcca6984e5cb",
+      "sha256": "6734edebc5224f6703b16b3e4119534a9ed45deb4b77b6474d61224c1a6d4d4a",
       "class": null,
       "functions": [
         "_ready",
@@ -838,6 +841,7 @@
         "_physics_process",
         "_ask_for_help",
         "_help_price",
+        "_tow",
         "_call_help",
         "_step_sounds",
         "_process",
@@ -949,6 +953,7 @@
         "quick_offers",
         "chosen_offer",
         "life",
+        "service",
         "happenings",
         "test_money",
         "filling",
@@ -1000,6 +1005,7 @@
         "RoadEvents",
         "RoadLife",
         "Roadside",
+        "ServiceCentre",
         "SettingsManager",
         "SettingsUI",
         "TestTools",
@@ -1064,7 +1070,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "b1a0b867ce8f36fb5498573fda56f9f5efd9a29d353ece59311de1423850d4d1",
+      "sha256": "dacfeeb3d558b9a95ca348bdec1ac28b88e7aeaa26ca070d6814a8142a4f3ba3",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1221,12 +1227,13 @@
         "RoadSurface",
         "Roadside",
         "SceneKit",
+        "ServiceHall",
         "TruckSuspension",
         "TunnelPortal"
       ]
     },
     "scripts/net_map.gd": {
-      "sha256": "e1e9029a78016d80f1ff440e6cf0c6304b0b6ba547dddbddf240ffe9b5a0ddfe",
+      "sha256": "7dac0db0af2152d7c5751eb86908cf0387228fbc456c84b945100535d21f57e1",
       "class": "NetMap",
       "functions": [
         "setup",
@@ -1267,7 +1274,7 @@
       "uses": []
     },
     "scripts/part_service.gd": {
-      "sha256": "78fbb0a3404582052e314ae3a5fcb5ea50a477749ab34c2b790ec021fcd38cb1",
+      "sha256": "62fa6d9c5aba9de2fcff85f39d2e9e13bae521eb3b9f880be9d52823e0fc0eda",
       "class": "PartService",
       "functions": [],
       "signals": [],
@@ -1276,7 +1283,7 @@
       "uses": []
     },
     "scripts/places.gd": {
-      "sha256": "36bae36339b9d9d97f51a6e779a96bb968928c44b649025c790a58db9971a63a",
+      "sha256": "039dda8060550afb116632057fdc80e338a76ae9343dc08af72077c90f5474db",
       "class": "Places",
       "functions": [],
       "signals": [],
@@ -1284,7 +1291,8 @@
       "public_state": [],
       "uses": [
         "Roadside",
-        "SceneKit"
+        "SceneKit",
+        "ServiceHall"
       ]
     },
     "scripts/real_sky.gd": {
@@ -1501,7 +1509,7 @@
       "uses": []
     },
     "scripts/road_map.gd": {
-      "sha256": "119dada1718d712f121182da478c754771993b42519ffcfcdc1147bb01e3de69",
+      "sha256": "70985fddbeab0f98f470e5073b9d8d4baa35157bd8eb726407ad9bdcbce00202",
       "class": "RoadMap",
       "functions": [
         "_read",
@@ -1527,6 +1535,7 @@
       "preloads": [
         "scripts/region_catalog.gd",
         "scripts/tunnel_shape.gd",
+        "scripts/maps/service_spots.gd",
         "scripts/maps/map_0.gd",
         "scripts/maps/map_1.gd",
         "scripts/maps/map_2.gd",
@@ -1562,7 +1571,7 @@
       ]
     },
     "scripts/roadside.gd": {
-      "sha256": "fcbe6f38cb81509dee34a0ce9de456ca37010e219de4df3815e288d6e218ce3b",
+      "sha256": "7a966f7d16d739134b84fef8a0e71c75b875d89f4a9afa95c136118d46084cd7",
       "class": "Roadside",
       "functions": [
         "_init",
@@ -1572,6 +1581,8 @@
         "_build_mouths",
         "is_mouth",
         "_place_strips",
+        "_place_halls",
+        "shut_door",
         "_try_strip",
         "_clear_of_other_roads",
         "_fill_strip",
@@ -1604,9 +1615,12 @@
         "world",
         "style",
         "strips",
-        "broken"
+        "broken",
+        "halls"
       ],
-      "uses": []
+      "uses": [
+        "ServiceHall"
+      ]
     },
     "scripts/safe_area.gd": {
       "sha256": "efb7fa5615e19f6aa63c1ee5d5fa44c21a49adde636288937b7aacdc7976bc66",
@@ -1654,6 +1668,124 @@
       "public_state": [],
       "uses": [
         "SceneKit"
+      ]
+    },
+    "scripts/service_centre.gd": {
+      "sha256": "5b1e476947ebc80b1765273dfd0f26cbd97cfebfba27a6d6b4c310623caade2c",
+      "class": "ServiceCentre",
+      "functions": [
+        "setup",
+        "reset",
+        "holds",
+        "active",
+        "_truck",
+        "_on_trip",
+        "_spot",
+        "_inside",
+        "_look_for",
+        "_drop",
+        "_shut",
+        "_build",
+        "_show_doors",
+        "_move_doors",
+        "drive",
+        "_keep_lane",
+        "step",
+        "_go",
+        "_act",
+        "current_kind",
+        "current_job",
+        "state",
+        "data",
+        "press",
+        "_wanted",
+        "_try_on",
+        "start",
+        "_dress",
+        "skip",
+        "again",
+        "resume",
+        "nearest",
+        "lead",
+        "directions",
+        "line",
+        "tow_price",
+        "tow",
+        "look"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/service_hall.gd",
+        "scripts/service_orders.gd",
+        "scripts/service_page.gd",
+        "scripts/trip_guide.gd"
+      ],
+      "public_state": [
+        "stage",
+        "place",
+        "order",
+        "goal",
+        "count",
+        "work_time",
+        "work_total",
+        "jobs",
+        "hint",
+        "guide"
+      ],
+      "uses": [
+        "Fleet",
+        "MountainEconomy",
+        "RoadMap",
+        "SceneKit",
+        "ServiceHall",
+        "ServiceOrders",
+        "ServicePage",
+        "TripGuide",
+        "TripRules"
+      ]
+    },
+    "scripts/service_hall.gd": {
+      "sha256": "744a71bf5a49420f7c8ce9148864f91f1230ed89027c55e41de0de548d574952",
+      "class": "ServiceHall",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": [
+        "SceneKit"
+      ]
+    },
+    "scripts/service_orders.gd": {
+      "sha256": "e9180f3993ce6b31d8808f2c96b44cf9f05056c3fac78de9073e931dd5b7525e",
+      "class": "ServiceOrders",
+      "functions": [],
+      "signals": [],
+      "preloads": [
+        "scripts/part_service.gd"
+      ],
+      "public_state": [],
+      "uses": [
+        "Fleet",
+        "MountainEconomy",
+        "PartService"
+      ]
+    },
+    "scripts/service_page.gd": {
+      "sha256": "ec0cb2c32825454e058db108f417f7f37bc860074b0f5ecace7d9b71d318ce7f",
+      "class": "ServicePage",
+      "functions": [],
+      "signals": [],
+      "preloads": [
+        "scripts/menu_kit.gd",
+        "scripts/part_service.gd"
+      ],
+      "public_state": [],
+      "uses": [
+        "Fleet",
+        "MenuKit",
+        "MountainEconomy",
+        "PartService",
+        "ServiceOrders"
       ]
     },
     "scripts/settings_manager.gd": {
@@ -1759,7 +1891,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "9bc40b90c6c069f0993aa19f2af55dc905c084a05cb35189ee82f7e1800b32e8",
+      "sha256": "1bce021126b47e8932b2090652f1951cc3c2359ee403a63fac3b0ec2fcb4bdd6",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -2030,10 +2162,11 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "0a8493cbbe5e9fb9b7843fda8e8c3ac78e1714247f3232c66345ad598f5d7475",
+      "sha256": "e1a69ebc97ac788c7b17ba73976a2b5d3f9f3d329e02c23e655c8475cab976f7",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
+        "refit",
         "_region",
         "set_cargo",
         "wear_state",
@@ -2206,6 +2339,7 @@
         "SolidContact",
         "TripRules",
         "TruckModel",
+        "TruckParts",
         "TruckPowertrain",
         "TruckSuspension",
         "VehicleLoads"
@@ -2220,6 +2354,17 @@
       "public_state": [],
       "uses": [
         "VehiclePaint"
+      ]
+    },
+    "scripts/truck_parts.gd": {
+      "sha256": "3e4d709bc71b16479152da9456327077303b358e5806e3e3fbf2e462f7d0bf4d",
+      "class": "TruckParts",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": [
+        "Fleet"
       ]
     },
     "scripts/truck_powertrain.gd": {

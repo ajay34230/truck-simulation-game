@@ -376,7 +376,19 @@ const TEXT := {
 	"Handed over # items. Now load the goods for the way back.":"# सामान सौंपा। अब लौटने का माल लादें।",
 	"Filling the tank":"टंकी भर रही है",
 	"Emptying the tank":"टंकी खाली हो रही है",
-	"Checking the load":"माल की जाँच"
+	"Checking the load":"माल की जाँच",
+	# Service centres
+	"Level":"लेवल", "Fuel capacity":"टंकी",
+	"Service centre":"सर्विस सेंटर", "Service centres":"सर्विस सेंटर", "SERVICE":"सर्विस", "Drive out":"बाहर निकलें", "Pick some work":"कोई काम चुनें",
+	"Start work":"काम शुरू करें", "Start work · #":"काम शुरू करें · #", "Repair everything":"सब कुछ ठीक करें", "Everything chosen":"सब चुन लिया", "Chosen":"चुना हुआ",
+	"Free":"मुफ़्त", "Body repair":"बॉडी की मरम्मत", "#% · Service due":"#% · सर्विस ज़रूरी", "#% · Worn out":"#% · घिस चुका", "Skip":"आगे बढ़ें",
+	"The mechanics are at work.":"मैकेनिक काम कर रहे हैं।", "Wheels":"पहिए", "Standard wheels":"साधारण पहिए", "Five spokes":"पाँच तीलियाँ", "Chrome spokes":"क्रोम तीलियाँ",
+	"Gold spokes":"सुनहरी तीलियाँ", "Black spokes":"काली तीलियाँ", "Roof lamps":"छत की बत्तियाँ", "No roof lamps":"छत पर बत्ती नहीं", "Two roof lamps":"छत पर दो बत्तियाँ",
+	"Four roof lamps":"छत पर चार बत्तियाँ", "Sun visor":"धूप की छज्जी", "No sun visor":"छज्जी नहीं", "Chrome sun visor":"क्रोम छज्जी", "Dark sun visor":"गहरी छज्जी",
+	"Mud flaps":"मड फ़्लैप", "No mud flaps":"मड फ़्लैप नहीं", "Black mud flaps":"काले मड फ़्लैप", "Red mud flaps":"लाल मड फ़्लैप", "Service centre. Drive in slowly.":"सर्विस सेंटर। धीरे से अंदर जाएँ।",
+	"The service centre takes over.":"अब ट्रक सर्विस सेंटर के हाथ में है।", "Drive out, or press the button for more work.":"बाहर निकलें, या और काम के लिए बटन दबाएँ।", "All done. Drive out carefully.":"काम पूरा हुआ। ध्यान से बाहर निकलें।", "Drive out carefully.":"ध्यान से बाहर निकलें।", "Pick some work first.":"पहले कोई काम चुनें।",
+	"Find service centre":"सर्विस सेंटर खोजें", "Stop leading me":"रास्ता दिखाना बंद करें", "Tow to service":"सर्विस तक खिंचवाएँ", "Tow to service · #":"सर्विस तक खिंचवाएँ · #", "Drive into the service centre beside the road.":"सड़क के किनारे सर्विस सेंटर में जाएँ।",
+	"The service centre is the other way.":"सर्विस सेंटर दूसरी तरफ़ है।", "The way to the service centre is on the small map.":"सर्विस सेंटर का रास्ता छोटे नक्शे पर है।", "Back to your own way.":"अब फिर आपका अपना रास्ता।", "The tow truck left you at the service centre. Drive in.":"टो ट्रक ने आपको सर्विस सेंटर पर छोड़ा। अंदर जाएँ।",
 }
 
 static func install() -> void:

@@ -13,9 +13,9 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 | Branch | What it is |
 |---|---|
 | `v0.8-realism` | **The realism phase. Work here.** Contains all of v0.7. |
-| `v0.8-service-centres` | Finished on a computer (54 groups), draft pull request 7. 34 workshops to drive into, and upgrades that show on the truck. **Joins next**; its realistic look is phase P17B. |
+| `v0.8-service-centres` | **Joined into this branch.** 34 workshops to drive into, and upgrades that show on the truck: docs/SERVICE_CENTRES.md. Draft pull request 7. Its realistic look is phase P17B. |
 | `v0.8-region-tunnels` | **Joined into this branch.** Tunnels between the ten regions: the region changes inside, the old one leaves the memory. Draft pull request 8. |
-| `v0.8-sounds` | Not on GitHub. 114 sounds cut from 96 real recordings, tried in a test copy only. They wait for his yes on the listening page; none is in the game. |
+| `v0.8-sounds` | Real recordings for trucks, horns and people, approved by the owner on his listening page. Draft pull request 9. **Joins next**: docs/SOUNDS.md. |
 | `v0.8-model-textures` | Five free construction models in `docs/future_models`, outside the app, for the digging idea in docs/FUTURE_WORK.md. |
 | `v0.7-before-realism` | The finished plain game. Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
@@ -57,6 +57,7 @@ bash tools/test_focus.sh all                # all groups, 2 to 5 minutes on 4 co
 | Tunnels, changing the region | `region_swap.gd`, `tunnel_shape.gd`, `tunnel_portal.gd`, `tunnel_tube.gd` | docs/ROAD_NETWORK.md, "Tunnels between regions" |
 | Beside the road, barriers, hits | `roadside.gd`, `solid_contact.gd` | docs/OFF_ROAD.md |
 | Missions, trucks, money, events, drivers | `missions.gd`, `fleet.gd`, `trip_guide.gd`, `dock.gd`, `road_events.gd`, `company.gd`, `economy.gd`, `trip_rules.gd` | docs/MISSIONS.md |
+| Service centres, parts that show on trucks | `service_centre.gd`, `service_hall.gd`, `service_orders.gd`, `service_page.gd`, `truck_parts.gd`, `maps/service_spots.gd` | docs/SERVICE_CENTRES.md |
 | Goods | `cargo_manifest.gd`, `cargo_body.gd`, `cargo_visuals.gd` | docs/CARGO.md |
 | Traffic, signals, fines, colours | `traffic.gd`, `traffic_fleet.gd`, `traffic_rules.gd`, `vehicle_paint.gd` | docs/TRAFFIC.md |
 | Weather, hour | `weather_manager.gd` | docs/MISSIONS.md |
@@ -111,6 +112,7 @@ He writes short messages, often from a phone; the spelling is his. All are from 
 | Way of working | "all work divided into very small small phase" and "Use token-saving techniques throughout." | One small step at a time, short output. |
 | Menu | "make the menu very simple and controlling like that of real popular games... don't remove any feature..." | Simple on top, everything still reachable. |
 | Upgrades | (retold) An upgrade must really change the truck, and every part asks for service or replacement with time. | Tested at every level. |
+| Service centres | "add some service centers too fr pain, and epairs and all.. like changing tires, upgrading engine and all... Like that of GTA Vicecity go into garage get closes and when vehicle gets out everything user asked get repaired... upgrades should be visible on the vehicle in a realistic and very very beautiful way" | Built on this branch; finishes and sharper looks belong to realism, the list is in docs/SERVICE_CENTRES.md. |
 | Beside the road | "don't make it compulsory to drive on road only" and "Dp not give much area to freely move and in jungle put road side edges in most of the area same in other regions too" | Narrow strips, solid edges. |
 | Routes | "in every realm add 10 new routes and environment each that opens in different different missions... pay according to weight and distance or time" | Done. |
 | Regions | "when we cross tunnel and get outs from other end we should have hdr environment of other region and everything before entering the tunnel have in RAM should get out of RAM, only comes if we take U-Turn to move back" | Tunnels are in; the skies come with realism, through `main.tunnels.region_changed`. |

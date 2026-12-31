@@ -76,5 +76,7 @@ const UNEVEN_TYRES: float = 0.25 # extra tyre wear when the suspension is fully 
 
 static func worn_grip(health: float, slippery: float) -> float:
 	# Worn tread loses about half as much again on wet or loose ground (slippery 0..1).
-	return maxf(0.2,1.0-(1.0-health)*(1.0+0.5*clampf(slippery,0.0,1.0)))
+	# On soft ground never less than 0.45: with bald tyres a truck must still crawl to a service centre.
+	var loose: float = clampf(slippery,0.0,1.0)
+	return maxf(lerpf(0.2,0.45,loose),1.0-(1.0-health)*(1.0+0.5*loose))
 const SHIFT_WEAR: float = 0.006 # transmission wear % per gear change under load

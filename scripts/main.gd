@@ -106,6 +106,7 @@ var quick_offers: Array[Dictionary] = []
 var chosen_offer: int = 0 # place in offers, or -1 when a fixed job is chosen
 var _guide_timer: float = 0.0
 var life: RoadLife
+var service := ServiceCentre.new() # the drive-in service centres
 var happenings: RoadEvents
 var test_money: bool = false
 var _garage_gift: bool = true # the garage advert is open once after every delivery
@@ -156,6 +157,7 @@ func _ready() -> void:
 	traffic.setup(world)
 	life = RoadLife.new(); life.name = "RoadLife"; add_child(life); life.setup(world)
 	happenings = RoadEvents.new(); happenings.name = "RoadEvents"; add_child(happenings)
+	add_child(service); service.setup(self)
 	truck = TruckScript.new()
 	truck.name = "Truck"
 	add_child(truck)
@@ -223,6 +225,7 @@ func _go_back() -> void:
 		settings_ui.go_back()
 	elif front.close_dialog(): return
 	elif delivery_phase == "complete": _return_to_menu()
+	elif service.holds(): _menu_request("service_skip" if service.stage == "work" else "service_leave",{})
 	elif delivery_phase != "menu":
 		if not paused: _toggle_pause()
 		elif menu_page == "help_call": return # the truck can't drive on without an answer
@@ -340,6 +343,8 @@ func _menu_data() -> Dictionary:
 	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"heat":truck.heat.duplicate(),"can_secure":_can_secure(),"can_work":_can_work_on_cargo()},true)
 	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else _job().name,"cargo":"Free drive cargo" if delivery_phase=="quick" else _job().cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
 	data["continue_slot"] = _valid_slot()
+	if service.holds(): data["service"] = service.data(); data["service_jobs"] = service.jobs
+	data["service_led"] = not service.goal.is_empty()
 	if delivery_phase == "pickup": data["load_plan"] = _load_plan()
 	data["graphics"] = {"quality":quality,"shadows":bool(settings_values.get("shadows",false)),"battery_saver":bool(settings_values.get("battery_saver",false)),"automatic":bool(settings_values.get("auto_optimize",true)),"lowered":smooth.level>0}
 	data["extra"] = ExtraCoins.available(); data["garage_gift"] = ExtraCoins.worth("garage") if _garage_gift else 0; data["packs"] = ExtraCoins.PACKS; data["test_money"] = test_money
@@ -638,7 +643,7 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	if ahead < 0.0:
 		truck.heading_error = PI; truck.settle(_road().pose(truck.distance_m))
 	cargo_work.clear(); _cargo_told.clear(); dock.cancel(); filling = -1.0; _fresh_load=false
-	traffic.reset(start,road); life.clear()
+	traffic.reset(start,road); life.clear(); service.reset()
 	traffic.density = int(run_rules.get("traffic_density",2))
 	truck.steering_assist = bool(run_rules.get("steering_assist",false))
 	truck.easy = bool(run_rules.get("easy_driving",false))
@@ -682,7 +687,7 @@ func _snapshot() -> Dictionary:
 	if not delivery_phase in ["pickup","drive","quick"]: return {}
 	var snap: Dictionary={"journey_id":journey_id,"region_id":int(world.region_id),"branch_id":int(truck.get("branch_id")),"phase":delivery_phase,"truck_id":truck.model_id,"contract_idx":-1 if delivery_phase=="quick" else economy.selected_contract,"distance_m":clampf(truck.distance_m,0.0,float(_road().total_length)),"lateral_m":truck.lateral_m,"speed_mps":truck.speed_mps,"fuel":truck.fuel,"damage":truck.damage,"cargo_condition":truck.cargo_condition,"cargo_kg":_owned_cargo_kg(),"elapsed":elapsed,"destination":destination,"active_time":active_time,"heading_error":truck.heading_error,"rolled_over":truck.rolled_over,"headlights":headlights,"camera_mode":camera_mode,"difficulty":int(run_rules.get("difficulty",1)),"simulation_multiplier":float(run_rules.get("reward_multiplier",1)),"last_recovery_distance":last_recovery_distance,"stop_index":stop_index,"run_rules":run_rules,"quick_config":quick_config}
 	snap.component_wear=truck.component_wear.duplicate()
-	snap.road_id=int(truck.road_id)
+	snap.road_id=int(truck.road_id); snap.service_count=service.count
 	if _is_mission(): snap.job=created_job.duplicate(true); snap.contract_idx=-1; snap.first_bill=first_bill.duplicate(true)
 	snap.heat=truck.heat.duplicate(); snap.event_done=happenings.done; snap.event_known=happenings.known
 	if cargo_manifest.original>0:snap.cargo_manifest=cargo_manifest.snapshot()
@@ -770,6 +775,7 @@ func _load_journey(slot: int = -1) -> void:
 		first_bill = snap.get("first_bill",{}).duplicate(true)
 		_show_stop()
 	else: _set_checkpoint(-1.0,false)
+	service.resume(int(snap.get("service_count",0)))
 	_update_camera(1.0,true); _update_dashboard()
 
 func _remove_journey_copies(id: String) -> void:
@@ -867,6 +873,12 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"save_journey": _save_journey(int(payload.get("slot",-1)))
 		"recover": _recover(); _resume()
 		"call_help": _call_help()
+		"tow": _tow()
+		"service_guide":
+			service.lead(service.goal.is_empty()); _resume()
+			_notify("The way to the service centre is on the small map." if not service.goal.is_empty() else "Back to your own way.",3.5)
+		"service_toggle","service_all","service_start","service_skip","service_leave":
+			if service.press(action,payload): _open_page("service")
 		"extra_done": _extra_done(str(payload.get("place","")))
 		"fill_tank":
 			if delivery_phase == "menu" and economy.owned[index]: economy.buy_fuel(index,float(economy.truck_fuel[index])); _open_page(menu_page)
@@ -1185,6 +1197,7 @@ func _cargo_advice() -> void:
 
 func _action() -> void:
 	if paused: return
+	if service.again(): return
 	if delivery_phase in ["drive","quick"] and absf(float(truck.speed_mps))<1.0 and not bool(truck.rolled_over) and cargo_manifest.can_recover(float(truck.distance_m),_lane()):
 		var count: int=cargo_manifest.recover(float(truck.distance_m),_lane())
 		truck.set_cargo(cargo_manifest.loaded_mass());truck.cargo_condition=cargo_manifest.quality()
@@ -1406,7 +1419,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	front.show_completion(result)
 
 func _return_to_menu(page: String = "home") -> void:
-	life.clear(); happenings.clear()
+	life.clear(); happenings.clear(); service.reset()
 	quick_config.clear(); created_job = {}; stops.clear(); stop_index = 0
 	weather.reset(int(world.region_id),0)
 	cargo_manifest=CargoLedger.new()
@@ -1421,7 +1434,7 @@ func _return_to_menu(page: String = "home") -> void:
 	_show_menu(page)
 
 func _toggle_pause() -> void:
-	if delivery_phase in ["menu","complete"]: return
+	if delivery_phase in ["menu","complete"] or service.holds(): return
 	if paused: _resume(); return
 	paused = true
 	if is_instance_valid(cockpit): cockpit.set_active(false)
@@ -1711,6 +1724,7 @@ var tilt_source: Callable = func() -> Array:
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(truck) or paused or delivery_phase == "menu" or delivery_phase == "complete": return
+	if service.holds(): service.step(delta); traffic.step(delta,truck,quality); return # the trip clock waits
 	_read_controller()
 	if ui.tilting():
 		var felt: Array = tilt_source.call()
@@ -1732,6 +1746,8 @@ func _physics_process(delta: float) -> void:
 		else: brake_hold_time = 0.0
 		var mapped: Dictionary = Pedals.pedals(ui.drive_mode,throttle,brake,float(truck.speed_mps),hb)
 		throttle = mapped.throttle; brake = mapped.brake; hb = mapped.handbrake
+	var hands: Array = service.drive(delta,throttle,brake,steer,hb)
+	throttle = hands[0]; brake = hands[1]; steer = hands[2]; hb = hands[3]
 	var previous_fuel: float = float(truck.fuel)
 	var previous_damage: float = float(truck.damage)
 	var previous_cargo: float = float(truck.cargo_condition)
@@ -1793,10 +1809,24 @@ func _ask_for_help() -> void:
 	_toggle_pause()
 	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
 	menu_page = "help_call"
-	front.show_help_call({"kind":kind,"price":_help_price(kind),"coins":economy.coins,"extra":ExtraCoins.available()})
+	front.show_help_call({"kind":kind,"price":_help_price(kind),"coins":economy.coins,"extra":ExtraCoins.available(),"tow":service.tow_price() if not service.nearest().is_empty() else -1})
 
 func _help_price(kind: String) -> int:
 	return TripRules.help_price(kind,float(Trucks.TRUCKS[truck.model_id].price)*0.25,delivery_phase == "drive")
+
+## A tow truck takes the truck and its load to the nearest service centre.
+func _tow() -> void:
+	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
+	if kind.is_empty() or not delivery_phase in ["drive","quick"] or service.nearest().is_empty(): return
+	var price: int = service.tow_price()
+	if delivery_phase == "drive":
+		economy.pay_help(price)
+		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear)
+	truck.fuel = maxf(float(truck.fuel),TripRules.HELP_FUEL); truck.damage = minf(float(truck.damage),99.0)
+	service.tow(); elapsed += ServiceCentre.TOW_SECONDS; traffic.make_room(int(truck.road_id),float(truck.distance_m),26.0)
+	world.follow(int(truck.road_id),float(truck.distance_m),true); guide.clear()
+	_resume(); _update_camera(1.0,true); _autosave_now()
+	_notify("The tow truck left you at the service centre. Drive in.",5.0)
 
 func _call_help(free: bool = false) -> void:
 	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
@@ -1843,10 +1873,10 @@ func _process(delta: float) -> void:
 		if drag.length_squared()>0.0:
 			camera_yaw=clampf(camera_yaw-drag.x*0.006,-1.50 if camera_mode==1 else -PI,1.50 if camera_mode==1 else PI)
 			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)
-		_update_camera(delta,false)
+		if not service.look(camera): _update_camera(delta,false)
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
-		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < Smooth.FOG and not is_settings_open
-		if not headless: cockpit.update_view(camera_mode==1,truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
+		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < Smooth.FOG and not is_settings_open and not service.holds()
+		if not headless: cockpit.update_view(camera_mode==1 and not service.holds(),truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 		if is_instance_valid(engine_audio):
 			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.gas_wanted()) * 0.24,0.7,2.0)
 			var master: float = float(settings_values.get("master_volume",1.0)) if not bool(settings_values.get("mute",false)) else 0.0
@@ -1994,6 +2024,11 @@ func _update_dashboard() -> void:
 	elif delivery_phase == "drive" and not can_act: can_act = _dock_block() in ["","moving","side","crooked"]
 	if action_override.is_empty() and _can_turn_round(): can_act = true; action_override = "TURN ROUND"
 	if happenings.can_help(truck): can_act = true; action_override = "HELP THE DRIVER"
+	if message_timer <= 0.0 and delivery_phase in ["pickup","drive","quick"]:
+		var lead: String = service.directions()
+		if not service.hint.is_empty(): objective = service.hint
+		elif not lead.is_empty(): objective = lead
+	if service.stage == "out" and absf(float(truck.speed_mps)) < 0.5: can_act = true; action_override = "SERVICE"
 	if filling >= 0.0: can_act = false; objective = "Filling up. Stay stopped."
 	elif not can_act and _at_pump():
 		can_act = true; action_override = Kit.t("FILL UP")+" · %d" % _pump_price()
@@ -2003,7 +2038,7 @@ func _update_dashboard() -> void:
 		if CargoLedger.TANKS.has(str(_job().cargo)): objective = "%s %d%%" % [Kit.t("Filling the tank" if dock.kind == "load" else ("Emptying the tank" if dock.kind == "unload" else "Checking the load")),roundi(dock.share()*100.0)]
 		elif dock.kind == "load": objective = "Loading %d of %d. Stay stopped." % [dock.moved(),dock.items]
 		elif dock.kind == "unload" and dock.share() > 0.45: objective = "Unloading %d of %d. Stay stopped." % [dock.moved(),dock.items]
-	ui.update_hud({"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line,"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
+	ui.update_hud({"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line if service.goal.is_empty() else service.line(),"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
 
 # --- Fuel pumps ---------------------------------------------------------------
 
@@ -2070,6 +2105,8 @@ func _map_marks() -> Array:
 			if int(stops[i].region) != int(world.region_id): continue
 			var at: Vector3 = world.map.line(int(stops[i].road))[clampi(roundi(float(stops[i].s)/5.0),0,world.map.line(int(stops[i].road)).size()-1)]
 			out.append([Vector2(at.x,at.z),2 if i == stop_index and delivery_phase == "drive" else (0 if i < stop_index else 1)])
+	if not service.goal.is_empty() and int(service.goal.region) == int(world.region_id):
+		var at: Vector3 = world.map.line(int(service.goal.road))[roundi(float(service.goal.s)/5.0)]; out.append([Vector2(at.x,at.z),2])
 	return out
 
 ## The truck is in another region now, still inside the tunnel. region_swap.gd has moved everything.

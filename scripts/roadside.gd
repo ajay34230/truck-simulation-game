@@ -132,7 +132,8 @@ func is_mouth(i: int, side: float) -> bool:
 
 func _place_strips() -> void:
 	# A yard in front of both depots, then short strips spread along the route.
-	for y: Array in world.yard_spans(): _try_strip(float(y[0]),int(y[1]),int(y[2]),YARD_DEPTH,true)
+	for y: Array in world.yard_spans(): _try_strip(float(y[0]),int(y[1]),int(y[2]),float(y[3]) if y.size()>3 else YARD_DEPTH,true)
+	_place_halls()
 	var rng := RandomNumberGenerator.new(); rng.seed = 77003+int(world.region_id)*9173+int(world.road_id)*611953
 	var length: float = float(_count-1)*STEP
 	var wanted: float = length*float(style.share)
@@ -152,6 +153,18 @@ func _place_strips() -> void:
 				side = -side
 		if not made: i += 2
 	for n in strips.size(): _fill_strip(n,rng)
+
+## Walls of the service centres, and their doors while these are shut.
+var halls: Array[Dictionary] = [] # {"s", "walls": lines, "doors": [line, line], "shut": [bool, bool]}
+func _place_halls() -> void:
+	halls.clear()
+	for p: Dictionary in world.map.place_on(int(world.road_id)) if world.map!=null else []:
+		if str(p.kind)=="service": halls.append(ServiceHall.solids(world,p))
+
+## which = 0 for the door at the start of the road, 1 for the one at its end.
+func shut_door(s: float, which: int, shut: bool) -> void:
+	for h: Dictionary in halls:
+		if absf(float(h.s)-s)<1.0 and bool(h.shut[which])!=shut: h.shut[which] = shut; _solids.clear()
 
 func _try_strip(side: float, first: int, last: int, width: float, yard: bool) -> bool:
 	var k: int = side_index(side)
@@ -359,6 +372,9 @@ func solids(i: int) -> Dictionary:
 			if i<strip.first or i>strip.last: continue
 			for thing: Dictionary in strip.things:
 				if int(thing.station)==i and not broken.has(int(thing.id)): posts.append(_post(thing))
+	for h: Dictionary in halls:
+		lines.append_array(h.walls.get(i,[]))
+		for which in 2: if bool(h.shut[which]) and int(h.door_at[which])==i: lines.append(h.doors[which])
 	var made := {"lines":lines,"posts":posts}
 	_solids[i] = made
 	return made
