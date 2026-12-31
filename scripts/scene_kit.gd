@@ -5,10 +5,12 @@ extends RefCounted
 
 const NAMES: Array[String] = ["Boxes","Cylinders","Cones","Balls","Roofs"]
 static var _meshes: Array[Mesh] = []
+static var _parts: Dictionary = {}
 
 var origin: Vector3
 var basis: Basis # x along, y up, z away
 var shade: float = 1.0
+var models: Dictionary = {} # file -> [Transform3D, Color, ...]
 var lists: Array = [[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
 
 static func meshes() -> Array[Mesh]:
@@ -22,8 +24,26 @@ static func meshes() -> Array[Mesh]:
 	for m: PrimitiveMesh in [box,pole,cone,ball,roof]: m.material = mat; _meshes.append(m)
 	return _meshes
 
-func spot(at: Vector3, along: Vector3, away: Vector3) -> void:
-	origin = at; basis = Basis(Vector3(along.x,0,along.z).normalized(),Vector3.UP,Vector3(away.x,0,away.z).normalized())
+func spot(at: Vector3, away: Vector3) -> void:
+	var z := Vector3(away.x,0,away.z).normalized()
+	origin = at; basis = Basis(Vector3.UP.cross(z),Vector3.UP,z)
+
+## A free model from assets/models. It faces the road; yaw turns it.
+func model(path: String, x: float = 0.0, y: float = 0.0, z: float = 0.0, yaw: float = 0.0, size: float = 1.0) -> void:
+	var color := Color(shade,shade,shade)
+	if not models.has(path): models[path] = []
+	models[path].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw).scaled(Vector3.ONE*size),origin+basis*Vector3(x,y,z))); models[path].append(color)
+
+static func parts(path: String) -> Array: # [mesh, transform] of a model file
+	if not _parts.has(path):
+		var list: Array = []; var root: Node = load("res://assets/models/%s.glb"%path).instantiate()
+		for node: Node in [root]+root.find_children("*","MeshInstance3D",true,false):
+			if not node is MeshInstance3D: continue
+			var at := Transform3D.IDENTITY; var up: Node = node
+			while up is Node3D: at = up.transform*at; up = up.get_parent()
+			list.append([node.mesh,at])
+		root.free(); _parts[path] = list
+	return _parts[path]
 
 func _put(k: int, x: float, y: float, z: float, size: Vector3, c: Color, turn: Basis) -> void:
 	var color: Color = c*shade; color.a = 1.0
@@ -43,13 +63,17 @@ func lean(k: int, x: float, y: float, z: float, size: Vector3, c: Color, turn: B
 
 func flush(parent: Node3D, prefix: String, reach: float) -> void:
 	var shapes: Array[Mesh] = meshes()
-	for k in lists.size():
-		var list: Array = lists[k]
-		if list.is_empty(): continue
-		var batch := MultiMesh.new(); batch.transform_format = MultiMesh.TRANSFORM_3D; batch.use_colors = true; batch.mesh = shapes[k]
-		batch.instance_count = list.size()/2
-		for i in list.size()/2: batch.set_instance_transform(i,list[i*2]); batch.set_instance_color(i,list[i*2+1])
-		var item := MultiMeshInstance3D.new(); item.name = prefix+NAMES[k]; item.multimesh = batch
-		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; item.visibility_range_end = reach
-		parent.add_child(item)
-	lists = [[],[],[],[],[]]
+	for k in lists.size(): _batch(parent,prefix+NAMES[k],shapes[k],Transform3D.IDENTITY,lists[k],reach)
+	for path: String in models:
+		var n: int = 0
+		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],reach); n += 1
+	lists = [[],[],[],[],[]]; models.clear()
+
+func _batch(parent: Node3D, label: String, mesh: Mesh, inner: Transform3D, list: Array, reach: float) -> void:
+	if list.is_empty(): return
+	var batch := MultiMesh.new(); batch.transform_format = MultiMesh.TRANSFORM_3D; batch.use_colors = true; batch.mesh = mesh
+	batch.instance_count = list.size()/2
+	for i in list.size()/2: batch.set_instance_transform(i,Transform3D(list[i*2])*inner); batch.set_instance_color(i,list[i*2+1])
+	var item := MultiMeshInstance3D.new(); item.name = label; item.multimesh = batch
+	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; item.visibility_range_end = reach
+	parent.add_child(item)

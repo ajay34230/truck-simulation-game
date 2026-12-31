@@ -12,6 +12,8 @@ const MAPS: Array[GDScript] = [
 	preload("res://scripts/maps/map_0.gd"),preload("res://scripts/maps/map_1.gd"),preload("res://scripts/maps/map_2.gd"),preload("res://scripts/maps/map_3.gd"),preload("res://scripts/maps/map_4.gd"),
 	preload("res://scripts/maps/map_5.gd"),preload("res://scripts/maps/map_6.gd"),preload("res://scripts/maps/map_7.gd"),preload("res://scripts/maps/map_8.gd"),preload("res://scripts/maps/map_9.gd")
 ]
+## km/h a loaded truck really averages on each surface, bends and hills included (game estimate).
+const SPEEDS := {"asphalt":44.0,"concrete":44.0,"wet":38.0,"gravel":34.0,"dirt":31.0,"mud":27.0,"sand":30.0,"snow":29.0,"rocky":24.0}
 const MAIN_ROAD: String = "Main Road"
 
 static var _made: Dictionary = {}
@@ -30,9 +32,9 @@ static func of(region_id: int) -> RoadMap:
 
 func _read(id: int) -> void:
 	region = id
-	roads.append({"id":0,"name":MAIN_ROAD,"hi":"मुख्य सड़क","scenery":"","surface":str(Catalog.REGIONS[id].surface),"length":float(Catalog.REGIONS[id].length),"start":[],"end":[],"bridge":-1.0})
+	roads.append({"id":0,"name":MAIN_ROAD,"hi":"मुख्य सड़क","scenery":"","surface":str(Catalog.REGIONS[id].surface),"length":float(Catalog.REGIONS[id].length),"start":[],"end":[],"bridge":-1.0,"gate":-1})
 	for raw: Dictionary in MAPS[id].ROADS:
-		roads.append({"id":roads.size(),"name":raw.name,"hi":raw.hi,"scenery":raw.scenery,"surface":raw.surface,"length":float(raw.length),"start":raw.start,"end":raw.end,"bridge":float(raw.bridge)})
+		roads.append({"id":roads.size(),"name":raw.name,"hi":raw.hi,"scenery":raw.scenery,"surface":raw.surface,"length":float(raw.length),"start":raw.start,"end":raw.end,"bridge":float(raw.bridge),"gate":int(raw.gate)})
 	for r: Dictionary in roads: _joins.append([])
 	for r: Dictionary in roads:
 		for tail in 2:
@@ -47,6 +49,19 @@ func joins(road: int) -> Array:
 
 func length(road: int) -> float:
 	return float(roads[clampi(road,0,roads.size()-1)].length)
+
+## The spot at the gate to a neighbouring region, or {} if there is no road to it.
+func gate_to(other: int) -> Dictionary:
+	for r: Dictionary in roads:
+		if int(r.gate)==other: return {"road":int(r.id),"s":float(r.length)-55.0}
+	return {}
+
+## Driving time of a way in seconds at the sensible speed of each road's surface.
+func seconds(w: Dictionary) -> float:
+	var t: float = 0.0
+	for leg: Dictionary in w.get("legs",[]):
+		t += absf(float(leg.to)-float(leg.from))/(float(SPEEDS.get(str(roads[int(leg.road)].surface),40.0))/3.6)
+	return t
 
 func has_road(road: int) -> bool: return road>=0 and road<roads.size()
 

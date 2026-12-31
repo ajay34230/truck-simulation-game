@@ -72,7 +72,7 @@ const RECIPES: Dictionary = {
 static func beside(kit: SceneKit, w: Node, kind: String, s0: float, rng: RandomNumberGenerator, free: Callable) -> void:
 	for side: float in [-1.0,1.0]:
 		for r: Array in RECIPES.get(kind,[]):
-			var go: float = rng.randf(); var s: float = s0+rng.randf_range(3.0,22.0); var d: float = rng.randf_range(float(r[1]),float(r[2]))
+			var go: float = rng.randf(); var s: float = s0+rng.randf_range(2.0,18.0); var d: float = rng.randf_range(float(r[1]),float(r[2]))
 			var tint: float = rng.randf_range(0.90,1.08); var pick: float = rng.randf()
 			if go>float(r[0]): continue
 			var size: float = REACH.get(r[3],3.0)
@@ -80,12 +80,12 @@ static func beside(kit: SceneKit, w: Node, kind: String, s0: float, rng: RandomN
 			if not free.call(s,at.x,at.z,size): continue
 			at.y = w.land.height(at.x,at.z)-0.15
 			var p: Dictionary = w._main_pose(s)
-			kit.spot(at,p.forward,Vector3(p.right)*side); kit.shade = tint
+			kit.spot(at,Vector3(p.right)*side); kit.shade = tint
 			shape(kit,str(r[3]),pick,rng)
 	kit.shade = 1.0
 
 ## Half the room a shape needs; everything else needs 3 m.
-const REACH: Dictionary = {"farmhouse":6.0,"fort":12.0,"terrace":10.0,"waterfall":9.0,"slab":7.0,"monastery":13.0,"dune":14.0,"mud house":5.0,"solar":9.0,"turbine":4.0,"shop":6.5,"flat block":10.0,"tower":10.0,"half built":9.0,"crane":5.0,"old house":5.5,"dome":9.0,"villa":6.5,"containers":7.5,"gantry":9.0,"wood cabin":5.0,"ski house":6.0,"crop":10.0,"mustard crop":10.0,"cane crop":9.0,"tea rows":10.0,"village house":5.0,"kiln":8.0,"barn":8.0,"big wheel":11.0,"fish house":5.0,"lighthouse":5.0,"tank":7.0,"mesa":17.0,"arch":10.0,"headframe":6.0,"dam wall":20.0,"warehouse":11.0,"wagons":9.0,"mill hall":11.0,"cooling tower":15.0,"scrap heap":6.0,"crusher":7.0,"gravel heap":6.0,"fruit row":10.0,"lift":5.0,"tall chimney":3.0,"pipes":6.0,"stupa":5.0,"fence":10.0,"lamp":0.5,"flags":6.0}
+const REACH: Dictionary = {"farmhouse":6.0,"fort":12.0,"terrace":10.0,"waterfall":10.0,"slab":7.0,"monastery":13.0,"dune":14.0,"mud house":5.0,"solar":9.0,"turbine":4.0,"shop":6.5,"flat block":6.5,"tower":10.0,"half built":9.0,"crane":5.0,"old house":7.0,"dome":9.0,"villa":5.0,"containers":7.5,"gantry":9.0,"wood cabin":5.0,"ski house":6.0,"crop":10.0,"mustard crop":10.0,"cane crop":9.0,"tea rows":10.0,"village house":5.0,"kiln":8.0,"barn":8.0,"big wheel":11.0,"fish house":5.0,"lighthouse":5.0,"tank":7.0,"mesa":17.0,"arch":10.0,"headframe":6.0,"dam wall":20.0,"warehouse":11.0,"wagons":9.0,"mill hall":11.0,"cooling tower":15.0,"scrap heap":6.0,"crusher":7.0,"gravel heap":6.0,"fruit row":10.0,"lift":5.0,"tall chimney":3.0,"pipes":6.0,"stupa":5.0,"fence":10.0,"lamp":0.5,"flags":6.0}
 
 static func c(text: String) -> Color: return Color(text)
 static func of(list: Array, pick: float) -> Color: return Color(str(list[mini(int(pick*list.size()),list.size()-1)]))
@@ -99,32 +99,26 @@ static func house(k: SceneKit, w: float, h: float, d: float, wall: Color, top: C
 static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGenerator) -> void:
 	var u: float = 0.8+pick*0.6
 	match what:
-		"pine","snow pine":
-			var leaf: Color = of(LEAF,pick)
-			k.pole(0,-0.5,0,0.4*u,2.4*u,c("#3b2a1a"))
-			for i in 3: k.cone(0,(1.5+i*1.5)*u,0,(3.4-i*0.9)*u,2.6*u,(leaf if what=="pine" else leaf.lerp(Color.WHITE,0.35+0.2*i)))
-		"round": k.pole(0,-0.4,0,0.45*u,2.8*u,c("#4a3724")); k.ball(0,1.9*u,0,3.6*u,3.2*u,3.6*u,of(LEAF,pick)); k.ball(1.0,2.7*u,0.6,2.4*u,2.2*u,2.4*u,of(LEAF,pick).lightened(0.08))
-		"jungle tree": k.pole(0,-0.5,0,0.7*u,7.0*u,c("#4b3a26")); k.ball(0,5.2*u,0,6.0*u,3.6*u,6.0*u,c("#1f5a2a")); k.ball(1.4,6.8*u,-0.8,4.0*u,2.6*u,4.0*u,c("#2b6d30"))
-		"bush": k.ball(0,-0.3,0,1.8*u,1.4*u,1.8*u,of(LEAF,pick)); k.ball(1.0,-0.3,0.4,1.3*u,1.0*u,1.3*u,of(LEAF,pick).lightened(0.06))
-		"fern","reeds":
-			for i in 5: k.cone(rng.randf_range(-1.6,1.6),-0.1,rng.randf_range(-1.2,1.2),0.5,(1.2 if what=="fern" else 2.0)*u,c("#3f7a35") if what=="fern" else c("#7d8a48"))
-		"dry bush":
-			for i in 3: k.ball(rng.randf_range(-1.0,1.0),-0.2,rng.randf_range(-0.8,0.8),1.0*u,0.7*u,1.0*u,c("#8f8452"))
-		"dead tree": k.pole(0,-0.4,0,0.4,4.2*u,c("#5d5143")); k.lean(1,0.7,2.2*u,0,Vector3(0.2,2.2,0.2),c("#5d5143"),Basis(Vector3.BACK,-0.9)); k.lean(1,-0.6,2.8*u,0.2,Vector3(0.18,1.8,0.18),c("#5d5143"),Basis(Vector3.BACK,0.8))
+		"pine","snow pine": k.model("nature/"+("pine_tree_snowy" if what=="snow pine" else ("pine_tree" if pick<0.6 else "pine_tree_tall")),0,0,0,pick*6.0,u)
+		"round": k.model("nature/"+("broadleaf_tree" if pick<0.5 else "broadleaf_tree_large"),0,0,0,pick*6.0,u)
+		"jungle tree": k.model("nature/"+("tropical_tree" if pick<0.6 else "cecropia_tree"),0,0,0,pick*6.0,u)
+		"bush": k.model("nature/bush_green",0,0,0,pick*6.0,u)
+		"fern": 
+			for q: float in [-1.3,0.2,1.4]: k.model("nature/fern",q,0.1,sin(q*4.0),q*2.0,1.3)
+		"reeds":
+			for i in 5: k.cone(rng.randf_range(-1.6,1.6),-0.1,rng.randf_range(-1.2,1.2),0.5,2.0*u,c("#7d8a48"))
+		"dry bush": k.model("nature/bush_dry",0,0,0,pick*6.0,u)
+		"dead tree": k.model("nature/dead_tree",0,0,0,pick*6.0,u)
 		"stump": k.pole(0,-0.3,0,0.8*u,0.8,c("#8a6a45")); k.pole(0,0.5,0,0.74*u,0.03,c("#c9a878"))
-		"palm":
-			k.pole(0,-0.4,0,0.36,5.6*u,c("#7a6242"))
-			for i in 6: k.lean(3,cos(i*1.05)*1.3,4.7*u,sin(i*1.05)*1.3,Vector3(2.7,0.35,0.7),c("#3e7d3a"),Basis(Vector3.UP,-i*1.05)*Basis(Vector3.BACK,-0.25))
-		"banana":
-			for q: float in [-1.8,0.0,1.7]:
-				k.pole(q,-0.3,q*0.3,0.3,2.0,c("#6d8a3a"))
-				for i in 4: k.lean(3,q+cos(i*1.57)*0.8,1.7,q*0.3+sin(i*1.57)*0.8,Vector3(1.9,0.2,0.6),c("#5da23c"),Basis(Vector3.UP,-i*1.57)*Basis(Vector3.BACK,0.35))
-		"bamboo":
-			for i in 7: k.pole(rng.randf_range(-1.8,1.8),-0.3,rng.randf_range(-1.4,1.4),0.13,rng.randf_range(5.0,8.0),c("#8aa04b"))
-			k.ball(0,5.0,0,4.6,2.6,3.8,c("#6d9a3f"))
-		"cactus": k.pole(0,-0.3,0,0.6,3.4*u,c("#4f7a42")); k.pole(0.9,1.1*u,0,0.42,1.6*u,c("#4f7a42")); k.box(0.5,1.1*u,0,0.8,0.35,0.35,c("#4f7a42")); k.pole(-0.8,1.6*u,0,0.4,1.2*u,c("#577f48")); k.box(-0.4,1.6*u,0,0.7,0.33,0.33,c("#577f48"))
-		"boulder","snow rock","ice block":
-			var rock: Color = {"boulder":c("#807a6d"),"snow rock":c("#dfe8ea"),"ice block":c("#b7dbe8")}[what]
+		"palm": k.model("nature/"+("palm_tree" if pick<0.4 else "coconut_palm"),0,0,0,pick*6.0,u)
+		"banana": 
+			for q: float in [-1.6,1.8]: k.model("nature/banana_plant",q,0,q*0.5,pick*6.0+q,u)
+		"bamboo": 
+			for q: float in [-1.7,0.0,1.6]: k.model("nature/bamboo",q,0,sin(q*3.0),pick*6.0+q,u*1.15)
+		"cactus": k.model("nature/cactus",0,0,0,pick*6.0,u)
+		"boulder": k.model("nature/rock_large",0,-0.5,0,pick*6.0,u*0.8)
+		"snow rock","ice block":
+			var rock: Color = {"snow rock":c("#dfe8ea"),"ice block":c("#b7dbe8")}[what]
 			k.lean(3 if what!="ice block" else 0,0,-0.6,0,Vector3(2.6*u,2.0*u,2.2*u),rock,Basis(Vector3.UP,pick*3.0)*Basis(Vector3.RIGHT,0.3)); k.ball(1.6,-0.4,0.6,1.4*u,1.1*u,1.3*u,rock.darkened(0.08))
 		"slab":
 			for i in 3: k.lean(0,(i-1)*4.5,-3.0,rng.randf_range(-1.0,1.5),Vector3(5.2,rng.randf_range(9.0,17.0)*u,5.0),c("#7d7466").darkened(i*0.05),Basis(Vector3.UP,rng.randf_range(-0.3,0.3))*Basis(Vector3.RIGHT,0.08))
@@ -134,7 +128,7 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 		"gravel heap","salt heap":
 			var heap: Color = c("#9a9184") if what=="gravel heap" else c("#eef0ec")
 			k.cone(0,-0.6,0,9*u,4.4*u,heap); k.cone(4.5,-0.6,1.5,6*u,3.0*u,heap.darkened(0.06))
-		"waterfall": k.box(0,-4,3,17,20,6,c("#6d6a5f")); k.box(0,-3,-0.2,4.2,18,0.5,c("#cfe6ee")); k.ball(0,-1.2,-3,9,2.0,5,c("#7fb3c4"))
+		"waterfall": k.model("nature/waterfall")
 		"terrace":
 			for i in 4: k.box(0,-3+i*1.1,-6+i*4,19,3.4,4.2,[c("#7fa04a"),c("#94ad55"),c("#6f9443"),c("#a0a758")][i])
 		"broken wall": k.box(-2.4,-0.6,0,3.0,2.8*u,0.9,c("#a89a80")); k.box(0.6,-0.6,0,2.4,1.5,0.9,c("#9c8e75")); k.box(3.0,-0.6,0.2,1.6,0.9,1.1,c("#a89a80"))
@@ -146,34 +140,27 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 			for i in 10: k.box(-5.0+i*1.1,4.0-0.5*absf(sin(i*0.57)),0,0.7,0.6,0.05,of(["#2d6fb3","#f1efe6","#c43c33","#3b9150","#e6b93b"],float(i%5)/5.0+0.01))
 		"stupa": k.box(0,-1.5,0,7,3.0,7,c("#e9e4d6")); k.ball(0,0.6,0,6,5.0,6,c("#f3efe4")); k.box(0,5.2,0,1.6,1.4,1.6,c("#d9b04a")); k.cone(0,6.6,0,1.4,3.4,c("#d9a93c"))
 		"monastery": k.box(0,-5,3,24,11,10,c("#efe7d8")); k.box(0,6,3,25,1.2,11,c("#8a3b2c")); k.box(0,6.8,4,14,5,8,c("#efe7d8")); k.box(0,11.8,4,15,1.1,9,c("#8a3b2c")); k.roof(0,12.9,4,8,2.6,8,c("#d9b04a"))
-		"farmhouse": house(k,9,3.0,6.5,of(["#d8c7a2","#c9b48a","#dfd6c1"],pick),of(["#8d4a35","#6f5a45","#a1573d"],pick)); k.box(6.4,-1,1,2.6,2.8,3.0,c("#8a6d4a"))
-		"village house": house(k,7,2.8,5.8,of(["#cfe0d8","#e8d3a8","#d9a789","#b9cfe0"],pick),of(["#a0533a","#7b5b42","#8c4632"],pick),pick>0.6)
-		"old house":
-			var h: float = 5.5+pick*4.0
-			house(k,8,h,8,of(["#d8b48a","#c98f6e","#cfc3a6","#b9a08a"],pick),c("#8a5a42"),true)
-			for i in 3: k.box(-2.5+i*2.5,h*0.55,-4.1,1.2,1.5,0.3,c("#4e6a5c"))
-			k.box(0,h*0.48,-4.6,7,0.25,1.2,c("#7d6048"))
+		"farmhouse": k.model("buildings/"+("small_farmhouse" if pick<0.5 else "small_farmhouse_blue")); k.model("nature/broadleaf_tree",6.0,0,2.0,pick*5.0,0.8)
+		"village house": k.model("buildings/"+["mud_house","house_flat_roof","small_farmhouse","small_farmhouse_blue"][mini(3,int(pick*4.0))])
+		"old house": k.model("buildings/"+["houses_stacked","row_houses","house_roof_terrace"][mini(2,int(pick*3.0))])
 		"mud house": house(k,6.5,2.9,6,of(["#c69a66","#b98a58","#d0a875"],pick),c("#a87c4c"),true); k.pole(2.4,2.9,1.5,0.5,0.9,c("#a87c4c"))
 		"hut": k.pole(0,-0.6,0,4.6,2.4,c("#a1814f")); k.cone(0,1.7,0,6.4,3.2,c("#b79a55")); k.box(0,0,-2.3,1.0,1.7,0.2,c("#4a3623"))
 		"wood cabin","ski house":
 			var snowy: bool = what=="ski house"
 			house(k,8.5,3.4,7,c("#8a5f3c") if pick<0.5 else c("#6f4c33"),c("#eef4f6") if snowy else c("#5a4634")); k.box(2.6,3.2,1,0.9,3.0,0.9,c("#77706a"))
 		"ice hut": k.ball(0,-1.6,0,5.2,4.2,5.2,c("#e6f0f3")); k.box(0,-0.3,-2.6,1.6,1.6,1.8,c("#d5e4ea"))
-		"villa": house(k,10,3.2,7.5,of(["#efe6d4","#d7e2e6","#ead9c0","#dfe6cf"],pick),of(["#9a4f3a","#54606a","#7b4b3a"],pick)); k.box(0,-0.5,-7.5,12,1.2,0.3,c("#d9d4c6"))
+		"villa": k.model("buildings/"+("house_roof_terrace" if pick<0.6 else "house_flat_roof"))
 		"shop":
 			var h2: float = 4.2+floorf(pick*3.0)*3.0
 			house(k,11,h2,10,of(["#d9c9ad","#c6d3d8","#e0b99a","#cfcbbf"],pick),c("#6d6f72"),true)
 			k.box(0,2.7,-5.6,10.6,0.25,1.6,of(["#c4463a","#2f7fa8","#d99a2b","#3f8f5a"],pick)); k.box(0,3.2,-5.1,8.5,0.9,0.2,c("#f3e9cf"))
-		"flat block": 
-			var h3: float = 13.0+pick*10.0
-			k.box(0,-3,0,15,h3+3,11,of(["#c9bda6","#b8c0c4","#d3a98a"],pick))
-			for i in int(h3/3.2): k.box(0,1.2+i*3.2,-5.55,13,1.2,0.12,c("#5e7886"))
+		"flat block": k.model("buildings/"+("flats_cream" if pick<0.5 else "flats_teal"))
 		"tower":
 			var h4: float = 24.0+pick*34.0
 			k.box(0,-3,0,14,h4+3,14,of(["#6f8796","#8b9599","#5f7384","#9aa7ab"],pick))
 			for i in int(h4/5.0): k.box(0,2.5+i*5.0,-7.05,12.4,2.0,0.12,c("#a9c8d6"))
 			k.box(0,h4,0,6,2.6,6,c("#585f64"))
-		"lamp": k.pole(0,-0.3,0,0.16,6.2,c("#5c6164")); k.box(0,5.8,-0.9,0.22,0.14,2.0,c("#5c6164")); k.box(0,5.65,-1.8,0.4,0.14,0.7,c("#f2e7b8"))
+		"lamp": k.model("roadside/street_lamp",0,0,0,PI*0.5)
 		"bench": k.box(0,0.4,0,1.9,0.12,0.6,c("#7d5a3a")); k.box(0,0.5,0.3,1.9,0.6,0.1,c("#7d5a3a")); k.box(-0.7,-0.2,0,0.12,0.6,0.5,c("#4c4f50")); k.box(0.7,-0.2,0,0.12,0.6,0.5,c("#4c4f50"))
 		"half built":
 			for i in 3+int(pick*3.0): k.box(0,3.2+i*3.4,0,14,0.4,12,c("#b3aea3"))
@@ -239,8 +226,8 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 				k.box(q.x,up,q.y,1.7,0.85,0.7,hide); k.box(q.x+1.05,up+0.45,q.y,0.6,0.5,0.45,hide.lightened(0.05))
 				for l: Vector2 in [Vector2(-0.6,-0.2),Vector2(0.6,-0.2),Vector2(-0.6,0.2),Vector2(0.6,0.2)]: k.box(q.x+l.x,-0.1,q.y+l.y,0.16,up+0.1,0.16,hide.darkened(0.2))
 				if what=="camels": k.ball(q.x,up+0.6,q.y,0.9,0.8,0.6,hide)
-		"hay":
-			for i in 3: k.log(-1.9+i*1.9,0.7,0,1.5,1.5,c("#d2b45a"),true)
+		"hay": 
+			for i in 3: k.model("cargo/round_hay_bale",-1.9+i*1.9,0,0,PI*0.5)
 		"fence": 
 			for i in 7: k.box(-9+i*3,-0.3,0,0.14,1.4,0.14,c("#8a7050"))
 			k.box(0,0.85,0,18.2,0.1,0.08,c("#9a7f5c")); k.box(0,0.45,0,18.2,0.1,0.08,c("#9a7f5c"))
@@ -250,11 +237,8 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 			for i in 6: k.box(0,-0.3,-7.5+i*3.0,19,tall2+0.3,1.5 if what!="tea rows" else 2.0,row.darkened(0.05*(i%2)))
 		"fruit row":
 			for i in 4: k.pole(-7.5+i*5,-0.3,0,0.3,1.8,c("#5a432c")); k.ball(-7.5+i*5,1.1,0,3.2,2.7,3.2,c("#4c8038")); k.ball(-7.0+i*5,1.7,-1.3,0.5,0.5,0.5,c("#c8382e")); k.ball(-8.3+i*5,2.2,-1.1,0.45,0.45,0.45,c("#c8382e"))
-		"well": k.pole(0,-0.3,0,2.4,1.2,c("#9a9184")); k.box(-1.1,0.6,0,0.16,2.2,0.16,c("#6d5238")); k.box(1.1,0.6,0,0.16,2.2,0.16,c("#6d5238")); k.roof(0,2.8,0,3.2,1.0,2.4,c("#8a5a42"))
-		"stall": k.box(0,-0.2,0,4.2,1.2,1.6,c("#8a6545"))
-			for q: float in [-1.9,1.9]: k.pole(q,0,-0.9,0.12,2.7,c("#6d5238"))
-			k.lean(0,0,2.6,-0.2,Vector3(4.8,0.12,3.0),of(["#c4463a","#2f7fa8","#d99a2b","#3f8f5a"],pick),Basis(Vector3.RIGHT,0.18))
-			for i in 4: k.ball(-1.4+i*0.9,1.0,-0.2,0.7,0.5,0.7,of(["#d9822b","#c8382e","#8fae3a"],rng.randf()))
+		"well": k.model("roadside/village_well_windlass")
+		"stall": k.model("roadside/market_stall")
 		"tent": k.roof(0,-0.2,0,5.0,3.2,6.0,of(["#c4463a","#e3dcc8","#2f7fa8"],pick))
 		"campfire":
 			for i in 3: k.log(0,0.15,-0.4+i*0.4,0.2,1.4,c("#4a3623")); k.cone(0,0.1,0,0.8,1.0,c("#e88a2c"))

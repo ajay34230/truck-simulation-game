@@ -23,7 +23,7 @@ WATER = {"lake": 95, "fishing": 60, "frozenlake": 110, "swamp": 45, "dam": 100, 
 
 def read_map(i, folder):
     s = open(os.path.join(folder, "map_%d.gd" % i)).read(); out = []
-    for m in re.finditer(r'"scenery":"(\w+)".*?"length":(\d+),"start":\[([-\d,]+)\],"end":\[([-\d,]*)\],"bridge":(-?\d+),"line":"([^"]+)"', s):
+    for m in re.finditer(r'"scenery":"(\w+)".*?"length":(\d+),"start":\[([-\d,]+)\],"end":\[([-\d,]*)\],"bridge":(-?\d+),"gate":-?\d+,"line":"([^"]+)"', s):
         b = base64.b64decode(m[6]); a = np.frombuffer(b[:12], "<i4").astype(float); d = np.frombuffer(b[12:], "<i2").reshape(-1, 3).astype(float)
         line = np.vstack([a, a + np.cumsum(d, 0)]) / 100
         out.append(dict(scenery=m[1], p=fine(line), start=[int(x) for x in m[3].split(",")], end=[int(x) for x in m[4].split(",")] if m[4] else [], bridge=int(m[5])))

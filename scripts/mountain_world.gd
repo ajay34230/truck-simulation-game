@@ -75,6 +75,13 @@ var _crate_mesh: BoxMesh
 var _tuft_mesh: ArrayMesh
 var _active_chunks: Dictionary = {}
 var _stream_center: int = -100
+## While driving, a new chunk is built in pieces of about SLICE_USEC per frame (main.gd switches this on).
+const SLICE_USEC: int = 2000
+signal _slice
+var build_in_pieces: bool = false
+var slowest_slice_usec: int = 0
+var _slice_start: int = 0
+var _building: Dictionary = {}
 var _quality_index: int = 1
 var _density_override: int = -1
 var _geometry_material: StandardMaterial3D
@@ -116,7 +123,7 @@ func configure_region(id: int) -> void:
 	for chunk in _active_chunks.values():
 		remove_child(chunk)
 		chunk.queue_free()
-	_active_chunks.clear()
+	_active_chunks.clear(); _building.clear()
 	_stream_center = -100
 	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear(); _curves.clear()
 	roadside = null; _falling.clear(); _frames.clear(); _rows.clear(); _hills.clear()
@@ -308,8 +315,10 @@ func in_junction(s: float) -> bool:
 
 ## Solid edges round the junction near s, flat (x,z), whichever of its roads the truck is on.
 func mouth_lines(s: float) -> Array:
-	var m: Dictionary = mouth_near(s,45.0)
-	return [] if m.is_empty() else road(int(m.other)).own_mouth_lines(bool(m.tail))
+	var out: Array = []
+	for m: Dictionary in mouths:
+		if absf(float(m.s)-s)<45.0: out.append_array(road(int(m.other)).own_mouth_lines(bool(m.tail)))
+	return out
 
 func turning_bays() -> Array[Dictionary]:
 	_ensure_route()
@@ -496,6 +505,7 @@ func update_stream(s: float) -> void:
 	var center: int = clampi(int(floor(clampf(s, 0.0, total_length) / CHUNK_LENGTH)), 0, _chunk_count - 1)
 	if center == _stream_center:
 		return
+	var spread: bool = build_in_pieces and is_inside_tree() and absi(center-_stream_center)==1
 	_stream_center = center
 	var first: int = maxi(0, center - STREAM_BEHIND)
 	var last: int = mini(_chunk_count - 1, center + STREAM_AHEAD)
@@ -504,14 +514,37 @@ func update_stream(s: float) -> void:
 		if old < first or old > last:
 			var old_node: Node3D = _active_chunks[old]
 			_active_chunks.erase(old)
+			_building.erase(old_node.get_instance_id())
 			remove_child(old_node)
 			old_node.queue_free()
 	for chunk_index in range(first, last + 1):
 		if not _active_chunks.has(chunk_index):
-			var chunk: Node3D = _build_chunk(chunk_index)
+			var chunk: Node3D = _new_chunk(chunk_index)
 			_active_chunks[chunk_index] = chunk
 			add_child(chunk)
-			_apply_chunk_quality(chunk)
+			if spread: _building[chunk.get_instance_id()] = true; _slice_start = Time.get_ticks_usec()-SLICE_USEC
+			_fill_chunk(chunk_index,chunk,spread)
+			if not spread: _apply_chunk_quality(chunk)
+
+## Chunks that are still being built, piece by piece.
+func pieces_waiting() -> int:
+	var n: int = _building.size()
+	for other: MountainWorld in _others.values(): n += other._building.size()
+	return n
+
+func _build_next_piece() -> void:
+	if _building.is_empty():
+		# One road at a time shares the frame's budget.
+		for other: MountainWorld in _others.values():
+			if not other._building.is_empty(): other._build_next_piece(); slowest_slice_usec = maxi(slowest_slice_usec,other.slowest_slice_usec); return
+		return
+	_slice_start = Time.get_ticks_usec()
+	_slice.emit()
+	slowest_slice_usec = maxi(slowest_slice_usec,Time.get_ticks_usec()-_slice_start)
+
+## True when this frame has used its share. The builder then waits for the next frame.
+func _slice_used() -> bool:
+	return Time.get_ticks_usec()-_slice_start >= SLICE_USEC
 
 ## Draws the map round a truck on any road: the road it is on as update_stream() does, other
 ## roads that come near, and the land between them. One new chunk a call, unless it is close.
@@ -524,7 +557,7 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 		for k in range(1,map.roads.size()): lines.append(map.line(k))
 		_ensure_resources()
 		view = LandView.new(); view.name = "Land"; add_child(view); view.setup(region_id,_region,map,lines,_geometry_material)
-		_add_far_mountains()
+		_add_far_mountains(); all_now = true
 	if at.distance_squared_to(_stream_at)>225.0 or all_now:
 		_stream_at = at; _stream_wanted.clear()
 		var gaps: Dictionary = {}
@@ -545,13 +578,16 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 			if key.x>0 and not _others.has(key.x) or not road(key.x)._active_chunks.has(key.y): _stream_wanted.append(key)
 		_stream_wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return float(gaps[a])<float(gaps[b]))
 	var made: int = 0
-	while not _stream_wanted.is_empty() and (all_now or made<1):
+	var spread: bool = build_in_pieces and is_inside_tree() and not all_now
+	while not _stream_wanted.is_empty() and (not spread or pieces_waiting()==0) and (all_now or made<1):
 		var key: Vector2i = _stream_wanted.pop_front()
-		road(key.x)._load_chunk(key.y); made += 1
+		road(key.x)._load_chunk(key.y,spread); made += 1
 	var loaded: Dictionary = {}
 	for r in map.roads.size():
 		if r==0 or _others.has(r):
-			for c: int in road(r)._active_chunks: loaded[Vector2i(r,c)] = true
+			var w: MountainWorld = road(r)
+			for c: int in w._active_chunks:
+				if not w._building.has(w._active_chunks[c].get_instance_id()): loaded[Vector2i(r,c)] = true
 	view.follow(at,loaded,all_now)
 
 func _chunk_gap(c: int, at: Vector3) -> float:
@@ -559,16 +595,19 @@ func _chunk_gap(c: int, at: Vector3) -> float:
 	for i: int in [c*50,c*50+12,c*50+25,c*50+38,c*50+50]: gap = minf(gap,at.distance_to(_positions[mini(i,_positions.size()-1)])-30.0)
 	return gap
 
-func _load_chunk(c: int) -> void:
+func _load_chunk(c: int, spread: bool) -> void:
 	_ensure_route(); _ensure_resources()
 	if _active_chunks.has(c) or c<0 or c>=_chunk_count: return
-	var chunk: Node3D = _build_chunk(c)
-	_active_chunks[c] = chunk; add_child(chunk); _apply_chunk_quality(chunk)
+	var chunk: Node3D = _new_chunk(c)
+	_active_chunks[c] = chunk; add_child(chunk)
+	if spread: _building[chunk.get_instance_id()] = true; _slice_start = Time.get_ticks_usec()-SLICE_USEC
+	_fill_chunk(c,chunk,spread)
+	if not spread: _apply_chunk_quality(chunk)
 
 func _drop_chunk(c: int) -> void:
 	var old: Node3D = _active_chunks.get(c)
 	if old==null: return
-	_active_chunks.erase(c); remove_child(old); old.queue_free()
+	_active_chunks.erase(c); _building.erase(old.get_instance_id()); remove_child(old); old.queue_free()
 
 func _add_far_mountains() -> void:
 	# A ring of outer hills past the edge of the map hides where the land ends.
@@ -597,55 +636,81 @@ func set_vegetation_density(index: int) -> void:
 	for other: MountainWorld in _others.values(): other.set_vegetation_density(index)
 	for chunk in _active_chunks.values(): _apply_chunk_quality(chunk)
 
+## Automatic graphics: 1 fewer small plants, 2 fewer trees and rocks as well. One chunk per frame.
+var _thinning: int = 0
+var _to_thin: Array = []
+func set_thinning(step: int) -> void:
+	if step == _thinning: return
+	_thinning = step
+	for other: MountainWorld in _others.values(): other.set_thinning(step)
+	_to_thin = _active_chunks.values()
+
+func _thin_next() -> void:
+	if _to_thin.is_empty(): return
+	var chunk: Variant = _to_thin.pop_front()
+	if is_instance_valid(chunk) and not _building.has(chunk.get_instance_id()) and not chunk.is_queued_for_deletion(): _apply_chunk_quality(chunk)
+
+func _plant_share() -> float:
+	var share: float = [0.38,0.68,1.0,1.0][_quality_index]
+	if _density_override >= 0: share = float([0.0,0.45,1.0][_density_override])
+	return share*[1.0,0.8,0.5][_thinning]
+
 func _apply_chunk_quality(chunk: Node3D) -> void:
+	if is_instance_valid(view): view.set_plants(_plant_share())
 	var density: float = [0.38,0.68,1.0,1.0][_quality_index]
 	if _density_override >= 0: density = float([0.0,0.45,1.0][_density_override])
 	for node in chunk.get_children():
 		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors","GrassTufts"]:
-			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density)
+			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density*([1.0,0.35,0.2][_thinning] if str(node.name)=="GrassTufts" else [1.0,1.0,0.55][_thinning]))
 	_update_chunk_camera_collider(chunk)
 
-func _append_camera_faces(faces: PackedVector3Array,source: PackedVector3Array,xform: Transform3D) -> PackedVector3Array:
-	var old_size: int=faces.size()
-	faces.resize(old_size+source.size())
-	for k in range(source.size()): faces[old_size+k]=xform*source[k]
-	return faces
+## Ray-only collision for the camera: one shape for terrain, road, barriers and boxes, one for
+## the scenery batches. Distant peaks, impostors and text are left out, and scenery that the
+## graphics setting hides cannot block the camera. The truck never queries this layer.
+const CAMERA_BATCHES: Array[String]=["GuardPosts","Trees","TreeTrunks","RockInstances","RegionalStructures","StructureRoofs","StripRocks"]
 
 func _update_chunk_camera_collider(chunk: Node3D) -> void:
-	# A single ray-only collision mesh per chunk. Distant peaks/impostors
-	# and all UI/sign text are excluded; density-hidden scenery cannot block
-	# the camera. The vehicle model never queries this layer.
-	var batches: Array[String]=["GuardPosts","Trees","TreeTrunks","RockInstances","RegionalStructures","StructureRoofs","StripRocks"]
-	var signature: Array[int]=[]
-	for node: Node in chunk.get_children():
-		if node is MultiMeshInstance3D and str(node.name) in batches:
-			var batch: MultiMesh=node.multimesh
-			var count: int=batch.instance_count if batch.visible_instance_count<0 else mini(batch.visible_instance_count,batch.instance_count)
-			signature.append(count)
-	var body: StaticBody3D=chunk.get_node_or_null("CameraCollision")
-	if is_instance_valid(body) and chunk.get_meta("camera_counts",[])==signature: return
+	if chunk.get_node_or_null("CameraCollision/GroundShape")==null: _add_ground_shape(chunk)
+	_add_scenery_shape(chunk)
+
+func _add_ground_shape(chunk: Node3D) -> void:
 	var faces := PackedVector3Array()
 	for node: Node in chunk.get_children():
-		if node is MeshInstance3D and node.mesh!=null:
-			# Terrain, road, barriers, tunnels and solid individual boxes.
-			faces=_append_camera_faces(faces,node.mesh.get_faces(),node.transform)
-		elif node is MultiMeshInstance3D and str(node.name) in batches and node.multimesh!=null:
+		if node is MeshInstance3D and node.mesh!=null: faces.append_array(node.transform*node.mesh.get_faces())
+	_set_camera_shape(chunk,"GroundShape",faces)
+
+func _add_scenery_shape(chunk: Node3D) -> void:
+	var signature: Array[int]=[]
+	var shown: Array[MultiMeshInstance3D]=[]
+	for node: Node in chunk.get_children():
+		if node is MultiMeshInstance3D and str(node.name) in CAMERA_BATCHES:
 			var batch: MultiMesh=node.multimesh
-			var count: int=batch.instance_count if batch.visible_instance_count<0 else mini(batch.visible_instance_count,batch.instance_count)
-			var source: PackedVector3Array=batch.mesh.get_faces()
-			for i in range(count): faces=_append_camera_faces(faces,source,node.transform*batch.get_instance_transform(i))
-	if faces.is_empty(): return
-	if not is_instance_valid(body):
+			signature.append(batch.instance_count if batch.visible_instance_count<0 else mini(batch.visible_instance_count,batch.instance_count))
+			shown.append(node)
+	if chunk.get_meta("camera_counts",[-1])==signature: return
+	var faces := PackedVector3Array()
+	for k in shown.size():
+		var source: PackedVector3Array=shown[k].multimesh.mesh.get_faces()
+		for i in signature[k]: faces.append_array((shown[k].transform*shown[k].multimesh.get_instance_transform(i))*source)
+	_set_camera_shape(chunk,"SceneryShape",faces)
+	chunk.set_meta("camera_counts",signature)
+
+func _set_camera_shape(chunk: Node3D, name_value: String, faces: PackedVector3Array) -> void:
+	var body: StaticBody3D=chunk.get_node_or_null("CameraCollision")
+	if body==null:
 		body=StaticBody3D.new(); body.name="CameraCollision"
 		body.collision_layer=CAMERA_COLLISION_LAYER; body.collision_mask=0
 		chunk.add_child(body)
-		var collision := CollisionShape3D.new(); collision.name="CombinedChunkShape"; body.add_child(collision)
+	var collision: CollisionShape3D=body.get_node_or_null(name_value)
+	if collision==null:
+		if faces.is_empty(): return
+		collision=CollisionShape3D.new(); collision.name=name_value; body.add_child(collision)
+	collision.disabled=faces.is_empty()
+	if faces.is_empty(): collision.shape=null; return
 	var shape:=ConcavePolygonShape3D.new()
 	shape.backface_collision=true
 	shape.set_faces(faces)
-	var collision: CollisionShape3D=body.get_node("CombinedChunkShape")
 	collision.shape=shape
-	chunk.set_meta("camera_counts",signature)
 
 func _material(color_value: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -908,9 +973,21 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, colo
 func _offset_range_quad(st: SurfaceTool, s0: float, s1: float, side0: float, side1: float, height: float, color_value: Color) -> void:
 	_quad(st, _point(s0, side0, height), _point(s0, side1, height), _point(s1, side0, height), _point(s1, side1, height), color_value)
 
-func _build_chunk(chunk_index: int) -> Node3D:
+func _new_chunk(chunk_index: int) -> Node3D:
 	var chunk := Node3D.new()
 	chunk.name = "RoadChunk_%02d" % chunk_index
+	return chunk
+
+## A whole chunk at once.
+func _build_chunk(chunk_index: int) -> Node3D:
+	var chunk: Node3D = _new_chunk(chunk_index)
+	_fill_chunk(chunk_index,chunk,false)
+	return chunk
+
+## With spread the work stops after each piece and goes on in the next frame. Every stop checks
+## _building: a chunk that was dropped in the meantime is no longer in it.
+func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
+	var ticket: int = chunk.get_instance_id()
 	var start: float = float(chunk_index) * CHUNK_LENGTH
 	var end: float = minf(start + CHUNK_LENGTH, total_length)
 	var rng := RandomNumberGenerator.new()
@@ -930,6 +1007,9 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	var tufts: Array[Transform3D] = []
 	var sections: int = int(round((end - start) / SAMPLE_STEP))
 	for i in range(sections):
+		if spread and _slice_used():
+			await _slice
+			if not _building.has(ticket): return
 		var s0: float = start + float(i) * SAMPLE_STEP
 		var s1: float = s0 + SAMPLE_STEP
 		var mid: float = (s0 + s1) * 0.5
@@ -957,14 +1037,14 @@ func _build_chunk(chunk_index: int) -> Node3D:
 				_offset_range_quad(geometry,hs-half*0.6,hs+half*0.6,maxf(-hw,hole-reach*0.72),minf(hw,hole+reach*0.72),0.032,Color("1f2325"))
 		# Compact dashed centreline (one dash for every two samples).
 		var turning_bay: Dictionary=_turning_bay_at(mid)
-		if int(s0 / SAMPLE_STEP) % 2 == 0 and (turning_bay.is_empty() or _bay_blend(mid,turning_bay)<0.98):
+		if int(s0 / SAMPLE_STEP) % 2 == 0 and _is_paved() and (turning_bay.is_empty() or _bay_blend(mid,turning_bay)<0.98):
 			_offset_range_quad(geometry, s0 + 0.6, s1 - 1.0, -0.07, 0.07, 0.023, Color(0.91, 0.80, 0.40))
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
 			if roadside.is_mouth(i0,side): continue
 			var edge0: float = side * (w0 - 0.13)
 			var edge1: float = side * (w1 - 0.13)
-			_quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
+			if _is_paved(): _quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
 			# Shoulder and layered low-poly terrain. Bridge shoulders stay on the deck.
 			var near_strip: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
 			if near_strip==null:
@@ -1022,6 +1102,9 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	for g: Dictionary in roadside._gores:
 		var gs: float = float(g.station)*SAMPLE_STEP
 		if gs>=start and gs<end: _add_gore(geometry,g,gs)
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
 	geometry.generate_normals()
 	geometry.set_material(_geometry_material)
 	var road := MeshInstance3D.new()
@@ -1029,6 +1112,9 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	road.mesh = geometry.commit()
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(road)
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
 	road_top.generate_normals()
 	road_top.set_material(_road_material)
 	var surface_mesh:=MeshInstance3D.new()
@@ -1036,6 +1122,9 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	surface_mesh.mesh=road_top.commit()
 	surface_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(surface_mesh)
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
 	_add_multimesh(chunk, "GuardPosts", _post_mesh, posts)
 	_add_multimesh(chunk, "Trees", _foliage_mesh, trees)
 	_add_multimesh(chunk, "TreeTrunks", _trunk_mesh, trunks)
@@ -1049,16 +1138,27 @@ func _build_chunk(chunk_index: int) -> Node3D:
 		if medium_batch:
 			medium_batch.visibility_range_begin=145.0
 			medium_batch.visibility_range_end=490.0
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
 	_add_multimesh(chunk, "RockInstances", _rock_mesh, rocks)
 	_add_multimesh(chunk,"EdgeEnds",_prop_mesh,ends)
 	_add_multimesh(chunk,"GrassTufts",_tuft_mesh,tufts)
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
 	_add_strip_things(chunk,int(start/SAMPLE_STEP),int(end/SAMPLE_STEP))
+	_surroundings(chunk,start,end)
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
 	_add_multimesh(chunk,"RegionalStructures",_prop_mesh,structures)
 	_add_multimesh(chunk,"StructureRoofs",_roof_mesh,roofs)
 	for bridge: Dictionary in _bridges:
 		for mark in [float(bridge.branch_start)-45.0,float(bridge.start)-45.0,float(bridge.branch_end)-35.0]:
 			if float(mark)>=start and float(mark)<end: _add_bridge_sign(chunk,float(mark),bridge)
 	for bay: Dictionary in _turning_bays:
+		if not mouth_near(float(bay.center),60.0).is_empty(): continue # a junction has its own signs
 		for mark in [float(bay.start)-24.0,float(bay.end)+24.0]:
 			if float(mark)>=start and float(mark)<end: _add_turning_bay_sign(chunk,float(mark),bay)
 	for checkpoint: float in _checkpoints:
@@ -1074,13 +1174,64 @@ func _build_chunk(chunk_index: int) -> Node3D:
 		for way: float in [-1.0,1.0]:
 			var mark: float = float(m.s)+way*62.0
 			if mark>=start and mark<end: _add_junction_sign(chunk,mark,m,-way)
-	return chunk
+	if spread:
+		# These two are the heaviest single pieces, so each gets a frame of its own.
+		await _slice
+		if not _building.has(ticket): return
+		_add_ground_shape(chunk)
+		await _slice
+		if not _building.has(ticket): return
+		_apply_chunk_quality(chunk)
+		_building.erase(ticket)
 
 func _add_mouth(_st: SurfaceTool, _top: SurfaceTool, _posts: Array[Transform3D], _tail: bool) -> void: pass
 
-func _add_place(_chunk: Node3D, _place: Dictionary) -> void: pass
+func _is_paved() -> bool: return true
 
-func _add_junction_sign(_chunk: Node3D, _s: float, _mouth: Dictionary, _way: float) -> void: pass
+func _surroundings(_chunk: Node3D, _start: float, _end: float) -> void: pass
+
+func _half_at(s: float) -> float:
+	return _widths[clampi(roundi(s/SAMPLE_STEP),0,_widths.size()-1)]*0.5
+
+## The building and the yard goods of a stop, and its name on a board.
+func _add_place(chunk: Node3D, place: Dictionary) -> void:
+	var s: float = float(place.s); var side: float = float(place.side)
+	if str(place.kind)=="gate": _add_gate(chunk,s); return
+	var kit := SceneKit.new(); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
+	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
+	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
+
+## The border of the region: an arch over the road that names what lies behind it.
+func _add_gate(chunk: Node3D, s: float) -> void:
+	var p: Dictionary = pose(s+20.0); var kit := SceneKit.new(); kit.spot(p.position,p.forward)
+	var w: float = float(p.width)*0.5+1.2
+	for q: float in [-w,w]:
+		kit.box(q,-1.0,0,1.8,9.0,1.8,Color("#c98a4a")); kit.box(q,8.0,0,2.4,0.7,2.4,Color("#8a4a32")); kit.cone(q,8.7,0,2.4,2.2,Color("#d9b04a"))
+	kit.box(0,6.4,0,w*2.0,1.9,1.0,Color("#8a4a32")); kit.box(0,6.7,-0.55,w*1.8,1.3,0.1,Color("#f0e2c0"))
+	kit.flush(chunk,"Gate",600.0)
+	_add_label(chunk,_point(s+19.3,0.0,7.35),str(Catalog.REGIONS[int(map.roads[road_id].gate)].name),Color("#5a2c1c"),0.0,-Vector3(p.forward),0.028)
+
+## facing: direction the text is read from; zero turns it to the camera.
+func _add_label(parent: Node3D, at: Vector3, text: String, color: Color, size: float, facing: Vector3 = Vector3.ZERO, fit: float = 0.0) -> void:
+	var label := Label3D.new(); label.text = text
+	label.font_size = 40; label.pixel_size = size; label.outline_size = 10; label.modulate = color
+	if facing==Vector3.ZERO: label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	else: label.rotation.y = atan2(facing.x,facing.z); label.pixel_size = fit; label.no_depth_test = false
+	label.position = at; label.visibility_range_end = 260.0
+	parent.add_child(label)
+
+## A green board before a junction with the name of the road that turns off there.
+func _add_junction_sign(chunk: Node3D, s: float, mouth: Dictionary, way: float) -> void:
+	# way: +1 for a truck that drives with rising metres.
+	var side: float = way; var p: Dictionary = pose(s); var f: Vector3 = p.forward
+	var lat: float = -side*(_half_at(s)+2.6) if roadside.strip_at(roundi(s/SAMPLE_STEP),side)!=null else side*(_half_at(s)+2.6)
+	var yaw: float = atan2(-f.x,-f.z)
+	for q: float in [-1.8,1.8]: _add_box(chunk,Vector3(0.14,3.4,0.14),_point(s,lat+q,1.5),_post_material,yaw)
+	_add_box(chunk,Vector3(5.2,1.5,0.14),_point(s,lat,3.3),_sign_material,yaw)
+	var right: bool = float(mouth.side)*way>0.0
+	var name_text: String = str(TranslationServer.translate(str(map.roads[int(mouth.other)].name)))
+	var text: String = (name_text+"  →") if right else ("←  "+name_text)
+	_add_label(chunk,_point(s,lat,3.35)-f*way*0.14,text,Color.WHITE,0.0,-f*way,minf(0.0155,0.25/float(text.length())))
 
 ## Trees, rocks and houses beside one 5 m piece of road.
 func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -1226,6 +1377,8 @@ func knock_down(id: int, push: Vector2) -> void:
 	_falling.append({"thing":roadside.strips[id/100].things[id%100],"push":push.normalized(),"t":0.0})
 
 func _process(delta: float) -> void:
+	if main_world==null: _build_next_piece()
+	_thin_next()
 	for n in range(_falling.size()-1,-1,-1):
 		var f: Dictionary = _falling[n]
 		f.t = minf(1.0,float(f.t)+delta*1.7)

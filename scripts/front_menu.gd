@@ -1055,7 +1055,7 @@ func _quick_graphics(data: Dictionary) -> void:
 	_clear(data,"graphics",true)
 	var now: Dictionary = data.get("graphics",{})
 	var card := kit.panel(_screen,Color("#1a2328f2"),12)
-	kit.place(card,0,1,1,1,16,-190,-16,-12)
+	kit.place(card,0,1,1,1,16,-216,-16,-12)
 	var stack := kit.box(card,true,8)
 	var levels := kit.box(stack,false,8)
 	for i: int in QUALITY_NAMES.size():
@@ -1064,10 +1064,10 @@ func _quick_graphics(data: Dictionary) -> void:
 		kit.grow(node)
 		levels.add_child(node)
 	var extras := kit.box(stack,false,8)
-	for item: Array in [["Shadows","shadows"],["Battery saver","battery_saver"]]:
+	for item: Array in [["Automatic","automatic"],["Shadows","shadows"],["Battery saver","battery_saver"]]:
 		var key: String = item[1]
 		var on: bool = bool(now.get(key,false))
-		var node := kit.button(Kit.t(str(item[0]))+" · "+Kit.t("ON" if on else "OFF"),_send.bind("set_graphics",{"key":key,"value":not on}),false,Vector2(0,72))
+		var node := kit.button(Kit.t(str(item[0]))+" · "+Kit.t("ON" if on else "OFF"),_send.bind("set_graphics",{"key":"auto_optimize" if key == "automatic" else key,"value":not on}),false,Vector2(0,72))
 		node.set_meta("graphics",key)
 		kit.grow(node)
 		extras.add_child(node)
@@ -1077,7 +1077,7 @@ func _quick_graphics(data: Dictionary) -> void:
 	extras.add_child(resume)
 	_primary = resume
 	_feedback_bar(stack)
-	if bool(now.get("lowered",false)): show_feedback("The game lowered this to stay smooth. Your choice here wins.")
+	if bool(now.get("lowered",false)): show_feedback("Automatic draws less right now to stay smooth.")
 
 func show_completion(data: Dictionary) -> void:
 	_clear(data,"completion",true)
