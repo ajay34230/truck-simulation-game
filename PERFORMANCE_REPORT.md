@@ -2,6 +2,24 @@
 
 **No number here comes from a phone.** Target: 30 pictures a second on a phone with 4 GB. All values were measured on a build computer with 4 cores.
 
+## Tunnels between regions, 2026-12-31 (branch v0.8-region-tunnels, tools/measure_tunnels.gd)
+
+20 crossings in a row, twice round the ring, four with a turn inside. Headless; a crossing is measured in the open, deep inside and in the open again.
+
+| What | Measured |
+|---|---|
+| Whole game's memory before a crossing | 142 MB at the first, 147 to 152 MB from the third to the last: level |
+| Inside, old region gone | 2 to 5 MB less; 325 to 407 nodes instead of 450 to 500 |
+| After, next region there | 141 MB after the first, then 147 to 151 MB |
+| Making the next region, on the second core | 160 to 350 ms, the game drives on meanwhile |
+| The one step that changes the region | 0.6 to 1.5 ms (loading a region in one go took about 300 ms) |
+| Longest single frame while the region changes | 11.3 ms; 99 of 100 under 7.1 ms (one frame may take 33 ms) |
+| Longest single frame in plain driving | 7.0 ms |
+| Video memory, software renderer, three crossings | 46 to 56 MB, no steady growth seen in so few |
+
+The old region gives back little because the low-poly land is small. Realism's pictures and skies are where freeing it will count.
+With the software renderer a frame takes 40 ms and more at any time, so it says nothing about smoothness on a phone.
+
 ## v0.7 before realism, 2026-12-31
 
 | What | Measured | Tool |

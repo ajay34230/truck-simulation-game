@@ -25,6 +25,13 @@ needed `fast, time_limit_s` (time limit), `climb_kmh, stop_m` (mountain load), `
 steepest part, stopping distance downhill and trip time. A job for later is made for one or two
 levels more engine and brakes than the best truck has now.
 
+## Missions through tunnels
+
+One of the three offers, and one of two quick sets, leads through a tunnel into another region. `route()`
+gives the way over any number of regions, the shorter way round the ring. Usual reach is 3 to 16 km, quick
+ones 2.5 to 7 km, and a long haul from level 4 may cross two regions. Pay, time limit, guide, slope and
+truck check use the whole way, tunnel included. `make(..., over=true)` asks for such a job.
+
 ## Weather and hour of a trip
 
 `WeatherManager.mission_weather(journey_id, region, difficulty, hour, fast)` picks from `SKIES`, 3 to 6
@@ -68,7 +75,8 @@ build workflow runs with "publish" ticked. It puts the file back afterwards.
 ## Playing it through without hands
 
 `tools/play_through.gd` drives whole missions with gas, brake, steering and the action button, from
-the menu offer to the pay, and prints one line per mission. `tools/play_career.gd` plays a new career
+the menu offer to the pay, and prints one line per mission. `over=1` picks missions through tunnels, `turn=1`
+turns round inside each, `save=1` saves half way, `trouble=fuel,repair` empties the tank and breaks the truck on the way. `tools/play_career.gd` plays a new career
 (refused job, upgrade, truck, body, driver, roadside help). `tools/play_city.gd` drives for a long time
 in the busy city with automatic graphics on. They are slow; the test suites stay the quick check.
 
@@ -77,7 +85,7 @@ in the busy city with automatic graphics on. They are slow; the test suites stay
 The three open trucks (Trail Pickup, Cargo 4x2, Summit Hauler), the cabin seen from inside, the
 hose at pumps and dairies, a few kinds of goods without a free model
 (tarpaulin, straps, pipes), the houses, trees and rocks of the plain land, road boards, bridge
-signs and the region gate. Everything else is a free model.
+signs, the tunnels and their mouths. Everything else is a free model.
 
 ## Not tested yet
 

@@ -91,8 +91,9 @@ func start(region: int, to: int, before: float) -> void:
 ## Drives on until done says so. Watches that nothing jumps, seen from the truck.
 var worst: Dictionary = {}
 func drive(done: Callable, top: float = 17.0, most: int = 4000) -> bool:
-	var t: Node = main.truck; worst = {"jump":0.0,"turn":0.0,"speed":0.0,"car":0.0,"chunks":0}
+	var t: Node = main.truck; worst = {"behind":-1000,"now":0,"jump":0.0,"turn":0.0,"speed":0.0,"car":0.0,"chunks":0}
 	for n in most:
+		worst.now = n
 		if done.call(): return true
 		var dir: float = 1.0 if cos(t.heading_error)>0.0 else -1.0; var bend: float = wrapf(t.heading_error-(0.0 if dir>0.0 else PI),-PI,PI)
 		var way: Vector3 = t.road_world().pose(t.distance_m).forward; var on: Vector3 = t.road_world().pose(t.distance_m+dir*12.0).forward
@@ -100,7 +101,7 @@ func drive(done: Callable, top: float = 17.0, most: int = 4000) -> bool:
 		main.ui.steering = clampf((-dir*2.0-t.lateral_m)*dir*0.12-bend*2.2,-1.0,1.0); main.ui.throttle = 0.9 if t.speed_mps<top else 0.0; main.ui.brake = 0.0
 		for i in main.traffic.active_count: # keeps its distance
 			var gap: float = (main.traffic.positions[i]-t.distance_m)*dir
-			if main.traffic.waiting[i]<=0.0 and main.traffic.roads[i]==t.road_id and gap>0.0 and gap<14.0+t.speed_mps*1.2 and absf(main.traffic.lanes[i]-t.lateral_m)<2.4: main.ui.throttle = 0.0; main.ui.brake = 0.7 if t.speed_mps>main.traffic.speeds[i] else 0.0
+			if main.traffic.waiting[i]<=0.0 and main.traffic.roads[i]==t.road_id and gap>0.0 and gap<14.0+t.speed_mps*1.2 and absf(main.traffic.lanes[i]-t.lateral_m)<2.4: worst.behind = n; main.ui.throttle = 0.0; main.ui.brake = 0.7 if t.speed_mps>main.traffic.speeds[i] else 0.0
 		main._update_camera(DT,true)
 		var from: Transform3D = t.global_transform; var cam: Vector3 = from.affine_inverse()*main.camera.global_position; var v: float = t.speed_mps; var region: int = main.world.region_id
 		var old_world: Node = main.world; var tube_was: Vector3 = Vector3.ZERO if main.tunnels.tube==null else from.affine_inverse()*main.tunnels.tube.global_position
@@ -133,7 +134,9 @@ func _ring() -> void:
 		check(inside and u>Tunnel.HIDDEN and Tunnel.LENGTH-u>Tunnel.HIDDEN-1.0 and worst.jump<0.1 and worst.car<0.1 and worst.speed<0.3 and float(worst.off)<0.3,"region %d changes into %d out of sight, %d m in, and nothing jumps %s"%[r,to,int(Tunnel.LENGTH-u),str(worst)])
 		var one: bool = (not RoadMap._made.has(r) or RoadMap._made[r]._lines.is_empty()) and not RegionLand._made.has(r) and main.get_children().filter(func(c: Node) -> bool: return c is MountainWorld and not c.is_queued_for_deletion()).size()==1
 		var out: bool = await drive(func() -> bool: return main.tunnels.depth()<-30.0)
-		check(one and out and t.speed_mps>5.0 and t.damage<=float(before[0])+0.5 and t.fuel<=fuel and not main.world._others[int(t.road_id)]._active_chunks.is_empty() and main.tunnels.outside,"it drives out into region %d at %.0f km/h, and region %d is gone from memory %s"%[to,t.speed_mps*3.6,r,"" if one and t.speed_mps>8.0 and t.damage<0.6 else str([one,t.damage,t.last_hit,t.hits,RoadMap._made.keys(),RegionLand._made.keys()])])
+		# Slower than 5 m/s only behind a slow vehicle, never because something shut it in.
+		var flows: bool = t.speed_mps>5.0 or int(worst.now)-int(worst.behind)<60
+		check(one and out and flows and t.damage<=float(before[0])+0.5 and t.fuel<=fuel and not main.world._others[int(t.road_id)]._active_chunks.is_empty() and main.tunnels.outside,"it drives out into region %d at %.0f km/h, and region %d is gone from memory %s"%[to,t.speed_mps*3.6,r,"" if one and t.speed_mps>8.0 and t.damage<0.6 else str([one,flows,worst.now-worst.behind,t.damage,t.last_hit,t.hits,RoadMap._made.keys(),RegionLand._made.keys()])])
 		if not main.journeys.validate_snapshot(main._snapshot()).size()>0: check(false,"a trip in region %d can be saved"%to)
 
 func about_turn() -> void:

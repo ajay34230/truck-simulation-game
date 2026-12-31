@@ -22,6 +22,7 @@ var hurt: Array = []
 var expected: int = 0
 var trouble: Array = [] # "fuel" and "repair": what goes wrong on the way
 var notes_turns: int = 0
+var pumps: int = 0
 var turn_in: String = ""; var turned_at: int = -1
 
 func _initialize() -> void: call_deferred("_run")
@@ -96,7 +97,7 @@ func play(job: Dictionary) -> void:
 			main._menu_request("continue",{"slot":main.journey_slot}); signature = ""
 			var after: Array = [t.road_id,roundf(t.distance_m),main.stop_index,main.cargo_manifest.remaining(),roundf(t.fuel),main.happenings.done,snappedf(main.elapsed,1.0)]
 			if before!=after or main.delivery_phase!="drive": notes.append("save differs %s %s"%[before,after])
-	label += " | tunnels %d"%main.tunnels.crossings
+	label += " | tunnels %d, filled up %d"%[main.tunnels.crossings,pumps]; pumps = 0
 	var problem: String = "" if main.delivery_phase=="complete" and main.failure_reason=="" else "NOT finished, phase %s stop %d of %d, page %s"%[main.delivery_phase,main.stop_index,main.stops.size(),main.menu_page]
 	if main.delivery_phase=="complete" and main.last_reward<=0: problem += " no pay"
 	var late: String = " limit %d s"%int(job.time_limit_s) if job.fast else ""
@@ -169,6 +170,14 @@ func _drive() -> bool:
 	# Come to rest at the place, a check post line or behind a broken-down truck.
 	var gap: float = 1.0e9
 	if here: gap = (float(target.s)-t.distance_m)*signf(cos(t.heading_error))
+	# Low on fuel: fills up at a pump it passes, like any player.
+	if main.filling>=0.0: ui.brake = 1.0; return true
+	if t.fuel<50.0 and t.branch_id==0:
+		for p2: Dictionary in main.world.map.place_on(int(t.road_id)):
+			var to: float = (float(p2.s)-t.distance_m)*signf(cos(t.heading_error))
+			if str(p2.kind)!="pump" or to<-3.0 or to>gap or t.lateral_m*float(p2.side)<-1.8: continue
+			gap = to
+			if absf(to)<4.0 and absf(t.speed_mps)<0.3 and main._at_pump(): main._action(); pumps += 1; return true
 	var ev: Dictionary = main.happenings.event
 	if ev.get("kind","")=="check" and not main.happenings.done and main.happenings.here(t):
 		var line: float = main.happenings.ahead(t)-t.get_vehicle_length()*0.5-1.5
