@@ -159,7 +159,7 @@
       "public_state": []
     },
     "scripts/economy.gd": {
-      "sha256": "b36fea9af1f1f1e9789a5be949820c08e8afca0621c92bec577ca0ed011aa37b",
+      "sha256": "2f165ef801cd73166247081c674af3df62661e85279d49c4497c10a15e4594e6",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -173,6 +173,7 @@
         "component_price",
         "truck_catalog",
         "pay_help",
+        "pay_fine",
         "_spend",
         "buy",
         "resale_price",
@@ -238,7 +239,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "a03709f45f41d9fe9c53541164f473a951be4182b91ae37d9d8b99e0043c9144",
+      "sha256": "261c85c52f0edbee4770df54ab961001181b9269920364a1867742f15b402926",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -318,6 +319,7 @@
         "scripts/safe_area.gd"
       ],
       "public_state": [
+        "trip_fines",
         "kit"
       ]
     },
@@ -434,7 +436,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "d47962ae269728c78da368cae7e0d83ac1344e851b4341f892f8127007b628c1",
+      "sha256": "2151b555a945c842764db84235ebf6118aa594530cb741b2b1c5a96827c20651",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -499,7 +501,7 @@
       ]
     },
     "scripts/main.gd": {
-      "sha256": "e2e84aeb07f2947202821438df40920bc22e9b41f56b529d5d35209accf6453b",
+      "sha256": "b48eb4c84dd8383efb9db59f7f5bcf3b676d8b034c106e56a77a5f85e05b64c9",
       "class": null,
       "functions": [
         "_ready",
@@ -588,6 +590,7 @@
         "_toggle_headlights",
         "_recover",
         "_horn",
+        "_traffic_events",
         "_set_controls",
         "_set_quality",
         "_apply_smooth",
@@ -637,6 +640,7 @@
         "scripts/cargo_visuals.gd"
       ],
       "public_state": [
+        "trip_fines",
         "smooth",
         "cargo_manifest",
         "weather",
@@ -1168,30 +1172,62 @@
       "public_state": []
     },
     "scripts/traffic.gd": {
-      "sha256": "3d240027a7b0e689375bdb0c3a2986cc670da830adc5ed58439e4e45f74d4ec8",
+      "sha256": "b31e6cf7cf660104c27ac4e86580c2bc721d96bf8d1b9cc124c4ed1c5e2a8670",
       "class": "MountainTraffic",
       "functions": [
         "setup",
-        "_add_part",
+        "_road",
+        "_length",
+        "_look_at_road",
+        "area",
+        "speed_limit",
         "_bridge",
         "_inside_bridge",
         "_lane_at",
+        "_mouths",
+        "_end",
         "reset",
-        "_spawn",
-        "_collect_bridge_locks",
-        "_speed_to_stop",
-        "_actor_target",
-        "_player_constraint",
-        "_vehicle_contact",
+        "_dress",
+        "_put",
+        "_hide",
+        "_bring",
+        "_out_of_sight",
         "_keep_count",
         "_swap",
-        "_out_of_view",
-        "step"
+        "_collect_bridge_locks",
+        "_may_enter",
+        "_speed_to_stop",
+        "_clear",
+        "_overlap",
+        "_leader",
+        "_can_pass",
+        "_nobody_coming",
+        "_step_passing",
+        "_junction_stop",
+        "_turn_into",
+        "_join",
+        "_corner",
+        "_after_corner",
+        "_actor_target",
+        "horn",
+        "_player_constraint",
+        "_next_light",
+        "_tell",
+        "_watch_player",
+        "_vehicle_contact",
+        "step",
+        "_place",
+        "_show_signals",
+        "_make_post"
       ],
       "signals": [],
-      "preloads": [],
+      "preloads": [
+        "scripts/traffic_fleet.gd"
+      ],
       "public_state": [
         "world",
+        "fleet",
+        "rules",
         "actors",
         "positions",
         "cooldown",
@@ -1199,19 +1235,52 @@
         "directions",
         "lanes",
         "lane_rates",
+        "roads",
+        "kinds",
+        "lengths",
+        "widths",
+        "masses",
+        "cruise",
+        "give_way",
+        "passing",
+        "turning",
+        "asked",
+        "waiting",
         "density",
         "status",
         "upcoming_bridge_status",
         "bridge_locks",
         "active_count",
+        "events",
         "share",
-        "car_body",
-        "cabin",
-        "wheels",
-        "tint",
-        "glass",
-        "dark"
+        "clock"
       ]
+    },
+    "scripts/traffic_fleet.gd": {
+      "sha256": "b0948415b0ba06d4e671e0a26494bae7dcb4104e853346bdd5e94fc5b1460ab1",
+      "class": null,
+      "functions": [
+        "_parts",
+        "build",
+        "_auto_rickshaw",
+        "_box"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
+    "scripts/traffic_rules.gd": {
+      "sha256": "3424d8c80d54712e580de5090202e75f4abedde9c5f18e72e7391b000e2a971a",
+      "class": "TrafficRules",
+      "functions": [
+        "reset",
+        "step",
+        "speed",
+        "broken"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
     },
     "scripts/trip_rules.gd": {
       "sha256": "03d07fffebf132807f9ff44b5b0e655ea0371df61d7f3b858debcb75786573bd",

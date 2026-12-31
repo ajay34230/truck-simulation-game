@@ -21,6 +21,7 @@ const SafeArea = preload("res://scripts/safe_area.gd")
 var _turn_timer: float = 0.0
 var _graphics_trial: float = 0.0 # seconds left before new graphics count as safe
 const DEPOT_ACTIONS: Array[String] = ["start_contract","quick_start","select_contract","select_truck","buy_truck","sell_truck","upgrade_component","color_truck","repair_component","repair_truck"]
+var trip_fines: int = 0 # taken on this trip so far
 var smooth := Smooth.new() # automatic graphics
 var _chosen: Dictionary = {"far":800.0,"scale":0.85,"shadows":false} # what the settings ask for
 var _view_m: float = 800.0
@@ -554,7 +555,7 @@ func _begin_drive(phase: String, start: float) -> void:
 	headlights = int(weather.time_of_day) == 3
 	truck.set_headlights(headlights)
 	delivery_phase = phase
-	elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
+	trip_fines = 0; front.trip_fines = 0; elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
 	paused = false; message = ""; last_completion = {}; failure_reason = ""
 	menu_page = "driving"
 	front.hide_menu(); settings_ui.hide_settings(); is_settings_open = false
@@ -1245,6 +1246,18 @@ func _recover() -> void:
 
 func _horn() -> void:
 	if not headless: horn_audio.play()
+	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck)
+
+## Speed limit, red light, a hit: said at once, and a small fine on a paid trip.
+func _traffic_events() -> void:
+	for event: Dictionary in traffic.events:
+		var fine: int = int(event.fine)
+		if fine <= 0:
+			if bool(settings_values.get("driving_warnings",true)): _notify(tr(str(event.text)) % int(event.limit),3.0)
+		elif delivery_phase == "drive":
+			economy.pay_fine(fine); trip_fines += fine; front.trip_fines = trip_fines
+			_notify("%s · %s" % [tr("Fine %d coins") % fine,tr(str(event.text))],4.0)
+	traffic.events.clear()
 
 func _set_controls(size_index: int, opacity_index: int, sensitivity_index: int) -> void:
 	# Legacy v0.1 integration API; preferences are now managed centrally.
@@ -1404,6 +1417,7 @@ func _physics_process(delta: float) -> void:
 	weather.apply_rules(run_rules)
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
+	_traffic_events()
 	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
 	var impact_factor: float = [0.72,1.0,1.25,1.5][d]
 	var fuel_factor: float = [0.85,1.0,1.12,1.25][d]

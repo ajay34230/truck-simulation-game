@@ -85,7 +85,7 @@ static func _default_stats() -> Dictionary:
 		"total_distance_m":0.0, "total_cargo_kg":0.0, "total_earned":0,
 		"total_time_s":0.0, "deliveries_completed":0, "clean_deliveries":0,
 		"total_purchased":0, "total_sold":0, "total_repairs":0, "total_spent":0,
-		"max_reward":0, "best_distance":0.0
+		"max_reward":0, "best_distance":0.0, "total_fines":0
 	}
 
 static func _num(v: Variant, fallback: float, lo: float, hi: float) -> float:
@@ -303,6 +303,11 @@ func pay_help(price: int) -> void:
 	var now: int = mini(coins,maxi(0,price))
 	_spend(now); owed = mini(MAX_COINS,owed+maxi(0,price)-now)
 	save_progress()
+
+## A small fine for a broken traffic rule. An empty purse pays later, like roadside help.
+func pay_fine(amount: int) -> void:
+	stats["total_fines"] = int(stats.get("total_fines",0))+maxi(0,amount)
+	pay_help(amount)
 
 func _spend(amount: int) -> void:
 	coins -= amount

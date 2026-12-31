@@ -130,10 +130,10 @@ Owner's rules of the same day that bind these groups:
 | E01 | PENDING | Data-model route junction IDs and directional edges; preserve current main route and bypass compatibility. |
 | E02 | PENDING | One additional mountain junction and short branch, physically traversable both ways; no teleport or broken mesh. |
 | E03 | PENDING | Route choice, minimap guidance, save/reload branch direction, U-turn room. |
-| E04 | PENDING | Bounded traffic lane obligations (following, queues, return direction); density presets remain functional. |
-| E05 | PENDING | Safe overtaking/passing decision on wide roads; no passing in tight bridge/tunnel zones. |
-| E06 | PENDING | Single-lane bridge queue fairness for both directions, speed and load gates; heavy detours. |
-| E07 | PENDING | Optional traffic signals and junction priority in city, only after route graph proven. |
+| E04 | DONE | Bounded traffic lane obligations (following, queues, return direction); density presets remain functional. |
+| E05 | DONE | Safe overtaking/passing decision on wide roads; no passing in tight bridge/tunnel zones. |
+| E06 | DONE | Single-lane bridge queue fairness for both directions, speed and load gates; heavy detours. |
+| E07 | DONE | Optional traffic signals and junction priority in city, only after route graph proven. |
 | E08 | PENDING | Mountain road challenge pass (hairpins, bridges, turnout access, gradient) with controlled heavy truck traversal. |
 | E09 | PENDING | Desert branching and sand paths; geometry/traversal test. |
 | E10 | PENDING | Metropolitan intersections and flyovers; geometry/traversal test. |
@@ -170,9 +170,9 @@ Owner's rules of the same day that bind these groups:
 | G03 | DONE | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
 | G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
 | G05 | DONE | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
-| G06 | ACTIVE | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
+| G06 | DONE | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
 | G07 | REALISM | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
-| G08 | PENDING | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
+| G08 | DONE | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
 | G09 | PENDING | Full headless end-to-end stress suite; no unverified performance claims. |
 
 ## H — physical Android acceptance
@@ -271,3 +271,6 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - B03, B05, B06, B07 and F04 to F09 DONE: connected in truck.gd, 26 checks in tests/test_truck_heat_weather.gd. Fully loaded, 5 minutes on the brakes down 9 %: 304, 373, 405 C and a stop from 50 km/h in 19, 33, 44 m instead of 17, 20, 22 m; slowly with the engine holding the brakes stay cold. An overheated engine still climbs our steepest 9.5 % at 23 km/h or more. Normal driving in the hottest regions stays below every warning (93 C, 178 C). Pothole and breaker act wheel by wheel. Headwind, tailwind, deep snow and dust act on speed and engine wear. Temperatures are saved with the trip and shown in Pause, Truck. No phone was used.
 - G06 first half: the next 250 m chunk is built in pieces of about 2 ms per frame. Longest single frame, 252 chunks over all regions on a desktop: median 4.2 ms, 95 % under 6.0 ms, slowest 7.7 ms; built at once it was 16.8, 21.4 and 23.9 ms. Same chunk either way (tests/test_chunk_pieces.gd). Truck step about 0.2 ms. Not measured on a phone; no Rust needed so far. Open: memory over a long drive.
 - G05 DONE (moved before realism on Ajay's words of 2026-12-31): scripts/smooth_play.gd judges 3 seconds of frame times against the player's FPS limit. Steps: shadows and small plants; far detail and sharpness; view closes in twice; fewer vehicles twice. Raises after 20 good seconds, and waits twice as long after a raise that failed. View at the last step: about 200 m at 80 km/h, further on slippery ground, 110 m when slow. Vehicles leave only out of view. Weather sight, grip, warnings and pay are untouched. Switch "Automatic" in Settings and in Pause, Graphics. tests/test_smooth_play.gd uses made-up frame times; real phone speed is not measured.
+- G08 DONE: tests/test_money_and_saves.gd (26 checks). Closed: selling a worn truck and buying it again was cheaper than repairing it; deleting or replacing a saved trip removed the damage; jobs and garage could change a running trip.
+- Form answers DONE: scripts/trip_rules.gd, tests/test_trip_rules.gd (29 checks): time limit only on fast jobs, roadside help for coins, random hour, easy or real driving.
+- E04 to E07 and the horn DONE: docs/TRAFFIC.md, tests/test_traffic.gd (34 checks). Traffic step on a desktop: about 0.42 ms with 12 vehicles, 0.12 ms with 4.

@@ -41,6 +41,7 @@ const Ledger = preload("res://scripts/cargo_manifest.gd")
 const Heat = preload("res://scripts/part_heat.gd")
 const RESTRAINTS := ["rope","straps","chains","net","container"]
 
+var trip_fines: int = 0 # taken on the way, shown on the receipt
 var kit := Kit.new()
 var _screen: Control
 var _dialog: Control
@@ -917,6 +918,7 @@ func _delivery_details(body: BoxContainer) -> void:
 	var trip := kit.box(_grown_panel(columns),true,10)
 	_stat_line(trip,"Cargo",str(_data.get("cargo","")))
 	_stat_line(trip,"Driven","%s / %s" % [_km(_number("distance")),_km(_number("destination",10000.0))],AMBER)
+	if trip_fines > 0: _stat_line(trip,"Traffic fines","−%d" % trip_fines,RED)
 	_stat_line(trip,"Time",_duration(_number("elapsed")))
 	_stat_line(trip,"Cargo condition","%.0f%%" % _number("cargo_condition",100.0),GREEN)
 	var manifest: Dictionary = _data.get("cargo_manifest",{})
@@ -1082,7 +1084,7 @@ func _quick_graphics(data: Dictionary) -> void:
 ## Out of fuel or broken down. Two answers only, so nothing can be missed.
 func show_help_call(data: Dictionary) -> void:
 	_clear(_data,"help_call",true)
-	var stack := _overlay_card(620,330)
+	var stack := _overlay_card(620,290 if int(data.price) > int(data.coins) else 262)
 	var fuel: bool = str(data.kind) == "fuel"
 	stack.add_child(kit.label("Out of fuel" if fuel else "The truck broke down",28,AMBER))
 	var text: String = "A helper brings enough fuel to go on." if fuel else "A helper patches the truck so it can go on. Repair it fully in the garage."
