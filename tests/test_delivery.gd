@@ -83,6 +83,8 @@ func _run()->void:
 	check(main.delivery_phase=="drive" and is_equal_approx(main.truck.cargo_kg,main.cargo_manifest.loaded_mass()) and main.economy.coins==before,"driving off stops unloading: the load is back aboard, no pay")
 	main.truck.speed_mps=0.0;main.truck.reset_at(main.destination);Help.hand_over(main);check(main.delivery_phase=="complete" and main.economy.coins>before,"stopping again finishes it")
 	fresh();main._action();main._menu_request("start_loading",{});main._recover();check(not main.dock.busy() and main.truck.cargo_kg==0.0,"Recover ends dock work")
+	fresh();Help.pick_up(main,false);main.truck.reset_at(main.destination);Help.hand_over(main)
+	check(main.delivery_phase=="complete","a load that was never tied down can still be handed over")
 	# G02 the depot can tie the load down, and warnings can be switched off.
 	for on in [false,true]:
 		fresh();main.settings_values.auto_tie=on;Help.pick_up(main,false);for i in 40:main._step_cargo_work(0.25)

@@ -924,7 +924,7 @@ func _cargo_work_allowed(kind: String) -> bool:
 ## The one thing the load needs now, for the action button. Empty when it is fine.
 func _cargo_need() -> String:
 	if not cargo_work.is_empty() or not _can_work_on_cargo(): return ""
-	if delivery_phase=="drive" and _dock_block() in ["","side","crooked"] and not _fresh_load: return ""
+	if delivery_phase=="drive" and _dock_block() in ["","side","crooked"]: return ""
 	if float(WeatherScript.SOAK[int(weather.target)])>0.0 and cargo_manifest.rain_harm()>0.0 and _cargo_work_allowed("cover"): return "cover"
 	return "tighten" if cargo_manifest.needs_tightening() else ""
 
