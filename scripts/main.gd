@@ -295,7 +295,7 @@ func _open_page(page: String) -> void:
 func _menu_data() -> Dictionary:
 	var data: Dictionary = economy.career_data()
 	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"can_secure":_can_secure(),"can_work":_can_work_on_cargo()},true)
-	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].name,"cargo":"Free drive cargo" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
+	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else _job().name,"cargo":"Free drive cargo" if delivery_phase=="quick" else _job().cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
 	data["continue_slot"] = _valid_slot()
 	if delivery_phase == "pickup": data["load_plan"] = _load_plan()
 	data["graphics"] = {"quality":quality,"shadows":sun.shadow_enabled,"battery_saver":bool(settings_values.get("battery_saver",false)),"lowered":_graphics_lowered}
@@ -449,6 +449,10 @@ func _claim_slot(action: String, payload: Dictionary) -> bool:
 	front.ask_replace_trip(action,payload,str(journeys.slot_info()[_oldest_slot()].name))
 	return false
 
+## The job being driven. The only place that knows where jobs come from.
+func _job() -> Dictionary:
+	return EconomyScript.CONTRACTS[economy.selected_contract]
+
 func _start_contract(payload: Dictionary = {}) -> void:
 	if delivery_phase != "menu" or not economy.can_start():
 		front.show_feedback("Repair this truck first." if float(economy.truck_damage[economy.selected_truck]) >= 100.0 else "This truck cannot carry the load. Change truck.")
@@ -458,7 +462,7 @@ func _start_contract(payload: Dictionary = {}) -> void:
 	quick_config.clear()
 	cargo_manifest=CargoLedger.new()
 	run_rules = _make_rules()
-	var c: Dictionary = EconomyScript.CONTRACTS[economy.selected_contract]
+	var c: Dictionary = _job()
 	_set_region(int(c.get("region",0)))
 	destination = float(c.distance)
 	_build_minimap()
@@ -591,7 +595,7 @@ func _load_journey(slot: int = -1) -> void:
 	if not saved_manifest.is_empty():
 		cargo_manifest.restore(saved_manifest)
 	elif float(snap.cargo_kg)>0.0:
-		var cargo_name: String=str(quick_config.get("cargo_type","Food supplies")) if phase=="quick" else str(EconomyScript.CONTRACTS[economy.selected_contract].cargo)
+		var cargo_name: String=str(quick_config.get("cargo_type","Food supplies")) if phase=="quick" else str(_job().cargo)
 		cargo_manifest.setup(cargo_name,float(snap.cargo_kg),float(snap.cargo_condition))
 	if cargo_manifest.original>0:
 		_show_cargo()
@@ -981,7 +985,7 @@ func _dock_reason(block: String) -> String:
 
 ## What the driver sees before loading: goods, weight and what the road allows.
 func _load_plan() -> Dictionary:
-	var c: Dictionary = EconomyScript.CONTRACTS[economy.selected_contract]
+	var c: Dictionary = _job()
 	var ledger := CargoLedger.new()
 	ledger.setup(str(c.cargo),float(c.cargo_kg))
 	var gross: float = float(truck.SPECS[truck.model_id].mass)+ledger.loaded_mass()
@@ -1010,7 +1014,7 @@ func _step_dock(delta: float) -> void:
 		_notify("The truck moved, so loading stopped." if loading else "The truck moved, so unloading stopped.")
 		return
 	var kind: String = dock.kind
-	var kg: float = float(EconomyScript.CONTRACTS[economy.selected_contract].cargo_kg) if kind == "load" else cargo_manifest.loaded_mass()
+	var kg: float = float(_job().cargo_kg) if kind == "load" else cargo_manifest.loaded_mass()
 	var finished: String = dock.step(delta)
 	if kind in ["load","unload"] and dock.moved()*8/maxi(1,dock.items) != _dock_items_shown:
 		# The load on the truck and the pile beside it change in eight steps.
@@ -1026,7 +1030,7 @@ func _step_dock(delta: float) -> void:
 		"unload": _hand_over()
 
 func _loading_done() -> void:
-	var c: Dictionary = EconomyScript.CONTRACTS[economy.selected_contract]
+	var c: Dictionary = _job()
 	cargo_manifest.setup(str(c.cargo),float(c.cargo_kg))
 	truck.set_cargo(cargo_manifest.loaded_mass())
 	delivery_phase = "drive"
@@ -1077,7 +1081,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	var career_info: Dictionary = economy.career_data()
 	for key in ["xp_progress","next_level_xp","current_level_xp"]:
 		if career_info.has(key): result[key] = career_info[key]
-	result.merge({"success":success,"reason":reason,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"time":elapsed,"elapsed":elapsed,"cargo_condition":float(truck.cargo_condition),"fuel_used":100.0-float(truck.fuel),"fuel_consumed":100.0-float(truck.fuel),"damage":float(truck.damage),"coins":economy.coins,"total_coins":economy.coins,"level":economy.level(),"xp":economy.xp,"contract":EconomyScript.CONTRACTS[economy.selected_contract].name,"contract_name":EconomyScript.CONTRACTS[economy.selected_contract].name,"fuel":float(truck.fuel),"reward":last_reward},true)
+	result.merge({"success":success,"reason":reason,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"time":elapsed,"elapsed":elapsed,"cargo_condition":float(truck.cargo_condition),"fuel_used":100.0-float(truck.fuel),"fuel_consumed":100.0-float(truck.fuel),"damage":float(truck.damage),"coins":economy.coins,"total_coins":economy.coins,"level":economy.level(),"xp":economy.xp,"contract":_job().name,"contract_name":_job().name,"fuel":float(truck.fuel),"reward":last_reward},true)
 	front.show_completion(result)
 
 func _return_to_menu(page: String = "home") -> void:
@@ -1443,7 +1447,7 @@ func _update_dashboard() -> void:
 	if delivery_phase == "drive":
 		var remaining := maxf(0.0,destination-float(truck.distance_m))
 		var miles: bool = int(settings_values.get("distance_units",0)) == 1
-		objective = "%s · %.2f %s" % [EconomyScript.CONTRACTS[economy.selected_contract].name,remaining/(1609.344 if miles else 1000.0),"mi" if miles else "km"]
+		objective = "%s · %.2f %s" % [_job().name,remaining/(1609.344 if miles else 1000.0),"mi" if miles else "km"]
 		if absf(float(truck.distance_m)-destination) < 45.0:
 			objective = "Stop inside the yellow zone, then press DELIVER CARGO." if hints else "Delivery zone"
 		status_text = "DELIVERY"
@@ -1493,4 +1497,4 @@ func _update_dashboard() -> void:
 		can_act = false
 		if dock.kind == "load": objective = "Loading %d of %d. Stay stopped." % [dock.moved(),dock.items]
 		elif dock.kind == "unload" and dock.share() > 0.45: objective = "Unloading %d of %d. Stay stopped." % [dock.moved(),dock.items]
-	ui.update_hud({"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else "DELIVER CARGO")),"cargo":EconomyScript.CONTRACTS[economy.selected_contract].cargo})
+	ui.update_hud({"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m),"total":destination,"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else "DELIVER CARGO")),"cargo":_job().cargo})

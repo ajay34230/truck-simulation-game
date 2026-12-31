@@ -456,7 +456,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "277af451cb72b813988807969bcc6d07fb22442bc7335cd0a37f704fb6b503b2",
+      "sha256": "1b1a08988c5944f9accb332471f6cd26169fc4570de9693240320aae86bac2d3",
       "class": null,
       "functions": [
         "_ready",
@@ -484,6 +484,7 @@
         "_build_minimap",
         "_oldest_slot",
         "_claim_slot",
+        "_job",
         "_start_contract",
         "_start_quick",
         "_begin_drive",

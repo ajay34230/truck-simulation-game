@@ -70,6 +70,7 @@ Order: B, D, E, F, G. Work branch: v0.7-before-realism. Off-road driving (v0.7-o
 Owner's rules of the same day that bind these groups:
 - No test APK for now: do not export one, here or on GitHub. A push starts the build only on main or v0.6-* when project.godot or the workflow file changes, so v0.7 branches are safe. Merging into those branches is not.
 - 64-bit phones only ("We don't need 32 bit for now"): the export is arm64-v8a alone and the build check fails if a 32-bit engine is inside. Takes effect with the next build he asks for.
+- More before realism (Ajay, 2026-12-31): the research report's features, ten new routes with their own surroundings in every region, random missions, warehouses inside the regions, pay by weight and distance or time. Built on branch v0.7-routes-and-missions, which owns job creation, pay, fuel and routes. main.gd reads a job only through `_job()`. Group E junctions must work on any route from the route data. Vehicles move over for the horn (E04).
 - No Rust now. G06 records the time to build one 250 m chunk and one physics step on a computer; only a proven slow part may move later.
 
 ## B — advanced road surfaces and vehicle wear
