@@ -71,10 +71,11 @@ func places_of(kind: String) -> Array[Dictionary]:
 func place_on(road: int) -> Array[Dictionary]:
 	return places.filter(func(p: Dictionary) -> bool: return int(p.road)==road)
 
-## 5 m samples (x, y, z) of roads 1 to 10, made from the stored 20 m points.
+## 5 m samples (x, y, z) of a road, made from the stored 20 m points. Road 0 is a copy for menus
+## and missions: the world builds the old main road itself, the same to a few centimetres.
 func line(road: int) -> PackedVector3Array:
 	if _lines.has(road): return _lines[road]
-	var raw: PackedByteArray = Marshalls.base64_to_raw(MAPS[region].ROADS[road-1].line)
+	var raw: PackedByteArray = Marshalls.base64_to_raw(MAPS[region].MAIN if road==0 else MAPS[region].ROADS[road-1].line)
 	var at := Vector3i(raw.decode_s32(0),raw.decode_s32(8),raw.decode_s32(4))
 	var points := PackedVector3Array([Vector3(at)*0.01])
 	for k in range(12,raw.size(),6):

@@ -240,8 +240,8 @@ func set_active(active: bool) -> void:
 
 func _render_feed(index: int, truck: Node3D) -> void:
 	var xform := truck.global_transform
-	var model_id := int(truck.get("model_id"))
-	var half_width := [1.08,1.28,1.43][clampi(model_id,0,2)] as float
+	var frame := int(truck.get("frame"))
+	var half_width := [1.08,1.28,1.43][clampi(frame,0,2)] as float
 	var offset: Vector3 = truck.call("get_cab_camera_offset") if truck.has_method("get_cab_camera_offset") else Vector3(0,2.4,-2.0)
 	var rear_edge := absf(offset.z)+0.45
 	var eye := offset.y

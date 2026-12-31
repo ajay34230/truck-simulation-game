@@ -418,7 +418,7 @@ def write(g, pl, folder):
         n = r.name; e = r.end
         o.append('\t{"name":"%s","hi":"%s","scenery":"%s","surface":"%s","bends":"%s","length":%d,"start":[%d,%d,%d],"end":%s,"bridge":%d,"gate":%d,"line":"%s"},' % (n[0], n[1], n[2], n[3], n[4], r.len, *r.start, "[%d,%d,%d]" % e if e else "[]", r.bridge or -1, r.gate, pack(r.line)))
     o[-1] = o[-1][:-1]; o += ["]", "## [kind, road (0 = the old main road), metres along it, side]", "const PLACES: Array[Array] = ["]
-    o += ['\t["%s",%d,%d,%d]%s' % (k, r, m, s, "," if i < len(pl) - 1 else "") for i, (k, r, m, s) in enumerate(pl)] + ["]", ""]
+    o += ['\t["%s",%d,%d,%d]%s' % (k, r, m, s, "," if i < len(pl) - 1 else "") for i, (k, r, m, s) in enumerate(pl)] + ["]", "## The old main road, for menus and missions. The world builds the same road itself.", 'const MAIN: String = "%s"' % pack(g.trunk.p[::4]), ""]
     open(os.path.join(folder, "map_%d.gd" % g.id), "w").write("\n".join(o))
 
 def picture(g, pl, path):

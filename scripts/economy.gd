@@ -7,6 +7,8 @@ const SAVE_PATH := "user://mountain_progress.cfg"
 const SAVE_VERSION := 2
 const MAX_LEVEL := 5
 const HISTORY_LIMIT := 80
+const DONE_LIMIT := 12
+const MAX_TRIP := 80000.0 # m, longer than any mission
 const MAX_COINS := 1000000000
 const WearTruck=preload("res://scripts/truck.gd")
 const Parts=preload("res://scripts/part_service.gd")
@@ -16,11 +18,9 @@ const COMPONENTS: Array[String] = ["engine", "brakes", "suspension", "tyres", "f
 const COMPONENT_NAMES := {"engine":"Engine", "brakes":"Brakes", "suspension":"Suspension", "tyres":"Tyres", "fuel":"Fuel capacity", "cargo_capacity":"Cargo capacity", "durability":"Durability"}
 const COMPONENT_BASE_PRICE := {"engine":180,"brakes":130,"suspension":140,"tyres":120,"fuel":100,"cargo_capacity":160,"durability":140}
 const COLORS: Array[String] = ["#e6ab53", "#5289af", "#b86c51", "#587b63", "#d7d8d0", "#454b54", "#8d4957", "#d0a44d", "#6b79aa"]
-const TRUCKS := [
-	{"name":"Trail Pickup", "description":"Light • agile • ideal for local supplies", "price":0, "capacity_kg":600, "color":"#e6ab53"},
-	{"name":"Cargo 4×2", "description":"Balanced • medium cargo", "price":800, "capacity_kg":2500, "color":"#5289af"},
-	{"name":"Summit Hauler", "description":"Heavy 6×4 • steep mountain routes", "price":1600, "capacity_kg":5500, "color":"#b86c51"}
-]
+const Fleet=preload("res://scripts/fleet.gd")
+const Jobs=preload("res://scripts/missions.gd")
+const TRUCKS := Fleet.TRUCKS
 const CONTRACTS := [
 	{"name":"Pine Village Supplies", "description":"Food supplies · local hillside delivery", "cargo":"Food supplies", "cargo_kg":350, "distance_km":2.5, "distance":2500.0, "reward":400, "difficulty":1},
 	{"name":"Ridge Clinic", "description":"Medical supplies · switchback climb", "cargo":"Medical supplies", "cargo_kg":500, "distance_km":5.8, "distance":5800.0, "reward":850, "difficulty":2},
@@ -52,13 +52,18 @@ const MILESTONES := [
 
 var coins: int = 400
 var owed: int = 0 # roadside help that the purse could not cover
-var owned: Array = [true, false, false]
-var upgrades: Array = [0, 0, 0] # legacy all-component baseline
-var component_upgrades: Array = [{}, {}, {}] # bonus levels atop each baseline
-var truck_colors: Array = ["#e6ab53", "#5289af", "#b86c51"]
-var truck_damage: Array = [0.0, 0.0, 0.0]
-var truck_wear: Array = [{},{},{}]
-var upgrade_investments: Array = [0, 0, 0]
+# One entry per truck in Fleet.TRUCKS. Saves from before a truck existed are shorter.
+var owned: Array = _fill(false,true)
+var upgrades: Array = _fill(0) # legacy all-component baseline
+var component_upgrades: Array = _fill({}) # bonus levels atop each baseline
+var truck_colors: Array = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color))
+var truck_damage: Array = _fill(0.0)
+var truck_wear: Array = _fill({})
+var upgrade_investments: Array = _fill(0)
+var bodies: Array = _fill([]) # extra bodies bought for each truck
+var fitted: Array = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
+var recent_pairs: Array = [] # places the last missions ran between, newest first
+var done_jobs: Array = [] # finished missions, newest first: quick play makes shorter ones like them
 var completed: int = 0
 var selected_truck: int = 0
 var selected_contract: int = 0
@@ -79,6 +84,13 @@ var vehicle_damage: bool = true
 var cargo_damage: bool = true
 var traffic_density: int = 1
 var steering_assist: bool = true
+
+## A list with one value for every truck; first = another value for the truck everybody owns.
+static func _fill(value: Variant, first: Variant = null) -> Array:
+	var out: Array = []
+	for i in TRUCKS.size(): out.append(value.duplicate() if value is Dictionary or value is Array else value)
+	if first != null: out[0] = first
+	return out
 
 static func _default_stats() -> Dictionary:
 	return {
@@ -131,49 +143,38 @@ func load_progress() -> void:
 		return
 	coins = int(_num(f.get_value("progress","coins",coins),400,0,MAX_COINS))
 	owed = int(_num(f.get_value("progress","owed",0),0,0,MAX_COINS))
-	var saved_owned: Variant = f.get_value("progress","owned",owned)
-	if saved_owned is Array and saved_owned.size() == 3:
-		for i in range(3): owned[i] = _bool(saved_owned[i], i == 0)
-	owned[0] = true
-	var saved_upgrades: Variant = f.get_value("progress","upgrades",upgrades)
-	if saved_upgrades is Array and saved_upgrades.size() == 3:
-		for i in range(3): upgrades[i] = int(_num(saved_upgrades[i],0,0,MAX_LEVEL))
-	var extras: Variant = f.get_value("career","component_upgrades",[{}, {}, {}])
-	component_upgrades = [{}, {}, {}]
-	if extras is Array and extras.size() == 3:
-		for i in range(3):
-			if extras[i] is Dictionary:
-				for c: String in COMPONENTS:
-					component_upgrades[i][c] = int(_num(extras[i].get(c,0),0,0,MAX_LEVEL-int(upgrades[i])))
-	var colors: Variant = f.get_value("career","truck_colors",truck_colors)
-	var damages: Variant = f.get_value("career","truck_damage",truck_damage)
-	var wear_saved: Variant=f.get_value("career","truck_wear",[{},{},{}])
-	truck_wear=[{},{},{}]
-	if wear_saved is Array and wear_saved.size()==3:
-		for i in range(3):
-			if wear_saved[i] is Dictionary:
-				for k in WearTruck.WEAR_COMPONENTS: truck_wear[i][k]=_num(wear_saved[i].get(k,0.0),0,0,100)
-	var investments: Variant = f.get_value("career","upgrade_investments",upgrade_investments)
-	for i in range(3):
-		if colors is Array and colors.size() == 3:
-			var color: String = _normalized_color(colors[i])
-			truck_colors[i] = color if not color.is_empty() else TRUCKS[i].color
-		if damages is Array and damages.size() == 3:
-			truck_damage[i] = _num(damages[i],0,0,100)
-		if investments is Array and investments.size() == 3:
-			upgrade_investments[i] = int(_num(investments[i],0,0,100000))
-		if not owned[i]:
-			upgrades[i] = 0
-			component_upgrades[i] = {}
-			truck_damage[i] = 0.0
-			truck_wear[i]={}
-			upgrade_investments[i] = 0
-			truck_colors[i] = TRUCKS[i].color
+	var lists: Dictionary = {}
+	for key: String in ["owned","upgrades"]: lists[key] = f.get_value("progress",key,[])
+	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted"]: lists[key] = f.get_value("career",key,[])
+	_empty_garage()
+	for key: String in lists:
+		if not lists[key] is Array: lists[key] = []
+	var at := func(key: String, i: int, fallback: Variant) -> Variant: return lists[key][i] if i < lists[key].size() else fallback
+	for i in TRUCKS.size():
+		owned[i] = i == 0 or _bool(at.call("owned",i,false),false)
+		if not owned[i]: continue
+		upgrades[i] = int(_num(at.call("upgrades",i,0),0,0,MAX_LEVEL))
+		var extras: Variant = at.call("component_upgrades",i,{})
+		if extras is Dictionary:
+			for c: String in COMPONENTS: component_upgrades[i][c] = int(_num(extras.get(c,0),0,0,MAX_LEVEL-int(upgrades[i])))
+		var worn: Variant = at.call("truck_wear",i,{})
+		if worn is Dictionary:
+			for k in WearTruck.WEAR_COMPONENTS: truck_wear[i][k] = _num(worn.get(k,0.0),0,0,100)
+		var color: String = _normalized_color(at.call("truck_colors",i,""))
+		if not color.is_empty(): truck_colors[i] = color
+		truck_damage[i] = _num(at.call("truck_damage",i,0.0),0,0,100)
+		upgrade_investments[i] = int(_num(at.call("upgrade_investments",i,0),0,0,MAX_COINS))
+		var extra_bodies: Variant = at.call("bodies",i,[])
+		if extra_bodies is Array and Fleet.can_change(i):
+			for body: Variant in extra_bodies:
+				if body is String and Fleet.BODIES.has(body) and body != "open" and not bodies[i].has(body): bodies[i].append(body)
+		var on: Variant = at.call("fitted",i,"")
+		if on is String and has_body(i,on): fitted[i] = on
 	completed = int(_num(f.get_value("progress","completed",0),0,0,MAX_COINS))
-	selected_truck = int(_num(f.get_value("progress","selected_truck",0),0,0,2))
+	selected_truck = int(_num(f.get_value("progress","selected_truck",0),0,0,TRUCKS.size()-1))
 	if not owned[selected_truck]: selected_truck = 0
 	selected_contract = int(_num(f.get_value("progress","selected_contract",0),0,0,CONTRACTS.size()-1))
-	best_distance = _num(f.get_value("progress","best_distance",0.0),0,0,10000)
+	best_distance = _num(f.get_value("progress","best_distance",0.0),0,0,MAX_TRIP)
 	# Migrate previous progress without awarding old rewards a second time.
 	xp = int(_num(f.get_value("career","xp",completed*75),completed*75,0,MAX_COINS))
 	stats = _default_stats()
@@ -196,6 +197,15 @@ func load_progress() -> void:
 	if saved_journeys is Dictionary:
 		for key in saved_journeys:
 			if key is String and valid_journey_id(key): completed_journeys[key] = true
+	recent_pairs = []
+	var pairs: Variant = f.get_value("career","recent_pairs",[])
+	if pairs is Array:
+		for pair: Variant in pairs.slice(0,Jobs.REMEMBER): if pair is String and pair.length() < 40: recent_pairs.append(pair)
+	done_jobs = []
+	var jobs_done: Variant = f.get_value("career","done_jobs",[])
+	if jobs_done is Array:
+		for one: Variant in jobs_done.slice(0,DONE_LIMIT):
+			if one is Dictionary: done_jobs.append({"type":str(one.get("type","")).left(20),"cargo":str(one.get("cargo","")).left(40),"distance":_num(one.get("distance",0.0),0,0,MAX_TRIP),"kg":_num(one.get("kg",0.0),0,0,15000)})
 	achievements = []
 	var saved_achievements: Variant = f.get_value("career","achievements",[])
 	if saved_achievements is Array:
@@ -218,7 +228,7 @@ func save_progress() -> Error:
 	f.set_value("meta","version",SAVE_VERSION)
 	for key in ["coins","owed","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
 		f.set_value("progress",key,get(key))
-	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys"]:
+	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","recent_pairs","done_jobs"]:
 		f.set_value("career",key,get(key))
 	for key in ["quality","control_size","control_opacity","steering_sensitivity","difficulty","traffic_density","fuel_sim","vehicle_damage","cargo_damage","steering_assist"]:
 		f.set_value("settings",key,get(key))
@@ -230,16 +240,14 @@ func save_progress() -> Error:
 	if result != OK: DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
 	return result
 
+func _empty_garage() -> void:
+	owned = _fill(false,true); upgrades = _fill(0); component_upgrades = _fill({}); truck_damage = _fill(0.0); truck_wear = _fill({}); upgrade_investments = _fill(0); bodies = _fill([])
+	truck_colors = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color)); fitted = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
+
 func reset_career() -> Error:
 	coins = 400
 	owed = 0
-	owned = [true,false,false]
-	upgrades = [0,0,0]
-	component_upgrades = [{},{},{}]
-	truck_colors = ["#e6ab53","#5289af","#b86c51"]
-	truck_damage = [0.0,0.0,0.0]
-	truck_wear=[{},{},{}]
-	upgrade_investments = [0,0,0]
+	_empty_garage(); recent_pairs = []; done_jobs = []
 	completed = 0
 	selected_truck = 0
 	selected_contract = 0
@@ -251,8 +259,30 @@ func reset_career() -> Error:
 	stats = _default_stats()
 	return save_progress()
 
-func can_start() -> bool:
-	return _valid_truck(selected_truck) and _valid_contract(selected_contract) and owned[selected_truck] and float(truck_damage[selected_truck]) < 100.0 and capacity(selected_truck) >= int(CONTRACTS[selected_contract].cargo_kg)
+func can_start(job: Dictionary = {}) -> bool:
+	if not _valid_truck(selected_truck) or not owned[selected_truck] or float(truck_damage[selected_truck]) >= 100.0: return false
+	if job.is_empty() and not _valid_contract(selected_contract): return false
+	var c: Dictionary = CONTRACTS[selected_contract] if job.is_empty() else job
+	return capacity(selected_truck) >= int(c.cargo_kg) and Fleet.carries(body(selected_truck),str(c.cargo),str(c.get("body","")))
+
+## The body on the truck now. It decides which goods fit.
+func body(i: int) -> String: return str(fitted[i]) if _valid_truck(i) else "open"
+
+func has_body(i: int, name: String) -> bool:
+	return _valid_truck(i) and (name == str(TRUCKS[i].body) or bodies[i].has(name))
+
+func buy_body(i: int, name: String) -> bool:
+	if not _valid_truck(i) or not owned[i] or not Fleet.BODIES.has(name) or not Fleet.can_change(i) or has_body(i,name): return false
+	var price: int = Fleet.body_price(i,name)
+	if coins < price: return false
+	_spend(price); bodies[i].append(name); fitted[i] = name
+	save_progress()
+	return true
+
+func fit_body(i: int, name: String) -> bool:
+	if not _valid_truck(i) or not owned[i] or not has_body(i,name): return false
+	fitted[i] = name; save_progress()
+	return true
 
 func component_level(i: int, component: String) -> int:
 	if not _valid_truck(i) or not COMPONENTS.has(component): return 0
@@ -260,11 +290,14 @@ func component_level(i: int, component: String) -> int:
 
 func capacity(i: int) -> int:
 	if not _valid_truck(i): return 0
-	return roundi(float(TRUCKS[i].capacity_kg) * (1.0 + 0.10 * float(component_level(i,"cargo_capacity"))))
+	return roundi(float(TRUCKS[i].capacity_kg)*body_room(i)*(1.0+0.10*float(component_level(i,"cargo_capacity"))))
+
+## A heavier body than the one the truck was sold with leaves less room for goods.
+func body_room(i: int) -> float: return 1.0 if body(i) == str(TRUCKS[i].body) else float(Fleet.BODIES[body(i)].room)
 
 func component_price(i: int, component: String) -> int:
 	if not _valid_truck(i) or not COMPONENTS.has(component): return 0
-	return int(COMPONENT_BASE_PRICE[component]) + component_level(i,component)*110 + i*35
+	return int(COMPONENT_BASE_PRICE[component]) + component_level(i,component)*110 + Fleet.frame(i)*35
 
 func truck_catalog() -> Array:
 	var result: Array = []
@@ -274,6 +307,8 @@ func truck_catalog() -> Array:
 		t.capacity_kg = capacity(i)
 		t.upgrade_price = upgrade_price(i)
 		t.owned = bool(owned[i])
+		t.body = body(i); t.can_change_body = Fleet.can_change(i); t.body_name = str(Fleet.BODIES[body(i)].name)
+		t.bodies = Fleet.BODIES.keys().map(func(b: String) -> Dictionary: return {"id":b,"name":str(Fleet.BODIES[b].name),"owned":has_body(i,b),"on":b==body(i),"price":Fleet.body_price(i,b),"kg":roundi(float(TRUCKS[i].capacity_kg)*(1.0 if b==str(TRUCKS[i].body) else float(Fleet.BODIES[b].room)))})
 		t.color = str(truck_colors[i])
 		t.colors = COLORS.duplicate()
 		t.damage = float(truck_damage[i])
@@ -342,6 +377,7 @@ func sell(i: int) -> bool:
 	truck_damage[i] = 0.0
 	truck_wear[i]={}
 	upgrade_investments[i] = 0
+	bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
 	truck_colors[i] = TRUCKS[i].color
 	if selected_truck == i: selected_truck = 0
 	stats["total_sold"] = int(stats["total_sold"])+1
@@ -380,7 +416,7 @@ func upgrade_component(i: int, component: String) -> bool:
 
 func upgrade_stats(i: int) -> Dictionary:
 	if not _valid_truck(i): return {}
-	var result: Dictionary = {"level":int(upgrades[i]),"color":str(truck_colors[i])}
+	var result: Dictionary = {"level":int(upgrades[i]),"color":str(truck_colors[i]),"body":body(i),"body_room":body_room(i)}
 	for c: String in COMPONENTS:
 		result[c] = float(component_level(i,c))
 	return result
@@ -455,7 +491,7 @@ func has_completed_journey(id: String) -> bool:
 	return not id.is_empty() and completed_journeys.has(id)
 
 func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, manifest: Dictionary = {}, job: Dictionary = {}) -> Dictionary:
-	if not _valid_contract(contract_idx): return {"total":0}
+	if job.is_empty() and not _valid_contract(contract_idx): return {"total":0}
 	var c: Dictionary = CONTRACTS[contract_idx] if job.is_empty() else job
 	var base: float = float(c.reward)
 	var cargo_factor: float = clampf(_num(condition,0.0,0,100)/100.0,0.15,1.0)
@@ -497,8 +533,8 @@ func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: 
 func calculate_reward(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float) -> int:
 	return int(reward_breakdown(contract_idx,condition,damage,fuel,elapsed).get("total",0))
 
-func complete_detailed(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, distance: float = 0.0, journey_id: String = "", manifest: Dictionary = {}) -> Dictionary:
-	if not _valid_contract(contract_idx):
+func complete_detailed(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, distance: float = 0.0, journey_id: String = "", manifest: Dictionary = {}, job: Dictionary = {}) -> Dictionary:
+	if job.is_empty() and not _valid_contract(contract_idx):
 		return {"ok":false,"reward":0,"reason":"invalid_contract"}
 	if not journey_id.is_empty() and not valid_journey_id(journey_id):
 		return {"ok":false,"reward":0,"reason":"invalid_journey_id"}
@@ -506,12 +542,12 @@ func complete_detailed(contract_idx: int, condition: float, damage: float, fuel:
 		return {"ok":false,"reward":0,"reason":"already_completed"}
 	if not is_finite(distance) or distance < 0.0:
 		return {"ok":false,"reward":0,"reason":"invalid_distance"}
-	var c: Dictionary = CONTRACTS[contract_idx]
+	var c: Dictionary = CONTRACTS[contract_idx] if job.is_empty() else job
 	var planned: float = float(c.distance)
 	if (not journey_id.is_empty() or distance > 0.0) and distance < planned - 35.0:
 		return {"ok":false,"reward":0,"reason":"route_incomplete"}
 	var driven: float = planned if distance <= 0.0 else minf(distance,planned)
-	var breakdown: Dictionary = reward_breakdown(contract_idx,condition,damage,fuel,elapsed,multiplier,manifest)
+	var breakdown: Dictionary = reward_breakdown(contract_idx,condition,damage,fuel,elapsed,multiplier,manifest,job)
 	var reward: int = int(breakdown.total)
 	var xp_earned: int = maxi(10,roundi((35.0+driven/70.0+float(c.difficulty)*20.0) * float(breakdown.multiplier) * float(breakdown.cargo_factor)))
 	var previous_level: int = level()
@@ -533,11 +569,15 @@ func complete_detailed(contract_idx: int, condition: float, damage: float, fuel:
 	if _valid_truck(selected_truck) and owned[selected_truck]:
 		truck_damage[selected_truck] = maxf(float(truck_damage[selected_truck]),_num(damage,0,0,100))
 	var result: Dictionary = {
-		"contract_idx":contract_idx,"contract":str(c.name),"truck_id":selected_truck,"truck":str(TRUCKS[clampi(selected_truck,0,2)].name),
+		"contract_idx":contract_idx,"contract":str(c.name),"truck_id":selected_truck,"truck":str(TRUCKS[clampi(selected_truck,0,TRUCKS.size()-1)].name),
 		"distance_m":driven,"cargo_kg":float(manifest.get("delivered_kg",c.cargo_kg)),"cargo_condition":_num(condition,0,0,100),"damage":_num(damage,100,0,100),
 		"fuel":_num(fuel,0,0,100),"elapsed":_num(elapsed,0,0,604800),"reward":reward,"xp_earned":xp_earned,
 		"completed_at":int(Time.get_unix_time_from_system()),"journey_id":journey_id,"breakdown":breakdown.duplicate(true)
 	}
+	if not job.is_empty():
+		result.contract_idx = -1; result.region = int(job.get("region",0)); result.type = str(job.get("type",""))
+		done_jobs.push_front({"type":str(job.get("type","")),"cargo":str(job.cargo),"distance":planned,"kg":float(job.cargo_kg)})
+		while done_jobs.size() > DONE_LIMIT: done_jobs.pop_back()
 	history.push_front(result)
 	while history.size() > HISTORY_LIMIT: history.pop_back()
 	var newly: Array = _check_achievements()
@@ -558,13 +598,14 @@ func complete(contract_idx: int, condition: float, damage: float, fuel: float, e
 	return int(complete_detailed(contract_idx,condition,damage,fuel,elapsed).get("reward",0))
 
 func _validate_history(item: Dictionary) -> Dictionary:
-	var idx: int = int(_num(item.get("contract_idx",-1),-1,-1,CONTRACTS.size()-1))
-	if not _valid_contract(idx): return {}
-	var c: Dictionary = CONTRACTS[idx]
-	var truck_idx: int = int(_num(item.get("truck_id",0),0,0,2))
+	# A mission keeps its own name; a fixed job takes the name in the list.
+	var idx: int = int(_num(item.get("contract_idx",-2),-2,-2,CONTRACTS.size()-1))
+	if idx == -2 or (idx == -1 and not item.get("contract","") is String): return {}
+	var c: Dictionary = CONTRACTS[idx] if idx >= 0 else {"name":str(item.get("contract","")).left(80),"cargo_kg":_num(item.get("cargo_kg",0),0,0,15000)}
+	var truck_idx: int = int(_num(item.get("truck_id",0),0,0,TRUCKS.size()-1))
 	return {
 		"contract_idx":idx,"contract":str(c.name),"truck_id":truck_idx,"truck":str(TRUCKS[truck_idx].name),
-		"distance_m":_num(item.get("distance_m",0),0,0,10000),"cargo_kg":_num(item.get("cargo_kg",c.cargo_kg),float(c.cargo_kg),0,float(c.cargo_kg)),
+		"region":int(_num(item.get("region",0),0,0,9)),"distance_m":_num(item.get("distance_m",0),0,0,MAX_TRIP),"cargo_kg":_num(item.get("cargo_kg",c.cargo_kg),float(c.cargo_kg),0,float(c.cargo_kg)),
 		"cargo_condition":_num(item.get("cargo_condition",0),0,0,100),"damage":_num(item.get("damage",0),0,0,100),
 		"fuel":_num(item.get("fuel",0),0,0,100),"elapsed":_num(item.get("elapsed",0),0,0,604800),
 		"reward":int(_num(item.get("reward",0),0,0,100000)),"xp_earned":int(_num(item.get("xp_earned",0),0,0,100000)),
@@ -577,7 +618,7 @@ func _check_achievements() -> Array:
 	var unlocked: Array = []
 	var owned_count: int = 0
 	var maxed: bool = false
-	for i in range(3):
+	for i in TRUCKS.size():
 		if owned[i]:
 			owned_count += 1
 			for c: String in COMPONENTS:

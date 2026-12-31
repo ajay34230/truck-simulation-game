@@ -338,7 +338,7 @@ func _home_camera() -> void:
 	var basis: Basis = truck.global_transform.basis
 	var forward: Vector3 = -basis.z.normalized()
 	var right: Vector3 = basis.x.normalized()
-	var reach: float = 1.0+0.28*float(truck.model_id)
+	var reach: float = 1.0+0.28*float(truck.frame)
 	camera.global_position = truck.global_position + (forward*5.6 + right*3.6)*reach + Vector3.UP*2.0*reach
 	camera.look_at(truck.global_position+Vector3.UP*1.05*reach,Vector3.UP)
 
@@ -348,7 +348,7 @@ func _garage_camera() -> void:
 	var forward: Vector3 = -basis.z.normalized()
 	var right: Vector3 = basis.x.normalized()
 	# Aim beside the truck so it stands in the free area left of the work panel.
-	var reach: float = 1.0+0.22*float(truck.model_id)
+	var reach: float = 1.0+0.22*float(truck.frame)
 	camera.global_position = origin + (forward*6.4 + right*6.4)*reach + Vector3.UP*3.4*reach
 	camera.look_at(origin+Vector3.UP*0.4,Vector3.UP)
 	var screen_right: Vector3 = camera.global_transform.basis.x
@@ -1538,7 +1538,7 @@ func _update_camera(delta: float, snap: bool) -> void:
 			look = look.rotated(look.cross(Vector3.UP).normalized(),camera_pitch)
 			target = wanted + look * 22.0
 		2:
-			wanted = center + Vector3.UP * 1.0 + ahead * (2.5 + float(truck.model_id) * 0.9)
+			wanted = center + Vector3.UP * 1.0 + ahead * (2.5 + float(truck.frame) * 0.9)
 			target = wanted + ahead * 30.0 + Vector3.UP * 0.2
 		3:
 			wanted = center + Vector3.UP * 8.5 - ahead * 16.0 + side * 5.0

@@ -527,11 +527,8 @@ func update_stream(s: float) -> void:
 			_fill_chunk(chunk_index,chunk,spread)
 			if not spread: _apply_chunk_quality(chunk)
 
-## Chunks that are still being built, piece by piece.
-func pieces_waiting() -> int:
-	var n: int = _building.size()
-	for other: MountainWorld in _others.values(): n += other._building.size()
-	return n
+## Chunks of this road that are still being built, piece by piece. Every road counts its own.
+func pieces_waiting() -> int: return _building.size()
 
 func _build_next_piece() -> void:
 	if _building.is_empty():
