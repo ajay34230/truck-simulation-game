@@ -46,9 +46,9 @@ func pad_action_for(code: int, current: Dictionary) -> String:
 const COMMON := [
 	"steering_mode","reverse_mode","steering_sensitivity","left_handed","steering_assist",
 	"preset","auto_optimize","battery_saver","brightness","fps_limit",
-	"master_volume","music_volume","mute",
+	"master_volume","music_source","music_volume","mute",
 	"driving_style","difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
-	"language","text_size","default_camera","minimap_visible","hud_hide"
+	"language","text_size","default_camera","minimap_visible","outside_mirrors","hud_hide"
 ]
 
 func is_common(key: String) -> bool:
@@ -92,7 +92,8 @@ func _build_schema() -> void:
 		]},
 		{"id":"audio","title":"Sound","description":"Volume of the game.","note":"","options":[
 			_slider("master_volume","Main volume","All game sound.",1.0,0.0,1.0,0.05,"percent"),
-			_slider("music_volume","Music","Calm road music, made for this game.",0.5,0.0,1.0,0.05,"percent"),
+			_choice("music_source","Music from","The game, your own songs, or your phone's music app playing by itself.",0,_choices(["Game","My songs","Music app"])),
+			_slider("music_volume","Music","How loud the music is.",0.5,0.0,1.0,0.05,"percent"),
 			_bool("mute","Mute","Turns all sound off.",false),
 			_slider("engine_volume","Engine","Truck motor sound.",0.8,0.0,1.0,0.05,"percent"),
 			_slider("horn_volume","Horn","Truck horn sound.",0.8,0.0,1.0,0.05,"percent"),
@@ -123,6 +124,7 @@ func _build_schema() -> void:
 		]},
 		{"id":"hud","title":"Driving screen","description":"What you see while driving.","note":"","options":[
 			_bool("minimap_visible","Small map","Shows the road and your truck.",true),
+			_bool("outside_mirrors","Side mirrors","Two small mirrors in the outside view.",true),
 			_bool("hud_hide","Hide the gauges","Clean view. Buttons and pause stay.",false),
 			_slider("hud_opacity","Gauge visibility","How solid the gauges look.",1.0,0.35,1.0,0.05,"percent"),
 			_bool("fuel_visible","Fuel","Shows the fuel bar.",true),

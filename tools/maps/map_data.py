@@ -121,3 +121,9 @@ R = [
 # stand at the turning bays that have no junction.
 TRUNK = [["pump","feed_mill","milk_plant","house"],["feed_mill","milk_plant","house","pump"],[],["feed_mill","milk_plant","dairy"],
  ["feed_mill","milk_plant","dairy","house"],["pump","house"],["feed_mill","milk_plant","pump"],["feed_mill","milk_plant","dairy"],[],["pump","feed_mill","milk_plant","house"]]
+
+# Roads to the next and to the previous region. The last place is the gate at their end.
+_NAME = [("Mountain Highway","पहाड़ राजमार्ग"),("Desert Highway","रेगिस्तान राजमार्ग"),("City Highway","महानगर राजमार्ग"),("Forest Highway","वन राजमार्ग"),("Snow Highway","हिम राजमार्ग"),
+         ("Village Highway","ग्राम राजमार्ग"),("Coast Highway","तट राजमार्ग"),("Canyon Highway","घाटी राजमार्ग"),("Industry Highway","उद्योग राजमार्ग"),("Tropical Highway","उष्ण पहाड़ी राजमार्ग")]
+_LOOK = [("pines","asphalt"),("cactus","asphalt"),("suburb","concrete"),("jungle","gravel"),("snowline","snow"),("village","asphalt"),("palmgrove","asphalt"),("mesas","asphalt"),("warehouses","concrete"),("tea","wet")]
+LINKS = [[(*_NAME[(r + d) % 10], *_LOOK[r], "sweep", ["pump", stop, "gate"]) for d, stop in ((1, "hotel"), (9, "market"))] for r in range(10)]

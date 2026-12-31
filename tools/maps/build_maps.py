@@ -10,7 +10,7 @@ end (check). Nothing here runs on the phone; the game only reads scripts/maps/ma
 import base64, heapq, json, math, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from map_data import R, TRUNK
+from map_data import R, TRUNK, LINKS
 
 STEP = 20.0          # stored spacing; the game makes 5 m samples from it
 CELL = 30.0
@@ -60,6 +60,7 @@ class Road:
         s.places = []
         s.bridge = None
         s.name = name
+        s.gate = -1
         s.h = headings(pts)
     def at(s, m):
         i = int(np.clip(round(m / 5), 0, len(s.p) - 1)); return s.p[i]
@@ -76,7 +77,7 @@ class Region:
         pad = np.vstack([np.repeat(z[:1], k, 0) + 0, z, np.repeat(z[-1:], k, 0)])
         c = np.cumsum(np.vstack([np.zeros((1, 3)), pad]), 0)
         g.axis = (c[2 * k:-1] - c[:-2 * k - 1])[: len(z)] / (2 * k)
-        lo = z.min(0)[:2] - 2300; hi = z.max(0)[:2] + 2300
+        room = np.array([2300, 5200]); lo = z.min(0)[:2] - room; hi = z.max(0)[:2] + room
         g.lo = lo; g.n = np.ceil((hi - lo) / CELL).astype(int)
         gx, gz = np.meshgrid(np.arange(g.n[0]), np.arange(g.n[1]), indexing="ij")
         g.cells = np.stack([gx, gz], -1) * CELL + lo + CELL / 2
@@ -129,6 +130,11 @@ class Region:
         d = np.hypot(g.cells[..., 0] - p[0], g.cells[..., 1] - p[1])
         far = np.hypot(g.cells[..., 0] - start[0], g.cells[..., 1] - start[1])
         v = np.where((d < reach) & (g.near > 110), np.minimum(g.near, 230) - d * .2 - np.abs(far - 760) * .5, -1e9); return g.cells[np.unravel_index(np.argmax(v), v.shape)]
+
+    def snap(g, p):
+        """The nearest cell with room round it."""
+        d = np.hypot(g.cells[..., 0] - p[0], g.cells[..., 1] - p[1]); d[g.near < 125] = 1e9; d[:3] = d[-3:] = 1e9; d[:, :3] = d[:, -3:] = 1e9
+        return g.cells[np.unravel_index(np.argmin(d), d.shape)]
 
     def noise(g, seed, scale=7):
         r = np.random.default_rng(seed); m = r.random((g.n[0] // scale + 3, g.n[1] // scale + 3))
@@ -191,13 +197,13 @@ class Region:
             if (d[away > 95] < MIN_CLEAR).any() or (d < np.minimum(MIN_CLEAR, away * .55 - 6)).any(): return "too near " + (o.name[0] if o.name else "main")
         return full
 
-    def spot(g, road, frac, side, near=.16):
+    def spot(g, road, frac, side, near=.16, taken=()):
         """A straight place on a road where another road can join it, away from others."""
         best = None
-        for m in np.arange(max(170, (frac - near) * road.len), min(road.len - 170, (frac + near) * road.len), 5):
-            if any(abs(m - j[0]) < 230 for j in road.joins): continue
+        for m in np.arange(math.ceil(max(170, (frac - near) * road.len) / 5) * 5, min(road.len - 170, (frac + near) * road.len), 5):
+            if any(abs(m - j[0]) < 230 for j in road.joins) or any(q is not None and abs(m - q) < 235 for q in taken): continue
             i = int(m / 5); w = road.h[i - 9:i + 10]; dev = np.abs(w - road.h[i]).max()
-            if dev > math.radians(9): continue
+            if dev > math.radians(9) or np.abs(road.p[i - 7:i + 8, 2] - road.p[i, 2]).max() > .03: continue
             out = road.p[i, :2] + right(road.fwd(m)) * side * 90
             c = ((out - g.lo) / CELL).astype(int)
             if g.near[tuple(c)] < 70: continue
@@ -223,12 +229,13 @@ class Region:
         if abs(gr[:-1].sum() * 5 - (y1 - y0)) > .2: return None
         return y0 + np.concatenate([[0], np.cumsum(gr[:-1] * 5)])
 
-    def add(g, name, frm, to, via, pads, tries=48):
+    def add(g, name, frm, to, via, pads, tries=48, least=0):
         """frm/to: ("T", bay order, side) or (road index, fraction, side). pads: wanted joins on it."""
         def end(e):
             if e is None: return None
             if e[0] == "T":
                 m, h = g.t["bays"][e[1]]; road = g.trunk
+            elif e[0] == "P": road, m = g.roads[e[1]], e[3]
             else:
                 road = g.roads[e[0]]; m = g.spot(road, e[1], e[2])
                 if m is None: return "no"
@@ -240,15 +247,17 @@ class Region:
             seed = 1000 * g.id + 97 * len(g.roads) + n * 7919
             if n % 12 == 0:
                 pts = [g.point(*v) for v in via]
-                if b is None: pts[-1] = g.room(pts[-1], a[0])
+                if b is None and not least: pts[-1] = g.room(pts[-1], a[0])
+                if least: pts = [g.snap(p) for p in pts]
                 mid = g.ways(a, b, pts, seed)
             if mid is None: why.append("no way"); break
             r = g.lay(a, b, mid, name[4], seed)
             if isinstance(r, str): why.append(r); continue
             f = fine(r)
-            if (len(f) - 1) * 5 < (640 if b is None else 520): why.append("short"); continue
+            if (len(f) - 1) * 5 < (least or (640 if b is None else 520)): why.append("short"); continue
             road = Road(np.column_stack([f, np.zeros(len(f))]), name)
-            ok = [g.spot(road, *p) for p in pads]
+            ok = []
+            for p in pads: ok.append(g.spot(road, *p, taken=ok))
             if any(o is None for o in ok): why.append("pads"); continue
             flats = [(0, 45), (road.len, 45 if b else 70)] + [(o, PAD) for o in ok]
             y0 = a[2].at(a[3])[2]; y1 = b[2].at(b[3])[2] if b else None
@@ -257,6 +266,7 @@ class Region:
             # Stored line carries the height too.
             road.p[:, 2] = y; s = np.linspace(0, len(f) - 1, len(r))
             road.line = np.column_stack([r, np.interp(s, np.arange(len(f)), y)])
+            road.spare = [(m, p[1]) for m, p in zip(ok, pads)][1:] if len(pads) == 3 else []
             g.roads.append(road); road.flats = flats; g.mark(road)
             i = len(g.roads) - 1
             a[2].joins.append((a[3], a[4], i, 0)); road.start = (g.roads.index(a[2]), a[3], a[4])
@@ -272,8 +282,11 @@ def layouts(bays, region, attempt):
     w1 = j.uniform(480, 640); w2 = w1 + j.uniform(420, 560)
     return a, b, c, w1, w2, j
 
+START = {0: 120}   # the first layout that works, where the early ones fail
+
 def build(t, log):
-    for attempt in range(120):
+    first = int(os.environ.get("FIRST_TRY", START.get(t["region"], 0)))
+    for attempt in range(first, first + 120):
         g = Region(t); bays = list(range(len(t["bays"]))); L = t["length"]; u = lambda k: t["bays"][k][0] / L
         ok = True; names = R[g.id]
         sides = [(1, names[:5]), (-1, names[5:])]
@@ -281,7 +294,7 @@ def build(t, log):
         for side, nm in sides:
             first = len(g.roads)
             j = np.random.default_rng(g.id * 10 + attempt * 1000 + (side + 1))
-            w1 = j.uniform(450, 640) + (130 if g.id == 5 else 0); w2 = w1 + j.uniform(400, 560); w3 = w2 + j.uniform(520, 800); v = lambda x: x * side
+            w1 = j.uniform(450, 640) + (130 if g.id in (2, 5, 8) else 0); w2 = w1 + j.uniform(400, 560); w3 = w2 + j.uniform(520, 800); v = lambda x: x * side
             pick = sorted(j.choice(bays, 3, replace=False)) if len(bays) > 3 else bays
             if g.id == 6:
                 k = sorted(j.choice(bays, 6, replace=False))
@@ -300,7 +313,7 @@ def build(t, log):
                 # Loop beside the main road, a road across its middle, an outer road, two lanes.
                 plan = [(0, ("T", a, side), ("T", c, side), [(u(a) + .05, v(w1)), (mid, v(w1 + j.uniform(-90, 90))), (u(c) - .05, v(w1))], [(.2, side), (.34, -side), (.5, -side), (.8, side)]),
                         (1, ("T", b, side), (first, .5, -side), [], []),
-                        (2, (first, .2, side), (first, .8, side), [(mid - (u(c) - u(a)) * .22, v(w2)), (mid, v(w2 + j.uniform(0, 150))), (mid + (u(c) - u(a)) * .22, v(w2))], [(.5, side)]),
+                        (2, (first, .2, side), (first, .8, side), [(mid - (u(c) - u(a)) * .22, v(w2)), (mid, v(w2 + j.uniform(0, 150))), (mid + (u(c) - u(a)) * .22, v(w2))], [(.5, side)] + ([(.17, side), (.83, side)] if len(bays) == 3 else [])),
                         (3, (first, .34, -side), None, [((u(a) + u(b)) / 2 + .01, v(w1 * .5))], []),
                         (4, (first + 2, .5, side), None, [(mid + j.uniform(-.12, .12), v(w3))], [])]
             for k, frm, to, via, pads in plan:
@@ -308,10 +321,37 @@ def build(t, log):
                 if isinstance(got, str): ok = False; log(f"  region {g.id} try {attempt}: {nm[k][0]}: {got}"); break
             if not ok: break
         if ok:
+            ok = links(g, attempt, log)
+        if ok:
             g.missing = 0; g.list = places(g)
             if g.missing == 0: return g
             log(f"  region {g.id} try {attempt}: places missing")
     raise SystemExit(f"region {t['region']}: no map found")
+
+def links(g, attempt, log):
+    """Two long roads to the neighbouring regions. With them a map takes 20 minutes or more to cross."""
+    j = np.random.default_rng(g.id * 31 + attempt); bays = g.t["bays"]; L = g.t["length"]
+    want = max(3000, (15800 - .8 * L) / 2)
+    for tail, name in zip((1, 0), LINKS[g.id]):
+        why = []; done = False; starts = []
+        for bay in (range(len(bays) - 1, max(-1, len(bays) - 4), -1) if tail else range(min(3, len(bays)))):
+            starts += [(("T", bay, sd), sd) for sd in ((-1,) if g.id == 6 else (1, -1)) if not any(m == bays[bay][0] and s == sd for m, s, _, _ in g.trunk.joins)]
+        spare = [(float(r.at(m)[1]) * (1 if tail else -1), i, m, sd) for i, r in enumerate(g.roads[1:11], 1) for m, sd in r.spare if not any(abs(q[0] - m) < 200 for q in r.joins)]
+        starts = [(("P", i, sd, m), 1 if i < 6 else -1) for _, i, m, sd in sorted(spare)] + starts
+        # Else straight on across a junction of two side roads, the nearest to that end first.
+        cross = [(float(g.roads[i].at(m)[1]) * (1 if tail else -1), i, m, -sd) for i in range(1, 11) for m, sd, _, _ in g.roads[i].joins if not any(q[0] == m and q[1] == -sd for q in g.roads[i].joins)]
+        starts += [(("P", i, sd, m), 1 if i < 6 and g.id != 6 else -1) for _, i, m, sd in sorted(cross)]
+        for frm, side in starts:
+            for swing in (720, 560):
+                if done: break
+                way = 1 if tail else -1; edge = 1.0 if tail else 0.0; via = [] if g.id == 6 else [(edge - way * .02, side * j.uniform(330, 480))]
+                for k in range(math.ceil(want / math.hypot(850, 2 * swing)) + (g.id == 6)):
+                    via.append((edge + way * 850 / L * (k + .55), side * swing * (1 if k % 2 == 0 else -1) * j.uniform(.85, 1.1) if g.id != 6 else -(300 + (swing * 1.7 if k % 2 == 0 else 0))))
+                got = g.add(name, frm, None, via, [], tries=24, least=want * .85)
+                if isinstance(got, str): why.append(got)
+                else: done = True; g.roads[got].gate = (g.id + (1 if tail else 9)) % 10
+        if not done: log(f"  region {g.id} try {attempt}: {name[0]}: {why[:4]}"); return False
+    return True
 
 def places(g):
     """Puts each place beside its road, on a level and nearly straight stretch."""
@@ -376,9 +416,9 @@ def write(g, pl, folder):
          "## start and end: [road, metres along it, side], or [] where the road ends at a place.", "const ROADS: Array[Dictionary] = ["]
     for r in g.roads[1:]:
         n = r.name; e = r.end
-        o.append('\t{"name":"%s","hi":"%s","scenery":"%s","surface":"%s","bends":"%s","length":%d,"start":[%d,%d,%d],"end":%s,"bridge":%d,"line":"%s"},' % (n[0], n[1], n[2], n[3], n[4], r.len, *r.start, "[%d,%d,%d]" % e if e else "[]", r.bridge or -1, pack(r.line)))
+        o.append('\t{"name":"%s","hi":"%s","scenery":"%s","surface":"%s","bends":"%s","length":%d,"start":[%d,%d,%d],"end":%s,"bridge":%d,"gate":%d,"line":"%s"},' % (n[0], n[1], n[2], n[3], n[4], r.len, *r.start, "[%d,%d,%d]" % e if e else "[]", r.bridge or -1, r.gate, pack(r.line)))
     o[-1] = o[-1][:-1]; o += ["]", "## [kind, road (0 = the old main road), metres along it, side]", "const PLACES: Array[Array] = ["]
-    o += ['\t["%s",%d,%d,%d]%s' % (k, r, m, s, "," if i < len(pl) - 1 else "") for i, (k, r, m, s) in enumerate(pl)] + ["]", ""]
+    o += ['\t["%s",%d,%d,%d]%s' % (k, r, m, s, "," if i < len(pl) - 1 else "") for i, (k, r, m, s) in enumerate(pl)] + ["]", "## The old main road, for menus and missions. The world builds the same road itself.", 'const MAIN: String = "%s"' % pack(g.trunk.p[::4]), ""]
     open(os.path.join(folder, "map_%d.gd" % g.id), "w").write("\n".join(o))
 
 def picture(g, pl, path):

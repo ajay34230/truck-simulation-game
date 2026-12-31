@@ -8,9 +8,13 @@ const SECURING := {"unsecured":0.0,"rope":0.14,"straps":0.36,"chains":0.48,"net"
 const STRETCH := {"rope":[1.7,0.35],"straps":[1.0,0.50],"chains":[0.5,0.70],"net":[1.2,0.45]}
 # item kg, fragility, friction on the deck, usual tie-down, harm from rain 0..1, centre of gravity above the usual height (m)
 const PROFILES := {
-	"Food supplies":[25.0,0.48,0.42,"straps",0.70,0.0],"Medical supplies":[20.0,0.8,0.39,"straps",0.90,0.0],"Vegetables and fruits":[20.0,0.72,0.42,"net",0.20,0.0],"Agricultural products":[30.0,0.36,0.56,"rope",0.50,-0.05],"Construction materials":[50.0,0.22,0.55,"straps",0.40,-0.10],"Industrial machinery":[240.0,0.32,0.28,"chains",0.15,-0.08],"Industrial components":[50.0,0.52,0.32,"chains",0.35,-0.05],"Furniture":[50.0,0.52,0.38,"straps",0.70,0.12],"Glass products":[20.0,1.0,0.38,"straps",0.0,0.05],"Wooden logs":[90.0,0.22,0.31,"chains",0.05,0.0],"Water containers":[30.0,0.25,0.35,"straps",0.0,0.0],"Electronics":[20.0,0.9,0.42,"container",0.95,0.0],"Liquid tankers":[200.0,0.12,0.42,"container",0.0,0.05],"Drinking water":[50.0,0.12,0.42,"container",0.0,0.05]
+	"Food supplies":[25.0,0.48,0.42,"straps",0.70,0.0],"Medical supplies":[20.0,0.8,0.39,"straps",0.90,0.0],"Vegetables and fruits":[20.0,0.72,0.42,"net",0.20,0.0],"Agricultural products":[30.0,0.36,0.56,"rope",0.50,-0.05],"Construction materials":[50.0,0.22,0.55,"straps",0.40,-0.10],"Industrial machinery":[240.0,0.32,0.28,"chains",0.15,-0.08],"Industrial components":[50.0,0.52,0.32,"chains",0.35,-0.05],"Furniture":[50.0,0.52,0.38,"straps",0.70,0.12],"Glass products":[20.0,1.0,0.38,"straps",0.0,0.05],"Wooden logs":[90.0,0.22,0.31,"chains",0.05,0.0],"Water containers":[30.0,0.25,0.35,"straps",0.0,0.0],"Electronics":[20.0,0.9,0.42,"container",0.95,0.0],"Liquid tankers":[200.0,0.12,0.42,"container",0.0,0.05],"Drinking water":[50.0,0.12,0.42,"container",0.0,0.05],
+	# Goods of the missions.
+	"Milk":[100.0,0.15,0.42,"container",0.0,0.05],"Fuel":[100.0,0.10,0.42,"container",0.0,0.05],"Animal feed":[40.0,0.20,0.55,"rope",0.70,-0.05],"Logs":[90.0,0.20,0.31,"chains",0.05,0.0],"Grass":[15.0,0.10,0.60,"net",0.30,0.15],"Fertiliser":[50.0,0.20,0.55,"rope",0.80,-0.05],"Firewood":[20.0,0.12,0.50,"net",0.30,0.0],"Books":[12.0,0.30,0.45,"straps",0.95,0.0],"Cement":[50.0,0.25,0.55,"straps",0.95,-0.10],"Bricks":[40.0,0.35,0.60,"net",0.05,-0.10],
+	"Coal":[60.0,0.05,0.70,"container",0.05,-0.05],"Stone":[80.0,0.05,0.65,"container",0.0,-0.08],"Sand":[60.0,0.05,0.70,"container",0.10,-0.08],"Seeds":[25.0,0.25,0.50,"straps",0.90,0.0],"Steel":[120.0,0.10,0.25,"chains",0.10,-0.12],"Wood":[45.0,0.15,0.35,"straps",0.35,0.0],"Fish":[20.0,0.60,0.35,"straps",0.10,0.0],"Grain":[50.0,0.20,0.55,"rope",0.85,0.0],"Vegetables":[20.0,0.72,0.42,"net",0.20,0.0],"Fresh fruit":[15.0,0.80,0.40,"net",0.25,0.0],
+	"Household goods":[30.0,0.55,0.40,"straps",0.70,0.05],"Machinery":[240.0,0.32,0.28,"chains",0.15,-0.08],"Tents and blankets":[15.0,0.12,0.50,"rope",0.60,0.10]
 }
-const TANKS := ["Liquid tankers","Drinking water"]
+const TANKS := ["Liquid tankers","Drinking water","Milk","Fuel"]
 const QUICK_LOADS := ["Food supplies","Furniture","Industrial machinery","Drinking water"]
 const G := 9.81
 const LOOSE := 0.70 # tension below this asks for tightening
@@ -295,7 +299,7 @@ static func validate(data: Variant,name: String,weight: float,route_length: floa
 		for key in ["s","branch","qty","ruined"]:
 			var val: Variant=p.get(key,null)
 			if not (val is int or val is float) or not is_finite(float(val)):return {}
-		if float(p.s)<0.0 or float(p.s)>route_length or float(p.branch)!=floor(float(p.branch)) or int(p.branch)<0 or int(p.branch)>32 or float(p.qty)!=floor(float(p.qty)) or int(p.qty)<=0 or int(p.qty)>240 or float(p.ruined)!=floor(float(p.ruined)) or int(p.ruined)<0 or int(p.ruined)>int(p.qty):return {}
+		if float(p.s)<0.0 or float(p.s)>route_length or float(p.branch)!=floor(float(p.branch)) or int(p.branch)<0 or int(p.branch)>1300 or float(p.qty)!=floor(float(p.qty)) or int(p.qty)<=0 or int(p.qty)>240 or float(p.ruined)!=floor(float(p.ruined)) or int(p.ruined)<0 or int(p.ruined)>int(p.qty):return {}
 		sum+=int(p.qty)
 	if sum>int(output.lost):return {}
 	output.packets=entries.duplicate(true)

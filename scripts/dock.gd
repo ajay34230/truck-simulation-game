@@ -11,12 +11,14 @@ var items: int = 0
 var total: float = 0.0
 var done: float = 0.0
 
+## yard = how far the yard of a mission's place reaches from the middle of the road, with the
+## sign of its side; the whole yard counts. 0 = the zone lies on the road itself.
 ## Why the truck cannot be served here, or "". Backing in is as good as driving in.
-static func blocked(s: float, spot: float, lateral: float, speed: float, heading: float, branch: int, rolled: bool) -> String:
+static func blocked(s: float, spot: float, lateral: float, speed: float, heading: float, branch: int, rolled: bool, yard: float = 0.0) -> String:
 	if rolled: return "rolled"
 	if branch != 0 or absf(s-spot) > HALF_LENGTH: return "away"
 	if absf(speed) > STILL: return "moving"
-	if absf(lateral) > HALF_WIDTH: return "side"
+	if (absf(lateral) > HALF_WIDTH if yard == 0.0 else (lateral*signf(yard) < -HALF_WIDTH or lateral*signf(yard) > absf(yard))): return "side"
 	return "crooked" if absf(cos(heading)) < 0.80 else ""
 
 ## A job's places in driving order, each with its share of the goods. A job without
@@ -57,6 +59,10 @@ func step(dt: float) -> String:
 	var finished: String = kind
 	done = total; kind = ""
 	return finished
+
+## The player does not want to watch: the job is finished with the next step.
+func skip() -> void:
+	if busy(): done = total
 
 func cancel() -> void:
 	kind = ""; done = 0.0; items = 0

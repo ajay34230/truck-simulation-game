@@ -373,7 +373,40 @@ class MiniMap extends Control:
 		visible = points.size() > 1
 		queue_redraw()
 
+	var roads: Array = [] # lines of the whole region
+	var way := PackedVector2Array()
+	var marks: Array = [] # [point, 0 done, 1 later, 2 next]
+	var heading: float = 0.0
+
+	## A mission shows the roads round the truck, nose up, with the way in yellow.
+	func set_network(all: Array, line: PackedVector2Array, places: Array, at: Vector2, turned: float) -> void:
+		roads = all; way = line; marks = places; player = at; heading = turned; visible = true; clip_contents = true
+		queue_redraw()
+
+	func _draw_network() -> void:
+		var zoom: float = size.x/1100.0; var middle := Vector2(size.x*0.5,size.y*0.68)
+		draw_rect(Rect2(Vector2.ZERO,size),Color("#202a24"))
+		var turn := Transform2D(-heading,middle)*Transform2D(0.0,Vector2(zoom,zoom),0.0,Vector2.ZERO)*Transform2D(0.0,-player)
+		for line: PackedVector2Array in roads: _near(line,turn,Color("#74827a"),2.5)
+		_near(way,turn,Color("#f2c14e"),4.0)
+		for m: Array in marks:
+			if int(m[1])==0: continue
+			var p: Vector2 = turn*(m[0] as Vector2); p = p.clamp(Vector2(6,6),size-Vector2(6,6))
+			draw_circle(p,5.0 if int(m[1])==2 else 3.5,Color("#78be8c") if int(m[1])==2 else Color("#d9dde0"))
+		draw_colored_polygon(PackedVector2Array([middle+Vector2(0,-8),middle+Vector2(6,6),middle+Vector2(0,3),middle+Vector2(-6,6)]),Color("#ffffff"))
+
+	## Only the pieces that can be seen are drawn.
+	func _near(line: PackedVector2Array, turn: Transform2D, color: Color, wide: float) -> void:
+		var piece := PackedVector2Array()
+		for i in line.size():
+			var close: bool = line[i].distance_squared_to(player)<900.0*900.0
+			if close: piece.append(turn*line[i])
+			if (not close or i==line.size()-1) and not piece.is_empty():
+				if piece.size()>1: draw_polyline(piece,color,wide,true)
+				piece = PackedVector2Array()
+
 	func _draw() -> void:
+		if not roads.is_empty(): _draw_network(); return
 		if points.size() < 2:
 			return
 		var min_point := player
@@ -1035,7 +1068,9 @@ func update_hud(data: Dictionary) -> void:
 	_hud["status"].text = Kit.t(status_text)
 	_hud["route_progress"].progress = float(data.get("route_progress", distance / total))
 	_hud["route_progress"].visible = bool(settings_options.get("progress_visible",true))
-	if data.has("minimap_points") and bool(settings_options.get("minimap_visible",true)):
+	if data.has("minimap_roads") and bool(settings_options.get("minimap_visible",true)):
+		_hud["minimap"].set_network(data["minimap_roads"],data["minimap_way"],data["minimap_places"],data.get("minimap_position",Vector2.ZERO),float(data.get("minimap_heading",0.0)))
+	elif data.has("minimap_points") and bool(settings_options.get("minimap_visible",true)):
 		_hud["minimap"].set_route(data["minimap_points"], data.get("minimap_position", Vector2.ZERO), data.get("minimap_branches",[]))
 	else: _hud["minimap"].hide()
 	var action_default := "COLLECT / DELIVER"

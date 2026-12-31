@@ -10,6 +10,7 @@ const Suspension = preload("res://scripts/truck_suspension.gd")
 const Parts = preload("res://scripts/part_service.gd")
 const Heat = preload("res://scripts/part_heat.gd")
 const WIND_SPEED: float = 28.0 # m/s of headwind for each unit of weather_headwind
+const TruckModel = preload("res://scripts/truck_model.gd")
 const CargoBody = preload("res://scripts/cargo_body.gd")
 const Contact = preload("res://scripts/solid_contact.gd")
 const Beside = preload("res://scripts/roadside.gd")
@@ -18,14 +19,13 @@ const Style=preload("res://scripts/trip_rules.gd")
 const SCRAPE: float = 0.36 # friction of truck metal on walls and rails
 const RAIL_HEIGHT: float = 0.62 # m, where a guard rail or kerb pushes on the truck
 const WEAR_COMPONENTS = ["engine","transmission","suspension","tyres","brakes","chassis","steering","bodywork","fuel_system","cargo_platform"]
+const Models = preload("res://scripts/fleet.gd")
+const SPECS: Array[Dictionary] = Models.SPECS
 const TRUCK_NAMES: Array[String] = ["Trail Pickup", "Cargo 4×2", "Summit Hauler"]
-const SPECS: Array[Dictionary] = [
-	{"mass": 1800.0, "capacity": 600.0, "engine": 3.8, "max_speed": 25.0, "brake": 7.5, "width": 1.85, "length": 4.3, "wheel": 0.43, "base": 2.6, "empty_front": 0.53, "empty_cg_y": 0.78, "cargo_front": 0.2, "cargo_cg_y": 1.27, "tyre_width": 0.25, "front_driven": true, "fuel_rate": 0.049, "color": Color("#e6ab53")},
-	{"mass": 4700.0, "capacity": 2500.0, "engine": 3.4, "max_speed": 22.0, "brake": 7.0, "width": 2.2, "length": 6.0, "wheel": 0.55, "base": 3.7, "empty_front": 0.53, "empty_cg_y": 0.98, "cargo_front": 0.22, "cargo_cg_y": 1.55, "tyre_width": 0.36, "front_driven": false, "fuel_rate": 0.059, "color": Color("#5289af")},
-	{"mass": 8800.0, "capacity": 5500.0, "engine": 3.3, "max_speed": 21.0, "brake": 6.75, "width": 2.5, "length": 7.5, "wheel": 0.64, "base": 4.6, "empty_front": 0.53, "empty_cg_y": 1.14, "cargo_front": 0.24, "cargo_cg_y": 1.86, "tyre_width": 0.36, "front_driven": true, "fuel_rate": 0.067, "color": Color("#b86c51")}
-]
 
 var model_id: int = 0
+var frame: int = 0 # engine, gearbox and spring family: 0 pickup, 1 two-axle, 2 three-axle
+var body: String = "open" # see Fleet.BODIES
 var cargo_kg: float = 0.0
 var upgrades: Dictionary = {}
 var distance_m: float = 0.0
@@ -134,6 +134,9 @@ var airborne: bool = false
 var sink: float = 0.0 # 0..1, wheels dug into soft ground
 var water_depth: float = 0.0 # m
 var wet_brakes: float = 0.0 # 0..1
+var barriers: Array = [] # solid lines of a road event, see RoadEvents: [from, to, name]
+var knock: float = 0.0 # damage points of the newest hit, for its sound; the game sets it back
+var rubbing: float = 0.0 # m/s along something solid right now
 var last_hit: Dictionary = {} # newest contact with something solid: kind, severity, broke
 var hits: int = 0
 var _hit_counted: float = 0.0
@@ -147,6 +150,8 @@ func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_carg
 	_world = world; _map = world; road_id = 0
 	model_id = clampi(p_model_id, 0, SPECS.size() - 1)
 	_spec = SPECS[model_id]
+	frame = Models.frame(model_id)
+	body = str(p_upgrades.get("body",Models.TRUCKS[model_id].body))
 	upgrades = p_upgrades.duplicate()
 	cargo_kg = maxf(0.0, p_cargo_kg)
 	fuel = 100.0
@@ -216,11 +221,11 @@ func animate_cargo_loading() -> void:
 	tween.tween_property(_cargo_visual,"scale",Vector3.ONE,0.7).set_trans(Tween.TRANS_SINE)
 
 func get_capacity() -> float:
-	return float(_spec["capacity"]) * (1.0 + Parts.CARGO_ROOM * _level("cargo_capacity", "capacity"))
+	return float(_spec["capacity"]) * float(upgrades.get("body_room",1.0)) * (1.0 + Parts.CARGO_ROOM * _level("cargo_capacity", "capacity"))
 
 func get_cab_camera_offset() -> Vector3:
 	# Ahead of the colored body/windscreen for the lightweight cabin placeholder.
-	return Vector3(0.0, 2.15 + float(model_id) * 0.36, -float(_spec["length"]) * 0.5 - 0.06)
+	return Vector3(0.0, 2.15 + float(frame) * 0.36, -float(_spec["length"]) * 0.5 - 0.06)
 
 func get_max_speed() -> float:
 	return float(_spec["max_speed"]) * (1.0 + Parts.ENGINE_SPEED * _level("engine", "engine_power"))
@@ -288,7 +293,7 @@ func _refresh_suspension() -> void:
 	var key := Vector3(cargo_kg,_level("suspension"),snappedf(component_health("suspension"),0.02))
 	if key==_suspension_key: return
 	var old: Dictionary=suspension_params
-	suspension_params=Suspension.params_for(model_id,_spec,cargo_kg,key.y,key.z)
+	suspension_params=Suspension.params_for(frame,_spec,cargo_kg,key.y,key.z)
 	if suspension.primed and not old.is_empty(): Suspension.rebase(suspension,old,suspension_params)
 	_suspension_key=key
 
@@ -472,6 +477,7 @@ func _impact_severity(crash_speed: float) -> float:
 func _take_impact(severity: float, push: Vector2) -> void:
 	# push = direction the truck is shoved, own axes. A shove backward is a hit in front.
 	if severity<=0.0: return
+	knock=maxf(knock,severity)
 	damage=minf(100.0,damage+severity/(1.0+_level("durability","armor")*Parts.ARMOR)/lerpf(1.0,component_health("chassis"),0.5))
 	cargo_condition=maxf(0.0,cargo_condition-severity*0.7/lerpf(1.0,component_health("cargo_platform"),0.5))
 	var front: float=maxf(0.0,-push.x)
@@ -537,6 +543,7 @@ func _follow_wheels(p: Dictionary) -> Dictionary:
 func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 	# Every solid thing near the truck pushes back along its own surface. The impulse turns,
 	# slows and damages the truck by weight, speed and angle; weak things fall instead.
+	rubbing=move_toward(rubbing,0.0,dt*30.0)
 	var half := Vector2(get_vehicle_length()*0.5,get_vehicle_width()*0.5)
 	var mass: float=get_gross_mass_kg()
 	var side: Beside=_roadside()
@@ -544,7 +551,7 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 	if side!=null:
 		var reach: float=half.length()+0.6
 		var junction: bool=_world.has_method("in_junction") and bool(_world.call("in_junction",distance_m))
-		if not junction and absf(lateral_m)+half.length()<float(p.width)*0.5+Beside.EDGE and distance_m>8.0 and distance_m<_route_length()-8.0 and not (branch_id>0 or side._bridge_of.has(int(distance_m/Beside.STEP))): return p
+		if barriers.is_empty() and not junction and absf(lateral_m)+half.length()<float(p.width)*0.5+Beside.EDGE and distance_m>8.0 and distance_m<_route_length()-8.0 and not (branch_id>0 or side._bridge_of.has(int(distance_m/Beside.STEP))): return p
 		for i in range(floori((distance_m-reach)/Beside.STEP)-1,floori((distance_m+reach)/Beside.STEP)+2):
 			var near: Dictionary=side.solids(i)
 			lines.append_array(near.lines); posts.append_array(near.posts)
@@ -554,6 +561,7 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 		for way: float in [-1.0,1.0]:
 			var m: Vector3=c+r*way*(float(p.width)*0.5+Beside.EDGE)
 			lines.append([Vector2(m.x-f.x*20.0,m.z-f.z*20.0),Vector2(m.x+f.x*20.0,m.z+f.z*20.0),"edge"])
+	lines.append_array(barriers)
 	var road_f := Vector2(p.forward.x,p.forward.z).normalized(); var road_r := Vector2(-road_f.y,road_f.x)
 	var at: Vector2=Vector2(p.position.x,p.position.z)+road_r*lateral_m
 	var start: Vector2=at
@@ -572,6 +580,7 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 			var c: Dictionary=Contact.post(Vector2(q.dot(fwd),q.dot(rgt)),float(o.r),half,Vector2(speed_mps,lateral_slip_mps)*dt)
 			if not c.is_empty() and (best.is_empty() or float(c.depth)>float(best.depth)): best=c; strength=float(o.strength); name=str(o.kind); id=int(o.id)
 		if best.is_empty() or float(best.depth)<0.0005: break
+		rubbing=maxf(rubbing,absf(Vector2(speed_mps,lateral_slip_mps).dot(Vector2(-best.n.y,best.n.x)))) # along the wall
 		var hit: Dictionary=Contact.hit(best,Vector2(speed_mps,lateral_slip_mps),_yaw_rate,mass,half,BOUNCE,SCRAPE,strength)
 		if not hit.is_empty():
 			var before: float=absf(speed_mps)
@@ -736,7 +745,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_torque_build=move_toward(_torque_build,1.0 if pedal>0.025 else 0.35,dt*(3.2 if pedal>0.025 else 2.0))
 	var drive_gear: int=_gear_index
 	if drive_gear==0: drive_gear=-1 if brake>0.055 and speed_mps<=0.12 else 1
-	var engine_force: float=Powertrain.drive_force(model_id,drive_gear,speed_abs,wheel_radius,pedal)*engine_scale*_torque_build
+	var engine_force: float=Powertrain.drive_force(frame,drive_gear,speed_abs,wheel_radius,pedal)*engine_scale*_torque_build
 	# Driveline limiter: a launch in low gear stays as smooth as the rated pull.
 	engine_force=minf(engine_force,mass_empty*float(_spec["engine"])*1.12*engine_scale)
 	if _shift_left>0.0: engine_force*=0.18 # drive drops out while the gear changes
@@ -758,15 +767,15 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var rolling_force: float=mass*9.81*((float(road_profile.rolling) if road_sim_enabled or not strip.is_empty() else 0.012)+(0.042 if shoulder and not real_ground else 0.0)+weather_drag)
 	# Air drag by speed through the air: wind against the nose adds, from behind it helps.
 	var air_speed: float=speed_mps+weather_headwind*WIND_SPEED
-	var drag_force: float=(1.65+float(model_id)*0.9)*air_speed*absf(air_speed)*lerpf(1.2,1.0,component_health("bodywork"))*signf(speed_mps)
+	var drag_force: float=(1.65+float(frame)*0.9)*air_speed*absf(air_speed)*lerpf(1.2,1.0,component_health("bodywork"))*signf(speed_mps)
 	if water_depth>0.0: drag_force+=500.0*get_vehicle_width()*water_depth*speed_abs*speed_abs
 	var force: float=gravity_force
 	if speed_abs>0.075: force-=signf(speed_mps)*(rolling_force+drag_force)
 	var external_force: float=force # grade, rolling resistance and aerodynamic drag are not tyre demand
 	# Gearbox: choose from wheel speed, pedal, load and what is resisting the truck.
-	var chosen: int=Powertrain.choose_gear(model_id,_gear_index,speed_mps,wheel_radius,throttle,cargo_kg/maxf(1.0,get_capacity()),_since_shift,-external_force,engine_scale)
+	var chosen: int=Powertrain.choose_gear(frame,_gear_index,speed_mps,wheel_radius,throttle,cargo_kg/maxf(1.0,get_capacity()),_since_shift,-external_force,engine_scale)
 	_set_gear(chosen,dt)
-	engine_brake_force=minf(tractive_force_limit,Powertrain.engine_brake_force(model_id,_gear_index,speed_abs,wheel_radius))
+	engine_brake_force=minf(tractive_force_limit,Powertrain.engine_brake_force(frame,_gear_index,speed_abs,wheel_radius))
 	var service_braking: bool=false
 	var bridge: Dictionary=_bridge_limits(current,brake_decel,steering)
 	# Choosing a bypass may change the sampler.
@@ -877,7 +886,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var yaw_bound: float=lateral_budget/maxf(0.7,speed_abs)*component_health("steering")
 	_yaw_rate=lerpf(_yaw_rate,clampf(wanted_yaw,-yaw_bound,yaw_bound),minf(1.0,dt*(3.5+mu*4.0)/(1.0+0.20*load_ratio)))
 	heading_error=wrapf(heading_error+_yaw_rate*dt,-PI,PI)
-	var wind_ax: float=weather_wind*(1.0+float(model_id)*0.28)/(1.0+load_ratio)
+	var wind_ax: float=weather_wind*(1.0+float(frame)*0.28)/(1.0+load_ratio)
 	lateral_acceleration=speed_mps*_yaw_rate+wind_ax
 	# At parking speed use the geometry directly; no invented low-speed skid.
 	# Above jogging speed a manual driver may demand more turning than available
@@ -972,7 +981,7 @@ func _step_heat(old_speed: float, load: float, handbrake: bool, region: int, dt:
 	var into_brakes: float=(service_brake_forces.x+service_brake_forces.y)*absf(old_speed)
 	if handbrake: into_brakes=maxf(0.0,old_speed*old_speed-speed_mps*speed_mps)*0.5*get_gross_mass_kg()/dt
 	heat.brakes=Heat.brake_step(heat.brakes,(Style.EASY_USE if easy else 1.0)*into_brakes/float(_spec.mass),speed_mps,Heat.air(region),dt)
-	heat.engine=Heat.engine_step(heat.engine,Powertrain.power_share(model_id,rpm,load),speed_mps,Heat.air(region),component_health("engine"),dt)
+	heat.engine=Heat.engine_step(heat.engine,Powertrain.power_share(frame,rpm,load),speed_mps,Heat.air(region),component_health("engine"),dt)
 
 func set_body_color(value: String) -> void:
 	if is_instance_valid(_body_material): _body_material.albedo_color = Color.from_string(value,Color(_spec["color"]))
@@ -1002,10 +1011,10 @@ func _level(key: String, alternate: String = "") -> float:
 	return 0.0
 
 func get_redline_rpm() -> float:
-	return float(Powertrain.profile(model_id).redline)
+	return float(Powertrain.profile(frame).redline)
 
 func _idle_rpm() -> float:
-	return float(Powertrain.profile(model_id).idle)
+	return float(Powertrain.profile(frame).idle)
 
 func _set_gear(value: int, dt: float) -> void:
 	_since_shift+=dt
@@ -1013,7 +1022,7 @@ func _set_gear(value: int, dt: float) -> void:
 	if value==_gear_index: return
 	# Only a change between two forward gears interrupts drive.
 	if _gear_index>0 and value>0: add_wear("transmission",Parts.SHIFT_WEAR*_care("transmission"))
-	if _gear_index>0 and value>0: _shift_left=float(Powertrain.profile(model_id).shift)
+	if _gear_index>0 and value>0: _shift_left=float(Powertrain.profile(frame).shift)
 	_gear_index=value
 	_since_shift=0.0
 
@@ -1024,7 +1033,7 @@ func _gear_update(load: float, dt: float = 0.0) -> void:
 	elif _gear_index<1: _gear_index=1
 	gear="R" if _gear_index<0 else ("N" if _gear_index==0 else str(_gear_index))
 	var target: float=_idle_rpm()+load*(get_redline_rpm()-_idle_rpm())*0.30
-	if _gear_index!=0: target=Powertrain.running_rpm(model_id,_gear_index,absf(speed_mps),float(_spec["wheel"]),load)
+	if _gear_index!=0: target=Powertrain.running_rpm(frame,_gear_index,absf(speed_mps),float(_spec["wheel"]),load)
 	rpm=target if dt<=0.0 else lerpf(rpm,target,minf(1.0,dt*11.0))
 
 func _place(p: Dictionary) -> void:
@@ -1119,11 +1128,13 @@ func _build_visual() -> void:
 	_rear_brake_material = _material(Color("#ab3525"))
 	_rear_brake_material.emission = Color("#ff4638")
 	_rear_brake_material.emission_energy_multiplier = 1.25
+	var file: String = Models.model(model_id,body)
+	if file!="": _build_from_model(file,source_color,width,length,radius); _add_extras(width,length,radius); return
 	var base_y: float = radius * 1.45
-	var body_height: float = 0.54 if model_id == 0 else 0.47
-	var cab_z: float = -length * 0.5 + (0.91 if model_id == 0 else 0.97)
-	var cab_len: float = 1.65 if model_id == 0 else 1.7
-	var cabin_h: float = 1.25 if model_id == 0 else 1.65
+	var body_height: float = 0.54 if frame == 0 else 0.47
+	var cab_z: float = -length * 0.5 + (0.91 if frame == 0 else 0.97)
+	var cab_len: float = 1.65 if frame == 0 else 1.7
+	var cabin_h: float = 1.25 if frame == 0 else 1.65
 	var cab_y: float = base_y + body_height + cabin_h * 0.5
 	# Shared primitive meshes; each item is only a box or a low-sided cylinder.
 	_box(_visual, "Chassis", Vector3(0, base_y, 0), Vector3(width * 0.68, 0.26, length * 0.91), panel_material)
@@ -1157,7 +1168,7 @@ func _build_visual() -> void:
 	var deck_z: float = cargo_front + deck_len * 0.5
 	var deck_y: float = base_y + body_height * 0.5
 	_box(_visual, "CargoDeck", Vector3(0, deck_y, deck_z), Vector3(width * 0.98, 0.25, deck_len), panel_material)
-	var side_h: float = 0.32 if model_id == 0 else 0.53
+	var side_h: float = 0.32 if frame == 0 else 0.53
 	for side: float in [-1.0, 1.0]:
 		_box(_visual, "BedRail", Vector3(side * width * 0.46, deck_y + side_h * 0.5 + 0.12, deck_z), Vector3(0.13, side_h, deck_len), body_material)
 	_box(_visual, "Tailgate", Vector3(0, deck_y + side_h * 0.5 + 0.12, length * 0.5 - 0.15), Vector3(width * 0.92, side_h, 0.13), body_material)
@@ -1181,7 +1192,7 @@ func _build_visual() -> void:
 	_hub_mesh.radial_segments = 10
 	_hub_mesh.rings = 1
 	var axles: Array[float] = [-length * 0.5 + radius + 0.33, length * 0.5 - radius - 0.35]
-	if model_id == 2:
+	if frame == 2:
 		axles.append(length * 0.5 - radius * 3.15 - 0.35)
 	for axle_z: float in axles:
 		for side: float in [-1.0, 1.0]:
@@ -1201,6 +1212,41 @@ func _build_visual() -> void:
 			_wheel_piece(pivot, _hub_mesh, _mat_steel)
 	_update_cargo_visual()
 	set_headlights(headlights_on)
+	_add_extras(width,length,radius)
+
+## What the player bought for the look: stripes painted along both sides, other headlights.
+func _add_extras(width: float, length: float, radius: float) -> void:
+	var look: Dictionary = upgrades.get("look",{}) if upgrades.get("look",{}) is Dictionary else {}
+	var lamp: String = str(look.get("lamp","plain"))
+	if lamp!="plain":
+		var tone: Color = Color("#ffd45e") if lamp=="fog" else Color("#eef5ff")
+		_headlight_material.albedo_color = tone; _headlight_material.emission = tone
+		for light: SpotLight3D in _head_lights:
+			light.light_color = tone; light.spot_range = 22.0 if lamp=="fog" else 34.0; light.spot_angle = 42.0 if lamp=="fog" else 33.0; light.light_energy = 1.9 if lamp=="fog" else 2.6
+	var stripes: Array = {"white":["#f3f1ea"],"gold":["#d9a63a"],"marigold":["#ee8a1d","#b3262b"]}.get(str(look.get("stripe","plain")),[])
+	for i in stripes.size():
+		var paint: StandardMaterial3D = _material(Color(str(stripes[i])))
+		for side: float in [-1.0,1.0]: _box(_visual,"Stripe",Vector3(side*(width*0.5+0.012),radius*(2.05 if frame>0 else 1.95)+0.12*float(i),0.0),Vector3(0.012,0.09,length*0.94),paint)
+
+## The trucks and bodies that come from the free models.
+func _build_from_model(file: String, color: Color, width: float, length: float, radius: float) -> void:
+	var made: Dictionary = TruckModel.build(file,color,length,width,radius)
+	_visual.add_child(made.root)
+	for steer: Node3D in made.front: _front_axle_pivots.append(steer)
+	for wheel: Node3D in made.wheels: _wheel_pivots.append(wheel)
+	_unit_box = BoxMesh.new(); _unit_box.size = Vector3.ONE
+	for side: float in [-1.0,1.0]:
+		_box(_visual,"TailLamp",Vector3(side*width*0.38,radius*1.75,length*0.5+0.02),Vector3(0.24,0.16,0.05),_rear_brake_material)
+		_box(_visual,"Headlamp",Vector3(side*width*0.36,radius*1.75,-length*0.5-0.02),Vector3(0.26,0.17,0.05),_headlight_material)
+		var lamp := SpotLight3D.new()
+		lamp.position = Vector3(side*width*0.34,radius*1.8,-length*0.5-0.08); lamp.rotation.x = -0.105
+		lamp.light_color = Color("#fff3cc"); lamp.light_energy = 1.7; lamp.spot_range = 18.0; lamp.spot_angle = 31.0; lamp.shadow_enabled = false; lamp.visible = headlights_on
+		_visual.add_child(lamp); _head_lights.append(lamp)
+	# Goods stand inside the tank or box; only the open mini truck shows them on its bed.
+	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,radius*1.9,length*0.20); _cargo_rest = _cargo_visual.position
+	_cargo_visual.visible = body=="open"
+	_visual.add_child(_cargo_visual)
+	_update_cargo_visual(); set_headlights(headlights_on)
 
 func _build_contact_shadow(width: float, length: float) -> void:
 	# A single unshaded oval supplies inexpensive contact grounding on Ultra Lite.
@@ -1240,7 +1286,7 @@ func _update_cargo_visual() -> void:
 	var width: float = float(_spec["width"])
 	var length: float = float(_spec["length"])
 	var fraction: float = clampf(cargo_kg / maxf(get_capacity(), 1.0), 0.10, 1.25)
-	var cargo_dims := Vector3(width * 0.80, (0.48 + fraction * 0.75) * (0.78 if model_id == 0 else 1.0), minf(length * 0.40, length - 2.30))
+	var cargo_dims := Vector3(width * 0.80, (0.48 + fraction * 0.75) * (0.78 if frame == 0 else 1.0), minf(length * 0.40, length - 2.30))
 	_cargo_dims=cargo_dims
 	CargoBody.build(_cargo_visual,cargo_dims,3 if fraction>0.50 else 2,_cargo_look,_mat_cargo,_mat_dark)
 	CargoBody.place(_cargo_visual,_cargo_rest,_cargo_dims,cargo_shift,bool(_cargo_look.get("tank",false)))

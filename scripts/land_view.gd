@@ -16,6 +16,7 @@ var half: float = 3.5
 var tiles: Dictionary = {} # Vector2i -> {"node","plug","keys"}
 var build_ms: float = 0.0
 var _by_tile: Dictionary = {} # Vector2i -> [[road, sample], ...] every 4th sample
+var _share: float = 0.68
 var _at := Vector2(1.0e9,0.0)
 var _wanted: Array[Vector2i] = []
 var _material: StandardMaterial3D
@@ -117,6 +118,7 @@ func _make_tile(key: Vector2i) -> void:
 			else: open.append(Vector2i(i,j))
 	var root := Node3D.new(); root.name = "Land_%d_%d"%[key.x,key.y]; add_child(root)
 	_shape(_cells(open,1,0.0),"Ground",root)
+	_make_plants(key,open,root)
 	var plug: Node3D = null; var keys: Dictionary = {}
 	if not covered.is_empty():
 		plug = Node3D.new(); plug.name = "SimpleRoad"; root.add_child(plug)
@@ -133,6 +135,44 @@ func _make_tile(key: Vector2i) -> void:
 		_shape(_mesh(v,n,col),"SimpleSurface",plug)
 	tiles[key] = {"node":root,"plug":plug,"keys":keys.keys()}
 	build_ms = float(Time.get_ticks_usec()-t0)/1000.0
+
+## A few plants on the open land of a tile: one kind a tile, so it costs one draw.
+const PLANTS: Array = [
+	[["pine_tree",38],["pine_tree_tall",26],["broadleaf_tree",7],["rock_large",6]],[["bush_dry",9],["cactus",8],["rock_large",5]],[["broadleaf_tree",6],["bush_green",6]],
+	[["tropical_tree",48],["broadleaf_tree_large",44],["tropical_tree",36]],[["pine_tree_snowy",30],["rock_snowy",12],["pine_tree_snowy",20]],[["broadleaf_tree",7],["bush_green",8],["broadleaf_tree_large",5]],
+	[["coconut_palm",9],["bush_green",9],["broadleaf_tree",7]],[["bush_dry",10],["rock_large",8],["sandstone_formation",3],["cactus",6]],[["broadleaf_tree",5],["bush_dry",7]],[["tropical_tree",34],["banana_plant",26],["coconut_palm",22]]
+]
+func _make_plants(key: Vector2i, open: Array[Vector2i], parent: Node3D) -> void:
+	if open.size()<20: return
+	var rng := RandomNumberGenerator.new(); rng.seed = key.x*7919+key.y*104729+int(region.id)*31
+	var kinds: Array = PLANTS[int(region.id)]; var pick: Array = kinds[rng.randi()%kinds.size()]
+	var list: Array[Transform3D] = []
+	for k in int(float(pick[1])*float(open.size())/100.0*rng.randf_range(0.6,1.3)):
+		var c: Vector2i = open[rng.randi()%open.size()]
+		var x: float = land.x0+(c.x+rng.randf())*RegionLand.CELL; var z: float = land.z0+(c.y+rng.randf())*RegionLand.CELL; var y: float = land.height(x,z)
+		if _in_water(x,z,y): continue
+		list.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(0.8,1.5)),Vector3(x,y-0.35,z)))
+	if list.is_empty(): return
+	var part: Array = SceneKit.parts("nature/"+str(pick[0]))[0]
+	var batch := MultiMesh.new(); batch.transform_format = MultiMesh.TRANSFORM_3D; batch.mesh = part[0]; batch.instance_count = list.size()
+	for i in list.size(): batch.set_instance_transform(i,list[i]*Transform3D(part[1]))
+	var item := MultiMeshInstance3D.new(); item.name = "Plants"; item.multimesh = batch; item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	item.visibility_range_end = 480.0; parent.add_child(item); _thin(parent)
+
+## Share of the plants that is drawn, from the graphics setting.
+func set_plants(share: float) -> void:
+	_share = share
+	for key: Vector2i in tiles: _thin(tiles[key].node)
+
+func _thin(root: Node3D) -> void:
+	var item: MultiMeshInstance3D = root.get_node_or_null("Plants")
+	if item!=null: item.multimesh.visible_instance_count = ceili(item.multimesh.instance_count*_share)
+
+func _in_water(x: float, z: float, y: float) -> bool:
+	if int(region.id)==6 and y<5.5: return true
+	for q: Array in land.water:
+		if y<float(q[5])+0.4 and Vector2(x-float(q[0]),z-float(q[1])).length()<float(q[2]): return true
+	return false
 
 func _make_far() -> void:
 	var list: Array[Vector2i] = []

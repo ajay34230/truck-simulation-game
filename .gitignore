@@ -7,3 +7,6 @@ build/
 *.tmp
 *.log
 android/build/
+__pycache__/
+# Free for the game, but not to be published on their own: tools/get_private_models.sh
+assets/models/animals/

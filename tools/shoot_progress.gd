@@ -19,7 +19,7 @@ func _run() -> void:
 	if args.size() > 0: folder = args[0]
 	main = M.instantiate(); root.add_child(main); for i in 4: await process_frame
 	for i in 3: main.journeys.delete_slot(i)
-	main.economy.owned = [true,true,true]
+	main.economy.own(3)
 	main._save_and_apply(main.settings.preset_values(3)); main._save_and_apply({"auto_optimize":true,"traffic_density":3,"tutorial_hints":false})
 	main._start_quick({"truck":1,"region":0,"traffic":3,"cargo_kg":9000}); main.set_physics_process(false)
 	for i in 6: await process_frame

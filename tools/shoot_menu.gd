@@ -26,12 +26,13 @@ func _run() -> void:
 	main._settings_request("apply",{"values":{"text_size":int(OS.get_environment("SHOT_TEXT")) if OS.has_environment("SHOT_TEXT") else 1,"high_contrast":OS.get_environment("SHOT_CONTRAST") == "1","language":1 if OS.get_environment("SHOT_HINDI") == "1" else 0,"steering_mode":int(OS.get_environment("SHOT_STEER")) if OS.has_environment("SHOT_STEER") else 1}})
 	main._open_page("home")
 	if take.call("home"): await _shot("home")
-	for item in [["jobs","contracts"],["free_drive","quick_drive"],["map","map"],["garage","garage"],["career","career"],["awards","achievements"],["driver","profile"],["help","help"],["credits","credits"]]:
+	for item in [["jobs","contracts"],["quick","quick_missions"],["free_drive","quick_drive"],["map","map"],["garage","garage"],["career","career"],["awards","achievements"],["driver","profile"],["help","help"],["credits","credits"]]:
 		if take.call(item[0]):
 			main._menu_request("navigate",{"page":item[1]}); await _shot(item[0])
-	for tab in ["repair","paint"]:
+	for tab in ["body","repair","paint"]:
 		if take.call("garage_"+tab):
 			main.front._garage_tab = tab
+			if tab=="body": main.economy.owned[1]=true; main.economy.selected_truck=1
 			main._menu_request("navigate",{"page":"garage"}); await _shot("garage_"+tab)
 	main._open_page("home")
 	main._open_settings()

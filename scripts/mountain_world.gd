@@ -316,8 +316,10 @@ func in_junction(s: float) -> bool:
 
 ## Solid edges round the junction near s, flat (x,z), whichever of its roads the truck is on.
 func mouth_lines(s: float) -> Array:
-	var m: Dictionary = mouth_near(s,45.0)
-	return [] if m.is_empty() else road(int(m.other)).own_mouth_lines(bool(m.tail))
+	var out: Array = []
+	for m: Dictionary in mouths:
+		if absf(float(m.s)-s)<45.0: out.append_array(road(int(m.other)).own_mouth_lines(bool(m.tail)))
+	return out
 
 func turning_bays() -> Array[Dictionary]:
 	_ensure_route()
@@ -525,12 +527,15 @@ func update_stream(s: float) -> void:
 			_fill_chunk(chunk_index,chunk,spread)
 			if not spread: _apply_chunk_quality(chunk)
 
-## Chunks that are still being built, piece by piece.
-func pieces_waiting() -> int:
-	return _building.size()
+## Chunks of this road that are still being built, piece by piece. Every road counts its own.
+func pieces_waiting() -> int: return _building.size()
 
 func _build_next_piece() -> void:
-	if _building.is_empty(): return
+	if _building.is_empty():
+		# One road at a time shares the frame's budget.
+		for other: MountainWorld in _others.values():
+			if not other._building.is_empty(): other._build_next_piece(); slowest_slice_usec = maxi(slowest_slice_usec,other.slowest_slice_usec); return
+		return
 	_slice_start = Time.get_ticks_usec()
 	_slice.emit()
 	slowest_slice_usec = maxi(slowest_slice_usec,Time.get_ticks_usec()-_slice_start)
@@ -550,7 +555,7 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 		for k in range(1,map.roads.size()): lines.append(map.line(k))
 		_ensure_resources()
 		view = LandView.new(); view.name = "Land"; add_child(view); view.setup(region_id,_region,map,lines,_geometry_material)
-		_add_far_mountains()
+		_add_far_mountains(); all_now = true
 	# Opening a road takes time, so all of them open while the trip loads and none on the way.
 	if all_now:
 		for r in range(1,map.roads.size()): road(r)
@@ -586,7 +591,9 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 	var loaded: Dictionary = {}
 	for r in map.roads.size():
 		if r==0 or _others.has(r):
-			for c: int in road(r)._active_chunks: loaded[Vector2i(r,c)] = true
+			var w: MountainWorld = road(r)
+			for c: int in w._active_chunks:
+				if not w._building.has(w._active_chunks[c].get_instance_id()): loaded[Vector2i(r,c)] = true
 	view.follow(at,loaded,all_now)
 
 func _chunk_gap(c: int, at: Vector3) -> float:
@@ -656,7 +663,13 @@ func _thin_next() -> void:
 	var chunk: Variant = _to_thin.pop_front()
 	if is_instance_valid(chunk) and not _building.has(chunk.get_instance_id()) and not chunk.is_queued_for_deletion(): _apply_chunk_quality(chunk)
 
+func _plant_share() -> float:
+	var share: float = [0.38,0.68,1.0,1.0][_quality_index]
+	if _density_override >= 0: share = float([0.0,0.45,1.0][_density_override])
+	return share*[1.0,0.8,0.5][_thinning]
+
 func _apply_chunk_quality(chunk: Node3D) -> void:
+	if is_instance_valid(view): view.set_plants(_plant_share())
 	var density: float = [0.38,0.68,1.0,1.0][_quality_index]
 	if _density_override >= 0: density = float([0.0,0.45,1.0][_density_override])
 	for node in chunk.get_children():
@@ -1037,14 +1050,14 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 				_offset_range_quad(geometry,hs-half*0.6,hs+half*0.6,maxf(-hw,hole-reach*0.72),minf(hw,hole+reach*0.72),0.032,Color("1f2325"))
 		# Compact dashed centreline (one dash for every two samples).
 		var turning_bay: Dictionary=_turning_bay_at(mid)
-		if int(s0 / SAMPLE_STEP) % 2 == 0 and (turning_bay.is_empty() or _bay_blend(mid,turning_bay)<0.98):
+		if int(s0 / SAMPLE_STEP) % 2 == 0 and _is_paved() and (turning_bay.is_empty() or _bay_blend(mid,turning_bay)<0.98):
 			_offset_range_quad(geometry, s0 + 0.6, s1 - 1.0, -0.07, 0.07, 0.023, Color(0.91, 0.80, 0.40))
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
 			if roadside.is_mouth(i0,side): continue
 			var edge0: float = side * (w0 - 0.13)
 			var edge1: float = side * (w1 - 0.13)
-			_quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
+			if _is_paved(): _quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
 			# Shoulder and layered low-poly terrain. Bridge shoulders stay on the deck.
 			var near_strip: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
 			if near_strip==null:
@@ -1148,12 +1161,17 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		await _slice
 		if not _building.has(ticket): return
 	_add_strip_things(chunk,int(start/SAMPLE_STEP),int(end/SAMPLE_STEP))
+	_surroundings(chunk,start,end)
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
 	_add_multimesh(chunk,"RegionalStructures",_prop_mesh,structures)
 	_add_multimesh(chunk,"StructureRoofs",_roof_mesh,roofs)
 	for bridge: Dictionary in _bridges:
 		for mark in [float(bridge.branch_start)-45.0,float(bridge.start)-45.0,float(bridge.branch_end)-35.0]:
 			if float(mark)>=start and float(mark)<end: _add_bridge_sign(chunk,float(mark),bridge)
 	for bay: Dictionary in _turning_bays:
+		if not mouth_near(float(bay.center),60.0).is_empty(): continue # a junction has its own signs
 		for mark in [float(bay.start)-24.0,float(bay.end)+24.0]:
 			if float(mark)>=start and float(mark)<end: _add_turning_bay_sign(chunk,float(mark),bay)
 	for checkpoint: float in _checkpoints:
@@ -1181,9 +1199,56 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 
 func _add_mouth(_st: SurfaceTool, _top: SurfaceTool, _posts: Array[Transform3D], _tail: bool) -> void: pass
 
-func _add_place(_chunk: Node3D, _place: Dictionary) -> void: pass
+func _is_paved() -> bool: return true
 
-func _add_junction_sign(_chunk: Node3D, _s: float, _mouth: Dictionary, _way: float) -> void: pass
+func _surroundings(_chunk: Node3D, _start: float, _end: float) -> void: pass
+
+func _half_at(s: float) -> float:
+	return _widths[clampi(roundi(s/SAMPLE_STEP),0,_widths.size()-1)]*0.5
+
+## The building and the yard goods of a stop, and its name on a board.
+func _add_place(chunk: Node3D, place: Dictionary) -> void:
+	var s: float = float(place.s); var side: float = float(place.side)
+	if str(place.kind)=="gate": _add_gate(chunk,s); return
+	var kit := SceneKit.new(); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
+	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
+	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
+
+## The border of the region: an arch over the road that names what lies behind it.
+func _add_gate(chunk: Node3D, s: float) -> void:
+	var p: Dictionary = pose(s+20.0); var kit := SceneKit.new(); kit.spot(p.position,p.forward)
+	var w: float = float(p.width)*0.5+1.2
+	for q: float in [-w,w]:
+		kit.box(q,-1.0,0,1.8,9.0,1.8,Color("#c98a4a")); kit.box(q,8.0,0,2.4,0.7,2.4,Color("#8a4a32")); kit.cone(q,8.7,0,2.4,2.2,Color("#d9b04a"))
+	kit.box(0,6.4,0,w*2.0,1.9,1.0,Color("#8a4a32")); kit.box(0,6.7,-0.55,w*1.8,1.3,0.1,Color("#f0e2c0"))
+	kit.flush(chunk,"Gate",600.0)
+	_add_label(chunk,_point(s+19.3,0.0,7.35),str(Catalog.REGIONS[int(map.roads[road_id].gate)].name),Color("#5a2c1c"),0.0,-Vector3(p.forward),0.028)
+
+## facing: direction the text is read from; zero turns it to the camera.
+func _add_label(parent: Node3D, at: Vector3, text: String, color: Color, size: float, facing: Vector3 = Vector3.ZERO, fit: float = 0.0) -> void:
+	var label := Label3D.new(); label.text = text
+	label.font_size = 40; label.pixel_size = size; label.outline_size = 10; label.modulate = color
+	if facing==Vector3.ZERO: label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	else: label.rotation.y = atan2(facing.x,facing.z); label.pixel_size = fit; label.no_depth_test = false
+	label.position = at; label.visibility_range_end = 260.0
+	parent.add_child(label)
+
+## A green board before a junction with the name of the road that turns off there.
+func _add_junction_sign(chunk: Node3D, s: float, mouth: Dictionary, way: float) -> void:
+	# way: +1 for a truck that drives with rising metres. A crossing has both roads on one board.
+	var both: Array = mouths.filter(func(m: Dictionary) -> bool: return absf(float(m.s)-float(mouth.s))<14.0)
+	if both[0]!=mouth: return
+	var side: float = way; var p: Dictionary = pose(s); var f: Vector3 = p.forward
+	var lat: float = -side*(_half_at(s)+2.6) if roadside.strip_at(roundi(s/SAMPLE_STEP),side)!=null else side*(_half_at(s)+2.6)
+	var yaw: float = atan2(-f.x,-f.z)
+	for q: float in [-1.8,1.8]: _add_box(chunk,Vector3(0.14,3.4,0.14),_point(s,lat+q,1.5),_post_material,yaw)
+	_add_box(chunk,Vector3(5.2,1.5,0.14),_point(s,lat,3.3),_sign_material,yaw)
+	for i in both.size():
+		var right: bool = float(both[i].side)*way>0.0
+		var name_text: String = str(TranslationServer.translate(str(map.roads[int(both[i].other)].name)))
+		var text: String = (name_text+"  →") if right else ("←  "+name_text)
+		var most: float = 0.0155 if both.size()==1 else 0.0105
+		_add_label(chunk,_point(s,lat,3.35+(0.0 if both.size()==1 else 0.34-0.68*float(i)))-f*way*0.14,text,Color.WHITE,0.0,-f*way,minf(most,0.25/float(text.length())))
 
 ## Trees, rocks and houses beside one 5 m piece of road.
 func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -1329,7 +1394,7 @@ func knock_down(id: int, push: Vector2) -> void:
 	_falling.append({"thing":roadside.strips[id/100].things[id%100],"push":push.normalized(),"t":0.0})
 
 func _process(delta: float) -> void:
-	_build_next_piece()
+	if main_world==null: _build_next_piece()
 	_thin_next()
 	for n in range(_falling.size()-1,-1,-1):
 		var f: Dictionary = _falling[n]

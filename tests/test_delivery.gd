@@ -11,7 +11,7 @@ func check(ok:bool,label:String)->void:
 func _initialize()->void:call_deferred("_run")
 func fresh(job:int=0)->void:
 	main._return_to_menu();for i in 3:main.journeys.delete_slot(i)
-	main.economy.owned=[true,true,true];main.economy.selected_truck=2 if job in [2,3] else 0;main.economy.selected_contract=job
+	main.economy.own(3);main.economy.selected_truck=2 if job in [2,3] else 0;main.economy.selected_contract=job
 	main._start_contract({"index":job});main.truck.reset_at(0.0)
 func button()->Node:return main.ui._hud["action"]
 func _run()->void:

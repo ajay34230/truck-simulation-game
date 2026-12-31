@@ -38,7 +38,7 @@ func _run() -> void:
 		check(absf(float(contract.distance)-float(Regions.REGIONS[rid].length))<0.01,"contract region length "+str(contract.name))
 	main._start_quick({"truck":0,"region":1,"start":1000.0,"traffic":0})
 	var snap: Dictionary=main._snapshot()
-	snap["region_id"]=9
+	snap["region_id"]=9;snap.erase("road_id") # an old save knows no road, so it can't be in another region
 	check(J.validate_snapshot(snap).is_empty(),"reject mismatched saved region")
 	main._return_to_menu()
 	main.free()

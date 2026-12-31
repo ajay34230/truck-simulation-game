@@ -17,7 +17,7 @@ func _run() -> void:
 	if args.size() > 0: folder = args[0]
 	main = M.instantiate(); root.add_child(main); for i in 4: await process_frame
 	for i in 3: main.journeys.delete_slot(i)
-	main.economy.owned = [true,true,true]; main.economy.selected_truck = 1; main.economy.selected_contract = 2
+	main.economy.own(3); main.economy.selected_truck = 1; main.economy.selected_contract = 2
 	main._start_contract({"index":2}); Help.pick_up(main); main.set_physics_process(false)
 	var c = main.cargo_manifest; var t = main.truck
 	t.reset_at(420.0)

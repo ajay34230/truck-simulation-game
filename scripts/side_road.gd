@@ -25,11 +25,13 @@ func open(main: MountainWorld, id: int) -> void:
 
 func _ready() -> void: pass
 
+func _is_paved() -> bool: return str(info.surface) in ["asphalt","concrete","wet"]
+
 func has_start_wall() -> bool: return info.start.is_empty()
 func has_end_wall() -> bool: return info.end.is_empty()
 
 func yard_spans() -> Array:
-	return map.place_on(road_id).map(func(p: Dictionary) -> Array: return [float(p.side),int(float(p.s)/SAMPLE_STEP)-4,int(float(p.s)/SAMPLE_STEP)+5])
+	return map.place_on(road_id).filter(func(p: Dictionary) -> bool: return str(p.kind)!="gate").map(func(p: Dictionary) -> Array: return [float(p.side),int(float(p.s)/SAMPLE_STEP)-4,int(float(p.s)/SAMPLE_STEP)+5])
 
 func _ensure_route() -> void:
 	if not _positions.is_empty(): return
@@ -169,3 +171,39 @@ func _mouth_edge_piece(st: SurfaceTool, posts: Array[Transform3D], a: Vector3, b
 
 func _near_s(p: Vector3) -> float:
 	return 25.0 if p.distance_squared_to(_positions[NECK])<p.distance_squared_to(_positions[-1-NECK]) else total_length-25.0
+
+# ---------------------------------------------------------------- surroundings
+
+func _scatter(_i: int, _s0: float, _mid: float, _out: Dictionary, _rng: RandomNumberGenerator) -> void: pass
+
+func _surroundings(chunk: Node3D, start: float, end: float) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE+road_id*7717+int(start)*13+region_id*99991
+	var kit := SceneKit.new(); var others: Array[Vector3] = _roads_near(start,end)
+	var clear: Callable = func(s: float, x: float, z: float, reach: float) -> bool:
+		if s>total_length-6.0 or not _bridge.is_empty() and absf(s-float(info.bridge))<34.0: return false
+		for q: Vector3 in others:
+			if Vector2(q.x-x,q.z-z).length()<q.y+reach: return false
+		for w: Array in land.water:
+			var d := Vector2(x-float(w[0]),z-float(w[1])).rotated(-float(w[4]))
+			if absf(d.y)<float(w[2])*0.9+reach*0.5 and absf(d.x)<float(w[3])*0.9+reach*0.5: return false
+		return true
+	var s: float = start; var step: float = 11.0 if str(info.scenery) in ["jungle","bamboo","pines","banana","palmgrove","swamp"] else 19.0
+	while s<end:
+		Scenery.beside(kit,self,str(info.scenery),s,rng,clear); s += step
+	kit.flush(chunk,"Scene",420.0)
+
+## Points (x, keep-out, z) of every road and stop that things here must stay clear of.
+func _roads_near(start: float, end: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var a: Vector3 = _point(start,0.0); var b: Vector3 = _point(end,0.0); var mid: Vector3 = (a+b)*0.5; var far: float = a.distance_to(b)*0.5+190.0
+	for r in map.roads.size():
+		var line: PackedVector3Array = main_world._positions if r==0 else map.line(r)
+		var wide: float = float(_region.width)*0.5+5.0
+		for i in range(0,line.size(),3):
+			if absf(line[i].x-mid.x)<far and absf(line[i].z-mid.z)<far: out.append(Vector3(line[i].x,wide,line[i].z))
+		for p: Dictionary in map.place_on(r):
+			var w: MountainWorld = main_world if r==0 else self
+			if r!=0 and r!=road_id: continue
+			var at: Vector3 = w._point(float(p.s),float(p.side)*(w._half_at(float(p.s))+17.0))
+			if absf(at.x-mid.x)<far and absf(at.z-mid.z)<far: out.append(Vector3(at.x,30.0 if str(p.kind) in ["mine","quarry","power","dairy","milk_plant","fuel_co"] else 19.0,at.z))
+	return out

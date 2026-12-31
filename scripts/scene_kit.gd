@@ -1,0 +1,79 @@
+class_name SceneKit
+extends RefCounted
+## Collects simple coloured shapes for one road chunk and draws them as a few batches.
+## Coordinates are local to a spot: x along the road, y up from the ground, z away from the road.
+
+const NAMES: Array[String] = ["Boxes","Cylinders","Cones","Balls","Roofs"]
+static var _meshes: Array[Mesh] = []
+static var _parts: Dictionary = {}
+
+var origin: Vector3
+var basis: Basis # x along, y up, z away
+var shade: float = 1.0
+var models: Dictionary = {} # file -> [Transform3D, Color, ...]
+var lists: Array = [[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
+
+static func meshes() -> Array[Mesh]:
+	if not _meshes.is_empty(): return _meshes
+	var mat := StandardMaterial3D.new(); mat.vertex_color_use_as_albedo = true; mat.vertex_color_is_srgb = true; mat.roughness = 1.0
+	var box := BoxMesh.new(); box.size = Vector3.ONE
+	var pole := CylinderMesh.new(); pole.top_radius = 0.5; pole.bottom_radius = 0.5; pole.height = 1.0; pole.radial_segments = 8; pole.rings = 0
+	var cone := CylinderMesh.new(); cone.top_radius = 0.02; cone.bottom_radius = 0.5; cone.height = 1.0; cone.radial_segments = 6; cone.rings = 0; cone.cap_top = false
+	var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0; ball.radial_segments = 7; ball.rings = 3
+	var roof := PrismMesh.new(); roof.size = Vector3.ONE
+	for m: PrimitiveMesh in [box,pole,cone,ball,roof]: m.material = mat; _meshes.append(m)
+	return _meshes
+
+func spot(at: Vector3, away: Vector3) -> void:
+	var z := Vector3(away.x,0,away.z).normalized()
+	origin = at; basis = Basis(Vector3.UP.cross(z),Vector3.UP,z)
+
+## A free model from assets/models. It faces the road; yaw turns it.
+func model(path: String, x: float = 0.0, y: float = 0.0, z: float = 0.0, yaw: float = 0.0, size: float = 1.0) -> void:
+	var color := Color(shade,shade,shade)
+	if not models.has(path): models[path] = []
+	models[path].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw).scaled(Vector3.ONE*size),origin+basis*Vector3(x,y,z))); models[path].append(color)
+
+static func parts(path: String) -> Array: # [mesh, transform] of a model file
+	if not _parts.has(path):
+		var list: Array = []; var root: Node = load("res://assets/models/%s.glb"%path).instantiate()
+		for node: Node in [root]+root.find_children("*","MeshInstance3D",true,false):
+			if not node is MeshInstance3D: continue
+			var at := Transform3D.IDENTITY; var up: Node = node
+			while up is Node3D: at = up.transform*at; up = up.get_parent()
+			list.append([node.mesh,at])
+		root.free(); _parts[path] = list
+	return _parts[path]
+
+func _put(k: int, x: float, y: float, z: float, size: Vector3, c: Color, turn: Basis) -> void:
+	var color: Color = c*shade; color.a = 1.0
+	lists[k].append(Transform3D(basis*turn*Basis.IDENTITY.scaled(size),origin+basis*Vector3(x,y+size.y*0.5,z))); lists[k].append(color)
+
+func box(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color, yaw: float = 0.0) -> void: _put(0,x,y,z,Vector3(sx,sy,sz),c,Basis(Vector3.UP,yaw))
+func pole(x: float, y: float, z: float, d: float, h: float, c: Color) -> void: _put(1,x,y,z,Vector3(d,h,d),c,Basis.IDENTITY)
+func cone(x: float, y: float, z: float, d: float, h: float, c: Color) -> void: _put(2,x,y,z,Vector3(d,h,d),c,Basis.IDENTITY)
+func ball(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color) -> void: _put(3,x,y,z,Vector3(sx,sy,sz),c,Basis.IDENTITY)
+func roof(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color, yaw: float = 0.0) -> void: _put(4,x,y,z,Vector3(sx,sy,sz),c,Basis(Vector3.UP,yaw))
+## A pole lying along the road (side false) or away from it (side true), its middle at x, y, z.
+func log(x: float, y: float, z: float, d: float, length: float, c: Color, side: bool = false) -> void:
+	var turn := Basis(Vector3.RIGHT,PI*0.5) if side else Basis(Vector3.BACK,PI*0.5)
+	var color: Color = c*shade; color.a = 1.0
+	lists[1].append(Transform3D(basis*turn*Basis.IDENTITY.scaled(Vector3(d,length,d)),origin+basis*Vector3(x,y,z))); lists[1].append(color)
+func lean(k: int, x: float, y: float, z: float, size: Vector3, c: Color, turn: Basis) -> void: _put(k,x,y,z,size,c,turn)
+
+func flush(parent: Node3D, prefix: String, reach: float) -> void:
+	var shapes: Array[Mesh] = meshes()
+	for k in lists.size(): _batch(parent,prefix+NAMES[k],shapes[k],Transform3D.IDENTITY,lists[k],reach)
+	for path: String in models:
+		var n: int = 0
+		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],reach); n += 1
+	lists = [[],[],[],[],[]]; models.clear()
+
+func _batch(parent: Node3D, label: String, mesh: Mesh, inner: Transform3D, list: Array, reach: float) -> void:
+	if list.is_empty(): return
+	var batch := MultiMesh.new(); batch.transform_format = MultiMesh.TRANSFORM_3D; batch.use_colors = true; batch.mesh = mesh
+	batch.instance_count = list.size()/2
+	for i in list.size()/2: batch.set_instance_transform(i,Transform3D(list[i*2])*inner); batch.set_instance_color(i,list[i*2+1])
+	var item := MultiMeshInstance3D.new(); item.name = label; item.multimesh = batch
+	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; item.visibility_range_end = reach
+	parent.add_child(item)

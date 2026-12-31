@@ -69,6 +69,9 @@ func hide_settings() -> void:
 	_apply_bar = null
 	_preview_label = null
 
+func refresh() -> void:
+	if is_open(): _rebuild()
+
 func update_context(context: Dictionary) -> void:
 	_context = context.duplicate(true)
 	if is_instance_valid(_root) and _tab() == "more": _build_page()
@@ -249,6 +252,7 @@ func _build_page() -> void:
 			resettable = true
 			if _manager.is_common(str(spec.key)):
 				_build_option(spec)
+				if spec.key == "music_source" and int(_draft.music_source) > 0: _build_songs(int(_draft.music_source))
 				if spec.key == "steering_mode" and int(_draft.steering_mode) == 2 and Input.get_accelerometer() == Vector3.ZERO:
 					_content.add_child(kit.label("No tilt sensor answers on this device. The wheel on the screen works instead.",15,ACCENT,true))
 			else: extra.append(spec)
@@ -263,6 +267,16 @@ func _build_page() -> void:
 			if _category == "controls": _build_control_preview()
 	for note: String in notes: _content.add_child(kit.label(note,14,MUTED,true))
 	if resettable: _content.add_child(kit.button("Reset this page",reset_category))
+
+## Under "Music from": the songs in the game, or what to do in the phone's music app.
+func _build_songs(source: int) -> void:
+	if source == 2:
+		_content.add_child(kit.label("Start a song in your music app and come back. The game stays without music.",15,ACCENT,true))
+		return
+	var count: int = OwnMusic.list().size()
+	var row := _option_row("My songs","No songs yet. Choose mp3, ogg or wav files." if count == 0 else "%d songs are in the game." % count)
+	row.add_child(kit.button("Choose songs",func(): request.emit("choose_songs",{})))
+	if count > 0: row.add_child(kit.button("Remove",func(): request.emit("remove_songs",{})))
 
 func _option_row(title: String, detail: String) -> BoxContainer:
 	var card := kit.panel(_content,Kit.PANEL_ALT,8)
@@ -376,6 +390,13 @@ func _build_info() -> void:
 	var leave := kit.button("Exit game",func(): _show_confirm("Exit game?","Your progress stays saved on this phone.","Exit",func(): request.emit("exit",{})))
 	kit.grow(leave)
 	grid.add_child(leave)
+	if TestTools.on():
+		# The tester's build only: a public build has no such row and no such money.
+		var row := kit.box(_content,false,10)
+		var text := kit.label("Unlimited test money",17,INK,true)
+		kit.grow(text); row.add_child(text)
+		row.add_child(kit.toggle(TestTools.money_wanted(),func(on: bool): request.emit("test_money",{"on":on})))
+		_content.add_child(kit.label("A second career with all the coins you need. Your own career stays as it is.",14,MUTED,true))
 
 func _slot_data(slot: int) -> Dictionary:
 	var slots: Array = _context.get("slots",[])

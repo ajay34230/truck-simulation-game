@@ -15,7 +15,7 @@ func _run()->void:
 		w.build_in_pieces=true;w.update_stream(100.0);var most:=0;var frames:=0
 		for c in range(1,int(float(w.get("total_length"))/250.0)):
 			w.slowest_slice_usec=0;w.update_stream(c*250.0+10.0)
-			while w.pieces_waiting()>0: await process_frame;frames+=1
+			while w._anything_waiting(): await process_frame;frames+=1
 			worst.append(w.slowest_slice_usec/1000.0);most=maxi(most,w.slowest_slice_usec)
 		print("PIECES region %d: longest frame %.1f ms"%[region,most/1000.0]);w.free()
 	all.sort();print("CHUNK all: median %.1f ms, 95%% under %.1f ms, slowest %.1f ms"%[all[all.size()/2],all[int(all.size()*0.95)],all[-1]])
