@@ -110,6 +110,9 @@ func _sim(seconds:float,kmh:float)->Dictionary:
 	return out
 func _flow()->void:
 	var turned:=0
+	for region in [2,8]:
+		_open(region);t.reset_at(1700.0);c.density=3;c.reset(1700.0);var over:=_sim(110.0,30.0)
+		check(over.crash==0 and over.still<60.0 and t.distance_m>2300.0,"both lanes of the city bridge flow, region %d: the truck got to %.0f m, %s"%[region,t.distance_m,str(over)])
 	_open(0);c._rng.seed=39*77+1;t.reset_at(500.0);c.density=3;c.reset(500.0);var pass_over:=_sim(100.0,30.0)
 	check(pass_over.crash==0,"overtaking is finished when it is too late to go back (%d)"%pass_over.crash)
 	for seed in [3,4,5]:
@@ -146,6 +149,18 @@ func _bridge()->void:
 	check(met==0,"nobody meets on the narrow bridge")
 	check(through>0.0 and order<6,"the other side gets its turn (after %.0f s, %d of 6 had gone)"%[through,order])
 	check(last,"and then the rest goes on")
+	# A vehicle that comes into play right at the far end lets the one on the bridge get off first.
+	_open(0);t.reset_at(2900.0)
+	_alone([{"kind":"car_sedan","dir":-1,"s":c._off_bridge(3432.0,0,-1),"v":13.0},{"kind":"car_sedan","dir":-1,"s":c._off_bridge(3452.0,0,-1)+14.0,"v":13.0},{"kind":"car_estate","dir":1,"s":3380.0,"v":12.0,"at":6.0}])
+	met=0;var off:=false
+	for n in 1500:
+		c.step(DT,t,1);off=off or c.positions[2]>3440.0;var ways:={}
+		for i in 3: if c.positions[i]>3321.0 and c.positions[i]<3419.0: ways[c.directions[i]]=true
+		if ways.size()>1: met+=1
+	check(met==0 and off and c.positions[0]<3300.0,"the one on the bridge drives off it first, then the others come (%d, %s)"%[met,str(c.positions.slice(0,3))])
+	_alone([{"kind":"car_sedan","dir":-1,"s":3428.0,"v":0.0},{"kind":"car_estate","dir":1,"s":3380.0,"v":12.0,"at":6.0}]);c.step(DT,t,1)
+	check(int(c.bridge_locks.get(1,0))==1,"the bridge belongs to the one on it %s"%str(c.bridge_locks))
+	check(c._off_bridge(3432.0,0,-1)>=3485.0 and c._off_bridge(3300.0,0,1)<=3255.0,"nobody starts too close to a narrow bridge to stop for it")
 ## The truck waits in front of a narrow bridge while each kind of vehicle comes over it, then drives on.
 func _meet()->void:
 	var stuck:=[]

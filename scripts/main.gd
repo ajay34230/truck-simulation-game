@@ -564,6 +564,9 @@ func _start_contract(payload: Dictionary = {}) -> void:
 		# The right truck and body come out of the garage by themselves.
 		var with: Dictionary = Missions.best(created_job,economy.garage().filter(func(g: Dictionary) -> bool: return float(economy.truck_damage[int(g.truck)]) < 100.0),economy.selected_truck)
 		if not with.is_empty(): economy.selected_truck = int(with.truck); economy.fit_body(int(with.truck),str(with.body))
+		else:
+			created_job = {}
+			front.show_feedback("Repair this truck first." if not Missions.best(Missions.validate(payload.job),economy.garage()).is_empty() else "You still need a better truck or part for this job."); return
 	if not economy.can_start(created_job):
 		created_job = {}
 		front.show_feedback("Repair this truck first." if float(economy.truck_damage[economy.selected_truck]) >= 100.0 else "This truck cannot carry the load. Change truck.")
@@ -601,7 +604,7 @@ func _start_contract(payload: Dictionary = {}) -> void:
 
 func _start_quick(payload: Dictionary) -> void:
 	if delivery_phase != "menu": return
-	var ti := clampi(int(payload.get("truck",economy.selected_truck)),0,2)
+	var ti := clampi(int(payload.get("truck",economy.selected_truck)),0,economy.owned.size()-1)
 	if not economy.owned[ti]: front.show_feedback("Buy this truck first."); return
 	var cargo := clampf(float(payload.get("cargo_kg",0)),0.0,float(economy.capacity(ti)))
 	var region := clampi(int(payload.get("region",0)),0,Regions.REGIONS.size()-1)
@@ -1186,6 +1189,7 @@ func _action() -> void:
 	if happenings.can_help(truck): happenings.help(); _notify("Helping the driver. Stay stopped.",3.0); return
 	if _at_pump() and _dock_block() in ["away","moving"]:
 		filling = 4.0; _notify("Filling up. Stay stopped.",4.0); return
+	if _can_turn_round(): _turn_round(); return
 	if delivery_phase == "pickup":
 		var block: String = _dock_block()
 		if not block.is_empty(): _notify(_dock_reason(block)); return
@@ -1445,9 +1449,27 @@ func _toggle_headlights() -> void:
 	truck.set_headlights(headlights)
 	_notify("Lights on" if headlights else "Lights off",1.5)
 
+## Standing with the next stop behind the truck: one press turns it round on the spot, free.
+func _can_turn_round() -> bool:
+	if not delivery_phase in ["pickup","drive"] or not _is_mission() or absf(float(truck.speed_mps)) > 0.6 or int(truck.branch_id) != 0 or bool(truck.rolled_over): return false
+	if dock.busy() or not cargo_work.is_empty() or filling >= 0.0 or _dock_block() == "": return false
+	_way_left(); return guide.behind(float(truck.heading_error))
+
+func _turn_round() -> void:
+	var s: float = float(truck.distance_m); var dir: int = -1 if cos(float(truck.heading_error)) > 0.0 else 1
+	var pose: Dictionary = _road().pose(s); var lane: float = -float(dir)*minf(float(pose.width)*0.25,2.2)
+	if not traffic.room_to_turn(int(truck.road_id),s,dir,lane): _notify("Wait until the road is clear, then turn round."); return
+	truck.speed_mps = 0.0; truck.heading_error = 0.0 if dir > 0 else PI
+	truck.lateral_m = lane
+	truck.settle(pose); _update_camera(1.0,true)
+	_notify("Turned round. The next stop is ahead."); _update_dashboard()
+
 func _recover() -> void:
 	if not delivery_phase in ["drive","pickup","quick"]: return
 	var facing: bool = cos(float(truck.heading_error)) < 0.0
+	if _is_mission() and int(truck.branch_id) == 0:
+		_way_left()
+		if guide.behind(float(truck.heading_error)): facing = not facing
 	var safe := clampf(truck.distance_m - (12.0 if not facing else -12.0),0.0,float(_road().total_length) if int(truck.road_id) > 0 or _is_mission() else destination)
 	var safe_branch: int = int(truck.branch_id)
 	var dmg := float(truck.damage)
@@ -1925,6 +1947,7 @@ func _update_dashboard() -> void:
 	var can_act: bool = not action_override.is_empty()
 	if delivery_phase == "pickup": can_act = _dock_block() in ["","moving","side","crooked"]
 	elif delivery_phase == "drive" and not can_act: can_act = _dock_block() in ["","moving","side","crooked"]
+	if action_override.is_empty() and _can_turn_round(): can_act = true; action_override = "TURN ROUND"
 	if happenings.can_help(truck): can_act = true; action_override = "HELP THE DRIVER"
 	if filling >= 0.0: can_act = false; objective = "Filling up. Stay stopped."
 	elif not can_act and _at_pump():
@@ -1984,7 +2007,8 @@ func _directions(otherwise: String) -> String:
 	_guide_timer -= 1.0
 	if _guide_timer <= 0.0: _guide_timer = 8.0; _way_line = guide.line(int(world.region_id))
 	if metres < 45.0 and guide.gate < 0: return otherwise
-	if delivery_phase == "drive" and guide.wrong_way(float(truck.speed_mps),float(truck.heading_error)): return "Wrong way. Turn round when the road is wide."
+	if guide.wrong_way(float(truck.speed_mps),float(truck.heading_error)): return "Wrong way. Stop, then press TURN ROUND."
+	if _can_turn_round(): return "The next stop is behind you. Press TURN ROUND."
 	var next: Dictionary = guide.turn(int(world.region_id))
 	if not next.is_empty() and float(next.in) < 450.0 and float(next.side) != 0.0:
 		return "%s %d m · %s" % [Kit.t("Turn left in" if float(next.side) < 0.0 else "Turn right in"),roundi(float(next.in)/10.0)*10,Kit.t(str(world.map.roads[int(next.road)].name))]

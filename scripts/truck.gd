@@ -735,7 +735,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_update_contact_loads(current)
 	var wb: float=float(_spec["base"])
 	road_warning=""; bump_g=move_toward(bump_g,0.0,dt*14.0)
-	var condition: float=maxf(0.3,1.0-damage*0.0065)
+	# Until it breaks down for good and help can be called, a truck still pulls its load uphill.
+	var condition: float=maxf(0.5,1.0-damage*0.0065)
 	# Longitudinal forces are in N: powertrain rated traction, tire-limited brakes,
 	# grade, rolling resistance and quadratic air resistance / gross vehicle mass.
 	# Engine torque goes through the selected gear and final drive to the tyres.

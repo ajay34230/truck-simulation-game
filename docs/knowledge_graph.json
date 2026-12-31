@@ -558,7 +558,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "a16a37ec3bdc8d7ef75f4251ae42621d2ac9d8513beb085164cde10f82463a3b",
+      "sha256": "ea189e4b476fca107bb36cfc10ddd77768081bc3dbab757fac6e0d5394a08004",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -631,7 +631,7 @@
       ]
     },
     "scripts/main.gd": {
-      "sha256": "0f49c96c78d5d833e58cdede9d98b5b077de5a12be2c246424bd897c0a07de99",
+      "sha256": "2186c937fb3eb5911db08d3bafda7368e65776ae5096cbab94e1f33a6906610a",
       "class": null,
       "functions": [
         "_ready",
@@ -732,6 +732,8 @@
         "_switch_camera",
         "_set_drive_mode",
         "_toggle_headlights",
+        "_can_turn_round",
+        "_turn_round",
         "_recover",
         "_horn",
         "_drivers_work",
@@ -1524,7 +1526,7 @@
       "public_state": []
     },
     "scripts/traffic.gd": {
-      "sha256": "cc96466017ce91620f87f2d0340c7a2d38b44cef7e66872328fcd6848e4d2eac",
+      "sha256": "580a17f0920c1644456450f1af260a9c4c94e68bf98a30e38cf937020de1ee0a",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -1554,6 +1556,7 @@
         "_may_enter",
         "_speed_to_stop",
         "_clear",
+        "room_to_turn",
         "_overlap",
         "_leader",
         "_can_pass",
@@ -1646,7 +1649,7 @@
       "public_state": []
     },
     "scripts/trip_guide.gd": {
-      "sha256": "605cd8ec9f1356116e38be90c59324dd7a6e15aa7128658d924e4b3b59c7a0d0",
+      "sha256": "f18e4b69ddbbc93f3f8bb9b4fa0c0b8c862e53bd55aff6b7b262c02acac75d84",
       "class": "TripGuide",
       "functions": [
         "clear",
@@ -1654,6 +1657,7 @@
         "left",
         "turn",
         "wrong_way",
+        "behind",
         "line"
       ],
       "signals": [],
@@ -1676,7 +1680,7 @@
       "public_state": []
     },
     "scripts/truck.gd": {
-      "sha256": "e31a78e4281b98ac50d53de86d867257d3ec7ed436c751e114022b4d76b193ef",
+      "sha256": "a1f64520fb89d849f047ba69f14f979c80d71d4aaf2b02ab28cd710a4a82fb95",
       "class": "DeliveryTruck",
       "functions": [
         "setup",

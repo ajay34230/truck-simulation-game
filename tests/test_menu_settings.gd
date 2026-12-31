@@ -102,6 +102,12 @@ func _run() -> void:
 	check(main.economy.coins==prior and main.truck.fuel==100.0 and main.truck.damage==0.0,"Quick Drive cannot earn career coins")
 	main._menu_request("abandon",{})
 	check(main.delivery_phase=="menu","abandon returns to main menu")
+	for own in [3,7]:
+		main.economy.owned[own]=true; main._menu_request("quick_start",{"truck":own,"start":0.0,"cargo_kg":500,"traffic":0,"fuel":false,"damage":false})
+		check(main.delivery_phase=="quick" and int(main.truck.model_id)==own and int(main.quick_config.truck)==own,"every owned truck can drive freely, truck %d"%own)
+		check(main._save_journey(main.journey_slot,false),"and be saved"); main._menu_request("main_menu",{}); main._menu_request("continue",{"slot":main.journey_slot})
+		check(main.delivery_phase=="quick" and int(main.truck.model_id)==own,"and be opened again")
+		main._menu_request("abandon",{}); main.economy.owned[own]=false
 	main._open_page("home")
 	var before_reset: int = main.economy.coins
 	check(click("Settings"),"settings open for new game")

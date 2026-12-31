@@ -121,7 +121,8 @@ func _lane_at(s: float, direction: int, i: int = -1) -> float:
 	var wide: float=widths[i] if i>=0 else 1.65
 	var w: Node=_road(road)
 	var p: Dictionary=w.pose(clampf(s,0.0,float(w.total_length)))
-	if _inside_bridge(s,_bridge(s,road),1.0): return 0.0
+	var b: Dictionary=_bridge(s,road)
+	if bool(b.get("single_lane",true)) and _inside_bridge(s,b,1.0): return 0.0 # a bridge with two lanes is driven like any road
 	return float(-direction)*clampf(float(p.get("width",7.0))*0.5-0.90-(wide-1.65)*0.5,0.45,2.30)
 
 func _mouths(road: int) -> Array:
@@ -181,10 +182,13 @@ func _put(i: int, road: int, candidate: float) -> void:
 	cooldown[i]=0.0; give_way[i]=0.0; passing[i]=false; turning[i]={}; asked[i]=-1.0; waiting[i]=0.0; _blend[i]=1.0
 	actors[i].visible=false
 
-## Nobody starts on a narrow bridge, but in front of it.
+## Nobody starts on a narrow bridge or too close in front of it to stop.
 func _off_bridge(s: float, road: int, dir: int) -> float:
 	var b: Dictionary=_bridge(s,road)
-	return clampf(float(b.end)+16.0 if dir<0 else float(b.start)-16.0,0.0,_length(road)) if _inside_bridge(s,b,12.0) else s
+	if b.is_empty() or not bool(b.get("single_lane",true)): return s
+	var a: float=float(b.start); var z: float=float(b.end)
+	if dir<0: return minf(z+70.0,_length(road)) if s>a-12.0 and s<z+70.0 else s
+	return maxf(0.0,a-70.0) if s>a-70.0 and s<z+12.0 else s
 
 func _hide(i: int, seconds: float) -> void:
 	actors[i].visible=false; waiting[i]=seconds; speeds[i]=0.0
@@ -271,6 +275,9 @@ func _collect_bridge_locks(truck: Node, count: int, truck_on_branch: bool, dt: f
 		var half_truck: float=float(truck.get_vehicle_length())*0.5
 		var player_crossing: bool=(tr_s>=a-half_truck and tr_s<=z+12.0) if tr_dir>0 else (tr_s>=a-12.0 and tr_s<=z+half_truck)
 		if truck_here and not truck_on_branch and player_crossing: owner=tr_dir; crossing=true
+		# Whoever stands on the boards goes first, before one who only comes near.
+		for i in range(count):
+			if owner==0 and waiting[i]<=0.0 and roads[i]==0 and _inside_bridge(positions[i],b): owner=directions[i]; crossing=true
 		var queue: Dictionary={1:false,-1:false}
 		for i in range(count):
 			if waiting[i]>0.0 or roads[i]!=0: continue
@@ -322,6 +329,14 @@ func _clear(road: int, s: float, direction: int, reach: float, skip: int, truck:
 		if both or way!=direction:
 			var gap: float=(s-float(truck.distance_m))*float(way)
 			if gap>-12.0 and gap<reach and (absf(float(truck.speed_mps))>0.6 or absf(gap)<14.0): return false
+	return true
+
+## Room for the truck to swing into the lane of this direction at s.
+func room_to_turn(road: int, s: float, direction: int, lane: float) -> bool:
+	for j in range(active_count):
+		if waiting[j]>0.0 or roads[j]!=road or not _overlap(j,lane,2.4,0.0): continue
+		var gap: float=(s-positions[j])*float(directions[j]); var close: float=8.0+lengths[j]*0.5
+		if absf(gap)<close or gap>0.0 and gap<close+speeds[j]*speeds[j]/4.0+speeds[j]: return false
 	return true
 
 func _overlap(i: int, lane: float, wide: float, spare: float) -> bool:
@@ -475,7 +490,7 @@ func _actor_target(i: int, truck: Node, truck_road: int, truck_on_branch: bool) 
 			var remain: float=maxf(0.0,gap_to_entry-2.0)
 			target.speed=minf(float(target.speed),sqrt(allowed*allowed+2.0*2.0*remain))
 			# Blend toward a shared centerline before reaching the deck.
-			target.lane=float(target.lane)*clampf(gap_to_entry/13.0,0.0,1.0) if not crossing else 0.0
+			if bool(b.get("single_lane",true)): target.lane=float(target.lane)*clampf(gap_to_entry/13.0,0.0,1.0) if not crossing else 0.0
 			var closing: bool=int(_bridge_hold.get(int(b.id),0))==dir and speeds[i]*speeds[i]/7.0>gap_to_entry-BRIDGE_ROOM-lengths[i]*0.5 # too late to stop
 			if not crossing and gap_to_entry>=0.0 and bool(b.get("single_lane",true)) and not _may_enter(int(b.id),dir) and not (closing and int(bridge_locks.get(int(b.id),0))==dir):
 				target.stop=a-BRIDGE_ROOM-lengths[i]*0.5 if dir>0 else z+BRIDGE_ROOM+lengths[i]*0.5

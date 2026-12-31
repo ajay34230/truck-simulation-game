@@ -48,6 +48,12 @@ func wrong_way(speed: float, heading: float) -> bool:
 	var leg: Dictionary = way.legs[0]
 	return absf(float(leg.to)-float(leg.from))>120.0 and signf(speed*cos(heading))!=signf(float(leg.to)-float(leg.from))
 
+## True when the next place lies behind the truck, far enough that turning round is worth it.
+func behind(heading: float) -> bool:
+	if way.is_empty(): return false
+	var leg: Dictionary = way.legs[0]
+	return absf(float(leg.to)-float(leg.from))>40.0 and signf(cos(heading))!=signf(float(leg.to)-float(leg.from))
+
 ## The way as map points, one every 40 m.
 func line(region: int) -> PackedVector2Array:
 	var out := PackedVector2Array(); var map: RoadMap = Map.of(region)

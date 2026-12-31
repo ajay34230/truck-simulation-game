@@ -49,6 +49,15 @@ while the player drives, so the phone's clock cannot be used to cheat.
 
 `TestTools.on()` must be false: use a release export, or set `TestTools.PUBLIC` to true. Then the
 pretend ads, the coin packs and the test money do not exist (`tests/test_extra_coins.gd`).
+`tools/build_android.sh` sets it by itself for a public build: with `PUBLIC_BUILD=true`, or when the
+build workflow runs with "publish" ticked. It puts the file back afterwards.
+
+## Playing it through without hands
+
+`tools/play_through.gd` drives whole missions with gas, brake, steering and the action button, from
+the menu offer to the pay, and prints one line per mission. `tools/play_career.gd` plays a new career
+(refused job, upgrade, truck, body, driver, roadside help). `tools/play_city.gd` drives for a long time
+in the busy city with automatic graphics on. They are slow; the test suites stay the quick check.
 
 ## Models that code still builds
 
