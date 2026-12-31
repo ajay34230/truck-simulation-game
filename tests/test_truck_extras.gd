@@ -14,7 +14,7 @@ func _run() -> void:
 	check(e.coins==5000-600-600-1200-400,"each is paid once: %d coins left"%e.coins)
 	main._menu_request("extra",{"index":0,"part":"horn","id":"plain"}); main._menu_request("extra",{"index":0,"part":"horn","id":"deep"}); check(e.coins==2200,"changing back and forth is free")
 	check(not e.fit_extra(0,"horn","siren") and not e.fit_extra(5,"horn","deep"),"nothing unknown, nothing for a truck that is not owned")
-	main._horn(); check(main.horn_audio.stream==main.HORNS.deep,"the horn button plays the new horn")
+	main._horn(); check(main.horn_audio.stream==main.sounds.horn_stream(0,"deep"),"the horn button plays the new horn")
 	check(main.truck._visual.find_children("Stripe*","",true,false).size()+main.truck._visual.get_children().filter(func(n: Node) -> bool: return str(n.name).contains("MeshInstance") and (n as Node3D).scale.x<0.02).size()>=4,"two stripes on each side")
 	check(float(main.truck._head_lights[0].spot_range)>30.0,"bright lights reach further")
 	var again = load("res://scripts/economy.gd").new(); again.save_path = e.save_path; again.load_progress()
@@ -30,7 +30,7 @@ func _run() -> void:
 	for i in 5: main.truck.step(1.0/60.0,0.3,0.0,0.0,false)
 	main._step_sounds(); check(main.sounds.rubbing>0.2,"along a rail it scrapes (%.2f)"%main.sounds.rubbing)
 	# Own songs.
-	OwnMusic.remove_all(); var from: String = ProjectSettings.globalize_path("res://assets/audio/paid.wav")
+	OwnMusic.remove_all(); var from: String = ProjectSettings.globalize_path("res://assets/audio/work/paid.ogg")
 	check(OwnMusic.add(PackedStringArray([from,ProjectSettings.globalize_path("res://project.godot")]))==1,"a song is added, another file is not")
 	check(OwnMusic.add(PackedStringArray([from]))==0,"the same song only once")
 	main.sounds.choose_music(1); check(main.sounds.song_count()==1 and main.sounds.music.stream!=main.sounds._road_music,"it plays instead of the game's music")

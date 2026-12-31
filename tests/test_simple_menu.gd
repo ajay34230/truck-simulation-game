@@ -207,7 +207,7 @@ func _run() -> void:
 				slider.value = slider.min_value if slider.value > (slider.min_value+slider.max_value)*0.5 else slider.max_value
 			if main.settings.values[key] == before: dead.append(key)
 			main.settings_ui._rebuild_now()
-			found[key] = null
+			found[key] = null; await process_frame # a page is large: let its messages through
 			main.settings_ui._select_category(tab[2][0])
 			stack = [main.settings_ui._content]
 			while not stack.is_empty():
@@ -259,7 +259,7 @@ func _run() -> void:
 	press("x")
 	var loud: Dictionary = Sounds.targets({"master_volume":1.0,"music_volume":0.5,"ambience_volume":0.6},true,20.0,2)
 	check(loud.music > 0.0 and loud.wind > 0.3 and loud.rain > 0.5 and Sounds.targets({"mute":true},true,20.0,2).rain == 0.0,"music, wind and rain follow settings and weather")
-	check(main.sounds.music.stream.get_length() > 15.0 and main.sounds.music.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,"music loop is present")
+	check(main.sounds.music.stream.get_length() > 15.0 and main.sounds.music.stream.loop,"music loop is present")
 
 	# Reverse with the real truck: R plus gas goes back, brake holds in D.
 	start_trip.call(); main.truck.reset_at(600.0)
@@ -310,9 +310,11 @@ func _run() -> void:
 	var hindi: Array[String] = []
 	await visit.call(hindi)
 	var word := RegEx.create_from_string("[A-Za-z]{3,}")
+	var address := RegEx.create_from_string("(freesound|creativecommons)\\.org[A-Za-z0-9./-]*")
 	var untranslated: Dictionary = {}
 	for text in hindi:
-		for hit in word.search_all(text):
+		# Makers' names and web addresses stay as their owners write them.
+		for hit in word.search_all(address.sub(text.replace(SoundBank.MAKERS,""),"",true)):
 			if not LATIN_OK.has(hit.get_string()): untranslated[text.left(70)] = true
 		if text.contains("#"): untranslated[text.left(70)] = true
 	var literal := RegEx.create_from_string("(?:_notify|_feedback|show_feedback)\\(\"([^\"]+)\"|(?:objective|status_text|action_override)\\s*:?=\\s*\"([^\"]+)\"|\"([A-Z][^\"]{3,})\" if hints")

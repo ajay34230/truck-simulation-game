@@ -32,13 +32,4 @@ for level in range(43):
             c=(int(rng.integers(28,64)),int(rng.integers(69,113)),int(rng.integers(43,77)),255)
             d.polygon([(512,yy-55),(512+dx*.6,yy+9),(512+dx,yy+float(rng.integers(38,100))),(512+dx*.52,yy+35),(512,yy+70)],fill=c)
 img.save(source/'pine_hd.png');img.resize((128,256),Image.Resampling.LANCZOS).save(runtime/'pine_cutout.png',optimize=True)
-# Original 16kHz 2.6s quiet rumbling thunder; no sourced recordings.
-import wave
-sr=16000;t=np.arange(int(sr*2.6))/sr
-n=rng.normal(0,1,len(t)); kernel=np.ones(32)/32
-s=np.convolve(n,kernel,'same')*.75+np.convolve(n,np.ones(150)/150,'same')*.55
-env=(1-np.exp(-t*35))*np.exp(-t*1.8)*(0.75+0.25*np.sin(t*27))
-s=np.clip(s*env*2.5,-1,1)
-with wave.open(str(runtime/'thunder.wav'),'wb') as f:
-    f.setnchannels(1);f.setsampwidth(2);f.setframerate(sr);f.writeframes((s*32767).astype('<i2').tobytes())
 print([(x.name,x.stat().st_size) for x in runtime.iterdir() if x.is_file()])
