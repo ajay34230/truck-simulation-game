@@ -66,6 +66,7 @@ var upgrade_investments: Array = _fill(0)
 var bodies: Array = _fill([]) # extra bodies bought for each truck
 var extras: Array = _fill({}) # what is on each truck, by part, see Fleet.EXTRAS
 var extras_owned: Array = [] # "part/id"
+var drivers: Array = _fill({}) # hired driver of each truck, see Company
 var fitted: Array = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
 var recent_pairs: Array = [] # places the last missions ran between, newest first
 var done_jobs: Array = [] # finished missions, newest first: quick play makes shorter ones like them
@@ -150,7 +151,7 @@ func load_progress() -> void:
 	owed = int(_num(f.get_value("progress","owed",0),0,0,MAX_COINS))
 	var lists: Dictionary = {}
 	for key: String in ["owned","upgrades"]: lists[key] = f.get_value("progress",key,[])
-	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted","truck_fuel","extras"]: lists[key] = f.get_value("career",key,[])
+	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted","truck_fuel","extras","drivers"]: lists[key] = f.get_value("career",key,[])
 	_empty_garage()
 	var had: Variant = f.get_value("career","extras_owned",[])
 	if had is Array:
@@ -173,6 +174,7 @@ func load_progress() -> void:
 		truck_damage[i] = _num(at.call("truck_damage",i,0.0),0,0,100)
 		truck_fuel[i] = _num(at.call("truck_fuel",i,100.0),100,0,100)
 		upgrade_investments[i] = int(_num(at.call("upgrade_investments",i,0),0,0,MAX_COINS))
+		drivers[i] = Company.valid(at.call("drivers",i,{}))
 		var look: Variant = at.call("extras",i,{})
 		if look is Dictionary:
 			for part: String in Fleet.EXTRAS: if look.get(part,"") is String and has_extra(part,str(look.get(part,""))): extras[i][part] = str(look[part])
@@ -185,6 +187,7 @@ func load_progress() -> void:
 	completed = int(_num(f.get_value("progress","completed",0),0,0,MAX_COINS))
 	selected_truck = int(_num(f.get_value("progress","selected_truck",0),0,0,TRUCKS.size()-1))
 	if not owned[selected_truck]: selected_truck = 0
+	drivers[selected_truck] = {}
 	selected_contract = int(_num(f.get_value("progress","selected_contract",0),0,0,CONTRACTS.size()-1))
 	best_distance = _num(f.get_value("progress","best_distance",0.0),0,0,MAX_TRIP)
 	# Migrate previous progress without awarding old rewards a second time.
@@ -240,7 +243,7 @@ func save_progress() -> Error:
 	f.set_value("meta","version",SAVE_VERSION)
 	for key in ["coins","owed","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
 		f.set_value("progress",key,get(key))
-	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","extras","extras_owned","recent_pairs","done_jobs","truck_fuel"]:
+	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","extras","extras_owned","drivers","recent_pairs","done_jobs","truck_fuel"]:
 		f.set_value("career",key,get(key))
 	for key in ["quality","control_size","control_opacity","steering_sensitivity","difficulty","traffic_density","fuel_sim","vehicle_damage","cargo_damage","steering_assist"]:
 		f.set_value("settings",key,get(key))
@@ -257,7 +260,7 @@ func own(first: int) -> void:
 	for i in TRUCKS.size(): owned[i] = i < maxi(1,first)
 
 func _empty_garage() -> void:
-	truck_fuel = _fill(100.0); extras = _fill({}); extras_owned = []
+	truck_fuel = _fill(100.0); extras = _fill({}); extras_owned = []; drivers = _fill({})
 	owned = _fill(false,true); upgrades = _fill(0); component_upgrades = _fill({}); truck_damage = _fill(0.0); truck_wear = _fill({}); upgrade_investments = _fill(0); bodies = _fill([])
 	truck_colors = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color)); fitted = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
 
@@ -292,10 +295,10 @@ func has_body(i: int, name: String) -> bool:
 	return _valid_truck(i) and (name == str(TRUCKS[i].body) or bodies[i].has(name))
 
 ## The garage as missions.gd reads it: one entry for every truck with every body it has.
-func garage() -> Array:
+func garage(all: bool = false) -> Array:
 	var out: Array = []
 	for i in TRUCKS.size():
-		if not owned[i]: continue
+		if not owned[i] or not all and not drivers[i].is_empty(): continue
 		var levels: Dictionary = {}
 		for c: String in COMPONENTS: levels[c] = float(component_level(i,c))
 		for b: String in [str(TRUCKS[i].body)]+bodies[i]:
@@ -462,9 +465,10 @@ func sell(i: int) -> bool:
 	truck_damage[i] = 0.0
 	truck_wear[i]={}
 	upgrade_investments[i] = 0
-	extras[i] = {}; bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
+	extras[i] = {}; drivers[i] = {}; bodies[i] = []; fitted[i] = str(TRUCKS[i].body)
 	truck_colors[i] = TRUCKS[i].color
 	if selected_truck == i: selected_truck = 0
+	drivers[selected_truck] = {} # the player always has a truck to drive
 	stats["total_sold"] = int(stats["total_sold"])+1
 	save_progress()
 	return true

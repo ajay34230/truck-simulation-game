@@ -350,6 +350,7 @@ func _menu_data() -> Dictionary:
 			_way_left(); data["way_points"] = guide.line(int(world.region_id))
 			data["trip_stops"] = range(stops.size()).map(func(i: int) -> Dictionary: return {"name":str(stops[i].name),"next":i == stop_index and delivery_phase == "drive","note":"Done" if i < stop_index else ("Load" if str(stops[i].action) != "deliver" else "Deliver")})
 			data["contract_name"] = str(_job().name); data["destination"] = float(_job().distance); data["distance"] = maxf(0.0,float(_job().distance)-_whole_left())
+	if menu_page == "company": data["company"] = Company.rows(economy); data["company_open"] = Company.open(economy)
 	data["version"] = str(ProjectSettings.get_setting("application/config/version",""))
 	data["regions"] = Regions.REGIONS
 	data["route_branches"] = route_branches
@@ -425,6 +426,7 @@ func _preview_truck(index: int) -> void:
 
 func _select_truck(index: int) -> void:
 	if delivery_phase != "menu" or index < 0 or index >= economy.owned.size() or not economy.owned[index]: return
+	if not economy.drivers[index].is_empty(): _feedback("%s drives this truck now." % str(economy.drivers[index].name)); return
 	economy.selected_truck = index
 	economy.save_progress()
 	_preview_truck(index)
@@ -798,6 +800,13 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"buy_body":
 			if delivery_phase == "menu" and economy.buy_body(index,str(payload.get("body",""))): _preview_truck(index); _open_page(menu_page)
 			else: _feedback("Not enough coins")
+		"hire_driver":
+			var no: String = Company.refuse(economy,index,int(payload.get("skill",0)))
+			if no.is_empty() and journeys.slot_info().any(func(s: Dictionary) -> bool: return bool(s.valid) and int(s.truck_id) == index): no = "This truck is on a saved trip. Finish that trip first."
+			if not no.is_empty(): _feedback(no)
+			elif delivery_phase == "menu" and Company.hire(economy,index,int(payload.get("skill",0)),_driver_rng): _feedback("%s starts work." % str(economy.drivers[index].name)); _open_page(menu_page)
+		"dismiss_driver":
+			if delivery_phase == "menu" and Company.dismiss(economy,index): _open_page(menu_page)
 		"extra":
 			if economy.fit_extra(index,str(payload.get("part","")),str(payload.get("id",""))):
 				if delivery_phase == "menu": _preview_truck(index)
@@ -1466,6 +1475,17 @@ func _horn() -> void:
 	if not headless: horn_audio.play()
 	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck); life.horn(truck)
 
+var _driver_clock: float = 0.0
+var _driver_rng := RandomNumberGenerator.new()
+
+## Hired drivers get on with their jobs while the player drives.
+func _drivers_work(delta: float) -> void:
+	_driver_clock += delta
+	if _driver_clock < 10.0 or absf(float(truck.speed_mps)) < 1.0 and _driver_clock < 60.0: return
+	for item: Dictionary in Company.work(economy,10.0,_driver_rng):
+		if message_timer <= 0.0: _notify("%s · %s +%d" % [item.name,Kit.t(str(item.job)),int(item.coins)],3.0)
+	_driver_clock = 0.0
+
 ## A broken-down truck, a closed road or a check post: said at once, coins given or taken.
 func _road_news() -> void:
 	for item: Dictionary in happenings.news:
@@ -1688,6 +1708,7 @@ func _physics_process(delta: float) -> void:
 	if delivery_phase in ["drive","quick"]: elapsed += delta
 	_ask_for_service(delta)
 	active_time += delta
+	_drivers_work(delta)
 	world.follow(int(truck.road_id),float(truck.distance_m))
 	_watch_gate()
 	if truck.rolled_over and message_timer <= 0.0:

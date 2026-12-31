@@ -23,7 +23,7 @@ const HOME_ITEMS := [
 	["career","Profile","profile"], ["settings","Settings","settings"]
 ]
 const JOB_TABS := [["contracts","Jobs"],["quick_missions","Quick play"],["quick_drive","Free drive"],["map","Map"]]
-const PROFILE_TABS := [["career","Career"],["achievements","Awards"],["profile","Driver"]]
+const PROFILE_TABS := [["career","Career"],["company","Company"],["achievements","Awards"],["profile","Driver"]]
 const TRIP_TABS := [["delivery_details","Trip"],["world_map","Map"],["truck_status","Truck"]]
 const GARAGE_TABS := [["upgrade","Upgrade"],["body","Body"],["repair","Repair"],["paint","Paint"],["extras","Style"]]
 const PAGE_ALIASES := {"quick":"quick_drive","truck_garage":"garage","privacy":"credits"}
@@ -411,7 +411,7 @@ func show_page(page: String, data: Dictionary) -> void:
 			_show_load_plan(data)
 			return
 	var pages := {
-		"career":[_career,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
+		"career":[_career,PROFILE_TABS], "company":[_company,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
 		"contracts":[_contracts_page,JOB_TABS], "quick_missions":[_quick_missions,JOB_TABS], "quick_drive":[_quick_page,JOB_TABS], "map":[_map_page,JOB_TABS],
 		"delivery_details":[_delivery_details,TRIP_TABS], "world_map":[_map_page,TRIP_TABS], "truck_status":[_truck_status,TRIP_TABS],
 		"extra_coins":[_extra_coins,[]], "help":[_help,[]], "credits":[_credits,[]]
@@ -906,6 +906,33 @@ func _career(body: BoxContainer) -> void:
 		info.add_child(kit.label(str(_entry(item,["contract","contract_name","name","title"],"Delivery")),16,INK,true))
 		info.add_child(kit.label("%s · %d kg · %s" % [_km(float(_entry(item,["distance_m"],0.0))),int(_entry(item,["cargo_kg"],0)),_duration(float(_entry(item,["elapsed"],0.0)))],14,MUTED,true))
 		line.add_child(kit.label("+%d" % int(_entry(item,["reward","coins"],0)),18,AMBER))
+
+## The trucks the player owns and who drives them.
+func _company(body: BoxContainer) -> void:
+	var list: Array = _data.get("company",[])
+	var metrics := kit.box(body,false,10)
+	_metric(metrics,"Trucks",str(list.size()))
+	_metric(metrics,"Drivers",str(list.filter(func(r: Dictionary) -> bool: return r.has("driver")).size()))
+	_metric(metrics,"Earned by drivers",str(list.reduce(func(sum: int, r: Dictionary) -> int: return sum+int(r.get("earned",0)),0)),AMBER)
+	body.add_child(kit.label("Drivers work with your other trucks while you drive. You get a part of the pay." if bool(_data.get("company_open",false)) else "Drivers come from level 3, when you own two trucks.",15,MUTED,true))
+	var rows := kit.scroll(body,8)
+	_remember_scroll(rows)
+	for r: Dictionary in list:
+		var line := kit.box(kit.panel(rows,PANEL_ALT,10),false,10)
+		var info := kit.box(line,true,0); kit.grow(info)
+		info.add_child(kit.label(str(r.name),17,INK,true))
+		if r.has("driver"):
+			info.add_child(kit.label("%s · %s · %s" % [str(r.driver),Kit.t(str(r.skill)),Kit.t("%d trips" % int(r.trips))],14,MUTED,true))
+			info.add_child(kit.label("The truck waits for a repair." if bool(r.worn) else ("%s · %d%%" % [Kit.t(str(r.job)),roundi(float(r.share)*100.0)] if not str(r.job).is_empty() else "Ready for the next job."),14,RED if bool(r.worn) else GREEN,true))
+			line.add_child(kit.label("+%d" % int(r.earned),18,AMBER))
+			line.add_child(kit.button("Let go",func(): _confirm("Let this driver go?","The truck is yours again. The hiring money does not come back.",_send.bind("dismiss_driver",{"index":int(r.truck)}),"Let go"),false,Vector2(120,TOUCH)))
+			continue
+		info.add_child(kit.label("You drive this truck yourself." if bool(r.yours) else "No driver yet.",14,MUTED,true))
+		if bool(r.yours) or not bool(_data.get("company_open",false)): continue
+		for i in Company.SKILLS.size():
+			var s: Dictionary = Company.SKILLS[i]
+			var press := kit.button("%s\n%d" % [Kit.t(str(s.name)),int(s.price)],_send.bind("hire_driver",{"index":int(r.truck),"skill":i}),false,Vector2(140,TOUCH))
+			press.disabled = _coins() < int(s.price); line.add_child(press)
 
 func _achievements(body: BoxContainer) -> void:
 	body.add_child(kit.label("%d of %d awards won" % [int(_data.get("achievements_unlocked",0)),int(_data.get("achievement_total",0))],16,MUTED))

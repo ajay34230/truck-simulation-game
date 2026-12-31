@@ -1228,7 +1228,8 @@ func _add_gate(chunk: Node3D, s: float) -> void:
 func _add_label(parent: Node3D, at: Vector3, text: String, color: Color, size: float, facing: Vector3 = Vector3.ZERO, fit: float = 0.0) -> void:
 	var label := Label3D.new(); label.text = text
 	label.font_size = 40; label.pixel_size = size; label.outline_size = 10; label.modulate = color
-	if facing==Vector3.ZERO: label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# A place name helps from afar; beside the yard it would only cover the view.
+	if facing==Vector3.ZERO: label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; label.visibility_range_begin = 34.0
 	else: label.rotation.y = atan2(facing.x,facing.z); label.pixel_size = fit; label.no_depth_test = false
 	label.position = at; label.visibility_range_end = 260.0
 	parent.add_child(label)
