@@ -31,7 +31,7 @@ func _run() -> void:
 	var m: Dictionary = main.world.mouths[1]
 	while TrafficRules.light(main.traffic.clock,float(m.s),false) != "red" or TrafficRules.light(main.traffic.clock+9.0,float(m.s),false) != "red": main.traffic.clock += 0.1
 	main.traffic.clock -= 8.0
-	await _drive(float(m.s)-115.0,40.0,8.2); await _shot("city")
+	await _drive(float(m.s)-128.0,40.0,8.2); await _shot("city")
 	await _drive(1500.0,30.0,9.0); await _shot("street")
 	main.camera_mode = 1; await _drive(1500.0,30.0,14.0)
 	for i in 10: main.cockpit.update_view(true,main.truck,main.camera,false,2,30.0,"3",80.0,0.0); main._update_camera(0.1,true); await process_frame
