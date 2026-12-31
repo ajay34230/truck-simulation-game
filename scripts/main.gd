@@ -486,6 +486,7 @@ func _start_quick(payload: Dictionary) -> void:
 	_autosave_now()
 
 func _begin_drive(phase: String, start: float) -> void:
+	world.stand_up_all()
 	truck.reset_at(start)
 	traffic.reset(start)
 	traffic.density = int(run_rules.get("traffic_density",2))
@@ -588,10 +589,11 @@ func _load_journey(slot: int = -1) -> void:
 	var branch: Dictionary = world.branch_info(float(snap.distance_m))
 	if saved_branch>0 and int(branch.get("branch_id",0))==saved_branch: truck.restore_branch(saved_branch)
 	var saved_pose: Dictionary = world.pose(float(snap.distance_m),int(truck.branch_id))
-	var safe_half: float = maxf(0.28,float(saved_pose.width)*0.5-truck.get_vehicle_width()*0.5)
-	truck.lateral_m = clampf(truck.lateral_m,-safe_half,safe_half)
+	# A trip saved on a strip beside the road goes on there; nothing starts inside a wall.
+	var free: Vector2 = world.edge_limits(float(snap.distance_m)) if int(truck.branch_id)==0 else Vector2(-0.5,0.5)*(float(saved_pose.width)+1.0)
+	truck.lateral_m = clampf(truck.lateral_m,free.x+truck.get_vehicle_width()*0.5+0.1,free.y-truck.get_vehicle_width()*0.5-0.1)
 	truck.heading_error = wrapf(float(snap.get("heading_error",0.0)),-PI,PI)
-	truck._place(saved_pose)
+	truck.settle(saved_pose)
 	truck.rolled_over = bool(snap.get("rolled_over",false))
 	elapsed = float(snap.elapsed); active_time = float(snap.get("active_time",elapsed))
 	camera_mode = clampi(int(snap.get("camera_mode",0)),0,4)

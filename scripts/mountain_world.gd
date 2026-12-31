@@ -6,6 +6,7 @@ class_name MountainWorld
 const Catalog = preload("res://scripts/region_catalog.gd")
 const SurfaceProfile = preload("res://scripts/road_surface.gd")
 const Suspension = preload("res://scripts/truck_suspension.gd")
+const RoadsideScript = preload("res://scripts/roadside.gd")
 const TOTAL_LENGTH: float = 10000.0
 const SAMPLE_STEP: float = 5.0
 const CHUNK_LENGTH: float = 250.0
@@ -48,6 +49,11 @@ var _positions: PackedVector3Array = PackedVector3Array()
 var _forwards: PackedVector3Array = PackedVector3Array()
 var _widths: PackedFloat32Array = PackedFloat32Array()
 var _slopes: PackedFloat32Array = PackedFloat32Array()
+var _curves: PackedFloat32Array = PackedFloat32Array() # rad/m, right turn positive
+var roadside: Roadside = null # road edges, open strips and everything solid
+var _falling: Array[Dictionary] = []
+var _crate_mesh: BoxMesh
+var _tuft_mesh: ArrayMesh
 var _active_chunks: Dictionary = {}
 var _stream_center: int = -100
 var _quality_index: int = 1
@@ -90,7 +96,8 @@ func configure_region(id: int) -> void:
 		chunk.queue_free()
 	_active_chunks.clear()
 	_stream_center = -100
-	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear()
+	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear(); _curves.clear()
+	roadside = null; _falling.clear()
 	_headings.clear(); _bridges.clear(); _checkpoints.clear(); _turning_bays.clear()
 	_geometry_material = null
 	_ensure_route()
@@ -157,6 +164,9 @@ func _ensure_route() -> void:
 			var next_grade: float = _grade(next_s)
 			var next_f := Vector3(sin(next_heading), next_grade, -cos(next_heading)).normalized()
 			position_value += next_f * SAMPLE_STEP
+	for i in range(count):
+		var a: Vector3 = _forwards[i]; var b: Vector3 = _forwards[mini(i+1,count-1)]
+		_curves.append(Vector2(a.x,a.z).angle_to(Vector2(b.x,b.z))/SAMPLE_STEP)
 	for bridge: Dictionary in _bridges:
 		var length_m: float = 0.0
 		var last: Vector3 = _branch_position(float(bridge.branch_start),bridge)
@@ -164,6 +174,8 @@ func _ensure_route() -> void:
 			var current: Vector3 = _branch_position(float(j),bridge)
 			length_m += last.distance_to(current); last = current
 		bridge.branch_length = length_m
+	roadside = RoadsideScript.new(self)
+	roadside.build()
 
 func _base_heading(s: float) -> float:
 	var value: float = 0.0
@@ -293,11 +305,12 @@ func _road_width(s: float) -> float:
 	return maxf(base,4.7)
 
 func _main_pose(s: float) -> Dictionary:
+	var past: float = s-clampf(s,0.0,total_length) # the yard behind each end wall is straight
 	var q: float = clampf(s,0.0,total_length)/SAMPLE_STEP
 	var i: int = mini(int(floor(q)),_positions.size()-2)
 	var blend: float = q-float(i)
 	var f: Vector3 = _forwards[i].lerp(_forwards[i+1],blend).normalized()
-	var p: Vector3 = _positions[i].lerp(_positions[i+1],blend)
+	var p: Vector3 = _positions[i].lerp(_positions[i+1],blend)+f*past
 	var surface: String = str(_region.surface)
 	var friction: float = float(_region.friction)
 	var variation: float = sin(s/87.0)+0.6*sin(s/31.0)
@@ -305,7 +318,7 @@ func _main_pose(s: float) -> Dictionary:
 	elif region_id == 3 and variation > 0.8: surface="mud"; friction=0.69
 	elif region_id == 1 and variation > 0.92: friction=0.64
 	elif region_id == 9 and variation > 0.88: friction=0.74
-	return {"position":p,"forward":f,"right":f.cross(Vector3.UP).normalized(),"slope":lerpf(_slopes[i],_slopes[i+1],blend),"width":lerpf(_widths[i],_widths[i+1],blend),"progress_scale":1.0,"surface":surface,"friction":friction,"turning_bay":not _turning_bay_at(s).is_empty()}
+	return {"position":p,"forward":f,"right":f.cross(Vector3.UP).normalized(),"slope":lerpf(_slopes[i],_slopes[i+1],blend),"width":lerpf(_widths[i],_widths[i+1],blend),"progress_scale":1.0,"curvature":_curves[i],"surface":surface,"friction":friction,"turning_bay":not _turning_bay_at(s).is_empty()}
 
 func _branch_offset(s: float, bridge: Dictionary) -> float:
 	var t: float = clampf((s-float(bridge.branch_start))/maxf(1.0,float(bridge.branch_end)-float(bridge.branch_start)),0.0,1.0)
@@ -316,7 +329,7 @@ func _branch_position(s: float, bridge: Dictionary) -> Vector3:
 	var center: Vector3 = p.position
 	var right: Vector3 = p.right
 	var offset: float = _branch_offset(s,bridge)
-	return center+right*offset+Vector3.UP*(absf(offset)*0.045)
+	return center+right*offset+Vector3.UP*(maxf(0.0,absf(offset)-16.0)*0.055)
 
 func pose(s: float, branch_id: int = 0) -> Dictionary:
 	_ensure_route()
@@ -332,12 +345,46 @@ func pose(s: float, branch_id: int = 0) -> Dictionary:
 			p.slope = f.y/maxf(Vector2(f.x,f.z).length(),0.01)
 			p.progress_scale = maxf(0.15,delta.length()/maxf(after-before,0.001))
 			p.width = lerpf(maxf(float(_region.width),7.4),14.0,1.0-smoothstep(0.0,17.0,absf(_branch_offset(s,bridge))))
+			p.curvature = 0.0
 			p.surface = "gravel"; p.friction = minf(float(_region.friction),0.89)
 			return p
 	if not _bridge_at(s).is_empty():
 		p.surface = "bridge"
 		p.friction = minf(float(_region.friction),0.90)
 	return p
+
+func _hill(s: float, side: float) -> float:
+	return -side*sin((s+445.0)/730.0)*(1.0 if float(_region.roughness)>0.4 else 0.0)
+
+## Limits of the road and its strips for a vehicle centre, before its own width.
+func edge_limits(s: float) -> Vector2:
+	_ensure_route()
+	return roadside.limits(s)
+
+## Which road carries a vehicle: near a fork the wheels decide, without a button.
+## Returns {} when nothing changes, else the same place on the other road.
+func change_road(s: float, lat: float, branch_id: int, margin: float) -> Dictionary:
+	var b: Dictionary = _branch_at(s)
+	if b.is_empty(): return {}
+	var off: float = absf(_branch_offset(s,b))
+	if off<0.4 or off>24.0: return {}
+	var here: Dictionary = pose(s,branch_id)
+	var other: int = int(b.id) if branch_id==0 else 0
+	var toward: float = float(b.detour_side) if branch_id==0 else -float(b.detour_side)
+	if lat*toward<=float(here.width)*0.5-margin: return {}
+	var at: Vector3 = Vector3(here.position)+Vector3(here.right)*lat
+	var s2: float = s; var q: Dictionary = {}
+	for k in 4:
+		q = pose(s2,other)
+		var f: Vector3 = q.forward
+		s2 += Vector2(at.x-q.position.x,at.z-q.position.z).dot(Vector2(f.x,f.z).normalized())/float(q.progress_scale)
+	q = pose(s2,other)
+	if (_branch_at(s2)).is_empty(): return {}
+	var r: Vector3 = q.right
+	var lat2: float = Vector2(at.x-q.position.x,at.z-q.position.z).dot(Vector2(r.x,r.z).normalized())
+	if absf(lat2)>=absf(lat) or absf(lat2)>float(q.width)*0.5: return {}
+	var f0: Vector3 = here.forward; var f1: Vector3 = q.forward
+	return {"branch_id":other,"s":s2,"lateral":lat2,"turn":Vector2(f0.x,f0.z).angle_to(Vector2(f1.x,f1.z))}
 
 func active_chunk_count() -> int:
 	return _active_chunks.size()
@@ -378,7 +425,7 @@ func _apply_chunk_quality(chunk: Node3D) -> void:
 	var density: float = [0.38,0.68,1.0,1.0][_quality_index]
 	if _density_override >= 0: density = float([0.0,0.45,1.0][_density_override])
 	for node in chunk.get_children():
-		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors"]:
+		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors","GrassTufts"]:
 			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density)
 	_update_chunk_camera_collider(chunk)
 
@@ -392,7 +439,7 @@ func _update_chunk_camera_collider(chunk: Node3D) -> void:
 	# A single ray-only collision mesh per chunk. Distant peaks/impostors
 	# and all UI/sign text are excluded; density-hidden scenery cannot block
 	# the camera. The vehicle model never queries this layer.
-	var batches: Array[String]=["GuardPosts","Trees","TreeTrunks","RockInstances","RegionalStructures","StructureRoofs"]
+	var batches: Array[String]=["GuardPosts","Trees","TreeTrunks","RockInstances","RegionalStructures","StructureRoofs","StripRocks"]
 	var signature: Array[int]=[]
 	for node: Node in chunk.get_children():
 		if node is MultiMeshInstance3D and str(node.name) in batches:
@@ -475,6 +522,18 @@ func _ensure_resources() -> void:
 	_prop_mesh = BoxMesh.new(); _prop_mesh.size=Vector3.ONE; _prop_mesh.material=_building_material
 	_roof_mesh = BoxMesh.new(); _roof_mesh.size=Vector3.ONE; _roof_mesh.material=_roof_material
 	_water_material = _material(Color("#387b8d"))
+	_crate_mesh = BoxMesh.new(); _crate_mesh.size=Vector3.ONE; _crate_mesh.material=_material(Color("#b98a4e"))
+	_tuft_mesh = _make_tuft_mesh()
+
+func _make_tuft_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shade: Color = Color(_region.leaf).lerp(Color(_region.earth),0.35).lightened(0.12)
+	for k in 3:
+		var a: float = TAU*float(k)/3.0; var out := Vector3(cos(a),0,sin(a))
+		var across := Vector3(-out.z,0,out.x)*0.10
+		_triangle(st,out*0.05-across,out*0.05+across,out*0.22+Vector3.UP*(0.34+0.07*float(k)),shade.darkened(0.06*float(k)))
+	st.generate_normals(); st.set_material(_geometry_material)
+	return st.commit()
 
 func set_wetness(wet: float) -> void:
 	if not is_instance_valid(_road_material): return
@@ -541,6 +600,19 @@ func _point(s: float, offset: float, dy: float = 0.0, branch_id: int = 0) -> Vec
 
 func _terrain_point(s: float, side: float, distance_index: int) -> Vector3:
 	var p: Dictionary = _main_pose(s)
+	var station: int = roundi(s/SAMPLE_STEP)
+	if absf(s-float(station)*SAMPLE_STEP)<0.01 and roadside.has_row(station,side):
+		var point: Vector2 = _strip_row(station,side)[distance_index]
+		return Vector3(p.position)+Vector3(p.right)*side*(float(p.width)*0.5+point.x)+Vector3.UP*point.y
+	return _natural_point(p,s,side,distance_index)
+
+func _strip_row(station: int, side: float) -> PackedVector2Array:
+	var s: float = float(station)*SAMPLE_STEP
+	var p: Dictionary = _main_pose(s)
+	var y: float = Vector3(p.position).y
+	return roadside.row(station,side,_natural_point(p,s,side,3).y-y,_natural_point(p,s,side,5).y-y)
+
+func _natural_point(p: Dictionary, s: float, side: float, distance_index: int) -> Vector3:
 	var width: float = float(p.width)*0.5
 	var layers: Array[float] = [0.8,3.2,9.5,20.0,37.0,100.0]
 	var distances: Array[float] = [0.0,0.5,1.1,1.6,1.8,3.0]
@@ -563,6 +635,25 @@ func _terrain_point(s: float, side: float, distance_index: int) -> Vector3:
 	if not branch.is_empty() and side==float(branch.detour_side) and absf(_branch_offset(s,branch))>7.0:
 		height_value=minf(height_value,-0.45); noise_value=minf(noise_value,0.0)
 	return Vector3(p.position)+Vector3(p.right)*side*(width+distance)+Vector3.UP*(height_value+noise_value)
+
+func _strip_color(strip: Roadside.Strip, layer: int, mid: float) -> Color:
+	# Layers: 0 and 1 the ground a truck drives on, 2 the solid face, 3 and 4 the land behind.
+	if strip.yard: return Color(_region.road).lightened(0.10) if layer<2 else Color("#8d8b84")
+	var ground: Color = Color(_region.earth)
+	match region_id:
+		2,8: ground = Color(_region.road).lightened(0.16)
+		3: ground = Color("#5f6b3c")
+		6: ground = Color("#d3bf8c")
+		7: ground = Color(_region.shoulder)
+	if strip.water and layer<2: return ground.darkened(0.18 if layer==1 else 0.05)
+	if layer<2: return ground.lightened(0.05 if (int(mid/10.0)+layer)%2==0 else 0.0)
+	if layer==2:
+		match str(roadside.style.face):
+			"wall": return Color("#a39a8d") if region_id==2 else Color("#8f8d86")
+			"stone": return Color("#a59a80")
+			"bank": return Color("#6d5638") if region_id==3 else Color("#5b5a34")
+		return Color(_region.rock).darkened(0.10)
+	return Color(_region.rock).lerp(Color(_region.earth),0.35) if layer==3 and str(roadside.style.face)=="rock" else Color(_region.earth)
 
 func _road_color(s: float) -> Color:
 	var color_value: Color = Color(_region.road)
@@ -656,11 +747,14 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	var horizon_peaks: Array[Transform3D] = []
 	var structures: Array[Transform3D] = []
 	var roofs: Array[Transform3D] = []
+	var ends: Array[Transform3D] = []
+	var tufts: Array[Transform3D] = []
 	var sections: int = int(round((end - start) / SAMPLE_STEP))
 	for i in range(sections):
 		var s0: float = start + float(i) * SAMPLE_STEP
 		var s1: float = s0 + SAMPLE_STEP
 		var mid: float = (s0 + s1) * 0.5
+		var i0: int = roundi(s0/SAMPLE_STEP)
 		var p0: Dictionary = pose(s0)
 		var p1: Dictionary = pose(s1)
 		var w0: float = float(p0["width"]) * 0.5
@@ -692,7 +786,12 @@ func _build_chunk(chunk_index: int) -> Node3D:
 			var edge1: float = side * (w1 - 0.13)
 			_quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
 			# Shoulder and layered low-poly terrain. Bridge shoulders stay on the deck.
-			_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
+			var near_strip: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
+			if near_strip==null:
+				_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
+			else:
+				var e0: Vector3 = _terrain_point(s0,side,0); var e1: Vector3 = _terrain_point(s1,side,0)
+				_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,_strip_color(near_strip,0,mid) if near_strip.yard else Color(_region.shoulder))
 			if not _is_bridge(mid):
 				for layer_index in range(5):
 					var a: Vector3 = _terrain_point(s0, side, layer_index)
@@ -701,18 +800,14 @@ func _build_chunk(chunk_index: int) -> Node3D:
 					var d: Vector3 = _terrain_point(s1, side, layer_index + 1)
 					var noise: float = 0.91 + 0.13 * rng.randf()
 					var terrain_color: Color = _terrain_color(mid,side,layer_index)
+					if near_strip!=null: terrain_color = _strip_color(near_strip,layer_index,mid)
 					_quad(geometry, a, b, c, d, terrain_color * noise)
 			else:
 				# Visible deck side / structure without collision overhead.
 				_quad(geometry, _point(s0, side * (w0 + 0.8), -0.18), _point(s0, side * (w0 + 0.8), -0.9), _point(s1, side * (w1 + 0.8), -0.18), _point(s1, side * (w1 + 0.8), -0.9), Color(0.5, 0.49, 0.44))
-			var cliffside: bool = _is_bridge(mid) or (float(_region.roughness)>0.4 and side*sin((mid+445.0)/730.0)>0.42)
-			var fork: Dictionary = _branch_at(mid)
-			var junction_open: bool = not fork.is_empty() and side==float(fork.detour_side) and (absf(_branch_offset(mid,fork))<20.0)
-			if cliffside and not _is_tunnel(mid) and not junction_open:
-				var rail0: float = side * (w0 + 0.62)
-				var rail1: float = side * (w1 + 0.62)
-				_quad(geometry, _point(s0, rail0, 0.63), _point(s0, rail0, 0.83), _point(s1, rail1, 0.63), _point(s1, rail1, 0.83), Color(0.67, 0.67, 0.61))
-				posts.append(Transform3D(Basis.IDENTITY, _point(s0, rail0, 0.40)))
+			if roadside.has_edge(i0,side) and not _is_tunnel(mid):
+				_add_edge(geometry,posts,s0,s1,side*(w0+Roadside.EDGE),side*(w1+Roadside.EDGE),side,0)
+			if near_strip!=null: _add_strip_details(geometry,ends,tufts,near_strip,i0,side,rng)
 		if _is_tunnel(mid):
 			_add_tunnel_section(geometry, s0, s1, w0, w1)
 		var bridge: Dictionary = _bridge_at(mid)
@@ -721,7 +816,12 @@ func _build_chunk(chunk_index: int) -> Node3D:
 			if int(s0)%20==0:
 				_add_box(chunk,Vector3(float(bridge.width)+1.0,17.0,1.3),_point(s0,0,-8.7),_wood_material if region_id==3 else _rock_material,float(atan2(Vector3(p0.forward).x,-Vector3(p0.forward).z)))
 		var branch: Dictionary = _branch_at(mid)
-		if not branch.is_empty(): _add_bypass_section(road_top,s0,s1,branch)
+		if not branch.is_empty():
+			_add_bypass_section(road_top,s0,s1,branch)
+			for side: float in [-1.0,1.0]:
+				if roadside.bypass_edge(i0,side):
+					var id: int=int(branch.id)
+					_add_edge(geometry,posts,s0,s1,side*(float(pose(s0,id).width)*0.5+Roadside.EDGE),side*(float(pose(s1,id).width)*0.5+Roadside.EDGE),side,id)
 		if region_id==6: _add_coast_section(geometry,s0,s1)
 		# Urban lane mouths and crosswalks provide visual context without extra
 		# physics nodes. Main route and true bypasses remain the driveable graph.
@@ -736,11 +836,16 @@ func _build_chunk(chunk_index: int) -> Node3D:
 		if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
 			for side_value in [-1.0, 1.0]:
 				var side: float = float(side_value)
-				var tpos: Vector3 = _terrain_point(mid, side, rng.randi_range(1, 3))
+				var layer: int = rng.randi_range(1, 3)
+				var strip_here: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
+				var tpos: Vector3 = _terrain_point(mid, side, layer)
+				if strip_here!=null:
+					if strip_here.yard: continue
+					tpos = _terrain_point(s0,side,3).lerp(_terrain_point(s0,side,4),0.12+0.25*float(layer-1))
 				if not branch.is_empty() and side==float(branch.detour_side): continue
 				if region_id==6 and side>0.0: continue
 				if region_id in [2,8,5] and i%(4 if region_id!=5 else 8)==0:
-					var building_pos: Vector3=_terrain_point(mid,side,3)
+					var building_pos: Vector3=_natural_point(_main_pose(mid),mid,side,3)
 					var dims: Vector3=Vector3(rng.randf_range(8,15),rng.randf_range(14,32) if region_id==2 else rng.randf_range(5,10),rng.randf_range(8,19))
 					if region_id==5: dims=Vector3(5.5,3.7,6.5)
 					if region_id==8: dims=Vector3(13.0,5.5,19.0)
@@ -758,6 +863,11 @@ func _build_chunk(chunk_index: int) -> Node3D:
 					var rock_scale := Vector3(rng.randf_range(0.55, 1.5), rng.randf_range(0.35, 0.95), rng.randf_range(0.45, 1.7))
 					if region_id in [1,7]: rock_scale*=1.8
 					rocks.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(rock_scale), tpos + Vector3.UP * 0.31))
+	if chunk_index==0: _add_end_yard(geometry,road_top,0.0,-1.0)
+	if chunk_index==_chunk_count-1: _add_end_yard(geometry,road_top,total_length,1.0)
+	for g: Dictionary in roadside._gores:
+		var gs: float = float(g.station)*SAMPLE_STEP
+		if gs>=start and gs<end: _add_gore(geometry,g,gs)
 	geometry.generate_normals()
 	geometry.set_material(_geometry_material)
 	var road := MeshInstance3D.new()
@@ -825,6 +935,9 @@ func _build_chunk(chunk_index: int) -> Node3D:
 			medium_batch.visibility_range_begin=145.0
 			medium_batch.visibility_range_end=490.0
 	_add_multimesh(chunk, "RockInstances", _rock_mesh, rocks)
+	_add_multimesh(chunk,"EdgeEnds",_prop_mesh,ends)
+	_add_multimesh(chunk,"GrassTufts",_tuft_mesh,tufts)
+	_add_strip_things(chunk,int(start/SAMPLE_STEP),int(end/SAMPLE_STEP))
 	_add_multimesh(chunk, "MountainSilhouettes", _peak_mesh, peaks)
 	_add_multimesh(chunk,"RegionalStructures",_prop_mesh,structures)
 	_add_multimesh(chunk,"StructureRoofs",_roof_mesh,roofs)
@@ -842,6 +955,159 @@ func _build_chunk(chunk_index: int) -> Node3D:
 	if chunk_index == _chunk_count - 1:
 		_add_depot(chunk, total_length-55.0, true)
 	return chunk
+
+## One 5 m piece of road edge. Its road side stands exactly on the solid line of roadside.gd.
+func _add_edge(st: SurfaceTool, posts: Array[Transform3D], s0: float, s1: float, lat0: float, lat1: float, side: float, branch: int) -> void:
+	var look: String = str(roadside.style.edge)
+	if branch==0 and _is_bridge((s0+s1)*0.5): look = "log" if region_id==3 else "rail"
+	match look:
+		"concrete": # sloped concrete block, with a yellow band in every second piece
+			var body: Color = Color("#b9b6ac")
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,-0.2,0.16,0.86,body)
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.16,0.86,0.36,0.86,body.lightened(0.08))
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.36,0.86,0.52,-0.2,body.darkened(0.12))
+			if int(s0/SAMPLE_STEP)%2==0: _edge_band(st,s0+0.6,s1-0.6,lat0,lat1,side,branch,0.075,0.50,0.115,0.70,Color("#d9a93c"))
+		"stone": # low stone wall
+			var stone: Color = Color(_region.rock).lerp(Color("#8d8674"),0.5)*(0.92+0.10*sin(s0*1.7)); stone.a=1.0
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,-0.25,0.05,0.80,stone)
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.05,0.80,0.45,0.80,stone.lightened(0.14))
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.45,0.80,0.50,-0.4,stone.darkened(0.12))
+		"log": # two thick logs on posts
+			for y: float in [0.26,0.66]:
+				var wood: Color = Color("#7a5a38") if y<0.5 else Color("#8d6a43")
+				_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,y,0.0,y+0.22,wood)
+				_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,y+0.22,0.18,y+0.22,wood.lightened(0.12))
+				_edge_band(st,s0,s1,lat0,lat1,side,branch,0.18,y+0.22,0.18,y,wood.darkened(0.15))
+			_edge_post(posts,s0,lat0+side*0.09,branch,1.75)
+		_: # steel guard rail
+			var steel: Color = Color(0.70,0.71,0.68)
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,0.44,0.05,0.62,steel.darkened(0.10))
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.05,0.62,0.0,0.82,steel)
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,0.82,0.12,0.82,steel.lightened(0.10))
+			_edge_post(posts,s0,lat0+side*0.14,branch,1.0)
+
+func _edge_band(st: SurfaceTool, s0: float, s1: float, lat0: float, lat1: float, side: float, branch: int, in0: float, y0: float, in1: float, y1: float, color_value: Color) -> void:
+	_quad(st,_point(s0,lat0+side*in0,y0,branch),_point(s0,lat0+side*in1,y1,branch),_point(s1,lat1+side*in0,y0,branch),_point(s1,lat1+side*in1,y1,branch),color_value)
+
+func _edge_post(posts: Array[Transform3D], s: float, lat: float, branch: int, thick: float) -> void:
+	posts.append(Transform3D(Basis.IDENTITY.scaled(Vector3(thick,1.0,thick)),_point(s,lat,0.40,branch)))
+
+func _add_strip_details(st: SurfaceTool, ends: Array[Transform3D], tufts: Array[Transform3D], strip: Roadside.Strip, i: int, side: float, rng: RandomNumberGenerator) -> void:
+	var s0: float = float(i)*SAMPLE_STEP; var s1: float = s0+SAMPLE_STEP
+	if i==strip.first or i==strip.last:
+		# A solid end block where the road edge stops, easy to see from the cab.
+		var p: Dictionary = _main_pose(s0); var f: Vector3 = p.forward
+		ends.append(Transform3D(Basis(Vector3.UP,atan2(-f.x,-f.z)).scaled(Vector3(0.30,1.15,0.30)),_point(s0,side*(float(p.width)*0.5+Roadside.EDGE),0.40)))
+	if not roadside.is_open(i,side): return
+	var a: PackedVector2Array = _strip_row(i,side); var b: PackedVector2Array = _strip_row(i+1,side)
+	var w0: float = _widths[i]*0.5; var w1: float = _widths[i+1]*0.5
+	if str(roadside.style.face) in ["wall","stone"] or strip.yard:
+		# Top of the wall, so it reads as a block and not as a sheet.
+		var cap: Color = _strip_color(strip,2,s0).lightened(0.16)
+		_quad(st,_point(s0,side*(w0+a[3].x-0.02),a[3].y),_point(s0,side*(w0+a[3].x+0.32),a[3].y),_point(s1,side*(w1+b[3].x-0.02),b[3].y),_point(s1,side*(w1+b[3].x+0.32),b[3].y),cap)
+		_quad(st,_point(s0,side*(w0+a[3].x+0.32),a[3].y),_point(s0,side*(w0+a[3].x+0.32),a[3].y-2.8),_point(s1,side*(w1+b[3].x+0.32),b[3].y),_point(s1,side*(w1+b[3].x+0.32),b[3].y-2.8),cap.darkened(0.25))
+	if strip.water and minf(a[2].y,b[2].y)<Roadside.WATER_LEVEL:
+		var y: float = Roadside.WATER_LEVEL
+		_quad(st,_point(s0,side*(w0+0.8),y),_point(s0,side*(w0+a[2].x),y),_point(s1,side*(w1+0.8),y),_point(s1,side*(w1+b[2].x),y),Color("#4f93a8"))
+	elif not strip.yard and region_id not in [2,8]:
+		for k in (2 if region_id in [1,4,7] else 6):
+			var u: float = rng.randf(); var s: float = s0+u*SAMPLE_STEP*0.98
+			var d: float = lerpf(1.0,lerpf(a[2].x,b[2].x,u)-0.25,rng.randf())
+			if d<1.0: continue
+			var lat: float = side*(lerpf(w0,w1,u)+d)
+			tufts.append(Transform3D(Basis(Vector3.UP,rng.randf_range(0.0,TAU)).scaled(Vector3.ONE*rng.randf_range(0.8,1.7)),_point(s,lat,float(roadside.ground(s,lat).h)-0.02)))
+
+## Trees, rocks and crates that stand inside a strip. They are solid, so every graphics
+## setting shows all of them; fallen ones stay down until the next drive.
+func _add_strip_things(chunk: Node3D, first: int, last: int) -> void:
+	var crowns: Array[Transform3D] = []; var trunks: Array[Transform3D] = []; var rocks: Array[Transform3D] = []; var crates: Array[Transform3D] = []
+	var where: Dictionary = {}
+	for strip: Roadside.Strip in roadside.strips:
+		if strip.last<first or strip.first>=last: continue
+		for thing: Dictionary in strip.things:
+			if int(thing.station)<first or int(thing.station)>=last: continue
+			var id: int = int(thing.id)
+			var push: Variant = roadside.broken.get(id)
+			var parts: Array = _thing_parts(thing,push,1.0)
+			match str(thing.kind):
+				"tree": where[id]=trunks.size(); trunks.append(parts[0]); crowns.append(parts[1])
+				"crate": where[id]=crates.size(); crates.append(parts[0])
+				_: where[id]=rocks.size(); rocks.append(parts[0])
+	_add_multimesh(chunk,"StripTrunks",_trunk_mesh,trunks); _add_multimesh(chunk,"StripCrowns",_foliage_mesh,crowns)
+	_add_multimesh(chunk,"StripRocks",_rock_mesh,rocks); _add_multimesh(chunk,"StripCrates",_crate_mesh,crates)
+	chunk.set_meta("things",where)
+
+func _thing_parts(thing: Dictionary, push: Variant, fall: float) -> Array:
+	var at: Vector3 = roadside.thing_position(thing); var size: float = float(thing.size)
+	var turn := Basis(Vector3.UP,float(thing.yaw))
+	var lean := Transform3D(Basis.IDENTITY,at)
+	if push!=null:
+		var dir := Vector3(push.x,0,push.y)
+		var axis: Vector3 = Vector3.UP.cross(dir).normalized()
+		if str(thing.kind)=="crate": lean = Transform3D(Basis(axis,fall*PI),at+dir*fall*2.6+Vector3.UP*(0.9*size*sin(PI*fall)))
+		else: lean = Transform3D(Basis(axis,fall*deg_to_rad(84.0)),at)
+	match str(thing.kind):
+		"tree": return [lean*Transform3D(turn.scaled(Vector3.ONE*size),Vector3.UP*0.78*size),lean*Transform3D(turn.scaled(Vector3.ONE*size),Vector3.UP*2.45*size)]
+		"crate": return [lean*Transform3D(turn.scaled(Vector3.ONE*0.95*size),Vector3.UP*0.47*size if push==null or fall<0.5 else Vector3.DOWN*0.47*size)]
+	return [Transform3D(turn.scaled(Vector3(size,size*0.95,size)),at+Vector3.UP*0.34*size)]
+
+## A truck hit something that gives way: it falls in the push direction and stays down.
+func knock_down(id: int, push: Vector2) -> void:
+	if id<0 or roadside.broken.has(id): return
+	roadside.knock_down(id,push)
+	_falling.append({"thing":roadside.strips[id/100].things[id%100],"push":push.normalized(),"t":0.0})
+
+func _process(delta: float) -> void:
+	for n in range(_falling.size()-1,-1,-1):
+		var f: Dictionary = _falling[n]
+		f.t = minf(1.0,float(f.t)+delta*1.7)
+		_show_fall(f.thing,f.push,float(f.t)*float(f.t))
+		if float(f.t)>=1.0: _falling.remove_at(n)
+
+func _show_fall(thing: Dictionary, push: Variant, fall: float) -> void:
+	var chunk: Node3D = _active_chunks.get(int(float(thing.station)*SAMPLE_STEP/CHUNK_LENGTH))
+	if not is_instance_valid(chunk): return
+	var where: Dictionary = chunk.get_meta("things",{})
+	if not where.has(int(thing.id)): return
+	var parts: Array = _thing_parts(thing,push,fall)
+	var names: Array = ["StripTrunks","StripCrowns"] if str(thing.kind)=="tree" else ["StripCrates"]
+	for k in names.size():
+		var batch: MultiMeshInstance3D = chunk.get_node_or_null(str(names[k]))
+		if batch: batch.multimesh.set_instance_transform(int(where[int(thing.id)]),parts[k])
+
+## Everything stands again at the start of a drive.
+func stand_up_all() -> void:
+	_ensure_route()
+	_falling.clear()
+	var fallen: Array = roadside.broken.keys()
+	roadside.stand_up_all()
+	for id: int in fallen: _show_fall(roadside.strips[id/100].things[id%100],null,0.0)
+
+func _add_end_yard(st: SurfaceTool, road_top: SurfaceTool, at: float, way: float) -> void:
+	var out: float = at+way*Roadside.END_WALL
+	var w: float = float(_main_pose(at).width)*0.5
+	var a: float = minf(at,out); var b: float = maxf(at,out)
+	_quad(road_top,_point(a,-w),_point(a,w),_point(b,-w),_point(b,w),_road_color(at))
+	for side: float in [-1.0,1.0]:
+		_quad(st,_point(a,side*w),_point(a,side*(w+0.8),-0.18),_point(b,side*w),_point(b,side*(w+0.8),-0.18),Color(_region.shoulder))
+		var lat: float = side*(w+Roadside.EDGE)
+		_quad(st,_point(a,lat,-0.2),_point(a,lat,1.15),_point(b,lat,-0.2),_point(b,lat,1.15),Color("#9b988e"))
+	# Striped wall across the end of the road.
+	for k in 8:
+		var x0: float = lerpf(-w-Roadside.EDGE,w+Roadside.EDGE,float(k)/8.0); var x1: float = lerpf(-w-Roadside.EDGE,w+Roadside.EDGE,float(k+1)/8.0)
+		var paint: Color = Color("#d9a93c") if k%2==0 else Color("#3a3d3f")
+		_quad(st,_point(out,x0,-0.3),_point(out,x0,1.15),_point(out,x1,-0.3),_point(out,x1,1.15),paint)
+		_quad(st,_point(out,x0,1.15),_point(out+way*0.4,x0,1.15),_point(out,x1,1.15),_point(out+way*0.4,x1,1.15),paint.lightened(0.15))
+		_quad(st,_point(out+way*0.4,x0,1.15),_point(out+way*0.4,x0,-6.0),_point(out+way*0.4,x1,1.15),_point(out+way*0.4,x1,-6.0),Color("#8d8b84"))
+
+func _add_gore(st: SurfaceTool, g: Dictionary, s: float) -> void:
+	# Round yellow cushion where the bypass and the main road part.
+	var at: Vector2 = roadside.gore_point(g); var y: float = Vector3(_main_pose(s).position).y
+	for k in 8:
+		var a: float = TAU*float(k)/8.0; var b: float = TAU*float(k+1)/8.0
+		var p := Vector3(at.x+cos(a)*0.55,y-0.3,at.y+sin(a)*0.55); var q := Vector3(at.x+cos(b)*0.55,y-0.3,at.y+sin(b)*0.55)
+		_quad(st,p,p+Vector3.UP*1.4,q,q+Vector3.UP*1.4,Color("#e0ad35") if k%2==0 else Color("#34383a"))
+		_triangle(st,p+Vector3.UP*1.4,q+Vector3.UP*1.4,Vector3(at.x,y+1.1,at.y),Color("#e9c25c"))
 
 func _add_tunnel_section(st: SurfaceTool, s0: float, s1: float, w0: float, w1: float) -> void:
 	# Polygonal arch with clear inner road space and open portals on both ends.
