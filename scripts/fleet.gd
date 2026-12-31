@@ -35,8 +35,16 @@ const EXTRAS: Dictionary = {
 	"horn":{"name":"Horn","list":[["plain","Standard horn",0],["deep","Deep highway horn",600],["tune","Tune horn",900]]},
 	"lamp":{"name":"Headlights","list":[["plain","Standard lights",0],["fog","Yellow fog lights",500],["bright","Bright white lights",1200]]},
 	"stripe":{"name":"Stripe","list":[["plain","No stripe",0],["white","White stripe",250],["gold","Gold stripe",350],["marigold","Marigold and red stripes",600]]},
+	"wheels":{"name":"Wheels","list":[["plain","Standard wheels",0],["star","Five spokes",700],["spoke","Chrome spokes",1300],["gold","Gold spokes",1800],["black","Black spokes",1500]]},
+	"roof":{"name":"Roof lamps","list":[["plain","No roof lamps",0],["two","Two roof lamps",450],["four","Four roof lamps",800]]},
+	"visor":{"name":"Sun visor","list":[["plain","No sun visor",0],["chrome","Chrome sun visor",550],["dark","Dark sun visor",400]]},
+	"flaps":{"name":"Mud flaps","list":[["plain","No mud flaps",0],["black","Black mud flaps",150],["red","Red mud flaps",200]]},
 	"dash":{"name":"On the dashboard","list":[["plain","Nothing",0],["milk_churn","Small milk can",200],["market_crate_fruit","Small fruit crate",300],["taxi","Toy taxi",400],["city_bus","Toy bus",400]]}
 }
+
+static func extra_name(part: String, id: String) -> String:
+	for one: Array in EXTRAS.get(part,{}).get("list",[]): if one[0]==id: return str(one[1])
+	return ""
 
 static func extra_price(part: String, id: String) -> int:
 	for one: Array in EXTRAS.get(part,{}).get("list",[]): if one[0]==id: return int(one[2])

@@ -317,5 +317,7 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	var stop: Variant = data.get("stop_index",0)
 	if not _is_integer(stop,0,64): return {}
 	output["stop_index"] = int(stop)
+	var orders: Variant = data.get("service_count",0)
+	output["service_count"] = clampi(int(orders),0,100000) if (orders is int or orders is float) and is_finite(float(orders)) else 0
 	output["difficulty"] = difficulty_value
 	return output
