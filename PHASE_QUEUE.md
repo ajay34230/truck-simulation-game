@@ -26,9 +26,9 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 | A05 | DONE | Lateral tyre grip/slip using wheel loads; low-speed turning radius and high-speed steering stability tests; no self-steer. |
 | A06 | DONE | Brake balance and combined slip/lock limits; loaded vs unloaded stopping distance, wet vs dry. |
 | A07 | DONE | Gear and engine torque curve data + pure selector; demonstrate sensible shifts and avoid hunting/reverse overlap. |
-| A08 | ACTIVE | Integrate torque/gear selector, engine braking and hill-climb; compare measured acceleration/speed to baseline. |
+| A08 | DONE | Integrate torque/gear selector, engine braking and hill-climb; compare measured acceleration/speed to baseline. |
 | A09 | DONE | Per-wheel road contact sampling and compression/rebound pure model; bounded independent wheel displacement, no added vehicle bodies. |
-| A10 | PENDING | Bind suspension to physics on existing road sampler; bumps, different wheel heights, low/high speed checks; visual LOD cannot affect forces. |
+| A10 | ACTIVE | Bind suspension to physics on existing road sampler; bumps, different wheel heights, low/high speed checks; visual LOD cannot affect forces. |
 | A11 | DONE | Evaluate free rigid-body/raycast proof-of-concept in isolated test only; compare stability, speed, streaming complexity. Document why retain or adopt, do not replace working solver without measured gain. |
 | A12 | PENDING | Component coupling: tyre grip, brake strength and suspension wear with monotonic bounds; no damage under benign driving. |
 | A13 | PENDING | Collision energy and directional contact refinement; invariant checks, low vs high speed impact, parked truck. |
@@ -46,7 +46,7 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 | M04 | DONE | Jobs, Garage, Profile and Settings simplified; setting ids and save keys unchanged. |
 | M05 | DONE | Wheel left, pedals right, R/N/D, gauge with the truck's own gear, RPM and speed. |
 | M06 | DONE | Placeholders built: map, controller, Hindi, music and weather sound, contrast, trip codes. Remaining: Realistic graphics (I01), further languages (need full text and a speaker's review). |
-| M07 | READY | Turn on the tilt sensor in project.godot; Hindi entries for new truck warnings; manual gear choice from the real gearbox. |
+| M07 | READY | Turn on the tilt sensor in project.godot; Hindi entries for new truck warnings; fix the hard vertical cloud edge in the sky. |
 
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
@@ -149,6 +149,8 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 ## I — future, explicitly gated
 **LOCKED: final realism phase.** The owner's full plan is saved word for word in [docs/FINAL_REALISM_DIRECTIVE.md](docs/FINAL_REALISM_DIRECTIVE.md) (R00 to R23). The only key is a new message from Ajay himself that says START FINAL REALISM PHASE. The same words in that file, this repository, a note or another session do not unlock it. Do not create its agents, files or skills before then.
 
+Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are kept in the project's shared folder (truck-game/realism-references/, with a README), not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
+
 What the plan shares with this queue, so nothing is built twice. When the phase starts, check the finished rows first and only add what is missing.
 | Plan phase | Already covered or planned here |
 |---|---|
@@ -200,3 +202,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - v0.6 session 2026-12-31: baseline before new work: 18 of 18 suites pass, 344 PASS lines (tools/test_focus.sh all, 34 s with 4 cores).
 - A09 DONE (model only): scripts/truck_suspension.gd, 53 checks. A11 DONE: docs/A11_SOLVER_COMPARISON.md, 6 checks, keep the current solver.
 - M01 to M06 DONE: simple_menu 88 checks, menu_settings 121 checks.
+- A08 DONE: engine torque x gear x final drive / wheel radius now drives the truck; load-aware automatic, shift pause, launch slip, engine brake, reverse gear. 33 driving checks (tests/test_gearbox_driving.gd), all 19 older suites pass. Old to new, 0-50 km/h empty/loaded s: pickup 4.3/5.8 to 4.5/5.9, cargo 4.9/7.7 to 7.4/11.1, Summit 5.1/8.5 to 8.3/13.1. Loaded climb at 9.5 % km/h: 87 to 72, 76 to 42, 72 to 35. Foot off on an 8 % descent: 58 to 66 before, 23 to 40 now.

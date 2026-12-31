@@ -5,6 +5,7 @@ extends Node3D
 
 const Surface = preload("res://scripts/road_surface.gd")
 const Loads = preload("res://scripts/vehicle_loads.gd")
+const Powertrain = preload("res://scripts/truck_powertrain.gd")
 const WEAR_COMPONENTS = ["engine","transmission","suspension","tyres","brakes","chassis","steering","bodywork","fuel_system","cargo_platform"]
 const TRUCK_NAMES: Array[String] = ["Trail Pickup", "Cargo 4×2", "Summit Hauler"]
 const SPECS: Array[Dictionary] = [
@@ -52,6 +53,11 @@ var service_brake_forces: Vector2 = Vector2.ZERO # front/rear groups, N
 var brake_grip_limited: bool = false # demand reaches tyre limit; not a measured wheel lock
 var applied_tyre_force: float = 0.0 # signed longitudinal tyre force, N
 var combined_lateral_budget: float = 0.0 # remaining lateral force, N
+var engine_brake_force: float = 0.0 # closed-throttle drag at the driven tyres, N
+var _gear_index: int = 0 # -1 reverse, 0 neutral, 1..6
+var _since_shift: float = 1.0
+var _shift_left: float = 0.0 # seconds of reduced drive remaining in this gear change
+var _torque_build: float = 0.0 # 0..1, smooth throttle response
 var _last_hazard: int = -1
 var _cargo_visual_offset: float = 0.0
 var _cargo_securement: String = "straps"
@@ -178,6 +184,7 @@ func reset_at(s: float) -> void:
 	_spin = 0.0
 	_impact_cooldown = 0.5
 	_last_hazard=-1;bump_g=0.0
+	_gear_index=0; _since_shift=1.0; _shift_left=0.0; _torque_build=0.0; engine_brake_force=0.0; rpm=_idle_rpm()
 	_gear_update(0.0)
 	var p: Dictionary = _world.call("pose", distance_m)
 	_previous_forward = Vector3(p["forward"]).normalized()
@@ -358,7 +365,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		if is_instance_valid(_visual):
 			_visual.rotation.z = lerpf(_visual.rotation.z,_roll_direction*PI*0.5,minf(dt*3.8,1.0))
 			_visual.position.y = lerpf(_visual.position.y,0.70,minf(dt*3.5,1.0))
-		_gear_update(0.0)
+		_gear_update(0.0,dt)
 		return
 
 	throttle=clampf(throttle,0.0,1.0)
@@ -389,10 +396,17 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var condition: float=maxf(0.3,1.0-damage*0.0065)
 	# Longitudinal forces are in N: powertrain rated traction, tire-limited brakes,
 	# grade, rolling resistance and quadratic air resistance / gross vehicle mass.
-	var ratio: float=clampf(speed_abs/maxf(top_speed,1.0),0.0,1.0)
-	# Smooth gear torque curve; 5% modulation avoids abrupt automatic shifts.
-	var torque_curve: float=0.96+0.08*sin(clampf((rpm-850.0)/2400.0,0.0,1.0)*PI)
-	var engine_force: float=mass_empty*float(_spec["engine"])*(1.0+engine_level*0.10)*condition*(1.0-0.42*ratio)*torque_curve*component_health("engine")*component_health("transmission")
+	# Engine torque goes through the selected gear and final drive to the tyres.
+	var wheel_radius: float=float(_spec["wheel"])
+	var engine_scale: float=(1.0+engine_level*0.10)*condition*component_health("engine")*component_health("transmission")
+	var pedal: float=throttle if speed_mps>=-0.12 else brake
+	_torque_build=move_toward(_torque_build,1.0 if pedal>0.025 else 0.35,dt*(3.2 if pedal>0.025 else 2.0))
+	var drive_gear: int=_gear_index
+	if drive_gear==0: drive_gear=-1 if brake>0.055 and speed_mps<=0.12 else 1
+	var engine_force: float=Powertrain.drive_force(model_id,drive_gear,speed_abs,wheel_radius,pedal)*engine_scale*_torque_build
+	# Driveline limiter: a launch in low gear stays as smooth as the rated pull.
+	engine_force=minf(engine_force,mass_empty*float(_spec["engine"])*1.12*engine_scale)
+	if _shift_left>0.0: engine_force*=0.18 # drive drops out while the gear changes
 	# Rear-driven 4×2 uses only rear group support; AWD uses both groups.
 	# Existing rated demand remains the engine limit on high-grip surfaces.
 	var driven_normal: float=rear_axle_load+(front_axle_load if bool(_spec.front_driven) else 0.0)
@@ -411,6 +425,10 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var force: float=gravity_force
 	if speed_abs>0.075: force-=signf(speed_mps)*(rolling_force+drag_force)
 	var external_force: float=force # grade, rolling resistance and aerodynamic drag are not tyre demand
+	# Gearbox: choose from wheel speed, pedal, load and what is resisting the truck.
+	var chosen: int=Powertrain.choose_gear(model_id,_gear_index,speed_mps,wheel_radius,throttle,cargo_kg/maxf(1.0,get_capacity()),_since_shift,-external_force,engine_scale)
+	_set_gear(chosen,dt)
+	engine_brake_force=minf(tractive_force_limit,Powertrain.engine_brake_force(model_id,_gear_index,speed_abs,wheel_radius))
 	var service_braking: bool=false
 	var bridge: Dictionary=_bridge_limits(current,brake_decel,steering)
 	# Choosing a bypass may change the sampler.
@@ -456,7 +474,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		if speed_mps>0.12:
 			force-=brake_force*brake
 		elif fuel>0.0 and damage<100.0:
-			force-=engine_force*0.64*brake
+			force-=engine_force*0.80*brake
 		else:
 			force=0.0
 			speed_mps=0.0
@@ -468,8 +486,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 			force+=engine_force*throttle*clampf((cap-speed_mps)*0.8+0.20,0.0,1.0)
 	else:
 		if speed_abs>0.075:
-			# Closed throttle engine drag is smooth rather than a fixed braking jump.
-			force-=signf(speed_mps)*mass*(0.11+speed_abs*0.018)
+			# Closed throttle: engine drag through the gear, plus a small driveline drag.
+			force-=signf(speed_mps)*(engine_brake_force+mass*0.10)
 		elif absf(grade)<0.20:
 			speed_mps=0.0
 			force=0.0
@@ -610,7 +628,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	if road_warning.is_empty() and surface_grip<0.50:road_warning="Low grip • reduce speed"
 	if fuel>0.0:
 		fuel=maxf(0.0,fuel-dt*float(_spec["fuel_rate"])*(0.065+load*(0.85+load_ratio*0.24+maxf(grade,0.0)))/(1.0+0.10*_level("fuel_capacity","fuel")))
-	_gear_update(load)
+	_gear_update(load,dt)
 	_update_contact_loads(next)
 	_place(next)
 	_update_visual(dt,service_braking,shoulder)
@@ -642,18 +660,30 @@ func _level(key: String, alternate: String = "") -> float:
 		return clampf(float(upgrades[alternate]), 0.0, 10.0)
 	return 0.0
 
-func _gear_update(load: float) -> void:
-	var kph: float = absf(speed_mps) * 3.6
-	if speed_mps < -0.12:
-		gear = "R"
-		rpm = clampf(900.0 + kph * 65.0 + load * 600.0, 800.0, 3200.0)
-	elif kph < 0.4:
-		gear = "N"
-		rpm = 850.0 + load * 420.0
-	else:
-		var g: int = clampi(int(kph / 15.5) + 1, 1, 6)
-		gear = str(g)
-		rpm = clampf(1050.0 + fmod(kph, 15.5) * 96.0 + load * 500.0, 850.0, 3400.0)
+func get_redline_rpm() -> float:
+	return float(Powertrain.profile(model_id).redline)
+
+func _idle_rpm() -> float:
+	return float(Powertrain.profile(model_id).idle)
+
+func _set_gear(value: int, dt: float) -> void:
+	_since_shift+=dt
+	_shift_left=maxf(0.0,_shift_left-dt)
+	if value==_gear_index: return
+	# Only a change between two forward gears interrupts drive.
+	if _gear_index>0 and value>0: _shift_left=float(Powertrain.profile(model_id).shift)
+	_gear_index=value
+	_since_shift=0.0
+
+func _gear_update(load: float, dt: float = 0.0) -> void:
+	# Gear label and tachometer read the same gearbox state that makes the force.
+	if absf(speed_mps)<=0.12: _gear_index=0
+	elif speed_mps<0.0: _gear_index=-1
+	elif _gear_index<1: _gear_index=1
+	gear="R" if _gear_index<0 else ("N" if _gear_index==0 else str(_gear_index))
+	var target: float=_idle_rpm()+load*(get_redline_rpm()-_idle_rpm())*0.30
+	if _gear_index!=0: target=Powertrain.running_rpm(model_id,_gear_index,absf(speed_mps),float(_spec["wheel"]),load)
+	rpm=target if dt<=0.0 else lerpf(rpm,target,minf(1.0,dt*11.0))
 
 func _place(p: Dictionary) -> void:
 	var fwd: Vector3 = Vector3(p["forward"]).normalized()
