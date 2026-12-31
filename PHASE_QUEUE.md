@@ -203,9 +203,9 @@ Owner's rules of the same day that bind these groups:
 | P02 | Picture pipeline and library | 8 | ACTIVE | P02.1 to P02.6, P02.8 | P02.7 with the first approved model |
 | P03 | Light, sky and quality levels | 10 | DONE on the computer | P03.1 to P03.10 | cabin lamp and street lamps come with P05 and P15 |
 | P04 | A different look for every mission, kept in the save | 5 | ACTIVE | P04.1 | P04.2 |
-| P05 | The cabin | 20 | ACTIVE | P05.1 to P05.8d, P05.10 to P05.14 | P05.9 indicators and hazard lights; the owner's look P05.15 |
-| P06 | The highway truck with trailer | 13 | NEXT after P05 | P06.1's choice: truck 171 and its trailer, approved 17:49 | light files on `v0.8-free-models` |
-| P07 | Desert, the pattern region | 17 | ACTIVE | P07.1 to P07.8, P07.10, P07.11, P07.16 | the owner's look P07.17, with a test app |
+| P05 | The cabin | 20 | APPROVED 2026-12-31 | P05.1 to P05.8d, P05.10 to P05.15 | left: P05.9 indicators and hazard lights, smoother window edges, natural skin in shade |
+| P06 | The highway truck with trailer | 13 | ACTIVE | choice of truck 171 and trailer 8 | P06.1, P06.3, P06.4 |
+| P07 | Desert, the pattern region | 17 | APPROVED 2026-12-31 | P07.1 to P07.17 | left: polish step P07.18 |
 | P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
 | P09 | Rocky Canyon | 10 | WAITS | - | - |
 | P10 | Coastal Region | 11 | WAITS | - | - |
@@ -344,6 +344,7 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P07.8, P07.11 DONE 2026-12-31, P02.7 with them: scripts/real_models.gd says which approved model stands where a plain one stood, region by region; near and far versions, one shared material for the Grab3D models. In the desert: haveli, mud houses, town house, petrol pump, metal warehouse, dairy shed, tents, market stalls, date palms, dry trees, bushes, boulders, wind turbines, power towers. tools/bring_model.py and tools/compress_model_pictures.py bring a model in.
 - P07.13 DONE 2026-12-31: scripts/wheel_dust.gd, the owner's dust and smoke pictures behind the rear wheels (by ground, speed and wet), at the exhaust and in a storm; a dust storm colours sky, haze and land. Water in every region mirrors the sky (scripts/water_look.gd); yards are trodden gravel. Heat shimmer left out: it needs a second picture of the whole screen, too dear for the 4 GB phone.
 - Clouds DONE 2026-12-31: the approved five (no. 7) in one strip that turns slowly round the sky (tools/make_cloud_ring.py, weather_manager.gd), one draw call; switched off first when the frame rate drops.
+- P05.15 and P07.17 DONE 2026-12-31, 18:43 his time: "Both look good" (cabin and desert). The desert look is the base for the other nine regions.
 - P05.6, P05.10, P05.12, P05.13, P05.14 DONE 2026-12-31: dirt on the windscreen outside the wipers' path (from Medium, more in dusty regions, off with Reflections off), one warning word on the dials (hot brakes, hot engine, low fuel, service), cabin gives a little with the springs (none with Less motion), seat height and distance in the camera settings, looked at from six views by day, sunset and night. Open: P05.9 indicators and hazard lights. P05.15 STOP: his look.
 - P05.3, P05.4, P05.5, P05.7, P05.8, P05.11, P05.11a DONE with the real cabin, 2026-12-31: approved closed cabin (172 to 175, Grab3D 264, 270, 274), one file for each side of the wheel with shared pictures; needles and a speed number move; rear camera on the dashboard screen, left and right view in the door mirrors, one small picture drawn at a time; lever placed so that the hand on it is seen; truck lamps no longer light the cabin floor. tests/test_real_cabin.gd, 23 checks.
 - P05.11a NEW, owner 2026-12-31: "Rear camera should be on the dashboard as real vehicals". And: "Also fit left and right mirror at there real places only". Rear picture on a screen in the dashboard, side views only in the door mirrors, both seen from the seat or with a small look to the side, no floating panels in the cabin view. Comes with the cabin step, after the desert.

@@ -10,8 +10,9 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 
 - **Done on this branch:** real light and skies, tunnels, service centres and sounds joined, and most of the desert (phase P07): real roads and land, canyon views, clouds, water, dust, and approved houses, pump, palms, bushes and stones.
 - **The driver's hands** move in the cabin (scripts/cabin_hands.gd); the cabin round them is the approved closed one (scripts/cockpit_view.gd, `_build_real`).
-- **Doing now:** the owner's look at the desert (P07.17), then the cabin (P05) and the owner's word.
-- **Then, in his order:** the cabin with the driver's hands (P05), the highway truck with trailer (P06), before anything else.
+- **Approved by the owner in game pictures (31 December, 18:43):** the desert and the cabin, "Both look good". The desert is the base for the other nine regions (docs/realism/REGION_PATTERN.md).
+- **Doing now:** the highway truck with trailer (P06), with a stop for his look.
+- **Then:** the villages with rain (P08), a stop with pictures, and so on region by region. Small fixes on the way: cabin window edges, skin in shade, indicators (P05.9), desert polish (P07.18).
 - **Skills and agents** used for this game: docs/SKILLS_AND_AGENTS.md, files in `.claude/agents/` and `.claude/skills/`.
 - **Newest wishes for the cabin (31 December):** the rear camera on a screen in the dashboard and the left and right views only in the real door mirrors, no floating panels in the cabin view. Done with step P05.11a.
 - **Approved by him:** 38 models (docs/realism/ASSET_SHORTLIST.md), 132 more free models, all 455 Grab3D models (trucks, traffic, truck parts, 24 people and animals included, since 31 December, 17:36 his time) and the driver's arms, which are in the game. Light phone versions are ready on two branches: `v0.8-model-textures` at 266f8da (Grab3D, `docs/free_models/models/`, brought in with `tools/bring_model.py`) and `v0.8-free-models` at a3e1089 (the 132). Trucks and cars from Grab3D look best as traffic at a distance, its people away from the camera. The desert uses about 40 of all these so far; `scripts/real_models.gd` lists them.

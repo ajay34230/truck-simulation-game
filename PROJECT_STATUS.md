@@ -10,8 +10,9 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
-| 19:15 | Cabin complete but for indicators: dusty windscreen, warning word, seat settings. Six pictures sent to the owner |
-| 18:50 | The approved closed cabin is in the game: rear camera on its dashboard, side views in the door mirrors, moving needles, hand on the gear lever in view |
+| 18:43 | The owner approved the desert and the cabin: "Both look good". The desert is the base for the other nine regions. Next: highway truck with trailer (P06), then the villages with rain (P08) |
+| 18:42 | Cabin complete but for indicators: dusty windscreen, warning word, seat settings. Six pictures sent to the owner |
+| 18:35 | The approved closed cabin is in the game: rear camera on its dashboard, side views in the door mirrors, moving needles, hand on the gear lever in view |
 | 18:24 | Test app v0.8 desert and six pictures sent to the owner. Three weak points noted as polish step P07.18 (KNOWN_ISSUES.md) |
 | 18:20 | **Desert complete on the computer** (P07.1 to P07.16): 58 test groups pass, eleven kinds of missions paid by robots, stone bridge in. Waits for the owner's look at pictures and a test app |
 | 18:01 | The fitted cabin set with rear screen and mirror glass is ready on `v0.8-free-models` at 84ccd5a; it comes after the desert |
