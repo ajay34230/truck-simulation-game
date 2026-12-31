@@ -66,7 +66,7 @@ static func engine_wear(temp: float) -> float:
 	return 1.0+5.0*clampf((temp-ENGINE_HOT)/(ENGINE_MAX-ENGINE_HOT),0.0,1.0)
 
 static func warning(heat: Dictionary) -> String:
-	if float(heat.get("brakes",0.0))>=330.0: return "Brakes fading • use a low gear, stop to cool"
+	if float(heat.get("brakes",0.0))>=330.0: return "Brakes fading • stop and let them cool"
 	if float(heat.get("engine",0.0))>=ENGINE_HOT+2.0: return "Engine too hot • ease off the pedal"
-	if float(heat.get("brakes",0.0))>=BRAKE_HOT: return "Brakes hot • use a low gear"
+	if float(heat.get("brakes",0.0))>=BRAKE_HOT: return "Brakes hot • go slower, let the engine hold"
 	return ""

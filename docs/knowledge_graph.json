@@ -360,7 +360,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "8b934b914439c63d8f3ce89c2e80225ddcf583d8c518f5ffe2b7bbda47f4f26d",
+      "sha256": "4b8457305724dd3bd4e64da078a63abd20172921034db9e07d3d7b229bd6e4ef",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -396,7 +396,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "afdd47f36d1c4857d7e933f1427a176a0cb3a9cb763d470e28d11660a9c3be69",
+      "sha256": "d13579a9ae5e3d14addb78e142048c6ef6678055f4e113b9488beb40e735a07a",
       "class": null,
       "functions": [
         "_ready",
@@ -665,7 +665,7 @@
       ]
     },
     "scripts/part_heat.gd": {
-      "sha256": "a30347ece7c1a1215ec4a926f5773f1c9c24ee2d5ff285deedfede099f2ee2c5",
+      "sha256": "b8197e0c295f29bca644816ee02350ffc198e22fb2d384c20d1197e916376925",
       "class": "PartHeat",
       "functions": [],
       "signals": [],
@@ -707,7 +707,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "22facf40d21f050c0d0c49d11cbc451917ac83473c6f0d860b037c920706cd74",
+      "sha256": "afa220b35fbade4c0b3bc8254633a19ebeb5e4f123e3f5072e46301636d56531",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -983,13 +983,16 @@
       "public_state": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "8c9786aa44689a3816854a9f00708305f36745cf59c2d4b712b61cb1a92aceb5",
+      "sha256": "e75057626dad0b161ca86abce9d47158a9644110e7bb70fd11639ad70828c1d1",
       "class": "WeatherManager",
       "functions": [
         "setup",
         "reset",
         "set_weather",
         "tick",
+        "_drive_truck",
+        "apply_rules",
+        "warning",
         "_apply_visuals",
         "_process"
       ],
@@ -1005,6 +1008,9 @@
         "visibility_m",
         "darkness",
         "wetness",
+        "snow_cover",
+        "dust",
+        "sight_m",
         "time_s",
         "time_of_day"
       ]

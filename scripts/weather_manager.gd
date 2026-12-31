@@ -5,6 +5,12 @@ const NAMES = ["Clear","Light rain","Heavy rain","Thunderstorm","Fog","Snowfall"
 const GRIP = [1.0,0.88,0.74,0.70,0.95,0.60,0.78,0.42,1.0,1.0,0.91,1.0]
 const VISIBILITY = [1600.0,850.0,350.0,220.0,100.0,480.0,130.0,120.0,1250.0,1500.0,220.0,1050.0]
 const WIND = [0.0,0.08,0.18,0.48,0.02,0.12,0.42,0.45,0.03,0.50,0.05,0.04]
+## Grip left by lying snow and blown sand on a hard road; a loose road changes less.
+const SNOW_GRIP = {5:0.60,7:0.42}
+const SAND_FILM: float = 0.78
+const SOUND: float = 343.0 # m/s
+## Share of the open-field wind that reaches the road, by region.
+const EXPOSED = [1.1,1.0,0.6,0.5,1.1,0.85,1.2,0.9,0.7,0.7]
 const DARK = [0.0,0.13,0.35,0.61,0.18,0.18,0.30,0.34,0.28,0.05,0.16,0.04]
 const CLOUD = preload("res://assets/environment/cloud_layer.png")
 const THUNDER = preload("res://assets/environment/thunder.wav")
@@ -14,11 +20,17 @@ var wind: float = 0.0
 var visibility_m: float = 1600.0
 var darkness: float = 0.0
 var wetness: float = 0.0
+var snow_cover: float = 0.0 # 0..1, fresh snow lying on the road
+var dust: float = 0.0 # 0..1, sand in the air and as a film on hard roads
+var sight_m: float = 1600.0 # how far one can see now, with gusts of rain, dust or snow
+var _snow_grip: float = 0.60
+var _strikes: int = 0
 var time_s: float = 0.0
 var _visual_timer: float = 0.0
 var _next_flash: float = 16.0
 var _flash: float = 0.0
 var _thunder_due: float = -1.0
+var _thunder_gain: float = 1.0
 var _region: int = 0
 var time_of_day:int=0
 var _game
@@ -84,6 +96,7 @@ func reset(region_id: int, selected_weather: int=0) -> void:
 	time_of_day=clampi(int(_game.quick_config.get("time_of_day",0)),0,3) if is_instance_valid(_game) and _game is Node and "quick_config" in _game else 0
 	time_s=0.0; _visual_timer=0.3; _next_flash=16.0; _flash=0; _thunder_due=-1.0
 	grip=1.0; wind=0.0; visibility_m=1600; darkness=0.0; wetness=0.0
+	snow_cover=0.0; dust=0.0; sight_m=1600.0; _strikes=0; _snow_grip=float(SNOW_GRIP.get(target,0.60))
 	_apply_visuals()
 	if not _headless and is_instance_valid(_cloud): _cloud.position=_camera.global_position+Vector3(0,125,0)
 
@@ -98,19 +111,26 @@ func tick(delta: float) -> void:
 	visibility_m=lerpf(visibility_m,float(VISIBILITY[target]),blend)
 	darkness=lerpf(darkness,float(DARK[target]),blend)
 	wetness=lerpf(wetness,0.45 if target==1 else (1.0 if target in [2,3] else 0.0),blend)
-	if is_instance_valid(_truck):
-		_truck.weather_grip=grip
-		# Signed lateral acceleration; high-sided/empty combinations are evaluated by truck.
-		_truck.weather_wind=wind*(0.68+0.32*sin(time_s*0.65))*sin(time_s*0.19+float(_region))
+	snow_cover=lerpf(snow_cover,1.0 if target in [5,7] else 0.0,blend)
+	dust=lerpf(dust,1.0 if target==6 else 0.0,blend)
+	if target in [5,7]: _snow_grip=lerpf(_snow_grip,float(SNOW_GRIP[target]),blend)
+	var gust: float=gust_at(time_s)
+	# Rain, dust and snow come in waves; fog hangs still.
+	sight_m=visibility_m*(1.0-(0.22*gust if target in [2,3,6,7] else 0.0))
+	if is_instance_valid(_truck): _drive_truck(gust)
 	if target==3 and time_s>=_next_flash:
-		_next_flash=time_s+22.0+5.0*sin(time_s); _flash=0.37; _thunder_due=time_s+2.1
+		# Strikes 350 to 2,100 m away: the sound arrives later and softer from afar.
+		_strikes+=1
+		var away: float=350.0+1750.0*fposmod(float(_strikes)*0.618,1.0)
+		_next_flash=time_s+22.0+5.0*sin(time_s); _flash=0.37*lerpf(1.0,0.45,(away-350.0)/1750.0)
+		_thunder_due=time_s+away/SOUND; _thunder_gain=lerpf(1.0,0.35,(away-350.0)/1750.0)
 	_flash=maxf(0.0,_flash-delta)
 	if _thunder_due>=0 and time_s>=_thunder_due:
 		_thunder_due=-1
 		if not _headless and is_instance_valid(_thunder):
 			var v: float=float(_game.settings_values.get("master_volume",1.0))
 			if not bool(_game.settings_values.get("mute",false)) and v>0:
-				_thunder.volume_db=-13+linear_to_db(v); _thunder.play()
+				_thunder.volume_db=-13+linear_to_db(v*_thunder_gain); _thunder.play()
 	_visual_timer+=delta
 	if _visual_timer>=0.20:
 		_visual_timer=0
@@ -119,6 +139,78 @@ func tick(delta: float) -> void:
 		_cloud.position=_camera.global_position+Vector3(0,125,0)
 		_cloud_mat.uv1_offset=Vector3(fmod(time_s*0.002,1.0),fmod(time_s*0.0007,1.0),0)
 		_particles.position=_camera.global_position+Vector3(0,3,0)
+
+## 0..1, strength of the current gust. The same for everyone: no chance, no graphics.
+static func gust_at(t: float) -> float:
+	var wave: float=0.5+0.28*sin(t*0.65)+0.17*sin(t*1.73+1.1)+0.13*sin(t*0.21+0.4)
+	return clampf(wave,0.0,1.0)
+
+## Grip left by the weather on one road surface, 0..1.
+static func road_grip(profile: Dictionary, wet: float, snow: float, snow_left: float, sand: float, speed: float) -> float:
+	var loose: float=float(profile.get("dust",0.0))
+	var kind: String=str(profile.get("name","asphalt"))
+	var soaked: float=lerpf(1.0,float(profile.get("wet_grip",0.74)),clampf(wet,0.0,1.0))
+	# Standing water lifts fast tyres off a hard road.
+	if loose<0.3 and kind!="mud": soaked*=1.0-0.14*clampf(wet-0.5,0.0,0.5)*2.0*smoothstep(15.0,25.0,absf(speed))
+	# A road that is already white or icy changes less than bare asphalt.
+	var white: float=lerpf(snow_left,1.0,0.45) if kind=="snow" else (lerpf(snow_left,1.0,0.6) if kind=="ice" else snow_left)
+	return soaked*lerpf(1.0,white,clampf(snow,0.0,1.0))*lerpf(1.0,lerpf(SAND_FILM,1.0,loose*0.8),clampf(sand,0.0,1.0))
+
+## Fastest speed (m/s) at which a careful driver can still stop inside what is visible.
+static func safe_speed(sight: float, road: float) -> float:
+	var brake: float=clampf(road*4.0,0.8,2.5)
+	return brake*(-1.5+sqrt(2.25+2.0*maxf(0.0,sight*0.75)/brake))
+
+func _drive_truck(gust: float) -> void:
+	var profile: Dictionary=_truck.road_profile if "road_profile" in _truck else {}
+	var speed: float=float(_truck.speed_mps) if "speed_mps" in _truck else 0.0
+	var other: float=lerpf(1.0,0.95 if target==4 else (0.91 if target==10 else 1.0),clampf((1600.0-visibility_m)/1400.0,0.0,1.0))
+	var left: float=road_grip(profile,wetness,snow_cover,_snow_grip,dust,speed)*other
+	_truck.weather_grip=left
+	# The wind has a direction in the world and swings slowly around it, so a bend or a
+	# U-turn changes the side it pushes from. Positive = towards the truck's right.
+	var from: float=float(_region)*1.7+0.35*sin(time_s*0.07)
+	var blow: Vector3=Vector3(cos(from),0.0,sin(from))
+	var strength: float=wind*float(EXPOSED[_region])*(0.45+0.75*gust)
+	var s: float=float(_truck.distance_m) if "distance_m" in _truck else 0.0
+	if is_instance_valid(_world):
+		if _world.has_method("_is_tunnel") and _world._is_tunnel(s): strength=0.0
+		elif _world.has_method("_is_bridge") and _world._is_bridge(s): strength*=1.25
+	var axes: Basis=_truck.global_basis if _truck is Node3D and _truck.is_inside_tree() else Basis.IDENTITY
+	_truck.weather_wind=strength*blow.dot(axes.x)
+	if "weather_headwind" in _truck: _truck.weather_headwind=strength*blow.dot(axes.z)
+	if "weather_drag" in _truck:
+		var soft: float=1.0 if str(profile.get("name","")) in ["mud","dirt"] else 0.25
+		_truck.weather_drag=snow_cover*(0.018 if target==7 else 0.007)+wetness*0.010*soft
+		if _truck.weather_drag<0.0001: _truck.weather_drag=0.0
+	if "weather_dust" in _truck: _truck.weather_dust=dust if dust>0.001 else 0.0
+
+## Trip rules that the player switched off take away the effect, never the picture.
+func apply_rules(rules: Dictionary) -> void:
+	if not is_instance_valid(_truck): return
+	if not bool(rules.get("weather_traction",true)):
+		_truck.weather_grip=1.0
+		if "weather_drag" in _truck: _truck.weather_drag=0.0
+	if not bool(rules.get("wind_sim",true)):
+		_truck.weather_wind=0.0
+		if "weather_headwind" in _truck: _truck.weather_headwind=0.0
+
+## One short line when the weather asks for a slower speed, or nothing.
+func warning(speed: float) -> String:
+	var here: float=float(_truck.weather_grip) if is_instance_valid(_truck) else grip
+	var limit: float=safe_speed(sight_m,here)
+	if absf(speed)>limit+1.0:
+		var name: String="Fog"
+		if target in [1,2,3]: name="Heavy rain"
+		elif target==6: name="Dust storm"
+		elif target in [5,7]: name="Snow"
+		return "%s • keep under %d km/h"%[name,maxi(10,int(limit*3.6/5.0)*5)]
+	if absf(speed)>8.0 and is_instance_valid(_truck) and absf(float(_truck.weather_wind))>0.42: return "Strong gusts • hold the wheel"
+	return ""
+
+static func flash_light(amount: float, settings: Dictionary) -> float:
+	if bool(settings.get("reduced_motion",false)) or not bool(settings.get("lightning_flash",true)): return 0.0
+	return amount*4.0
 
 ## The phone renderer adds a light with shadows in a second step that comes out
 ## brighter. This keeps the picture the same with shadows on and off.
@@ -142,11 +234,11 @@ func _apply_visuals() -> void:
 	if _env:
 		_env.fog_enabled=visibility_m<1450
 		_env.fog_light_color=horizon
-		_env.fog_density=clampf(2.1/maxf(visibility_m,40),0.001,0.035)
+		_env.fog_density=clampf(2.1/maxf(sight_m,40),0.001,0.035)
 		_env.ambient_light_energy=[0.8,0.66,0.58,0.21][time_of_day]-darkness*(0.12 if time_of_day==3 else 0.45)
 	if is_instance_valid(_world): _world.set_wetness(wetness)
 	if _sun:
-		var flash: float=0.0 if bool(settings.get("reduced_motion",false)) else _flash*4.0
+		var flash: float=flash_light(_flash,settings)
 		_sun.light_color=[Color("ffe2b5"),Color("ffd1a5"),Color("ffb17b"),Color("b8cafa")][time_of_day]
 		_sun.rotation_degrees=Vector3([-47.0,-12.0,-12.0,-45.0][time_of_day],[-32.0,-65.0,90.0,50.0][time_of_day],0)
 		_sun.light_energy=float(settings.get("brightness",1.0))*float([1.0,0.85,0.72,0.18][time_of_day])*(1.0-darkness*0.75)*(SHADOW_LIGHT if _sun.shadow_enabled else 1.0)+flash

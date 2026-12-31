@@ -1110,8 +1110,7 @@ func _physics_process(delta: float) -> void:
 	var previous_damage: float = float(truck.damage)
 	var previous_cargo: float = float(truck.cargo_condition)
 	weather.tick(delta)
-	if not bool(run_rules.get("weather_traction",true)):truck.weather_grip=1.0
-	if not bool(run_rules.get("wind_sim",true)):truck.weather_wind=0.0
+	weather.apply_rules(run_rules)
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
 	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
@@ -1289,6 +1288,9 @@ func _update_dashboard() -> void:
 			objective+=" · %d/%d items"%[cargo_manifest.remaining(),cargo_manifest.original]
 	if delivery_phase in ["pickup","drive","quick"] and action_override.is_empty() and not str(truck.road_warning).is_empty() and bool(settings_values.get("driving_warnings",true)):
 		objective=str(truck.road_warning)
+	elif delivery_phase in ["pickup","drive","quick"] and action_override.is_empty() and bool(settings_values.get("driving_warnings",true)):
+		var caution: String=weather.warning(float(truck.speed_mps))
+		if not caution.is_empty(): objective=caution
 	if not bridge.is_empty() and delivery_phase in ["drive","quick"]:
 		var active_branch: int = int(truck.get("branch_id"))
 		if active_branch > 0:

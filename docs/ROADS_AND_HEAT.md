@@ -17,6 +17,15 @@ Deep loose ground beside the road belongs to the off-road work, not to this tabl
 - Not found: the temperatures at which brakes fade (ours: from 250 C) and an engine cuts its own power (ours: from 108 C). These are our estimates.
 
 ## What the player notices
-- Holding the brake down a long hill heats the brakes. They get weaker from 250 C and never drop below 45 % strength. A low gear keeps them cool. Moving air cools them faster than parking.
+- Holding the brake down a long hill heats the brakes. They get weaker from 250 C and never drop below 45 % strength. Going slower keeps them cool, because the automatic gearbox then picks a low gear and the engine holds the truck. Moving air cools them faster than parking.
 - Crawling at full power, a worn engine or desert heat can overheat the engine. It loses up to 35 % power until the driver eases off, and never stops the trip.
 - Both speed up wear of that part. With vehicle wear switched off, heat has no effect.
+
+# Weather that changes the driving (F04 to F09)
+The rules live in scripts/weather_manager.gd and run the same on every graphics level.
+- Rain: grip left depends on the road. Soaked mud loses most (0.58), asphalt 0.74, drained gravel 0.86. Standing water floats fast tyres (from about 55 km/h). Wet mud drags.
+- Thunder: strikes 350 to 2,100 m away; the sound follows at 343 m/s, softer from afar. Flashes stop with Less motion or with their own switch.
+- Fog, rain, dust and snow: a warning gives the speed at which the truck can still stop within sight.
+- Wind: gusts, with a direction in the world, so a bend or U-turn changes the side. Tunnels stop it, bridges feel more, forest and city less. The headwind part is passed on too.
+- Dust: blown sand makes hard roads slippery (0.78) and hardly changes a sand road.
+- Snow: builds up over time; bare asphalt loses most, a white road less, and deep fresh snow drags.

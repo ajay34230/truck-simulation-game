@@ -109,7 +109,7 @@ func _build_schema() -> void:
 			_bool("vehicle_damage","Truck damage","Crashes hurt the truck.",true),
 			_bool("cargo_damage","Cargo damage","Rough driving hurts the cargo.",true),
 			_bool("road_condition_sim","Rough roads","Potholes, bumps and soft ground matter.",true),
-			_bool("vehicle_wear","Part wear","Parts wear down and need repair.",true),
+			_bool("vehicle_wear","Part wear","Parts wear down, get hot and need repair.",true),
 			_bool("cargo_movement","Moving cargo","Cargo can slide and fall off.",true),
 			_bool("weather_traction","Slippery weather","Rain and snow reduce grip.",true),
 			_bool("wind_sim","Side wind","Strong wind pushes the truck.",true),
@@ -139,7 +139,8 @@ func _build_schema() -> void:
 		{"id":"accessibility","title":"Easier to see","description":"Text and motion.","note":"","options":[
 			_choice("text_size","Text size","Size of the words in the game.",1,_choices(["Small","Normal","Large"])),
 			_bool("high_contrast","Strong contrast","Black panels with white edges and brighter text.",false),
-			_bool("reduced_motion","Less motion","Stops camera drift and moving effects.",false)
+			_bool("reduced_motion","Less motion","Stops camera drift, moving effects and flashes.",false),
+			_bool("lightning_flash","Lightning flashes","The sky lights up in a storm. Thunder stays.",true)
 		]},
 		{"id":"info","title":"Help and about","description":"","note":"","options":[]},
 		{"id":"storage","title":"Saved trips","description":"Three slots on this phone.","note":"","options":[]}

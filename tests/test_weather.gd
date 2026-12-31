@@ -69,7 +69,7 @@ func _run() -> void:
 	check(weather.grip<0.43 and weather.visibility_m<125,"snowstorm grip and visibility converge")
 	weather.reset(0,3); simulate(weather,16.5)
 	check(weather._thunder_due>weather.time_s,"thunder scheduled after distant lightning")
-	simulate(weather,3.0)
+	simulate(weather,6.5)
 	check(weather._thunder_due<0.0,"delayed thunder event clears even headlessly")
 	for id in range(W.NAMES.size()):
 		weather.reset(0,id); simulate(weather,0.3)
