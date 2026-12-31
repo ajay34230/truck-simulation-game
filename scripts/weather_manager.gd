@@ -165,6 +165,8 @@ func _choose_sky() -> void:
 	if level<=0: real.drop(); _paint_sky(); return
 	var id: String=str(_game.journey_id) if "journey_id" in _game else ""
 	var which: String=sky_name(id); var dice:=RandomNumberGenerator.new(); dice.seed=hash("turn "+id)
+	# Inside a tunnel nobody sees the sky: the next region's is fetched on the second core and the truck drives on.
+	if real.on and "tunnels" in _game and is_instance_valid(_game.tunnels) and _game.tunnels.cover>0.9: real.ask(which,level==1,dice.randf()*TAU); return
 	if not real.show(which,level==1,dice.randf()*TAU): _paint_sky()
 
 ## Back to the painted sky and its even light.
@@ -182,6 +184,7 @@ func set_weather(id: int) -> void:
 
 func tick(delta: float) -> void:
 	time_s+=delta
+	if real!=null and real.waiting() and real.take(): _apply_visuals()
 	var blend: float=1.0-exp(-delta/5.0)
 	grip=lerpf(grip,float(GRIP[target]),blend)
 	wind=lerpf(wind,float(WIND[target]),blend)
@@ -355,27 +358,33 @@ func _apply_visuals() -> void:
 		if real.on:
 			real.light(_env,_sun,time_of_day,darkness,float(settings.get("brightness",1.0)),(REAL_SHADOW_LIGHT if time_of_day!=3 else 0.6) if _sun.shadow_enabled else 1.0); real.reflect(_env,int(settings.get("reflections",1)))
 			_sun.light_energy+=flash_light(_flash,settings)*RealSky.SPARE; _apply_fog()
-	if is_instance_valid(_truck) and _truck.has_method("set_lamp_share"): _truck.set_lamp_share(RealSky.SPARE if real!=null and real.on else 1.0)
+	if is_instance_valid(_truck) and _truck.has_method("set_lamp_share"): _truck.set_lamp_share(lamp_share())
 	if _headless or not is_instance_valid(_particles): return
 	var lit: Color=horizon if real==null or not real.on else real.haze(time_of_day)
 	_cloud_mat.set_shader_parameter("colour",_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)))
 	var kind: int=1 if target in [1,2,3] else (2 if target in [5,7] else (3 if target==6 else 0))
-	var budget: int=0 if effects==0 else ([0,55,100][effects] if target in [1,5] else [0,100,180][effects])
+	var budget: int=0 if effects==0 else ([0,80,150][effects] if target in [1,5] else [0,150,280][effects])
 	if kind!=_particle_kind or budget!=_particle_budget:
 		_particle_kind=kind; _particle_budget=budget
 		_particles.emitting=false
 		if kind>0 and budget>0:
 			_particles.amount=budget
-			var box:=BoxMesh.new()
-			box.size=Vector3(.016,.55,.016) if kind==1 else (Vector3(.055,.055,.055) if kind==2 else Vector3(.12,.05,.12))
+			# Thin streaks, flakes and grains that fade out right in front of the eye, where they would look like blocks.
+			var drop: PrimitiveMesh
+			if kind==1: drop=BoxMesh.new(); drop.size=Vector3(.007,.42,.007)
+			else: drop=SphereMesh.new(); drop.radius=.02 if kind==2 else .02; drop.height=drop.radius*2.0; drop.radial_segments=6; drop.rings=3
 			var material:=StandardMaterial3D.new(); material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-			material.albedo_color=_spared(Color("a9c6db") if kind==1 else (Color("edf5f5") if kind==2 else Color("b8a184")))
-			box.material=material; _particles.mesh=box
+			material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA; material.distance_fade_mode=BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+			material.distance_fade_min_distance=1.5; material.distance_fade_max_distance=6.0
+			material.albedo_color=_spared(Color("a9c6db") if kind==1 else (Color("edf5f5") if kind==2 else Color("b8a184"))); material.albedo_color.a=0.5 if kind==1 else (0.85 if kind==2 else 0.35)
+			drop.material=material; _particles.mesh=drop
 			_particles.direction=Vector3(.25,-1,0) if kind!=3 else Vector3(1,-.1,0)
 			_particles.initial_velocity_min=12 if kind==1 else 1.5
 			_particles.initial_velocity_max=18 if kind==1 else 5.0
 			_particles.gravity=Vector3(0,-3,0) if kind==1 else Vector3(0,-.4,0)
 			_particles.emitting=true
+
+func lamp_share() -> float: return RealSky.SPARE if real!=null and real.on else 1.0
 
 ## A colour that no lamp lights, fitted to the exposure of the real sky.
 func _spared(c: Color) -> Color:

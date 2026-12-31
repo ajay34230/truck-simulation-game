@@ -4,6 +4,24 @@
 
 `bash tools/test_focus.sh all`: **54 of 54 groups passed, 1455 PASS lines, 0 failures.** New group: realism_files. The menu test now waits one frame between pages, because 81 settings on so many pages in one frame overfilled the engine's message queue; a player never opens pages that fast. Only on a computer.
 
+## Tunnels between regions, 2026-12-31 (branch v0.8-region-tunnels)
+
+Godot 4.8, headless, on a computer with 4 cores. **Not tried on a phone.**
+
+- `bash tools/test_focus.sh all`: 53 groups. 52 passed at once. `region_tunnels` (new, in place of `gates`) had one
+  failure: the robot left the tunnel at 17 km/h behind a slow vehicle and the check asked for 18. The check now
+  accepts a slow pace only with a vehicle right ahead; the group then passed three times in a row, 37 checks each.
+  Together 1441 PASS lines. Only this test and tools changed after the full run.
+- The new group covers: one tunnel shape for all 20 mouths, nothing seen from the place of change, all ten changes
+  round the ring with no jump of truck, car or camera, turning round before and after the change, saving inside, an old v0.7 save,
+  a very slow phone, offers, pay and a way through three tunnels.
+- A fault it found: in narrow regions the road pinched between lay-by and mouth and scraped the truck. Fixed.
+- Robot missions (`tools/play_through.gd over=1`), offer to pay: eleven different ones through tunnels were delivered and
+  paid: supply 7, 1, 6 and 8, fast 3, there and back 0 and 5, long haul 4 and 2, fuel round 9, milk supply 0 (the number is the region
+  it starts in; fast 3 once with and once without saving). Six of them turned round inside and drove back to the old region first; four saved half way.
+- With the tank emptied on purpose, two of them needed one more help call than planned; both arrived. A loaded Summit Hauler that never filled
+  up ran dry on 18.8 km; with one stop at a pump it arrived with 97 % of the goods.
+
 ## v0.7 before realism, 2026-12-31 (branch v0.7-before-realism)
 
 `bash tools/test_focus.sh all`: **53 of 53 groups passed, 1428 PASS lines, 0 failures** (with the private animal files in place). Godot 4.8, headless, on a computer.

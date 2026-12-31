@@ -5,7 +5,7 @@ extends RefCounted
 const Map = preload("res://scripts/road_map.gd")
 
 var way: Dictionary = {}
-var beyond: float = 0.0 # metres in the next region, when the way leads over a gate
+var beyond: float = 0.0 # metres in the next region, when the way leads through a tunnel
 var closed: Dictionary = {} # a spot nobody can pass, see RoadEvents
 var gate: int = -1 # the region the way leads into now, or -1
 var _from: Array = []
@@ -24,14 +24,15 @@ func update(region: int, road: int, s: float, target: Dictionary) -> void:
 	var at: Dictionary = {"road":road,"s":s}; beyond = 0.0; gate = -1
 	if int(target.region)==region: way = map.way(at,target,closed)
 	else:
-		# Regions stand in a ring; the shorter way round is taken.
-		var turn: int = 1 if posmod(int(target.region)-region,10)<=5 else -1
-		gate = posmod(region+turn,10); way = map.way(at,map.gate_to(gate),closed)
+		# Regions stand in a ring; the shorter way round is taken, through as many tunnels as it needs.
+		var turn: int = Map.direction(region,int(target.region))
+		gate = posmod(region+turn,10); way = map.way(at,map.far_end(gate),closed)
 		var r: int = gate
-		while r!=int(target.region): r = posmod(r+turn,10); beyond += 15000.0
-		var entry: Dictionary = Map.of(int(target.region)).gate_to(posmod(int(target.region)-turn,10))
-		beyond += maxf(0.0,Map.of(int(target.region)).distance(entry,target))
-	if way.is_empty() and not closed.is_empty(): way = map.way(at,target if int(target.region)==region else map.gate_to(gate))
+		while r!=int(target.region):
+			var through: RoadMap = Map.of(r)
+			beyond += maxf(0.0,through.distance(through.mouth_of(posmod(r-turn,10)),through.far_end(posmod(r+turn,10)))); r = posmod(r+turn,10)
+		beyond += maxf(0.0,Map.of(r).distance(Map.of(r).mouth_of(posmod(r-turn,10)),target))
+	if way.is_empty() and not closed.is_empty(): way = map.way(at,target if int(target.region)==region else map.far_end(gate))
 	_goal = goal; _from = [region,road,s]
 
 func left() -> float:

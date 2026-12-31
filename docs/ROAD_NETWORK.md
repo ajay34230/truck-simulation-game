@@ -2,7 +2,8 @@
 
 Every region is one map: the old main road (road 0, unchanged, so old saves and jobs still
 fit), ten new roads that start and end at junctions on each other, and two link roads (11 and
-12) that end at a gate to the next and the last region (`roads[].gate`, -1 on all others). Read this before you
+12) that lead through a tunnel to the next and the last region (`roads[].gate` names the region, -1 on all others;
+`roads[].portal` is the metre where the tunnel begins, -1 on all others). Read this before you
 touch roads, junctions, traffic on side roads, stops or saves.
 
 ## Files
@@ -15,6 +16,8 @@ touch roads, junctions, traffic on side roads, stops or saves.
 | `scripts/region_land.gd`, `land_view.gd` | Heights between the roads, and their drawing. |
 | `scripts/mountain_world.gd` | Road 0 and owner of the map: `road(id)`, `follow(id, s)`. |
 | `scripts/side_road.gd` (`SideRoad`) | Roads 1 to 10. Extends the main road's class, so every function is the same. |
+| `scripts/tunnel_shape.gd`, `tunnel_portal.gd`, `tunnel_tube.gd` | The tunnel: its one line and width, its hill and mouth, its inside. |
+| `scripts/region_swap.gd` (`RegionSwap`, node `main.tunnels`) | Changes the region while the truck is inside. |
 | `scripts/places.gd`, `scripts/scenery.gd` | Buildings at stops, surroundings of each road. |
 
 ## Rules
@@ -33,6 +36,34 @@ touch roads, junctions, traffic on side roads, stops or saves.
 - **Drawing:** main.gd calls `world.follow(truck.road_id, truck.distance_m)` each frame. At most
   one road chunk and one land tile are built per call.
 - **Speed breakers and potholes:** ask the road, `hazard_at(s)`, not `RoadSurface.hazard()`.
+
+## Tunnels between regions
+
+The ten regions stand in a ring. Road 11 of region r leads to r+1, road 12 to r-1.
+
+- **One shape for all:** 900 m, two bends, a wide bay to turn in the middle. It looks the same from both
+  ends, so metre u from one mouth is metre 900-u from the other. Both regions hold the whole tunnel. The
+  change moves the truck, cars, camera and tube together by the same amount, so nothing on the screen moves.
+- **Out of sight:** a mouth can be seen from 166 m inside at most. Nothing changes before 210 m (`HIDDEN`).
+- **Order:** old land and side roads are taken away, a few pieces a step; the next region is made on a
+  second core (`WorkerThreadPool`); one step swaps them; small leftovers follow, one a step.
+- **Turning round** uses the same way back. A truck that turns before the next region is there gets the old one again.
+- **Slow phone:** a steel gate at the far end stays shut until the land outside stands, and the truck slows before it.
+- **On the second core** make no `Label3D`, no collision faces and touch nothing in the tree. Put such work
+  off with `MountainWorld._put_off()`; `take_late()` does it later on the main one.
+- Old saves: the old end of roads 11 and 12 is now the tunnel mouth, so old metres still fit.
+
+**The one place for sky and look per region:** connect to these and change nothing else.
+
+| On `main.tunnels` | When |
+| --- | --- |
+| `region_left(region)` | The old land is gone. Free what only that region needs: sky picture, textures. |
+| `region_changed(region, weather, hour)` | The truck now belongs to the next region, still deep inside. Load its sky here. |
+| `cover` | 0 in the open, 1 deep inside. Fade sky light, rain and wind with it. |
+| `outside` | False while there is no land outside. |
+
+`main.arrived_in(to, from)` picks the weather and sets fog, light, traffic, people and saving for the new region.
+Checks: `tests/test_region_tunnels.gd`. Memory and times: `tools/measure_tunnels.gd`. Pictures: `tools/shoot_tunnel.gd`.
 
 ## For traffic
 
@@ -79,7 +110,6 @@ triangles end after 140 to 230 m (`SceneKit.flush()`).
 Heights and hills are game estimates. A region's land grid is 20 m, so nothing finer than that
 exists away from the roads. Not measured on a phone yet; see PERFORMANCE_REPORT.md for times.
 
-## Coming with two finished branches
+## Coming with a finished branch
 
-- **Tunnels between the regions** (`v0.8-region-tunnels`, not joined): roads 11 and 12 lead through a tunnel of 900 m into the next and the last region instead of ending at a gate. `scripts/region_swap.gd` takes the old region out of the memory and builds the next one while the truck is inside; turning round goes back the same way. The place to change sky and look is its signals `region_left` and `region_changed`; PLAN.md P04.4 uses them. That branch's own copy of this page has the whole description.
 - **Service centres** (`v0.8-service-centres`, not joined): 34 places of kind `service`, added after all others, so the numbers of older places in saves stay the same. When roads move, `tools/maps/find_service_spots.gd` runs again.

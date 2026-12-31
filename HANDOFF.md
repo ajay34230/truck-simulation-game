@@ -14,7 +14,7 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 |---|---|
 | `v0.8-realism` | **The realism phase. Work here.** Contains all of v0.7. |
 | `v0.8-service-centres` | Finished on a computer (54 groups), draft pull request 7. 34 workshops to drive into, and upgrades that show on the truck. **Joins next**; its realistic look is phase P17B. |
-| `v0.8-region-tunnels` | Finished on a computer. The regions join through tunnels and the old region leaves the memory. **Not on GitHub yet**: it waits for the owner's yes and lies with his files as a git bundle on top of 6df1844. Joins after the service centres. |
+| `v0.8-region-tunnels` | **Joined into this branch.** Tunnels between the ten regions: the region changes inside, the old one leaves the memory. Draft pull request 8. |
 | `v0.8-sounds` | Not on GitHub. 114 sounds cut from 96 real recordings, tried in a test copy only. They wait for his yes on the listening page; none is in the game. |
 | `v0.8-model-textures` | Five free construction models in `docs/future_models`, outside the app, for the digging idea in docs/FUTURE_WORK.md. |
 | `v0.7-before-realism` | The finished plain game. Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
@@ -54,6 +54,7 @@ bash tools/test_focus.sh all                # all groups, 2 to 5 minutes on 4 co
 | Trip, camera, saves, everything joined together | `main.gd`, `journey_store.gd` | docs/MERGE_NOTES.md |
 | Truck: engine, gears, tyres, springs, wear, heat | `truck.gd`, `truck_powertrain.gd`, `truck_suspension.gd`, `vehicle_loads.gd`, `part_service.gd`, `part_heat.gd` | docs/PARTS_AND_UPGRADES.md, docs/ROADS_AND_HEAT.md, PHYSICS_SPEC.md |
 | Roads, junctions, land between them | `road_map.gd`, `mountain_world.gd`, `side_road.gd`, `region_land.gd`, `scripts/maps/` | docs/ROAD_NETWORK.md |
+| Tunnels, changing the region | `region_swap.gd`, `tunnel_shape.gd`, `tunnel_portal.gd`, `tunnel_tube.gd` | docs/ROAD_NETWORK.md, "Tunnels between regions" |
 | Beside the road, barriers, hits | `roadside.gd`, `solid_contact.gd` | docs/OFF_ROAD.md |
 | Missions, trucks, money, events, drivers | `missions.gd`, `fleet.gd`, `trip_guide.gd`, `dock.gd`, `road_events.gd`, `company.gd`, `economy.gd`, `trip_rules.gd` | docs/MISSIONS.md |
 | Goods | `cargo_manifest.gd`, `cargo_body.gd`, `cargo_visuals.gd` | docs/CARGO.md |
@@ -70,9 +71,9 @@ Done, with tests: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Known faults: [KNO
 Open, in this order:
 
 1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 26 phases in 246 small steps, with files, inputs, check, role and what each waits for; PHASE_QUEUE.md, group I, holds the state.
-   - **Done:** P01 but for the phone numbers (P01.6), P02 but for P02.7, all of P03 (real skies, light, night, reflections, four levels). **The program part of P02 and P03 is not on GitHub yet.** It waits for the owner's yes, because of his words "Do not ... push to GitHub without approval", and lies with his files as a git bundle `v0.8-realism`. If `scripts/real_sky.gd` is missing in your copy, ask him for it before you build on it; do not make it again.
-   - **Next without him:** P04.2 to P04.4 (one look per mission, kept in the save), P06.3 (trial of a trailer that bends), then the join of the service centres.
-   - **Waits for him:** the download of truck 1 with its closed cabin and the other Sketchfab files (P05.2, P06.1); his look at the hands with sleeves; his yes to the sounds; his yes to put the tunnels and the light on GitHub; the phone numbers.
+   - **Done:** P01 but for the phone numbers (P01.6), P02 but for P02.7, all of P03 (real skies, light, night, reflections, four levels). 
+   - **Next without him:** P04.2 to P04.4 (one look per mission, kept in the save), P06.3 (trial of a trailer that bends), and the first real surfaces of the desert (P07).
+   - **Waits for him:** the download of truck 1 with its closed cabin and the other Sketchfab files (P05.2, P06.1); his look at the hands with sleeves; his yes to the sounds; the phone numbers.
    - **Models:** he approved 38, listed with licence and credit in [docs/realism/ASSET_SHORTLIST.md](docs/realism/ASSET_SHORTLIST.md). Anything else is shown to him before it goes in. Models from grab3d.com are only being collected.
    - Also there: his answers [ANSWERS.md](docs/realism/ANSWERS.md), pictures, skies, free files, [RENDERER.md](docs/realism/RENDERER.md). Numbers and limits: PERFORMANCE_REPORT.md.
 2. **Phone test of v0.7.0** (rows G04, O07, H01 to H05). The owner has the app. What he reports about start, smoothness, heat, touch, tilt, a fuel trip and saving goes into KNOWN_ISSUES.md and PERFORMANCE_REPORT.md. Fix what he finds before looks are built on top of it.
@@ -112,9 +113,11 @@ He writes short messages, often from a phone; the spelling is his. All are from 
 | Upgrades | (retold) An upgrade must really change the truck, and every part asks for service or replacement with time. | Tested at every level. |
 | Beside the road | "don't make it compulsory to drive on road only" and "Dp not give much area to freely move and in jungle put road side edges in most of the area same in other regions too" | Narrow strips, solid edges. |
 | Routes | "in every realm add 10 new routes and environment each that opens in different different missions... pay according to weight and distance or time" | Done. |
+| Regions | "when we cross tunnel and get outs from other end we should have hdr environment of other region and everything before entering the tunnel have in RAM should get out of RAM, only comes if we take U-Turn to move back" | Tunnels are in; the skies come with realism, through `main.tunnels.region_changed`. |
 | Coins | "ads and money are the faster way but user can reach to that point very slowly too" | Adverts and coin packs are pretend and hidden from players for now. |
 | Slow phones | "Make the traffic according to fps if low fps then traffic drops and fog comes use these type of tricks" | `smooth_play.gd`. |
 | Tilt | "best possible gyro controls too.. like tilting left right turns and tilting towards front speed, tilting towards player breaks ... should be very smooth with sentivity controll settings" | `tilt_drive.gd`; feel not tried on a phone. |
+| Saving on GitHub | "you should push everything you thing is worth it to github without my approval" | Finished, tested steps go to the working branch without asking. `main`, releases and test apps still wait for him. |
 | Handoff | "ensure to update every progress files and handoff files too... so that we can use other AIs too" | AGENTS.md, rule 1. |
 
 He also chose, in a form: about 20 minutes or more to cross a map; all ten regions open from the start; pick one of three random offers; short and long trips mixed; a time limit only on fast jobs; roadside help for coins; fuel tanker first among the special trucks; special trucks bought whole or as a body for a truck he owns; about eight trucks before realism; loading is watched, with a skip button; about ten trips to the first new truck without adverts; busy city, light traffic elsewhere; small fines; a random hour for each mission; the player picks easy or real driving; the driver stays in the truck; a mostly Indian look; budget phones with 4 GB; no more languages than English and Hindi.

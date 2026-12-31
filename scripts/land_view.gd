@@ -21,15 +21,18 @@ var _at := Vector2(1.0e9,0.0)
 var _wanted: Array[Vector2i] = []
 var _material: StandardMaterial3D
 
-func setup(region_id: int, info: Dictionary, road_map: RoadMap, all_lines: Array[PackedVector3Array], material: StandardMaterial3D) -> void:
-	land = RegionLand.of(region_id); region = info; map = road_map; lines = all_lines; _material = material
+func setup(own_land: RegionLand, info: Dictionary, road_map: RoadMap, all_lines: Array[PackedVector3Array], material: StandardMaterial3D) -> void:
+	land = own_land; region = info; map = road_map; lines = all_lines; _material = material
 	half = float(info.width)*0.5
 	for r in lines.size():
-		for i in range(0,lines[r].size()-1,4):
+		var last: int = lines[r].size()-1 if map.portal(r)<0.0 else int(map.portal(r)/5.0)
+		for i in range(0,last,4):
 			var key: Vector2i = tile_of(lines[r][i])
 			if not _by_tile.has(key): _by_tile[key] = []
 			_by_tile[key].append([r,i])
 	_make_far(); _make_water()
+	for r: Dictionary in map.roads:
+		if float(r.portal)>0.0: TunnelPortal.build(self,r)
 
 func tile_of(p: Vector3) -> Vector2i:
 	return Vector2i(floori((p.x-land.x0)/(RegionLand.CELL*TILE)),floori((p.z-land.z0)/(RegionLand.CELL*TILE)))
@@ -94,6 +97,9 @@ func _low(i: int, j: int, step: int) -> float:
 	if step==1: return land.node(i,j)
 	var y: float = land.node(i,j)
 	for d: Vector2i in [Vector2i(2,0),Vector2i(-2,0),Vector2i(0,2),Vector2i(0,-2)]: y = minf(y,land.node(i+d.x,j+d.y)+3.0)
+	# The wide cells of the far mesh would slope through a tunnel, so they stay under it.
+	for dig: Dictionary in land._digs:
+		if Rect2(dig.box).grow(90.0).has_point(Vector2(land.x0+i*RegionLand.CELL,land.z0+j*RegionLand.CELL)): y = minf(y,float(dig.y)-6.0)
 	return y
 
 func _mesh(v: PackedVector3Array, n: PackedVector3Array, col: PackedColorArray) -> ArrayMesh:
@@ -150,7 +156,7 @@ func _make_plants(key: Vector2i, open: Array[Vector2i], parent: Node3D) -> void:
 	for k in int(float(pick[1])*float(open.size())/100.0*rng.randf_range(0.6,1.3)):
 		var c: Vector2i = open[rng.randi()%open.size()]
 		var x: float = land.x0+(c.x+rng.randf())*RegionLand.CELL; var z: float = land.z0+(c.y+rng.randf())*RegionLand.CELL; var y: float = land.height(x,z)
-		if _in_water(x,z,y): continue
+		if _in_water(x,z,y) or land.in_dig(x,z): continue
 		list.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(0.8,1.5)),Vector3(x,y-0.35,z)))
 	if list.is_empty(): return
 	var part: Array = SceneKit.parts("nature/"+str(pick[0]))[0]

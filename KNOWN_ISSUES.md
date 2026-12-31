@@ -13,6 +13,8 @@ Brought up to date: 2026-12-31, branch `v0.7-before-realism`. This is the only l
 
 ## Faults and gaps we know
 
+- **Tunnels (v0.8-region-tunnels):** never tried on a phone. A very slow phone may show a shut steel gate at the far end for a moment. Until realism the new region changes land, light, fog and weather, but has no sky picture. The tunnel is a plain shape made by code.
+- On a long link road a slow tractor can hold the truck at about 22 km/h for kilometres if the player does not overtake. In one 18.8 km robot trip, a loaded Summit Hauler that never overtook and never filled up ran dry. Pumps lie at most 17 km apart on the ways we checked, mostly under 11 km.
 - After a hard push two traffic vehicles can stand inside each other until they drive on. Recover clears them away.
 - The three open trucks (Trail Pickup, Cargo 4x2, Summit Hauler) and the cabin are still simple shapes made by code. The owner agreed that they wait for realism.
 - A few goods, houses, trees and rocks are plain shapes made by code, for the same reason.

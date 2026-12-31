@@ -1,7 +1,8 @@
 extends SceneTree
 ## Plays whole missions the way a player does: menu offer, driving with gas, brake and steering,
-## loading, tying down, every stop, check posts, detours, region gates, pay. Headless:
+## loading, tying down, every stop, check posts, detours, tunnels to other regions, pay. Headless:
 ##   godot --headless --path . --script res://tools/play_through.gd -- types=supply,fast regions=0,3 seed=1
+## over=1 picks missions that lead through a tunnel, turn=1 turns round once in the middle of each tunnel.
 ## Prints one PLAY line per mission. Nothing is put in place by hand: the truck drives all the way.
 const Main = preload("res://scenes/main.tscn")
 const M = preload("res://scripts/missions.gd")
@@ -21,6 +22,8 @@ var hurt: Array = []
 var expected: int = 0
 var trouble: Array = [] # "fuel" and "repair": what goes wrong on the way
 var notes_turns: int = 0
+var pumps: int = 0
+var turn_in: String = ""; var turned_at: int = -1
 
 func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
@@ -33,12 +36,14 @@ func _run() -> void:
 	main._save_and_apply({"steering_assist":arg.get("assist","1")=="1","auto_optimize":false,"driving_style":int(arg.get("style","1"))})
 	for i in main.economy.owned.size(): main.economy.owned[i] = true
 	main.economy.coins = 5000
+	if arg.has("trouble"): trouble = Array(str(arg.trouble).split(",")); expected = trouble.size()
+	turn_in = "1" if arg.get("turn","0")=="1" else ""
 	var rng := RandomNumberGenerator.new(); rng.seed = int(arg.get("seed","1"))
 	for type: String in arg.get("types",",".join(M.TYPES.keys())).split(","):
 		for r: String in arg.get("regions","0").split(","):
 			var job: Dictionary = {}
 			for t in 3000:
-				job = M.make(int(r),{"level":int(arg.get("level","6")),"trucks":main.economy.garage(),"recent":[]},rng,arg.get("quick","0")=="1",true)
+				job = M.make(int(r),{"level":int(arg.get("level","6")),"trucks":main.economy.garage(),"recent":[]},rng,arg.get("quick","0")=="1",true,[],[],arg.get("over","0")=="1")
 				if not job.is_empty() and job.type==type: break
 				job = {}
 			if job.is_empty(): print("PLAY %s region %s: no such job here"%[type,r]); continue
@@ -64,6 +69,7 @@ func play(job: Dictionary) -> void:
 			else: t.damage = 100.0
 		var stand: bool = _drive()
 		most = maxf(most,absf(t.speed_mps)*3.6)
+		if main.tunnels._task>=0: OS.delay_msec(20) # the next region is made in real time
 		var dmg: float = t.damage; var c: int = Time.get_ticks_usec(); main._physics_process(DT); worst = maxf(worst,(Time.get_ticks_usec()-c)/1000.0); n += 1; _each(n)
 		if t.damage-dmg>0.8: hurt.append("%.0f s road %d s %.0f lat %.1f v %.1f %s: +%.1f %s"%[n*DT,t.road_id,t.distance_m,t.lateral_m,t.speed_mps,_who(),t.damage-dmg,str(t.last_hit.get("what",""))])
 		if n%6==0: await process_frame
@@ -91,6 +97,7 @@ func play(job: Dictionary) -> void:
 			main._menu_request("continue",{"slot":main.journey_slot}); signature = ""
 			var after: Array = [t.road_id,roundf(t.distance_m),main.stop_index,main.cargo_manifest.remaining(),roundf(t.fuel),main.happenings.done,snappedf(main.elapsed,1.0)]
 			if before!=after or main.delivery_phase!="drive": notes.append("save differs %s %s"%[before,after])
+	label += " | tunnels %d, filled up %d"%[main.tunnels.crossings,pumps]; pumps = 0
 	var problem: String = "" if main.delivery_phase=="complete" and main.failure_reason=="" else "NOT finished, phase %s stop %d of %d, page %s"%[main.delivery_phase,main.stop_index,main.stops.size(),main.menu_page]
 	if main.delivery_phase=="complete" and main.last_reward<=0: problem += " no pay"
 	var late: String = " limit %d s"%int(job.time_limit_s) if job.fast else ""
@@ -139,6 +146,7 @@ func _drive() -> bool:
 		if block=="": main._action(); return true
 		if not notes.has("yard says "+block): notes.append("yard says "+block)
 	if t.can_choose_detour() and _too_heavy(): main._action()
+	if turn_in!="" and _wander(): return false
 	main._way_left(); _plan(target)
 	if route.is_empty(): return false
 	var p: Vector3 = t.global_position
@@ -162,6 +170,14 @@ func _drive() -> bool:
 	# Come to rest at the place, a check post line or behind a broken-down truck.
 	var gap: float = 1.0e9
 	if here: gap = (float(target.s)-t.distance_m)*signf(cos(t.heading_error))
+	# Low on fuel: fills up at a pump it passes, like any player.
+	if main.filling>=0.0: ui.brake = 1.0; return true
+	if t.fuel<50.0 and t.branch_id==0:
+		for p2: Dictionary in main.world.map.place_on(int(t.road_id)):
+			var to: float = (float(p2.s)-t.distance_m)*signf(cos(t.heading_error))
+			if str(p2.kind)!="pump" or to<-3.0 or to>gap or t.lateral_m*float(p2.side)<-1.8: continue
+			gap = to
+			if absf(to)<4.0 and absf(t.speed_mps)<0.3 and main._at_pump(): main._action(); pumps += 1; return true
 	var ev: Dictionary = main.happenings.event
 	if ev.get("kind","")=="check" and not main.happenings.done and main.happenings.here(t):
 		var line: float = main.happenings.ahead(t)-t.get_vehicle_length()*0.5-1.5
@@ -171,6 +187,24 @@ func _drive() -> bool:
 	if want<0.3 and v<0.6: ui.brake = 1.0; return ev.get("kind","")=="check" and not main.happenings.done
 	ui.throttle = clampf((want-v)*0.8,0.0,1.0); ui.brake = clampf((v-want-0.4)*0.45,0.0,1.0)
 	return false
+
+## turn=1: past the middle of each tunnel it turns round as the player would, drives back until the
+## region it came from is there again, then follows the guide once more.
+func _wander() -> bool:
+	var t: Node = main.truck; var deep: float = main.tunnels.depth(); var here: int = main.world.region_id
+	if deep<0.0 or deep>TunnelShape.LENGTH: turned_at = -1; return false
+	if turned_at==-1 and deep<400.0 and deep>300.0 and main.tunnels.way<0 and main.tunnels.crossings>0:
+		main.ui.brake = 1.0
+		if absf(t.speed_mps)<0.3:
+			var facing: float = cos(t.heading_error); main._turn_round() # traffic may ask it to wait
+			if facing*cos(t.heading_error)<0.0: turned_at = here; signature = ""
+		return true
+	if turned_at!=here: return false # not yet turned, or back in the old region: the guide leads again
+	var dir: float = 1.0 if cos(t.heading_error)>0.0 else -1.0; var road: Node = t.road_world(); var bend: float = wrapf(t.heading_error-(0.0 if dir>0.0 else PI),-PI,PI)
+	var a: Vector3 = road.pose(t.distance_m).forward; var b: Vector3 = road.pose(t.distance_m+dir*12.0).forward
+	bend -= Vector2(a.x,a.z).angle_to(Vector2(b.x,b.z))
+	main.ui.steering = clampf((-dir*2.0-t.lateral_m)*dir*0.12-bend*2.2,-1.0,1.0); main.ui.throttle = 0.8 if t.speed_mps<13.0 else 0.0
+	return true
 
 func _too_heavy() -> bool:
 	var b: Dictionary = main.world.branch_info(main.truck.distance_m) if int(main.truck.road_id)==0 else {}

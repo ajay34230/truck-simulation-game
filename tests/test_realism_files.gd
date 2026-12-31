@@ -64,6 +64,11 @@ func _run() -> void:
 	# One sky in memory.
 	var sky := RealSky.new(); check(sky.show("TharSunset") and sky.on,"a sky shows"); var first: WeakRef = weakref(sky.in_memory())
 	check(sky.show("qwantani_noon") and first.get_ref()==null,"the old sky leaves the memory")
+	first = weakref(sky.in_memory()); sky.ask("AmberCanyon",true,1.0); check(first.get_ref()==null and sky.waiting(),"a sky fetched in a tunnel frees the old one first")
+	for i in 300:
+		if sky.take(): break
+		await process_frame
+	check(sky.name=="AmberCanyon" and sky.in_memory()!=null and sky.in_memory().get_width()<=1024,"and is there soon after, small when small was chosen")
 	check(not sky.show("no_such_sky") and not sky.on and sky.in_memory()==null,"without a picture the painted sky stays")
 	for name: String in LookCatalogue.SKIES:
 		sky.show(name); var to: Vector3 = sky.sun_direction()

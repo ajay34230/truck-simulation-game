@@ -39,7 +39,7 @@ const ENERGY := [0.62,0.42,0.42,0.15]
 ## The sun lamp by the hour, before weather. A low sun is weaker.
 const LAMP := [1.3,1.2,1.2,0.32]
 ## Light from the whole sky by the hour, the same for every picture.
-const FILL := [0.3,0.27,0.24,0.17]
+const FILL := [0.3,0.27,0.24,0.12]
 const LAMP_COLOUR := [Color("fff1dc"),Color("ffc48e"),Color("ffb070"),Color("a9c2ff")]
 var on: bool = false
 var name: String = ""
@@ -47,7 +47,9 @@ var info: Dictionary = {}
 var sky: Sky
 var turn: float = 0.0 # the sky is turned by this much round the land
 var _mat: ShaderMaterial
-var _waiting: String = ""
+var _task: int = -1
+var _box: Dictionary = {} # what the second core brings: which, small, turned, pic
+var _small: bool = false
 
 func _init() -> void:
 	_mat = ShaderMaterial.new(); _mat.shader = Shader.new(); _mat.shader.code = CODE
@@ -55,27 +57,48 @@ func _init() -> void:
 
 static func there(which: String) -> bool: return ResourceLoader.exists(FOLDER+which+".webp") and FileAccess.file_exists(FOLDER+which+".json")
 
-## Starts to load in the background; `ready_to_show` tells when `show` costs no wait.
-func ask(which: String) -> void:
-	if which==name or which==_waiting or not there(which): return
-	_waiting = which; ResourceLoader.load_threaded_request(FOLDER+which+".webp","Texture2D")
-func ready_to_show() -> bool: return _waiting.is_empty() or ResourceLoader.load_threaded_get_status(FOLDER+_waiting+".webp")!=ResourceLoader.THREAD_LOAD_IN_PROGRESS
+## Fetches a sky on the second core, for a change out of sight (in a tunnel). The old picture leaves the memory
+## first; `take` puts the new one up when it is there.
+func ask(which: String, small: bool = false, turned: float = 0.0) -> void:
+	_finish()
+	if which==name and small==_small: turn = turned; return
+	if not there(which): return
+	_mat.set_shader_parameter("pic",null)
+	_box = {"which":which,"small":small,"turned":turned}; _task = WorkerThreadPool.add_task(_fetch.bind(_box),false,"next sky")
+func waiting() -> bool: return _task>=0
+func take() -> bool:
+	if _task<0 or not WorkerThreadPool.is_task_completed(_task): return false
+	var box: Dictionary = _box; _finish()
+	if box.get("pic")==null: name = ""; return false
+	turn = box.turned; _put_up(box.which,box.small,box.pic); return true
 
-## Puts a sky up and lets the old one go. `small` halves it for phones with little picture memory.
+func _finish() -> void:
+	if _task>=0: WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1; _box = {}
+
+static func _fetch(box: Dictionary) -> void:
+	# Past the resource memory, so that nothing keeps the big picture when only half of it is wanted.
+	var pic: Texture2D = ResourceLoader.load(FOLDER+str(box.which)+".webp","Texture2D",ResourceLoader.CACHE_MODE_IGNORE)
+	if pic!=null and bool(box.small):
+		var image: Image = pic.get_image(); image.shrink_x2(); pic = ImageTexture.create_from_image(image)
+	box["pic"] = pic
+
+## Puts a sky up at once and lets the old one go. `small` halves it for phones with little picture memory.
 func show(which: String, small: bool = false, turned: float = 0.0) -> bool:
+	_finish()
 	if not there(which): drop(); return false
 	turn = turned
-	if which!=name:
-		_mat.set_shader_parameter("pic",null) # the old picture leaves the memory first
-		var pic: Texture2D = ResourceLoader.load_threaded_get(FOLDER+which+".webp") if which==_waiting else load(FOLDER+which+".webp")
-		_waiting = ""
-		if pic==null: drop(); return false
-		if small:
-			var image: Image = pic.get_image(); image.shrink_x2(); pic = ImageTexture.create_from_image(image)
-		_mat.set_shader_parameter("pic",pic)
-		info = JSON.parse_string(FileAccess.get_file_as_string(FOLDER+which+".json")); name = which
+	if which!=name or small!=_small or in_memory()==null:
+		_mat.set_shader_parameter("pic",null)
+		var box: Dictionary = {"which":which,"small":small}; _fetch(box)
+		if box.pic==null: drop(); return false
+		_put_up(which,small,box.pic)
 	on = true
 	return true
+
+func _put_up(which: String, small: bool, pic: Texture2D) -> void:
+	_mat.set_shader_parameter("pic",pic); _small = small; on = true
+	info = JSON.parse_string(FileAccess.get_file_as_string(FOLDER+which+".json")); name = which
 
 ## Mirrored sky on shiny things: 0 off, 1 soft, 2 sharp.
 func reflect(env: Environment, level: int) -> void:
@@ -84,7 +107,7 @@ func reflect(env: Environment, level: int) -> void:
 	if sky.radiance_size!=size: sky.radiance_size = size
 
 func drop() -> void:
-	on = false; name = ""; info = {}; _mat.set_shader_parameter("pic",null)
+	_finish(); on = false; name = ""; info = {}; _mat.set_shader_parameter("pic",null)
 
 func in_memory() -> Texture2D: return _mat.get_shader_parameter("pic")
 

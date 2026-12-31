@@ -6,6 +6,10 @@ extends RefCounted
 const NAMES: Array[String] = ["Boxes","Cylinders","Cones","Balls","Roofs"]
 static var _meshes: Array[Mesh] = []
 static var _parts: Dictionary = {}
+static var _lock := Mutex.new() # the next region is made on another core
+
+## Models that no region uses any more leave memory (region_swap.gd).
+static func forget() -> void: _lock.lock(); _parts.clear(); _lock.unlock()
 
 var origin: Vector3
 var basis: Basis # x along, y up, z away
@@ -15,13 +19,15 @@ var lists: Array = [[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
 
 static func meshes() -> Array[Mesh]:
 	if not _meshes.is_empty(): return _meshes
+	var list: Array[Mesh] = []
 	var mat := StandardMaterial3D.new(); mat.vertex_color_use_as_albedo = true; mat.vertex_color_is_srgb = true; mat.roughness = 1.0
 	var box := BoxMesh.new(); box.size = Vector3.ONE
 	var pole := CylinderMesh.new(); pole.top_radius = 0.5; pole.bottom_radius = 0.5; pole.height = 1.0; pole.radial_segments = 8; pole.rings = 0
 	var cone := CylinderMesh.new(); cone.top_radius = 0.02; cone.bottom_radius = 0.5; cone.height = 1.0; cone.radial_segments = 6; cone.rings = 0; cone.cap_top = false
 	var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0; ball.radial_segments = 7; ball.rings = 3
 	var roof := PrismMesh.new(); roof.size = Vector3.ONE
-	for m: PrimitiveMesh in [box,pole,cone,ball,roof]: m.material = mat; _meshes.append(m)
+	for m: PrimitiveMesh in [box,pole,cone,ball,roof]: m.material = mat; list.append(m)
+	_meshes = list
 	return _meshes
 
 func spot(at: Vector3, away: Vector3) -> void:
@@ -35,6 +41,7 @@ func model(path: String, x: float = 0.0, y: float = 0.0, z: float = 0.0, yaw: fl
 	models[path].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw).scaled(Vector3.ONE*size),origin+basis*Vector3(x,y,z))); models[path].append(color)
 
 static func parts(path: String) -> Array: # [mesh, transform] of a model file
+	_lock.lock()
 	if not _parts.has(path):
 		var list: Array = []; var root: Node = load("res://assets/models/%s.glb"%path).instantiate()
 		for node: Node in [root]+root.find_children("*","MeshInstance3D",true,false):
@@ -43,7 +50,9 @@ static func parts(path: String) -> Array: # [mesh, transform] of a model file
 			while up is Node3D: at = up.transform*at; up = up.get_parent()
 			list.append([node.mesh,at])
 		root.free(); _parts[path] = list
-	return _parts[path]
+	var found: Array = _parts[path]
+	_lock.unlock()
+	return found
 
 func _put(k: int, x: float, y: float, z: float, size: Vector3, c: Color, turn: Basis) -> void:
 	var color: Color = c*shade; color.a = 1.0

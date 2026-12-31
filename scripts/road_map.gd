@@ -7,6 +7,7 @@ extends RefCounted
 ## A spot is {"road":int,"s":metres along that road}. side: -1 left, +1 right.
 
 const Catalog = preload("res://scripts/region_catalog.gd")
+const Tunnel = preload("res://scripts/tunnel_shape.gd")
 const STEP: float = 5.0
 const MAPS: Array[GDScript] = [
 	preload("res://scripts/maps/map_0.gd"),preload("res://scripts/maps/map_1.gd"),preload("res://scripts/maps/map_2.gd"),preload("res://scripts/maps/map_3.gd"),preload("res://scripts/maps/map_4.gd"),
@@ -19,7 +20,7 @@ const MAIN_ROAD: String = "Main Road"
 static var _made: Dictionary = {}
 
 var region: int = 0
-var roads: Array[Dictionary] = [] # id, name, hi, scenery, surface, length, start, end, bridge
+var roads: Array[Dictionary] = [] # id, name, hi, scenery, surface, length, start, end, bridge, gate, portal
 var places: Array[Dictionary] = [] # id, kind, road, s, side
 var _joins: Array[Array] = [] # per road: {"s","side","other","tail"}; tail = the other road ends here
 var _lines: Dictionary = {}
@@ -30,11 +31,24 @@ static func of(region_id: int) -> RoadMap:
 		var made := RoadMap.new(); made._read(id); _made[id] = made
 	return _made[id]
 
+## A copy that nobody else holds, with all its lines: region_swap.gd makes the next region beside the game.
+static func fresh(region_id: int) -> RoadMap:
+	var made := RoadMap.new(); made._read(clampi(region_id,0,MAPS.size()-1))
+	for r: Dictionary in made.roads: made.line(int(r.id))
+	return made
+
+static func keep(region_id: int, map: RoadMap) -> void: _made[region_id] = map
+## The region that was left behind goes out of memory; asked for again, it is read again.
+static func forget(region_id: int) -> void: _made.erase(region_id)
+
+## +1 or -1: the shorter way round the ring of regions.
+static func direction(from: int, to: int) -> int: return 1 if posmod(to-from,10)<=5 else -1
+
 func _read(id: int) -> void:
 	region = id
-	roads.append({"id":0,"name":MAIN_ROAD,"hi":"मुख्य सड़क","scenery":"","surface":str(Catalog.REGIONS[id].surface),"length":float(Catalog.REGIONS[id].length),"start":[],"end":[],"bridge":-1.0,"gate":-1})
+	roads.append({"id":0,"name":MAIN_ROAD,"hi":"मुख्य सड़क","scenery":"","surface":str(Catalog.REGIONS[id].surface),"length":float(Catalog.REGIONS[id].length),"start":[],"end":[],"bridge":-1.0,"gate":-1,"portal":-1.0})
 	for raw: Dictionary in MAPS[id].ROADS:
-		roads.append({"id":roads.size(),"name":raw.name,"hi":raw.hi,"scenery":raw.scenery,"surface":raw.surface,"length":float(raw.length),"start":raw.start,"end":raw.end,"bridge":float(raw.bridge),"gate":int(raw.gate)})
+		roads.append({"id":roads.size(),"name":raw.name,"hi":raw.hi,"scenery":raw.scenery,"surface":raw.surface,"length":float(raw.length)+(Tunnel.LENGTH if int(raw.gate)>=0 else 0.0),"start":raw.start,"end":raw.end,"bridge":float(raw.bridge),"gate":int(raw.gate),"portal":float(raw.length) if int(raw.gate)>=0 else -1.0})
 	for r: Dictionary in roads: _joins.append([])
 	for r: Dictionary in roads:
 		for tail in 2:
@@ -50,11 +64,23 @@ func joins(road: int) -> Array:
 func length(road: int) -> float:
 	return float(roads[clampi(road,0,roads.size()-1)].length)
 
-## The spot at the gate to a neighbouring region, or {} if there is no road to it.
+## The middle of the tunnel to a neighbouring region, or {} if there is no road to it. Both regions
+## draw the whole tunnel, so the two halves of a way over it add up to its real length.
 func gate_to(other: int) -> Dictionary:
 	for r: Dictionary in roads:
-		if int(r.gate)==other: return {"road":int(r.id),"s":float(r.length)-55.0}
+		if int(r.gate)==other: return {"road":int(r.id),"s":float(r.length)-Tunnel.LENGTH*0.5}
 	return {}
+
+## The far end of the tunnel to a neighbour, and the mouth where one comes out of it: for the guide.
+func far_end(other: int) -> Dictionary:
+	var g: Dictionary = gate_to(other)
+	return {"road":g.road,"s":length(int(g.road))} if not g.is_empty() else {}
+func mouth_of(other: int) -> Dictionary:
+	var g: Dictionary = gate_to(other)
+	return {"road":g.road,"s":portal(int(g.road))} if not g.is_empty() else {}
+
+## Metres where the tunnel at the end of this road begins, or -1 on every other road.
+func portal(road: int) -> float: return float(roads[clampi(road,0,roads.size()-1)].portal)
 
 ## Driving time of a way in seconds at the sensible speed of each road's surface.
 func seconds(w: Dictionary) -> float:
@@ -89,7 +115,8 @@ func line(road: int) -> PackedVector3Array:
 		for t: float in [0.0,0.25,0.5,0.75]: dense.append(points[i].cubic_interpolate(points[i+1],a,d,t))
 	dense.append(points[n-1])
 	# Even spacing along the ground, exactly length/5 + 1 samples.
-	var count: int = roundi(length(road)/STEP)+1
+	var tunnel: bool = portal(road)>0.0
+	var count: int = roundi((portal(road) if tunnel else length(road))/STEP)+1
 	var along := PackedFloat32Array([0.0])
 	for i in range(1,dense.size()): along.append(along[-1]+Vector2(dense[i].x-dense[i-1].x,dense[i].z-dense[i-1].z).length())
 	var step: float = along[-1]/float(count-1)
@@ -98,6 +125,9 @@ func line(road: int) -> PackedVector3Array:
 		var want: float = step*float(i)
 		while j<dense.size()-2 and along[j+1]<want: j += 1
 		out.append(dense[j].lerp(dense[j+1],clampf((want-along[j])/maxf(0.001,along[j+1]-along[j]),0.0,1.0)))
+	if tunnel:
+		var into: Transform3D = Tunnel.at(out[count-1],out[count-1]-out[count-2])
+		for i in range(1,Tunnel.points().size()): out.append(into*Tunnel.points()[i])
 	_lines[road] = out
 	return out
 

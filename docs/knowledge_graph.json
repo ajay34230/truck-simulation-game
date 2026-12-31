@@ -16,7 +16,7 @@
       ]
     },
     "scripts/cargo_manifest.gd": {
-      "sha256": "c4d9b8f4c7dd66b8f772cd8c03905575e6195eda6c80386347dbcb51d5d89160",
+      "sha256": "a6bbbd1aa1fea577055e506300c867ae777792162b6549415d932e5f1a44db5a",
       "class": "CargoManifest",
       "functions": [
         "setup",
@@ -612,7 +612,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "135a2b451868311a87cb1e86c406b774a7da75b6909c9c1c18d03addddf86c02",
+      "sha256": "410bd1f715532c0117d3c3c95e106bd7fafe923c033f36fa91aa1e8afea755b4",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -666,7 +666,7 @@
       ]
     },
     "scripts/land_view.gd": {
-      "sha256": "a5e27123c01c2fb6eaf56c95dda4a9a31a715fd37246ab809a8963eccf4a8871",
+      "sha256": "2a2043e460c2574382f09d19c95f00fe32f423ea193c3666ab6478fa6e81c11c",
       "class": "LandView",
       "functions": [
         "setup",
@@ -699,7 +699,8 @@
       "uses": [
         "RegionLand",
         "RoadMap",
-        "SceneKit"
+        "SceneKit",
+        "TunnelPortal"
       ]
     },
     "scripts/look_catalogue.gd": {
@@ -712,7 +713,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "894c56e07377a164aff1a1f7aa908f4eb8f479fb5bcff11fedeb49d169715f53",
+      "sha256": "0cbdd70339cb039397c8d1e76c98bf2e202841887bb2a5ea262afcca6984e5cb",
       "class": null,
       "functions": [
         "_ready",
@@ -850,8 +851,7 @@
         "_whole_left",
         "_directions",
         "_map_marks",
-        "_watch_gate",
-        "_enter_region",
+        "arrived_in",
         "_watch_dock"
       ],
       "signals": [],
@@ -889,6 +889,7 @@
         "scripts/places.gd",
         "scripts/fleet.gd",
         "scripts/roadside.gd",
+        "scripts/region_swap.gd",
         "scripts/cargo_visuals.gd",
         "assets/audio/horn_deep.wav",
         "assets/audio/horn_tune.wav"
@@ -935,6 +936,7 @@
         "horn_audio",
         "sounds",
         "checkpoint",
+        "tunnels",
         "delivery_phase",
         "dock",
         "destination",
@@ -994,6 +996,7 @@
         "PartService",
         "Places",
         "RegionCatalog",
+        "RegionSwap",
         "RoadEvents",
         "RoadLife",
         "Roadside",
@@ -1036,7 +1039,7 @@
       "uses": []
     },
     "scripts/missions.gd": {
-      "sha256": "0166854584a9fa5b2d068d02a828db2edca3f698ad9fb8a84b21ab08577311cf",
+      "sha256": "b568097ff34632d5056de458b33f55496f1c1b2b23e93b43bd8b4765210154c3",
       "class": "Missions",
       "functions": [],
       "signals": [],
@@ -1061,12 +1064,16 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "eb6ec8e07c392a3623467092b3be44dd151028557deaadd16d9cf65a7a5cc76d",
+      "sha256": "b1a0b867ce8f36fb5498573fda56f9f5efd9a29d353ece59311de1423850d4d1",
       "class": "MountainWorld",
       "functions": [
         "_ready",
         "get_region_info",
         "configure_region",
+        "prepare",
+        "_put_off",
+        "take_late",
+        "fold_up",
         "_make_bridge",
         "_prepare_region",
         "_ensure_route",
@@ -1074,6 +1081,7 @@
         "road",
         "network",
         "hazard_at",
+        "drawn_length",
         "has_start_wall",
         "has_end_wall",
         "yard_spans",
@@ -1124,6 +1132,7 @@
         "_plant_share",
         "_apply_chunk_quality",
         "_update_chunk_camera_collider",
+        "_late_shape",
         "_add_ground_shape",
         "_add_scenery_shape",
         "_set_camera_shape",
@@ -1212,7 +1221,8 @@
         "RoadSurface",
         "Roadside",
         "SceneKit",
-        "TruckSuspension"
+        "TruckSuspension",
+        "TunnelPortal"
       ]
     },
     "scripts/net_map.gd": {
@@ -1266,7 +1276,7 @@
       "uses": []
     },
     "scripts/places.gd": {
-      "sha256": "4358886e15601a3afc78c94b0fd9cae41bb8a850bc08f3a2a92a5035a2eb6d9f",
+      "sha256": "36bae36339b9d9d97f51a6e779a96bb968928c44b649025c790a58db9971a63a",
       "class": "Places",
       "functions": [],
       "signals": [],
@@ -1278,13 +1288,16 @@
       ]
     },
     "scripts/real_sky.gd": {
-      "sha256": "9d77ae921efef859fb569c710b035862af434678055578fb31e2aa12417c2903",
+      "sha256": "07e01771c3d3cb4af793cb81cebc239a0b9ac01775c365e05940457488867daa",
       "class": "RealSky",
       "functions": [
         "_init",
         "ask",
-        "ready_to_show",
+        "waiting",
+        "take",
+        "_finish",
         "show",
+        "_put_up",
         "reflect",
         "drop",
         "in_memory",
@@ -1327,9 +1340,14 @@
       "uses": []
     },
     "scripts/region_land.gd": {
-      "sha256": "39cf55858a614ccd1b8b559d0ace7125c4085f34f91ec2e9df846b8e1a8927f4",
+      "sha256": "4af37555d7f1e91a2be2cf69dfce6fa003a9e461934a61ecd6ce1d612eca814c",
       "class": "RegionLand",
       "functions": [
+        "_dig",
+        "_from",
+        "in_dig",
+        "natural",
+        "_was",
         "_init",
         "node",
         "is_road_cell",
@@ -1355,7 +1373,60 @@
         "h",
         "water"
       ],
-      "uses": []
+      "uses": [
+        "RoadMap"
+      ]
+    },
+    "scripts/region_swap.gd": {
+      "sha256": "67ea615ecddb9d38b624ae5b7df7ec001a2d07b1137c10bfb4f3907b5051afaa",
+      "class": "RegionSwap",
+      "functions": [
+        "setup",
+        "_exit_tree",
+        "depth",
+        "next_region",
+        "reset",
+        "step",
+        "_raise",
+        "_put_tube",
+        "_feel_way",
+        "_change",
+        "_prepare",
+        "_collect",
+        "_drop_made",
+        "_cross",
+        "soon",
+        "_gates",
+        "_hold_back",
+        "_covered",
+        "shelter",
+        "light",
+        "add_echo"
+      ],
+      "signals": [
+        "region_changed",
+        "region_left"
+      ],
+      "preloads": [
+        "scripts/tunnel_shape.gd",
+        "scripts/road_map.gd"
+      ],
+      "public_state": [
+        "cover",
+        "outside",
+        "way",
+        "tube",
+        "crossings",
+        "last"
+      ],
+      "uses": [
+        "MountainWorld",
+        "RegionLand",
+        "RoadMap",
+        "SceneKit",
+        "TunnelShape",
+        "TunnelTube"
+      ]
     },
     "scripts/road_events.gd": {
       "sha256": "4d9dae8d71953c20c1b9ddc5eb26ce097d5420255255071e5a940602f0e8cb9a",
@@ -1400,10 +1471,12 @@
       ]
     },
     "scripts/road_life.gd": {
-      "sha256": "57c56ff93c3e553dce4eff4d90da6c5afea828d765eb54183c98209d5d0265d2",
+      "sha256": "5f86b0dd578dd11602ea8ccfb7bdfdabea7e5975a4317a23bb7f59b6d1a19170",
       "class": "RoadLife",
       "functions": [
         "setup",
+        "move_over",
+        "files",
         "clear",
         "_scene",
         "_make",
@@ -1428,13 +1501,16 @@
       "uses": []
     },
     "scripts/road_map.gd": {
-      "sha256": "dbb1bd0faceaf6cabd9f420d429a945e855ee3fd1ad237f90e0f0c645f3c7ee5",
+      "sha256": "119dada1718d712f121182da478c754771993b42519ffcfcdc1147bb01e3de69",
       "class": "RoadMap",
       "functions": [
         "_read",
         "joins",
         "length",
         "gate_to",
+        "far_end",
+        "mouth_of",
+        "portal",
         "seconds",
         "has_road",
         "places_of",
@@ -1450,6 +1526,7 @@
       "signals": [],
       "preloads": [
         "scripts/region_catalog.gd",
+        "scripts/tunnel_shape.gd",
         "scripts/maps/map_0.gd",
         "scripts/maps/map_1.gd",
         "scripts/maps/map_2.gd",
@@ -1467,7 +1544,8 @@
         "places"
       ],
       "uses": [
-        "RegionCatalog"
+        "RegionCatalog",
+        "TunnelShape"
       ]
     },
     "scripts/road_surface.gd": {
@@ -1540,7 +1618,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "f5c9798e68f2089097c598cdb481bf4856ae6fe9a12cd2b712dd0012a3ba5636",
+      "sha256": "22c4893dc9c11a8575534b63320d61af34beeb794f6b417e2d2045857bca37e2",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -1681,12 +1759,14 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "8c8c963c874fadbc5a1525a4b87c58c89f5694f9ecf971e521b5b54b976ba1f2",
+      "sha256": "9bc40b90c6c069f0993aa19f2af55dc905c084a05cb35189ee82f7e1800b32e8",
       "class": "SideRoad",
       "functions": [
         "open",
         "_ready",
         "_is_paved",
+        "drawn_length",
+        "_main_pose",
         "has_start_wall",
         "has_end_wall",
         "yard_spans",
@@ -1709,7 +1789,8 @@
       ],
       "signals": [],
       "preloads": [
-        "scripts/road_surface.gd"
+        "scripts/road_surface.gd",
+        "scripts/tunnel_shape.gd"
       ],
       "public_state": [
         "info"
@@ -1719,7 +1800,8 @@
         "RoadSurface",
         "Roadside",
         "SceneKit",
-        "Scenery"
+        "Scenery",
+        "TunnelShape"
       ]
     },
     "scripts/smooth_play.gd": {
@@ -1779,10 +1861,11 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "c7bbc834f54624c8fdb2b35229920eb2d60785247dcac598cdbe3f0aebcb8e87",
+      "sha256": "2c80aa3b066c43549ea83f3c8f4aab118218351f65841d8714bb8429ae45cdff",
       "class": "MountainTraffic",
       "functions": [
         "setup",
+        "move_over",
         "_road",
         "_length",
         "_look_at_road",
@@ -1875,7 +1958,8 @@
         "clock"
       ],
       "uses": [
-        "TrafficRules"
+        "TrafficRules",
+        "TunnelShape"
       ]
     },
     "scripts/traffic_fleet.gd": {
@@ -1911,7 +1995,7 @@
       "uses": []
     },
     "scripts/trip_guide.gd": {
-      "sha256": "f18e4b69ddbbc93f3f8bb9b4fa0c0b8c862e53bd55aff6b7b262c02acac75d84",
+      "sha256": "c0050244dbae90f5cbd4774c8612296a523cea19c2a5c79ea9ba26459865b558",
       "class": "TripGuide",
       "functions": [
         "clear",
@@ -1946,7 +2030,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "98d520b1f38861408440c25f177c6ea951470065db883ecadc5b46799d9da1eb",
+      "sha256": "0a8493cbbe5e9fb9b7843fda8e8c3ac78e1714247f3232c66345ad598f5d7475",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -1995,6 +2079,7 @@
         "_go_on",
         "set_road",
         "road_world",
+        "move_over",
         "_follow_wheels",
         "_touch_solids",
         "_ride_ground",
@@ -2159,6 +2244,65 @@
         "VehicleLoads"
       ]
     },
+    "scripts/tunnel_portal.gd": {
+      "sha256": "5f6e8b702a2036526d1b42ddc1e891d383acaef0ec0f10ff01b9ce83c5509cc8",
+      "class": "TunnelPortal",
+      "functions": [],
+      "signals": [],
+      "preloads": [
+        "scripts/tunnel_shape.gd"
+      ],
+      "public_state": [],
+      "uses": [
+        "LandView",
+        "RegionLand",
+        "SceneKit",
+        "TunnelShape"
+      ]
+    },
+    "scripts/tunnel_shape.gd": {
+      "sha256": "bf910e01aca83acbf2fd0da5f135c175dc1cf87d2e2e262d56ba86022495adfa",
+      "class": "TunnelShape",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
+    "scripts/tunnel_tube.gd": {
+      "sha256": "e323846f4ac4f3a3e09e99195e665a2566f98fca3485d3f27f30b615398d32cb",
+      "class": "TunnelTube",
+      "functions": [
+        "_init",
+        "total",
+        "complete",
+        "build",
+        "frame",
+        "_make_piece",
+        "_flat",
+        "_light",
+        "_surface",
+        "_make_gate",
+        "set_open",
+        "show_near",
+        "exposed",
+        "fogged"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/tunnel_shape.gd"
+      ],
+      "public_state": [
+        "pieces",
+        "gates",
+        "open"
+      ],
+      "uses": [
+        "MountainWorld",
+        "TunnelPortal",
+        "TunnelShape"
+      ]
+    },
     "scripts/vehicle_loads.gd": {
       "sha256": "204806cef744d47deb41d38d7d32d789f88d206e92f7bc91f5a18c63551051f4",
       "class": "VehicleLoads",
@@ -2178,7 +2322,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "d97a11115c05b2b0bd60aeec2f2f873aa47818289c4d628f612ef0521ed0d766",
+      "sha256": "1c7e7ebc1426283c8eee987511a5ccc825b83d5d658b3fcdcfaca7f00287cd8f",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2197,6 +2341,7 @@
         "set_view_limit",
         "_apply_fog",
         "_apply_visuals",
+        "lamp_share",
         "_spared",
         "_process"
       ],
