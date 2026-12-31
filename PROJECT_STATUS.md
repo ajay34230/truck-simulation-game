@@ -2,9 +2,22 @@
 
 Brought up to date: 2026-12-31, branch `v0.8-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
 
-**In one line:** the whole game before realism is finished and tested on a computer. A test app (v0.7.0) was built and given to the owner on 31 December 2026; his phone results are still open. The realism phase has started: skies, light and quality levels are done on a computer, 38 models are approved, and cabin and truck wait for the owner's files. Details: HANDOFF.md, part 4.
+**In one line:** the whole game before realism is finished and tested on a computer; the realism phase is under way on branch `v0.8-realism`. Real sky, light, quality levels, sounds, tunnels and service centres are in, the driver's hands move, and the desert is nearly done. Nothing of it has run on a phone; the phone results of test app v0.7.0 are still open.
 
-**New on branch `v0.8-region-tunnels`:** the ten regions are joined by tunnels. Missions lead from one region to another, the region changes inside without a loading screen, and the old one leaves memory. Tested on a computer only.
+## What happened, newest first
+
+One line for every finished step, approval and new wish. Times are the owner's (India), 31 December 2026.
+
+| Time | What |
+|---|---|
+| 17:43 | Wish: progress files are updated after every event, not only after finished steps |
+| 17:40 | Desert: road rails, posts and boards get photo steel and paint (P07.12), being tested |
+| 17:38 | Wish: left and right views in the real door mirrors only (P05.11a) |
+| 17:37 | Wish: rear camera on a screen in the dashboard (P05.11a) |
+| 17:36 | Approval: the last 165 Grab3D models, so all 455 may be used |
+| 17:35 | Desert: approved houses, petrol pump, palms, bushes and stones are in the game (274bab3) |
+| 17:21 | The approved hands steer, change gear and use the horn (dd3156b) |
+| before | Desert land, roads, horizon, clouds, water and dust; sounds, tunnels and service centres joined; sky, light and quality levels: PHASE_QUEUE.md has each step |
 
 ## What is in the game
 

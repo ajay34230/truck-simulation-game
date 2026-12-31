@@ -95,7 +95,7 @@ His answers are newer, so they win.
 | P02 | Picture pipeline and library | 8 | 0 | P03 after step 3 |
 | P03 | Light, sky and quality levels | 10 | 0 | P02 from step 4, P05 |
 | P04 | A different look for every mission, kept in the save | 5 | 0 | P05, P06 |
-| P05 | The cabin | 19 | 2 | P03, P04, P20 to P23 |
+| P05 | The cabin | 20 | 2 | P03, P04, P20 to P23 |
 | P06 | The highway truck with trailer | 13 | 1 | P03, P04, P07 from step 1 |
 | P07 | Desert, the pattern region | 17 | 1 | P05, P06, P20 to P23 |
 | P08 | Rural Villages, with rain and the wet road | 13 | 1 | P09 step 1, P17, P20 to P23 |
@@ -179,7 +179,7 @@ His rule: random, fitting, no repeats, same after loading. Can run beside: P05, 
 | P04.4 | Load the new set, then free the old one; never in view. One region's set loads and frees by itself, because regions change inside a tunnel (branch v0.8-region-tunnels calls it) | `scripts/main.gd`, `scripts/realism_kit.gd` | - | memory level after 20 missions | roads and nature | P04.3 |
 | P04.5 | Long trips: change the sky once, at a stop, in a tunnel or in fog | `scripts/weather_manager.gd` | - | no visible jump | roads and nature | P04.4 |
 
-### P05 The cabin (19 steps)
+### P05 The cabin (20 steps)
 
 He looks from here most, so it gets the most detail. Can run beside: P03, P04, P20 to P23.
 
@@ -199,6 +199,7 @@ He looks from here most, so it gets the most detail. Can run beside: P03, P04, P
 | P05.8d | Hands off in the lowest level and when the frame rate drops for long; own switch | `scripts/settings_manager.gd`, `scripts/smooth_play.gd` | - | frame cost by level | truck and cabin | P05.8c, P03.9 |
 | P05.9 | Indicators, hazard lights, brake lamps, engine start and stop, with buttons that hide when not needed | `scripts/truck.gd`, `scripts/game_ui.gd` | - | test: state, saved, traffic sees the indicator | mechanical engineer | P05.1 |
 | P05.10 | Warning lamps and lit dials at night | `scripts/cockpit_view.gd` | - | test: lamp on for low fuel, heat, damage | truck and cabin | P05.7, P05.9 |
+| P05.11a | **Rear camera on a screen in the dashboard, side views in the real door mirrors** (owner, 31 December: "Rear camera should be on the dashboard as real vehicals"; "Also fit left and right mirror at there real places only"). Both mirrors can be seen from the driver's seat, or with a small look to the side. The three floating panels go away in the cabin view; other views keep theirs. Readable on a small phone; small picture, fewer updates, less with a lower level | `scripts/cockpit_view.gd`, `scripts/main.gd`, `scripts/settings_manager.gd` | cabin's own dashboard and mirrors | test: no floating panel in the cabin view; frame time by level | truck and cabin | P05.3 |
 | P05.11 | Mirrors for both cabin sides with their own quality setting | `scripts/cockpit_view.gd` | - | frame time by level | truck and cabin | P05.4 |
 | P05.12 | Cabin sways with the springs; head follows gently; less with Reduced motion | `scripts/cockpit_view.gd`, `scripts/main.gd` | - | no shake above the limit in a test drive | truck and cabin | P05.3 |
 | P05.13 | View: seat height and distance can be set | `scripts/settings_manager.gd`, `scripts/cockpit_view.gd` | - | saved, cannot leave the cabin | truck and cabin | P05.3 |

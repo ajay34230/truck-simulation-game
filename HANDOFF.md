@@ -12,7 +12,8 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 - **The driver's hands** move in the cabin (scripts/cabin_hands.gd); the cabin round them is still the simple one until truck 1 arrives.
 - **Doing now:** P07.12 boards and barriers, then the desert check and the owner's word.
 - **Then, in his order:** the cabin with the driver's hands (P05), the highway truck with trailer (P06), before anything else.
-- **Approved by him and waiting to be used:** 38 models (docs/realism/ASSET_SHORTLIST.md), 132 more free models, 290 Grab3D models (houses, shops, fuel and truck places, farm, industry, road, goods, plants) and the driver's arms (Godot XR Tools hands with sleeves). Light phone versions and the arms are made outside this branch: branches `v0.8-model-textures` (Grab3D) and `v0.8-free-models` keep their own notes. Trucks, traffic, people and animals of the Grab3D set are **not** approved. Nothing he has not seen goes into the game.
+- **Newest wishes for the cabin (31 December):** the rear camera on a screen in the dashboard and the left and right views only in the real door mirrors, no floating panels in the cabin view. Step P05.11a, after the desert.
+- **Approved by him:** 38 models (docs/realism/ASSET_SHORTLIST.md), 132 more free models, all 455 Grab3D models (trucks, traffic, truck parts, 24 people and animals included, since 31 December, 17:36 his time) and the driver's arms, which are in the game. Light phone versions are ready on two branches: `v0.8-model-textures` at 266f8da (Grab3D, `docs/free_models/models/`, brought in with `tools/bring_model.py`) and `v0.8-free-models` at a3e1089 (the 132). Trucks and cars from Grab3D look best as traffic at a distance, its people away from the camera. The desert uses about 40 of all these so far; `scripts/real_models.gd` lists them.
 - He watches usage closely: small steps, only the touched test groups per step, all groups at the end of a phase, few pictures, push after every finished step.
 
 ## 1. Which branch
@@ -25,7 +26,8 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 | `v0.8-service-centres` | **Joined into this branch.** 34 workshops to drive into, and upgrades that show on the truck: docs/SERVICE_CENTRES.md. Draft pull request 7. Its realistic look is phase P17B. |
 | `v0.8-region-tunnels` | **Joined into this branch.** Tunnels between the ten regions: the region changes inside, the old one leaves the memory. Draft pull request 8. |
 | `v0.8-sounds` | **Joined into this branch.** Real recordings for trucks, horns, people, animals, weather and the workshop, approved by the owner on his listening page: docs/SOUNDS.md. Draft pull request 9. |
-| `v0.8-model-textures` | Five free construction models in `docs/future_models`, outside the app, for the digging idea in docs/FUTURE_WORK.md. |
+| `v0.8-model-textures` | All 455 Grab3D models with photo surfaces and light copies, his trailer and gear selector, five construction models kept for docs/FUTURE_WORK.md. At 266f8da. |
+| `v0.8-free-models` | The 132 other approved models as light phone copies. People and animals there stand still. At a3e1089. |
 | `v0.7-before-realism` | The finished plain game. Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
 | `v0.6-driving-and-menu` | v0.6 and v0.6.1: new driving, simple menu. Draft pull request 1. Already contained in v0.7. |
