@@ -15,9 +15,10 @@ A name that starts like one below is used by itself; add a line to `docs/realism
 
 | Start of the name | Where it is used |
 |---|---|
-| shop_ | city shops at random (scenery.gd "shop"); shop_tea on tea stalls, shop_general_store on grocery shops and village stores, shop_dhaba at hotels and dhabas, shop_medical at clinics, shop_sweets and shop_mobile at markets, shop_truck_repair and shop_tyre at service centres |
+| shop_ | city shops at random (scenery.gd "shop"); tea stalls, grocery shops and dhabas take one of several boards by place (BOARDS in scripts/scene_kit.gd); shop_general_store on and village stores, shop_dhaba at hotels and dhabas, shop_medical at clinics, shop_sweets and shop_mobile at markets, shop_truck_repair and shop_tyre at service centres |
 | hoarding_ | on the free hoarding model every 420 m beside every road, turned to the drivers |
 | wall_paint_, poster_ | painted walls where people live; posters also on city shops |
+| truck_side_NAME, truck_back_NAME, bus_side_NAME | the same, for pictures with names: the lists TRUCKS and BUSES in tools/make_own_pictures.py give each its sheet number (box_truck_small_4 to 14, city_bus_3 and 4). In the traffic each region shows the ones that belong there (LOCAL in scripts/traffic_fleet.gd); a player can buy all of them |
 | truck_side_N with truck_back_N | sheet box_truck_small_N: painted trucks in the traffic, and the paintings a player buys under Garage, Style for a box or trailer |
 | bus_side_N | sheet city_bus_N: painted buses in the traffic, the name moved below the windows |
 | sign_direction_green, sign_place_name, sign_km_stone | every written board; the game writes the text and makes it fit |

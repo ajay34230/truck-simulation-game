@@ -10,6 +10,10 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 21:45 | All eight smaller trucks have real bodies (first the starter pickup); traffic trucks too; his 29 new pictures are on trucks, buses and shops; hoarding lamps moved off the words, fuel prices in rupees, kilometre stones clear of the railing |
+| 21:42 | Wish: "Ensure to update repo foe all files" (push after every small step) |
+| 21:30 | Wish: "Change the truck first", before the city footpaths. Open question to him: should the highway truck change to an Indian look |
+| 21:19 | "Pushed more": 69 pictures on `main`, `assets/indian_png_variants`. 29 are good; 40 are broken uploads (all of hoardings/ and walls_posters/, and shop_meghalaya_food, shop_navrang_hardware, shop_royal_tailor, shop_savera_bakery, shop_tea_hills), 21 of the 90 are not there yet. Waiting for new uploads |
 | 21:02 | His 34 pictures are in the game in all ten regions: signs, shop boards, hoardings, wall paintings, posters, fuel prices, painted trucks and buses, menu, app icon and loading picture |
 | 20:38 | He chose the orange desert truck as app icon; the night truck is the loading picture |
 | 20:37 | He sends 90 more pictures and wants them used too |

@@ -3,9 +3,11 @@
 (NAME_c, _n, _orm .jpg; red of _orm = where the body paint is). Prints the mean brightness under the mask, which
 scripts/truck_model.gd needs to repaint the body.
 
-    python3 tools/make_truck_files.py FOLDER_WITH_GLB NAME assets/realism/trucks [legs]
+    python3 tools/make_truck_files.py FOLDER_WITH_GLB NAME assets/realism/trucks [legs] [white] [orange] [traffic]
 
 legs: lifts a trailer's landing legs, as they are on the road.
+white: the white cab is body paint too (the mask of the approved copy holds only the bed or tank); its brightness is "mean cab".
+orange: the model has no mask, so everything orange becomes body paint and the painted blue and white stay.
 """
 import json, struct, sys, os
 import numpy as np
@@ -17,8 +19,18 @@ part = lambda i: bytes(data[view[i].get("byteOffset", 0):view[i].get("byteOffset
 m = j["materials"][0]; pic = lambda t: j["textures"][t["index"]]["source"]
 for end, t in (("c", m["pbrMetallicRoughness"]["baseColorTexture"]), ("n", m["normalTexture"]), ("orm", m["pbrMetallicRoughness"]["metallicRoughnessTexture"])):
     open(f"{out}/{name}_{end}.jpg", "wb").write(part(j["images"][pic(t)]["bufferView"]))
-colour = Image.open(f"{out}/{name}_c.jpg").convert("RGB"); mask = Image.open(os.path.join(src, name + "_paint.png")).convert("L")
+colour = Image.open(f"{out}/{name}_c.jpg").convert("RGB"); 
+if "orange" in sys.argv[4:]:
+    h, sat, val = [np.asarray(x, np.float32) for x in colour.convert("HSV").split()]
+    mask = Image.fromarray((np.clip(1.6 - np.abs((h + 128) % 256 - 128 - 13) / 12, 0, 1) * np.clip((sat - 90) / 50, 0, 1) * np.clip((val - 70) / 50, 0, 1) * 255).astype(np.uint8))
+else: mask = Image.open(os.path.join(src, name + "_paint.png")).convert("L")
+if "white" in sys.argv[4:]:
+    rgb = np.asarray(colour, np.float32); bright = np.clip((rgb.min(2) - 150) / 40, 0, 1) * np.clip(2 - (rgb.max(2) - rgb.min(2)) / 14, 0, 1); old = np.asarray(mask.resize(colour.size), np.float32) / 255
+    lum = (rgb / 255) ** 2.2 @ np.array([0.2126, 0.7152, 0.0722], np.float32); own = bright * (1 - old); print(name, "mean cab", round(float((lum * own).sum() / own.sum()), 4), "mean rest", round(float((lum * old * (1 - bright)).sum() / (old * (1 - bright)).sum()), 4))
+    mask = Image.fromarray((np.maximum(old, bright) * 255).astype(np.uint8))
 orm = Image.open(f"{out}/{name}_orm.jpg").convert("RGB").split(); Image.merge("RGB", (mask.resize(orm[1].size), orm[1], orm[2])).save(f"{out}/{name}_orm.jpg", quality=90)
+if "traffic" in sys.argv[4:]: # quarter-size pictures for the same model in the traffic
+    colour.resize((512, 512), Image.LANCZOS).save(f"{out}/{name}_t_c.jpg", quality=88); Image.open(f"{out}/{name}_orm.jpg").resize((256, 256), Image.LANCZOS).save(f"{out}/{name}_t_orm.jpg", quality=88)
 c = (np.asarray(colour, np.float32) / 255) ** 2.2; w = np.asarray(mask.resize(colour.size), np.float32) / 255
 lum = c @ np.array([0.2126, 0.7152, 0.0722], np.float32); print(name, "mean", round(float((lum * w).sum() / w.sum()), 4), "painted", round(float(w.mean()), 3))
 if legs:

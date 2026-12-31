@@ -3,19 +3,27 @@ extends SceneTree
 ## far/<kind>.res     one piece with few triangles, for vehicles of more than 1500 triangles
 ## riders/<name>.res  a person of assets/models/people in the sitting pose
 ## Run it again when a model changes: xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/make_vehicle_parts.gd
+const Fleet = preload("res://scripts/traffic_fleet.gd")
+## With "-- trucks" only the detailed trucks of the traffic are made: assets/realism/trucks/far_<name>.res
 const FAR_FROM: int = 1500
 const FAR_MOST: int = 700
 const RIDERS: Dictionary = {"driver_red_cap":"sit","driver_white_shirt":"sit","woman_purple":"sit"}
 func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
-	for folder: String in ["far","riders"]: DirAccess.make_dir_recursive_absolute("res://assets/vehicles/"+folder)
-	for file: String in DirAccess.get_files_at("res://assets/vehicles"):
-		if file.ends_with(".glb"): _far(file.get_basename())
+	if not OS.get_cmdline_user_args().has("trucks"): _old()
+	var real: Array = Fleet.TYPES.values().filter(func(t: Dictionary) -> bool: return t.has("real")).map(func(t: Dictionary) -> String: return t.real)
+	for name: String in real: _far(name,"res://assets/realism/trucks/%s.glb","res://assets/realism/trucks/far_%s.res",1500)
+	if OS.get_cmdline_user_args().has("trucks"): quit(); return
 	for person: String in RIDERS: await _rider(person,RIDERS[person])
 	quit()
 
-func _far(kind: String) -> void:
-	var root_node: Node3D = load("res://assets/vehicles/%s.glb"%kind).instantiate()
+func _old() -> void:
+	for folder: String in ["far","riders"]: DirAccess.make_dir_recursive_absolute("res://assets/vehicles/"+folder)
+	for file: String in DirAccess.get_files_at("res://assets/vehicles"):
+		if file.ends_with(".glb"): _far(file.get_basename(),"res://assets/vehicles/%s.glb","res://assets/vehicles/far/%s.res",FAR_MOST)
+
+func _far(kind: String, from: String, to: String, most: int) -> void:
+	var root_node: Node3D = load(from%kind).instantiate()
 	var parts: Array = []; var full: int = 0; var material: Material
 	for m: MeshInstance3D in root_node.find_children("*","MeshInstance3D",true,false):
 		var at := Transform3D.IDENTITY; var up: Node = m
@@ -24,9 +32,9 @@ func _far(kind: String) -> void:
 		parts.append([m.mesh,at,count]); material = m.mesh.surface_get_material(0)
 	if full>FAR_FROM:
 		var whole := SurfaceTool.new()
-		for part: Array in parts: whole.append_from(_lighter(part[0],maxi(60,int(part[2])*FAR_MOST/full)),0,part[1])
-		var mesh: ArrayMesh = whole.commit(); mesh.surface_set_material(0,material)
-		ResourceSaver.save(mesh,"res://assets/vehicles/far/%s.res"%kind,ResourceSaver.FLAG_COMPRESS)
+		for part: Array in parts: whole.append_from(_lighter(part[0],maxi(60,int(part[2])*most/full)),0,part[1])
+		var mesh: ArrayMesh = whole.commit(); if material!=null: mesh.surface_set_material(0,material)
+		ResourceSaver.save(mesh,to%kind,ResourceSaver.FLAG_COMPRESS)
 		print(kind," ",full," -> ",mesh.get_faces().size()/3," triangles, ",mesh.get_aabb())
 	root_node.free()
 
@@ -40,7 +48,7 @@ func _lighter(source: Mesh, most: int) -> ArrayMesh:
 		if best.size()/3<=most: break
 		var next: PackedInt32Array = work.get_surface_lod_indices(0,k); var box := AABB(arrays[Mesh.ARRAY_VERTEX][next[0]],Vector3.ZERO)
 		for i: int in next: box = box.expand(arrays[Mesh.ARRAY_VERTEX][i])
-		var lost: Vector3 = source.get_aabb().size-box.size; var allow: Vector3 = source.get_aabb().size*0.06+Vector3.ONE*0.03
+		var lost: Vector3 = source.get_aabb().size-box.size; var allow: Vector3 = source.get_aabb().size*(0.06 if most<700 else 0.30)+Vector3.ONE*0.03
 		if lost.x>allow.x or lost.y>allow.y or lost.z>allow.z: break
 		best = next
 	# Only the vertices that are still used.
@@ -56,6 +64,7 @@ func _lighter(source: Mesh, most: int) -> ArrayMesh:
 		out[slot] = list
 	out[Mesh.ARRAY_INDEX] = index
 	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,out)
+	if most>=700 and index.size()/3>most*1.3 and index.size()<arrays[Mesh.ARRAY_INDEX].size()*0.9: return _lighter(mesh,most) # it halves once at a time
 	return mesh
 
 ## One normal per place, so that fewer edges are kept only because of their shading.

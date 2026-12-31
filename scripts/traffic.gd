@@ -75,6 +75,7 @@ func setup(w: Node) -> void:
 	bridge_locks.clear(); _bridge_wait.clear(); _bridge_hold.clear()
 	_area_road=-1; _areas.clear()
 	_rng.seed=7919+int(world.get("region_id") if "region_id" in world else 0)*131
+	fleet.region=int(world.get("region_id")) if "region_id" in world else -1
 	for i in range(POOL):
 		var actor:=Node3D.new()
 		actor.name="Traffic%d"%i
@@ -89,7 +90,7 @@ func setup(w: Node) -> void:
 
 ## The region changed inside a tunnel: vehicles in it stay where they are, seen from the other end.
 func move_over(new_world: Node, from: int, to: int, mouth: float, new_mouth: float, turned: bool, move: Transform3D) -> void:
-	world=new_world; bridge_locks.clear(); _bridge_wait.clear(); _bridge_hold.clear(); turn_asked={}
+	world=new_world; fleet.region=int(new_world.get("region_id")) if "region_id" in new_world else -1; bridge_locks.clear(); _bridge_wait.clear(); _bridge_hold.clear(); turn_asked={}
 	_areas.clear(); _area_road=-1; _signal_at=Vector2(-1,-1); _was_road=-1
 	for i in range(active_count):
 		if waiting[i]>0.0: continue

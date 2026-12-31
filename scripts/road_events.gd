@@ -220,7 +220,7 @@ func _build() -> void:
 			# In the trip's own lane, as far to the edge as it could roll. Traffic keeps left.
 			var wide: float = float(Vehicles.TYPES[event.vehicle].width)
 			event.lane = -(half-wide*0.5+0.35)*float(event.dir)
-			var truck: Node3D = _fleet.build(str(event.vehicle),int(event.colour)); _place(truck,0.0,-(half-wide*0.5+0.35),0.03)
+			_fleet.region = int(event.region); var truck: Node3D = _fleet.build(str(event.vehicle),int(event.colour)); _place(truck,0.0,-(half-wide*0.5+0.35),0.03)
 			for i in 5: _cone(-11.0-float(i)*5.0,-half+wide*0.95-float(i)*0.5)
 			_stand("roadside/warning_sign",-48.0,-half-1.2)
 			_person("driver_white_shirt",-5.5,-half-0.6,PI)

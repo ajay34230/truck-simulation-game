@@ -2,7 +2,7 @@
 
 Last brought up to date: 2026-12-31. Written so that a person or any AI can carry on with only this repository.
 
-Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Compatibility renderer), in a plain low-poly look. The work is split in two: **how the game works** (finished on a computer, this branch) and **how it looks** (the realism phase, planned step by step and ready to start).
+Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Compatibility renderer). The desert, the cabin and all trucks have their realistic look; the other nine regions still have the plain low-poly one. The work is split in two: **how the game works** (finished on a computer) and **how it looks** (the realism phase, in work on this branch, `v0.8-realism`).
 
 > **The realism phase may start.** On 31 December 2026 the owner asked for a test app and wrote about it: "After this start with the realism part". The app was delivered the same day. Work only by [docs/realism/PLAN.md](docs/realism/PLAN.md), one step at a time, in its order, and stop at the points that are his.
 
@@ -11,8 +11,12 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 - **Done on this branch:** real light and skies, tunnels, service centres and sounds joined, and most of the desert (phase P07): real roads and land, canyon views, clouds, water, dust, and approved houses, pump, palms, bushes and stones.
 - **The driver's hands** move in the cabin (scripts/cabin_hands.gd); the cabin round them is the approved closed one (scripts/cockpit_view.gd, `_build_real`).
 - **Approved by the owner in game pictures (31 December, 18:43):** the desert and the cabin, "Both look good". The desert is the base for the other nine regions (docs/realism/REGION_PATTERN.md).
-- **The highway truck with trailer (P06) is in the game**, truck 9 of the garage, built on 31 December; it waits for his look. `scripts/trailer.gd` holds the angle (follows, cuts corners, folds when backed), `scripts/truck.gd` the weight and the brakes, `scripts/fleet.gd` the numbers ("trailer" entry), `scripts/truck_paint.gdshader` paint and dirt, `tests/test_highway_truck.gd` the checks. `tools/make_truck_files.py` and then `tools/clean_truck_paint.py` make its files from the approved model. A robot drives it with `tools/play_through.gd -- truck=8`.
-- **Faults from his phone (19:44 to 19:56) are fixed**, causes in KNOWN_ISSUES.md. In work, in this order: city footpaths instead of barriers, the small joystick to look around (view stays where he leaves it, double tap brings it back, no free finger drag), his pick of an app icon (3 choices in the shared folder, screenshots/v0.8-realism/highway-truck/). No new app without his word.
+- **The highway truck with trailer (P06) is in the game**, truck 9 of the garage, built on 31 December; he has seen it, his word on its look is still open. `scripts/trailer.gd` holds the angle (follows, cuts corners, folds when backed), `scripts/truck.gd` the weight and the brakes, `scripts/fleet.gd` the numbers ("trailer" entry), `scripts/truck_paint.gdshader` paint and dirt, `tests/test_highway_truck.gd` the checks. `tools/make_truck_files.py` and then `tools/clean_truck_paint.py` make its files from the approved model. A robot drives it with `tools/play_through.gd -- truck=8`.
+- **Done on 31 December, evening:** the faults from his phone (breakdowns, help, crashes, mirrors, menu; causes in KNOWN_ISSUES.md), the sign boards, his 34 pictures, the app icon he chose (orange desert truck).
+- **Real bodies for the smaller trucks (21:45):** `scripts/truck_model.gd` REAL holds one line per model (lamps, bed, places for bought parts), `tools/make_truck_files.py` makes the files, `tools/make_vehicle_parts.gd -- trucks` the light far versions for the traffic (`scripts/traffic_fleet.gd`, entries with "real"). No truck is drawn from boxes any more.
+- **29 new pictures from `main` (04d5a22)** are in: 11 truck sides and 6 backs (sheets box_truck_small_4 to 14), 2 buses, 10 shop boards. 40 more files there are broken uploads, 21 of 90 are missing: see PROJECT_STATUS.md, 21:19. When new ones come, `tools/make_own_pictures.py FOLDER` takes them by name.
+- **Open question to him:** should the highway truck change from the American look to an Indian one like the truck on the app icon. No new model without his yes.
+- **Next, in this order:** city footpaths with a kerb instead of barriers (barriers stay on bridges and steep drops), the small joystick to look around (view stays where he leaves it, double tap brings it back, no free finger drag). No new app without his word.
 - **Then:** the villages with rain (P08), a stop with pictures, and so on region by region. Desert polish (P07.18) on the way.
 - **Money is short (about 75 dollars on 31 December, 18:50):** stop after each step and wait for his word: 1. cabin fixes and one test app, 2. highway truck with trailer, 3. villages with rain.
 - **Bridges 196 to 200 approved** ("All 5 bridges"), light files on `v0.8-free-models`; the cable bridge 198 looks like plastic close up: better surface or keep it far. Place each with the region that needs it.
@@ -35,7 +39,7 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 | `v0.8-region-tunnels` | **Joined into this branch.** Tunnels between the ten regions: the region changes inside, the old one leaves the memory. Draft pull request 8. |
 | `v0.8-sounds` | **Joined into this branch.** Real recordings for trucks, horns, people, animals, weather and the workshop, approved by the owner on his listening page: docs/SOUNDS.md. Draft pull request 9. |
 | `v0.8-model-textures` | All 455 Grab3D models with photo surfaces and light copies, his trailer and gear selector, five construction models kept for docs/FUTURE_WORK.md. At 266f8da. |
-| `v0.8-free-models` | The 132 other approved models as light phone copies. People and animals there stand still. At a3e1089. |
+| `v0.8-free-models` | The 132 other approved models as light phone copies. People and animals there stand still. With the five bridges, at 1052e3a. |
 | `v0.7-before-realism` | The finished plain game. Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
 | `v0.6-driving-and-menu` | v0.6 and v0.6.1: new driving, simple menu. Draft pull request 1. Already contained in v0.7. |

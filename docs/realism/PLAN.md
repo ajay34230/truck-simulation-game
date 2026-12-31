@@ -89,6 +89,8 @@ His answers are newer, so they win.
 
 ## The phases
 
+**State, 31 December 2026, 21:45** (the running state is in PHASE_QUEUE.md, group I): P01 to P03 done but for the phone numbers; P04.1 done; P05 (cabin) and P07 (desert) approved by the owner; P06 (highway truck with trailer) built, his word on its look is open; the other trucks (P17) already have real bodies; his own pictures are in all ten regions. Next: city footpaths, look-around joystick, then P08.
+
 | Phase | Name | Steps | Stops | Can run beside |
 |---|---|---|---|---|
 | P01 | Start and measuring | 6 | 0 | nothing |

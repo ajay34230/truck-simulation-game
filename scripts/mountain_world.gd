@@ -1352,12 +1352,12 @@ func rebuild_place(id: int, gone: bool = false) -> bool:
 	if not gone: _add_place(chunk,place)
 	return true
 
-## Prices in the three dark windows of the owner's fuel sign: coins for a litre, diesel as the pump takes it.
+## Prices in the three dark windows of the owner's fuel sign, in rupees as beside a real road. The pump itself takes coins (MountainEconomy.LITRE_PRICE).
 func _add_fuel_prices(parent: Node3D, s: float, side: float) -> void:
 	if OwnPicture.path("fuel_station_sign")=="": return
 	var away: Vector3 = Vector3(_main_pose(s).right)*side; away.y = 0.0; away = away.normalized(); var along: Vector3 = Vector3.UP.cross(away); var at: Vector3 = _point(s,side*_half_at(s))
-	var label := Label3D.new(); label.text = "%.2f\n%.2f\n0.00" % [MountainEconomy.LITRE_PRICE*1.12,MountainEconomy.LITRE_PRICE]; label.font = RoadSign._letters(); label.font_size = 64; label.outline_size = 0; label.modulate = Color("#ffb52e"); label.double_sided = false
-	var pitch: float = Places.FUEL_BOARD.w*0.2266; label.pixel_size = pitch*0.52/64.0; label.line_spacing = pitch/label.pixel_size-label.font.get_height(64); label.visibility_range_end = 90.0
+	var label := Label3D.new(); label.text = "₹%.2f\n₹%.2f\nFREE" % [101.4+0.37*float(region_id),88.6+0.29*float(region_id)]; label.font = RoadSign._letters(); label.font_size = 64; label.outline_size = 0; label.modulate = Color("#ffb52e"); label.double_sided = false
+	var pitch: float = Places.FUEL_BOARD.w*0.2266; label.pixel_size = pitch*0.46/64.0; label.line_spacing = pitch/label.pixel_size-label.font.get_height(64); label.visibility_range_end = 90.0
 	label.rotation.y = atan2(-away.x,-away.z); label.position = at+along*(Places.FUEL_BOARD.x-Places.FUEL_BOARD.w*0.23)+Vector3.UP*(Places.FUEL_BOARD.y-Places.FUEL_BOARD.w*0.127)+away*(Places.FUEL_BOARD.z-0.03); parent.add_child(label)
 
 ## The board over the mouth of a tunnel, with the region that lies behind it, and one on the way there.
@@ -1637,10 +1637,10 @@ func _add_box(parent: Node3D, size: Vector3, origin: Vector3, material: Material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 
-## A kilometre stone at the edge of the road, the number on both sides.
+## A kilometre stone at the edge of the road, clear of the railing (roadside.gd EDGE), the number on both sides.
 func _add_checkpoint(parent: Node3D, s: float) -> void:
 	var f: Vector3 = pose(s).forward
-	_add_sign(parent,_point(s,_half_at(s)+0.98,1.12),atan2(-f.x,-f.z),"stone",Vector2(0.78,1.05),[["","%d km"%roundi(s/1000.0),""]],[],1.3,160.0)
+	_add_sign(parent,_point(s,_half_at(s)+1.55,1.12),atan2(-f.x,-f.z),"stone",Vector2(0.78,1.05),[["","%d km"%roundi(s/1000.0),""]],[],1.3,160.0)
 
 func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
 	var f: Vector3 = pose(s).forward; var tons: int = roundi(float(bridge.max_mass_kg)/1000.0)

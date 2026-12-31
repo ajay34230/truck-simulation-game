@@ -70,11 +70,7 @@ static func points(truck: Node3D, visual: Node3D) -> Dictionary:
 	var file: String = Fleet.model(int(truck.model_id),str(truck.body)); var key: String = "%d/%s"%[truck.model_id,file]
 	if _measured.has(key): return _measured[key]
 	var out: Dictionary = {}
-	if file.is_empty():
-		var small: bool = int(truck.frame)==0; var base: float = radius*1.45; var tall: float = 0.54 if small else 0.47; var cab: float = 1.65 if small else 1.7
-		var cab_z: float = -length*0.5+(0.91 if small else 0.97)+0.12
-		out = {"roof":base+tall+(1.25 if small else 1.65),"front_top":cab_z-cab*0.45,"cab_half":width*0.465,"cab_back":cab_z+cab*0.45,"nose":-length*0.5-0.15,"bumper":base-0.06}
-	else:
+	if not file.is_empty():
 		var top: float = 0.0; var spots: PackedVector3Array = []
 		for m: Node in visual.get_node("Model").get_children():
 			if not m is MeshInstance3D: continue
@@ -88,6 +84,7 @@ static func points(truck: Node3D, visual: Node3D) -> Dictionary:
 		out = {"roof":top,"front_top":front,"cab_half":half,"cab_back":-length*0.5+length*0.29,"nose":-length*0.5-0.02,"bumper":radius*1.15}
 	out.merge({"chassis":radius*1.35,"tank":lerpf(out.cab_back,length*0.5-radius*2.2,0.42),"stack_x":width*0.5+0.03})
 	out.merge(POINTS.get(key,{}),true)
+	if visual.has_node("Model"): out.merge(visual.get_node("Model").get_meta("points",{}),true)
 	_measured[key] = out
 	return out
 
@@ -125,7 +122,7 @@ static func fit(truck: Node3D, visual: Node3D, pivots: Array[Node3D]) -> void:
 			for x: float in [-w,w]: _bar(root,"GuardBar",Vector3(x,y0,z),Vector3(x,y1,z),0.075,"chrome")
 	var roof: float = p.roof; var top: float = p.front_top
 	if str(look.get("visor","plain"))!="plain":
-		_put(root,"SunVisor","visor",Vector3(0,roof-0.10,top-0.02),Vector3(float(p.cab_half)*1.9,1.15,0.75),Vector3.ZERO,"chrome" if look.visor=="chrome" else "gloss_black")
+		_put(root,"SunVisor","visor",Vector3(0,p.get("visor_y",roof-0.10),float(p.get("visor_z",top))-0.02),Vector3(float(p.cab_half)*1.9,1.15,0.75),Vector3.ZERO,"chrome" if look.visor=="chrome" else "gloss_black")
 	var lamps: int = {"two":2,"four":4}.get(str(look.get("roof","plain")),0)
 	for i in lamps:
 		var x: float = (float(i)-float(lamps-1)*0.5)*float(p.cab_half)*(0.42 if lamps==4 else 1.0)

@@ -29,7 +29,7 @@ func _fleet()->void:
 		if absf(box.size.z-Fleet.TYPES[kind].length)>0.35 or absf(box.position.y)>0.12 or n.get_meta("wheels").size()<2: bad.append([kind,box])
 		n.free()
 	check(bad.is_empty(),"%d kinds stand on the road, have wheels and their real length %s"%[Fleet.TYPES.size(),str(bad)])
-	check(most<3200,"every far version is light (%d triangles at most)"%most)
+	check(most<4000,"every far version is light (%d triangles at most)"%most)
 	# Colours: only the body paint, set per vehicle, so all colours share one shape and one material.
 	var shapes:={};var looks:={};var materials:={};var sets:=0
 	for kind:String in Fleet.TYPES:
@@ -42,7 +42,7 @@ func _fleet()->void:
 			n.free()
 	check(looks.size()==sets and sets>150,"%d colour versions, all different"%sets)
 	check(shapes.size()==Fleet.TYPES.size(),"one shape per kind for every colour (%d)"%shapes.size())
-	check(materials.size()<=14 and bad.is_empty(),"one material per picture and painting for all of them (%d)"%materials.size())
+	check(materials.size()<=28 and bad.is_empty(),"one material per picture and painting for all of them (%d)"%materials.size())
 	var marks:=true
 	for kind:String in Fleet.TYPES:
 		var n:Node3D=f.build(kind);var arrays:Array=n.get_node("Far").mesh.surface_get_arrays(0)

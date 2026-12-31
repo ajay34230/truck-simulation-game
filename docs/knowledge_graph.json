@@ -406,7 +406,7 @@
       "uses": []
     },
     "scripts/fleet.gd": {
-      "sha256": "343d40f952e8eac0aaca494d200ae94a22b43073f104e801bd626c0752596802",
+      "sha256": "918c3fa21679473a45d9fc9820477484d64e4dd5ec872f5caf3f107703d15d6c",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -695,7 +695,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "54d141af29708f5b465bc1a86d77d857406d248c127e6aa95b7c98f7b661dcda",
+      "sha256": "d69f3ee345a21416cdfe80147fcd1b895ada9d57c2c9a78fa1323b43ef5c74c6",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -1185,7 +1185,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "d9f9994cac964f2356df7c9e7277f62c05f3e9130c8e1a563e084acf9acc24d0",
+      "sha256": "442f5ab39c79414645033a16f2382bd2f461f8af57f29b8458cd37886ad655f9",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1353,7 +1353,6 @@
         "CockpitView",
         "GroundLook",
         "LandView",
-        "MountainEconomy",
         "OwnPicture",
         "Places",
         "RealModels",
@@ -1596,7 +1595,7 @@
       ]
     },
     "scripts/road_events.gd": {
-      "sha256": "4d9dae8d71953c20c1b9ddc5eb26ce097d5420255255071e5a940602f0e8cb9a",
+      "sha256": "0dad59621230fdba852f9e06abe835e11c67489a73b83a18d3a9be7c4d9f9040",
       "class": "RoadEvents",
       "functions": [
         "clear",
@@ -1846,7 +1845,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "1eb4faf0cc9b798b1b482695a88ed800fcf880a14bfbd583757233aad2d7db7e",
+      "sha256": "18148a5e3220159bc9b2403df4e617377df14c819725f20c5a910bd28d3b8e01",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -1887,7 +1886,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "478993b5c658b229fc68d9f24651f1772fd070df928680bbae3dfa8395e743b9",
+      "sha256": "bca344b49bbb92afdb5f16e1ed4c6e4dc3ef759075a981e502e624b615192c96",
       "class": "Scenery",
       "functions": [],
       "signals": [],
@@ -2246,7 +2245,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "a547e00d6ca1115f2135f9ac98cc9fb54ddffdd58afa51ad02e51652957ab7a0",
+      "sha256": "edc85c4219698d16861fe0f526e9f4f496b8193e5a3ff30abab115ee16e89adf",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -2354,20 +2353,23 @@
       ]
     },
     "scripts/traffic_fleet.gd": {
-      "sha256": "30fa0d5fdf422e7ef57d4c0c6e90504bee30c2d118df7cdd4513dc12409ac00f",
+      "sha256": "77af125ddac0edbc08d0c5ca1db3d49800ef3d0b1da10f5d429d322fa150f19b",
       "class": null,
       "functions": [
         "_parts",
         "warm",
+        "here",
         "_sheets",
         "build"
       ],
       "signals": [],
       "preloads": [],
       "public_state": [
-        "paintings"
+        "paintings",
+        "region"
       ],
       "uses": [
+        "TruckModel",
         "VehiclePaint"
       ]
     },
@@ -2453,7 +2455,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "5cc321c09af96e5ec38d3c22e3199aff44d5312c20944c9b732edc176be0ed71",
+      "sha256": "61d161f5a3b3bfc127b36f0ea3405b416bac804b292a38987f4bccf181b223c4",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2548,7 +2550,6 @@
         "_art",
         "_hang_trailer",
         "_build_contact_shadow",
-        "_wheel_piece",
         "_update_cargo_visual"
       ],
       "signals": [],
@@ -2666,7 +2667,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "4f1f1d9f23761b6e36f479078bd2749a6136bab62db3c7ada868414ce5d1696b",
+      "sha256": "033e72b3d2f92dcf2682c04995d0a6f112ee3ee1505e34d7639265c20cb00cf5",
       "class": "TruckModel",
       "functions": [],
       "signals": [],
@@ -2679,7 +2680,7 @@
       ]
     },
     "scripts/truck_parts.gd": {
-      "sha256": "4565795067efbd5a8cf9e02abdf06636e677b6214141f5438b88bc6d7966f89e",
+      "sha256": "131da773e000b942ed2a47e6c42794cf491df7b321c493ed8671cfefd481d915",
       "class": "TruckParts",
       "functions": [],
       "signals": [],
@@ -2791,7 +2792,7 @@
       "uses": []
     },
     "scripts/vehicle_paint.gd": {
-      "sha256": "a2b484bae5c9f9d926bfa0189f3d8dd5a4656dc74313096e1f53cfec347e512f",
+      "sha256": "82cff24ba246a6e4a13981d6902be6e377d3c763f4f47978b01e23ea12dac1cf",
       "class": "VehiclePaint",
       "functions": [],
       "signals": [],

@@ -131,12 +131,9 @@ var _head_lights: Array[SpotLight3D] = []
 var _lamp_share: float = 1.0 # RealSky.SPARE with a real sky, so the lamps fit its exposure
 var _headlight_material: StandardMaterial3D
 var _unit_box: BoxMesh
-var _wheel_mesh: CylinderMesh
-var _hub_mesh: CylinderMesh
-var _mat_tire: StandardMaterial3D
-var _mat_steel: StandardMaterial3D
 var _mat_dark: StandardMaterial3D
 var _mat_cargo: StandardMaterial3D
+var _bed_room: float = 100.0 # m, length of the open bed
 var _steer: float = 0.0
 var _spin: float = 0.0
 var _impact_cooldown: float = 0.0
@@ -1112,9 +1109,8 @@ func set_body_color(value: String) -> void:
 
 func set_realtime_shadows(enabled: bool) -> void:
 	if not is_instance_valid(_visual): return
-	for child in _visual.get_children():
-		if child is MeshInstance3D and str(child.name) in ["Cabin","CabLower","Chassis","CargoDeck"]:
-			child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child: Node in _visual.find_children("body","MeshInstance3D",true,false):
+		child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func set_headlights(enabled: bool) -> void:
 	headlights_on = enabled
@@ -1273,13 +1269,8 @@ func _build_visual() -> void:
 	_build_contact_shadow(width, length)
 	var wheel_width: float = float(_spec.tyre_width)
 	var source_color: Color = Color.from_string(str(upgrades.get("color",_spec["color"])),Color(_spec["color"])) if upgrades.has("color") else Color(_spec["color"])
-	var body_material: StandardMaterial3D = _material(source_color)
-	_body_material = body_material
-	var glass_material: StandardMaterial3D = _material(Color("#203f50"), 0.42)
-	var panel_material: StandardMaterial3D = _material(Color("#2d3237"))
-	_mat_tire = _material(Color("#202326"))
-	_mat_steel = _material(Color("#949c9c"), 0.7)
-	_mat_dark = panel_material
+	_body_material = _material(source_color)
+	_mat_dark = _material(Color("#2d3237"))
 	_mat_cargo = _material(Color("#b28b64"))
 	_headlight_material = _material(Color("#f0e6b1"))
 	_headlight_material.emission = Color("#fff0c2")
@@ -1288,91 +1279,7 @@ func _build_visual() -> void:
 	_rear_brake_material.emission = Color("#ff4638")
 	_rear_brake_material.emission_energy_multiplier = 1.25
 	var file: String = Models.model(model_id,body)
-	if file!="": _build_from_model(file,source_color,width,length,radius); _add_extras(width,length,radius); TruckParts.fit(self,_visual,_wheel_pivots); return
-	var base_y: float = radius * 1.45
-	var body_height: float = 0.54 if frame == 0 else 0.47
-	var cab_z: float = -length * 0.5 + (0.91 if frame == 0 else 0.97)
-	var cab_len: float = 1.65 if frame == 0 else 1.7
-	var cabin_h: float = 1.25 if frame == 0 else 1.65
-	var cab_y: float = base_y + body_height + cabin_h * 0.5
-	# Shared primitive meshes; each item is only a box or a low-sided cylinder.
-	_box(_visual, "Chassis", Vector3(0, base_y, 0), Vector3(width * 0.68, 0.26, length * 0.91), panel_material)
-	_box(_visual, "CabLower", Vector3(0, base_y + body_height * 0.35, cab_z), Vector3(width, body_height, cab_len), body_material)
-	_box(_visual, "Cabin", Vector3(0, cab_y, cab_z + 0.12), Vector3(width * 0.93, cabin_h, cab_len * 0.90), body_material)
-	var front_z: float = cab_z + 0.12 - cab_len * 0.45
-	_box(_visual, "Windshield", Vector3(0, cab_y + cabin_h * 0.12, front_z - 0.012), Vector3(width * 0.80, cabin_h * 0.50, 0.045), glass_material)
-	_box(_visual, "WindshieldDivider", Vector3(0, cab_y + cabin_h * 0.12, front_z - 0.035), Vector3(0.055, cabin_h * 0.52, 0.022), body_material)
-	for side: float in [-1.0, 1.0]:
-		_box(_visual, "SideWindow", Vector3(side * width * 0.474, cab_y + cabin_h * 0.10, cab_z + 0.08), Vector3(0.035, cabin_h * 0.52, cab_len * 0.59), glass_material)
-		_box(_visual, "Mirror", Vector3(side * (width * 0.57), cab_y + 0.08, front_z + 0.13), Vector3(0.15, 0.28, 0.13), panel_material)
-		_box(_visual, "Headlamp", Vector3(side * width * 0.34, base_y + 0.19, -length * 0.5 - 0.015), Vector3(width * 0.17, 0.20, 0.07), _headlight_material)
-		_box(_visual, "TailLamp", Vector3(side * width * 0.36, base_y + 0.12, length * 0.5 + 0.025), Vector3(0.25, 0.18, 0.06), _rear_brake_material)
-		# Only two cheap, shadowless spotlights, and disabled by default.
-		var lamp := SpotLight3D.new()
-		lamp.position = Vector3(side * width * 0.34, base_y + 0.19, -length * 0.5 - 0.06)
-		lamp.rotation.x = -0.105
-		lamp.light_color = Color("#fff3cc")
-		lamp.light_energy = BEAM.x*_lamp_share
-		lamp.spot_range = BEAM.y
-		lamp.spot_angle = BEAM.z; lamp.spot_attenuation = 0.7; lamp.spot_angle_attenuation = 1.6
-		lamp.shadow_enabled = false
-		lamp.visible = headlights_on
-		_visual.add_child(lamp)
-		lamp.light_cull_mask &= ~(1<<19); _head_lights.append(lamp) # not into its own cabin (CockpitView.CABIN_LAYER)
-	_build_signals(width,length,base_y+0.17)
-	_box(_visual, "FrontBumper", Vector3(0, base_y - 0.06, -length * 0.5 - 0.045), Vector3(width * 1.06, 0.20, 0.22), _mat_steel)
-	_box(_visual, "Grille", Vector3(0, base_y + 0.19, -length * 0.5 - 0.06), Vector3(width * 0.40, 0.33, 0.045), panel_material)
-	_box(_visual, "RearBumper", Vector3(0, base_y - 0.04, length * 0.5), Vector3(width, 0.19, 0.21), panel_material)
-	var cargo_front: float = cab_z + cab_len * 0.57
-	var deck_len: float = length * 0.5 - cargo_front - 0.15
-	var deck_z: float = cargo_front + deck_len * 0.5
-	var deck_y: float = base_y + body_height * 0.5
-	_box(_visual, "CargoDeck", Vector3(0, deck_y, deck_z), Vector3(width * 0.98, 0.25, deck_len), panel_material)
-	var side_h: float = 0.32 if frame == 0 else 0.53
-	for side: float in [-1.0, 1.0]:
-		_box(_visual, "BedRail", Vector3(side * width * 0.46, deck_y + side_h * 0.5 + 0.12, deck_z), Vector3(0.13, side_h, deck_len), body_material)
-	_box(_visual, "Tailgate", Vector3(0, deck_y + side_h * 0.5 + 0.12, length * 0.5 - 0.15), Vector3(width * 0.92, side_h, 0.13), body_material)
-	_box(_visual, "Headboard", Vector3(0, deck_y + 0.42, cargo_front + 0.08), Vector3(width * 0.96, 0.62, 0.16), body_material)
-	_cargo_visual = Node3D.new()
-	_cargo_visual.name = "Cargo"
-	_cargo_visual.position = Vector3(0, deck_y + 0.125, deck_z)
-	_cargo_rest=_cargo_visual.position
-	_visual.add_child(_cargo_visual)
-	# Geometry is shared by all wheels/hubs; 12 sides is enough for distant/mobile.
-	_wheel_mesh = CylinderMesh.new()
-	_wheel_mesh.top_radius = radius
-	_wheel_mesh.bottom_radius = radius
-	_wheel_mesh.height = wheel_width
-	_wheel_mesh.radial_segments = 12
-	_wheel_mesh.rings = 1
-	_hub_mesh = CylinderMesh.new()
-	_hub_mesh.top_radius = radius * 0.50
-	_hub_mesh.bottom_radius = radius * 0.50
-	_hub_mesh.height = wheel_width + 0.02
-	_hub_mesh.radial_segments = 10
-	_hub_mesh.rings = 1
-	var axles: Array[float] = [-length * 0.5 + radius + 0.33, length * 0.5 - radius - 0.35]
-	if frame == 2:
-		axles.append(length * 0.5 - radius * 3.15 - 0.35)
-	for axle_z: float in axles:
-		for side: float in [-1.0, 1.0]:
-			var pivot := Node3D.new()
-			var wheel_pos := Vector3(side * (width * 0.5 - wheel_width * 0.24), radius, axle_z)
-			if axle_z == axles[0]:
-				var steer_pivot := Node3D.new()
-				steer_pivot.position=wheel_pos
-				_visual.add_child(steer_pivot)
-				steer_pivot.add_child(pivot)
-				_front_axle_pivots.append(steer_pivot)
-			else:
-				pivot.position=wheel_pos
-				_visual.add_child(pivot)
-			_wheel_pivots.append(pivot)
-			_wheel_piece(pivot, _wheel_mesh, _mat_tire)
-			_wheel_piece(pivot, _hub_mesh, _mat_steel)
-	_update_cargo_visual()
-	set_headlights(headlights_on)
-	_add_extras(width,length,radius); TruckParts.fit(self,_visual,_wheel_pivots)
+	_build_from_model(file,source_color,width,length,radius); _add_extras(width,length,radius); TruckParts.fit(self,_visual,_wheel_pivots)
 
 ## What the player bought for the look: stripes painted along both sides, other headlights.
 func _add_extras(width: float, length: float, radius: float) -> void:
@@ -1386,7 +1293,8 @@ func _add_extras(width: float, length: float, radius: float) -> void:
 	var stripes: Array = {"white":["#f3f1ea"],"gold":["#d9a63a"],"marigold":["#ee8a1d","#b3262b"]}.get(str(look.get("stripe","plain")),[])
 	for i in stripes.size():
 		var paint: StandardMaterial3D = _material(Color(str(stripes[i])))
-		for side: float in [-1.0,1.0]: _box(_visual,"Stripe",Vector3(side*(width*0.5+0.012),radius*(2.05 if frame>0 else 1.95)+0.12*float(i),0.0),Vector3(0.012,0.09,length*0.94),paint)
+		var from: float = maxf(-length*0.47,float((_visual.get_node("Model").get_meta("points",{}) as Dictionary).get("stripe",-length))) # not beside a cab that is narrower than its tank
+		for side: float in [-1.0,1.0]: _box(_visual,"Stripe",Vector3(side*(width*0.5+0.012),radius*(2.05 if frame>0 else 1.95)+0.12*float(i),(from+length*0.47)*0.5),Vector3(0.012,0.09,length*0.47-from),paint)
 
 ## The trucks and bodies that come from the free models.
 func _build_from_model(file: String, color: Color, width: float, length: float, radius: float) -> void:
@@ -1398,7 +1306,7 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 	for side: float in [-1.0,1.0]:
 		if real:
 			_box(_visual,"TailLamp",Vector3(side*0.42,0.80,length*0.5+0.01),Vector3(0.20,0.12,0.03),_rear_brake_material)
-			for at: Vector3 in TruckModel.REAL[file].lamps:
+			for at: Vector3 in made.lamps:
 				var lens := MeshInstance3D.new(); var round_glass := SphereMesh.new(); round_glass.radius=0.062; round_glass.height=0.124; round_glass.radial_segments=12; round_glass.rings=6
 				lens.name="Headlamp"; lens.mesh=round_glass; lens.material_override=_headlight_material; lens.position=at*Vector3(side,1,1); lens.scale.z=0.35; lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _visual.add_child(lens)
 		else:
@@ -1408,12 +1316,13 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 		lamp.position = Vector3(side*width*0.34,radius*1.8,-length*0.5-0.08); lamp.rotation.x = -0.105
 		lamp.light_color = Color("#fff3cc"); lamp.light_energy = BEAM.x*_lamp_share; lamp.spot_range = BEAM.y; lamp.spot_angle = BEAM.z; lamp.spot_attenuation = 0.7; lamp.spot_angle_attenuation = 1.6; lamp.shadow_enabled = false; lamp.visible = headlights_on
 		_visual.add_child(lamp); lamp.light_cull_mask &= ~(1<<19); _head_lights.append(lamp) # not into its own cabin (CockpitView.CABIN_LAYER)
-	_build_signals(width,length,radius*1.75) if not real else _build_signals(TruckModel.REAL[file].signal.x*2.0+0.09,-TruckModel.REAL[file].signal.z*2.0,TruckModel.REAL[file].signal.y)
+	_build_signals(width,length,radius*1.75) if not real else _build_signals(made.signal.x*2.0+0.09,-made.signal.z*2.0,made.signal.y)
 	if _spec.has("trailer"): _hang_trailer(color)
 	_show_dirt()
-	# Goods stand inside the tank or box; only the open mini truck shows them on its bed.
-	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,radius*1.9,length*0.20); _cargo_rest = _cargo_visual.position
-	_cargo_visual.visible = body=="open"
+	# Goods stand inside the tank, box or covered bed; an open bed shows them on its floor.
+	var bed: Vector3 = made.get("bed",Vector3(radius*1.9,length*0.20,length*0.40)); _bed_room = bed.z
+	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,bed.x,bed.y); _cargo_rest = _cargo_visual.position
+	_cargo_visual.visible = body=="open" and not made.get("covered",false)
 	_visual.add_child(_cargo_visual)
 	_update_cargo_visual(); set_headlights(headlights_on)
 
@@ -1441,14 +1350,6 @@ void fragment() { vec2 p = abs(UV * 2.0 - 1.0); float d = length(max(p - vec2(0.
 	_contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_contact_shadow)
 
-func _wheel_piece(parent: Node3D, mesh: Mesh, mat: Material) -> void:
-	var wheel := MeshInstance3D.new()
-	wheel.mesh = mesh
-	wheel.material_override = mat
-	wheel.rotation.z = PI * 0.5
-	wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(wheel)
-
 func _update_cargo_visual() -> void:
 	if not is_instance_valid(_cargo_visual):
 		return
@@ -1458,7 +1359,7 @@ func _update_cargo_visual() -> void:
 	var width: float = float(_spec["width"])
 	var length: float = float(_spec["length"])
 	var fraction: float = clampf(cargo_kg / maxf(get_capacity(), 1.0), 0.10, 1.25)
-	var cargo_dims := Vector3(width * 0.80, (0.48 + fraction * 0.75) * (0.78 if frame == 0 else 1.0), minf(length * 0.40, length - 2.30))
+	var cargo_dims := Vector3(width * (0.72 if frame == 0 else 0.80), (0.48 + fraction * 0.75) * (0.78 if frame == 0 else 1.0), minf(minf(length * 0.40, length - 2.30), _bed_room * 0.94))
 	_cargo_dims=cargo_dims
 	CargoBody.build(_cargo_visual,cargo_dims,3 if fraction>0.50 else 2,_cargo_look,_mat_cargo,_mat_dark)
 	CargoBody.place(_cargo_visual,_cargo_rest,_cargo_dims,cargo_shift,bool(_cargo_look.get("tank",false)))

@@ -19,7 +19,7 @@ func _run() -> void:
 	for id: String in ["peacock","sunrise","tigers"]: check(Fleet.art(id)!=null and Fleet.extra_price("art",id)>0,"truck painting "+id)
 	check(Fleet.art("plain")==null and not Fleet.extras_for("open").has("art") and Fleet.extras_for("box").has("art") and Fleet.extras_for("trailer").has("art"),"a painting is offered only where there are flat sides for it")
 	var traffic: RefCounted = load("res://scripts/traffic_fleet.gd").new()
-	check(traffic._sheets("city_bus").size()==2 and traffic._sheets("box_truck_small").size()==3,"two painted buses and three painted trucks drive in the traffic")
+	check(traffic._sheets("city_bus").size()==4 and traffic._sheets("box_truck_small").size()==14,"four painted buses and fourteen painted trucks drive in the traffic")
 	var main: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false)
 	for index: int in [5,8]:

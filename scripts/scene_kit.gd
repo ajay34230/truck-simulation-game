@@ -44,14 +44,14 @@ func model(path: String, x: float = 0.0, y: float = 0.0, z: float = 0.0, yaw: fl
 	var color := Color(shade,shade,shade)
 	if real.has(path):
 		var v: Array = RealModels.pick(real[path],origin+basis*Vector3(x,y,z)); path = "real:"+str(v[0]); size *= float(v[1]); yaw += float(v[2]); y += float(v[3])*size
-	if BOARDS.has(path): # the owner's board over a shop: [picture, middle height, front, width]
-		var b: Array = BOARDS[path]; var out: Vector3 = Basis(Vector3.UP,yaw)*Vector3(0,0,-float(b[2])*size)
-		picture(str(b[0]),x+out.x,y+float(b[1])*size,z+out.z,float(b[3])*size,float(b[3])*size*0.25,yaw)
+	if BOARDS.has(path): # the owner's board over a shop: [pictures, one by place, middle height, front, width]
+		var b: Array = BOARDS[path]; var others: Array = b[0]; var spot: Vector3 = origin+basis*Vector3(x,0,z); var out: Vector3 = Basis(Vector3.UP,yaw)*Vector3(0,0,-float(b[2])*size)
+		picture(str(others[posmod(roundi(spot.x*0.31+spot.z*0.17),others.size())]),x+out.x,y+float(b[1])*size,z+out.z,float(b[3])*size,float(b[3])*size*0.25,yaw)
 	if not models.has(path): models[path] = []
 	models[path].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw).scaled(Vector3.ONE*size),origin+basis*Vector3(x,y,z))); models[path].append(color)
 
-const BOARDS := {"buildings/indian_grocery_shop":["shop_general_store",3.25,1.50,3.4],"real:roadside_dhaba_restaurant":["shop_dhaba",3.05,2.80,5.6],
-	"roadside/indian_tea_stall":["shop_tea",2.45,1.02,2.3],"real:bazaar_awning_stall":["shop_tea",2.45,1.02,2.6]}
+const BOARDS := {"buildings/indian_grocery_shop":[["shop_general_store","shop_ganga_provisions","shop_sundar_fruits","shop_gulab_mithai","shop_udaan_mobile"],3.25,1.50,3.4],"real:roadside_dhaba_restaurant":[["shop_dhaba","shop_safar_dhaba","shop_malabar_cafe"],3.05,2.80,5.6],
+	"roadside/indian_tea_stall":[["shop_tea","shop_nukkad_chai"],2.45,1.02,2.3],"real:bazaar_awning_stall":[["shop_tea","shop_sundar_fruits","shop_nukkad_chai"],2.45,1.02,2.6]}
 
 ## One of the owner's pictures as a flat face towards the road: middle x, y, z, width and height.
 func picture(name: String, x: float, y: float, z: float, wide: float, high: float, yaw: float = 0.0) -> void:

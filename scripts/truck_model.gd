@@ -9,17 +9,50 @@ const FOLDER: String = "res://assets/vehicles/"
 const REAL_FOLDER: String = "res://assets/realism/trucks/"
 const REAL: Dictionary = {
 	"semi_truck_tractor":{"mean":0.054,"lamps":[Vector3(0.93,1.11,-3.90),Vector3(0.77,1.11,-3.90)],"signal":Vector3(0.98,1.37,-3.33)},
-	"semi_box_trailer":{"mean":0.6985,"panel":Vector4(-6.03,6.03,1.18,3.86)} # flat sides: from, to along the length, bottom, top
+	"semi_box_trailer":{"mean":0.6985,"panel":Vector4(-6.03,6.03,1.18,3.86)}, # flat sides: from, to along the length, bottom, top
+	# The next ones give their places in metres of the model file ("own"), because several trucks of other lengths wear them.
+	# split = z behind the cab; behind it "second" is painted (without it the model's own colour stays), mean_2 = brightness there.
+	# points = where bought parts go, see truck_parts.gd. bed = floor height, middle and length of an open bed, where the goods stand. covered = the goods are not seen.
+	"single_cab_pickup_truck":{"own":true,"mean":0.672,"lamps":[Vector3(0.61,0.83,-2.19)],"signal":Vector3(0.71,0.85,-2.05),"bed":Vector3(0.78,1.24,1.9),
+		"points":{"roof":1.68,"front_top":-0.66,"cab_half":0.62,"cab_back":0.16,"nose":-2.32,"bumper":0.55}},
+	"indian_decorated_truck":{"own":true,"mean":0.222,"lamps":[Vector3(0.75,1.22,-3.58)],"signal":Vector3(0.93,0.92,-3.70),"split":-1.08,"covered":true,
+		"points":{"roof":2.98,"front_top":-2.95,"cab_half":0.95,"cab_back":-1.12,"nose":-3.74,"visor_y":2.58,"visor_z":-3.42}},
+	"cargo_lorry":{"own":true,"mean":0.115,"lamps":[Vector3(0.74,0.89,-3.88)],"signal":Vector3(0.88,0.89,-3.84),"bed":Vector3(1.26,1.20,5.0)},
+	"mini_cargo_truck":{"own":true,"mean":0.618,"mean_2":0.166,"lamps":[Vector3(0.495,0.80,-2.07)],"signal":Vector3(0.49,0.60,-2.08),"split":-0.50,"bed":Vector3(0.90,0.80,2.4)},
+	"refrigerated_truck":{"own":true,"mean":0.713,"split":-1.62,"lamps":[Vector3(0.84,0.97,-3.38)],"signal":Vector3(0.97,0.99,-3.25),"panel":Vector4(-1.58,3.40,0.92,3.20),
+		"points":{"roof":2.38,"front_top":-3.0,"cab_half":0.95,"cab_back":-1.72,"nose":-3.46}},
+	"red_cargo_truck":{"own":true,"mean":0.064}, # traffic only
+	"water_tanker":{"file":"water_tanker_truck"},
+	"milk_tanker":{"file":"water_tanker_truck","second":Color("#f2f4f0")},
+	"fuel_tanker":{"file":"water_tanker_truck","second":Color("#d8652a")},
+	"water_tanker_truck":{"own":true,"mean":0.789,"mean_2":0.178,"lamps":[Vector3(0.50,0.81,-3.87)],"signal":Vector3(0.58,0.81,-3.84),"split":-2.17,
+		"points":{"roof":2.66,"front_top":-3.52,"cab_half":0.62,"cab_back":-2.26,"nose":-3.87,"stripe":-2.1}}
 }
 const PAINT: Shader = preload("res://scripts/truck_paint.gdshader")
 static var _coats: Dictionary = {}
 
+## The facts of a model by the name a truck uses for it.
+static func real(name: String) -> Dictionary: return REAL.get(str(REAL.get(name,{}).get("file",name)),{})
+
 static func _coat(file: String) -> ShaderMaterial:
 	if not _coats.has(file):
+		if _coats.size()>3: _coats.clear() # looking through the garage must not keep every truck's pictures in memory
 		var m := ShaderMaterial.new(); m.shader = PAINT; m.set_shader_parameter("mean",REAL[file].mean)
 		for part: Array in [["colour_map","c"],["normal_map","n"],["orm_map","orm"]]: m.set_shader_parameter(part[0],load(REAL_FOLDER+file+"_"+part[1]+".jpg"))
+		m.set_shader_parameter("split",REAL[file].get("split",1000.0)); m.set_shader_parameter("mean_2",REAL[file].get("mean_2",REAL[file].mean))
 		_coats[file] = m
 	return _coats[file]
+
+## The same look for a vehicle of the traffic, from quarter-size pictures (NAME_t_c, NAME_t_orm) and without dents.
+static var _traffic: Dictionary = {}
+static func traffic_coat(file: String, art: Texture2D) -> ShaderMaterial:
+	var key: Array = [file,art]
+	if not _traffic.has(key):
+		var m := ShaderMaterial.new(); m.shader = PAINT; var what: Dictionary = REAL[file]; m.set_shader_parameter("mean",what.mean); m.set_shader_parameter("mean_2",what.get("mean_2",what.mean)); m.set_shader_parameter("split",what.get("split",1000.0))
+		m.set_shader_parameter("colour_map",load(REAL_FOLDER+file+"_t_c.jpg")); m.set_shader_parameter("orm_map",load(REAL_FOLDER+file+"_t_orm.jpg"))
+		m.set_shader_parameter("has_art",art!=null); m.set_shader_parameter("art",art); m.set_shader_parameter("panel",what.get("panel",Vector4.ZERO))
+		_traffic[key] = m
+	return _traffic[key]
 
 ## Road dirt on a realistic model, 0 clean to 1.
 static func dirty(root: Node, much: float, colour: Color) -> void:
@@ -29,8 +62,8 @@ static func dirty(root: Node, much: float, colour: Color) -> void:
 
 ## Returns {"root","wheels":[nodes that roll],"front":[nodes that steer]}. Wheel nodes stand at
 ## truck size directly under root, so the springs can move them up and down in metres.
-static func build(file: String, color: Color, length: float, width: float, radius: float, art: Texture2D = null) -> Dictionary:
-	var near: Node3D = (load((REAL_FOLDER if REAL.has(file) else FOLDER)+file+".glb") as PackedScene).instantiate()
+static func build(name: String, color: Color, length: float, width: float, radius: float, art: Texture2D = null) -> Dictionary:
+	var file: String = str(REAL.get(name,{}).get("file",name)); var near: Node3D = (load((REAL_FOLDER if REAL.has(file) else FOLDER)+file+".glb") as PackedScene).instantiate()
 	var root := Node3D.new(); root.name = "Model"
 	var wheels: Array[Node3D] = []; var front: Array[Node3D] = []; var found: Array = []; var box := AABB()
 	for n: Node in near.find_children("*","MeshInstance3D",true,false):
@@ -57,8 +90,15 @@ static func build(file: String, color: Color, length: float, width: float, radiu
 		for n: Node in root.find_children("*","MeshInstance3D",true,false):
 			var m: MeshInstance3D = n; m.material_override = _coat(file); _coat(file).set_shader_parameter("art",art); _coat(file).set_shader_parameter("has_art",art!=null and REAL[file].has("panel"))
 			if REAL[file].has("panel"): _coat(file).set_shader_parameter("panel",REAL[file].panel)
-			m.set_instance_shader_parameter("paint_1",color)
+			var rolls: bool = REAL[file].has("own") and m.name!="body" # wheels keep their own steel
+			m.set_instance_shader_parameter("paint_1",Color(color,0.0 if rolls else 1.0)); m.set_instance_shader_parameter("paint_2",Color(0,0,0,0) if rolls else REAL[name].get("second",Color(0,0,0,0)))
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if m.name=="body" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		return {"root":root,"wheels":wheels,"front":front,"real":true}
+		var own: bool = REAL[file].has("own"); var to := Transform3D(Basis.from_scale(size),Vector3(0,0,shift)) if own else Transform3D.IDENTITY
+		var out: Dictionary = {"root":root,"wheels":wheels,"front":front,"real":true,"covered":REAL[file].has("covered"),"lamps":REAL[file].get("lamps",[]).map(func(at: Vector3) -> Vector3: return to*at),"signal":to*(REAL[file].get("signal",Vector3.ZERO) as Vector3)}
+		if REAL[file].has("bed"): var b: Vector3 = REAL[file].bed; out.bed = Vector3(b.x*size.y,b.y*size.z+shift,b.z*size.z)
+		var near_points: Dictionary = {}; var given: Dictionary = REAL[file].get("points",{})
+		for p: String in given: near_points[p] = float(given[p])*(size.y if p in ["roof","bumper","visor_y"] else size.x if p=="cab_half" else size.z)+(0.0 if p in ["roof","bumper","visor_y","cab_half"] else shift)
+		root.set_meta("points",near_points)
+		return out
 	VehiclePaint.apply(root,color,Color(0,0,0,0),art)
 	return {"root":root,"wheels":wheels,"front":front}

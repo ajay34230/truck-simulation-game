@@ -56,6 +56,10 @@ def side(im, shape, size):
     else: c = int(w/shape); im = im.crop((0, (h-c)//2, w, (h-c)//2+c))
     return im.convert("RGB").resize(size, Image.LANCZOS)
 
+# Sheets of the paintings sent by name instead of number: [side, back]; the place in the list + 4 is the sheet's number (scripts/fleet.gd ART).
+TRUCKS = [["assam_rhino", "safe_journey"], ["deccan_monsoon", "drive_safe"], ["desert_camel", "horn_floral"], ["himachal_snow", "keep_distance_eagle"], ["jaipur_peacock", "dipper_moon"], ["kerala_backwaters", "sound_horn"],
+    ["kolkata_alpana", "dipper_moon"], ["kutch_mirrorwork", "safe_journey"], ["mumbai_sea", "keep_distance_eagle"], ["odisha_sunwheel", "horn_floral"], ["punjab_phulkari", "drive_safe"]]
+BUSES = ["aravali", "sahyadri"] # sheets 3 and 4
 DOWN = {1: 0.28, 2: 0.155} # how far each bus design moves down, by its number; others 0.28
 def below_windows(im, n):
     """A bus has its windows where the name is written: the design moves down, so that the name stands under them."""
@@ -77,7 +81,11 @@ def make(folder):
         save("sign_small", bleed(sheet), (768, 576))
     if "menu_background" in have: save("menu_background", Image.open(have["menu_background"]).convert("RGB"), (1920, 1080), 84)
     # Paintings of the traffic: sides above, backs below, as vehicle_paint.gdshader reads them.
-    for n in range(1, 9):
+    for i, (a, b) in enumerate(TRUCKS):
+        if "truck_side_"+a in have: have[f"truck_side_{i+4}"] = have["truck_side_"+a]; have[f"truck_back_{i+4}"] = have["truck_back_"+b]
+    for i, a in enumerate(BUSES):
+        if "bus_side_"+a in have: have[f"bus_side_{i+3}"] = have["bus_side_"+a]
+    for n in range(1, 16):
         if f"truck_side_{n}" in have:
             s = Image.open(have[f"truck_side_{n}"]).convert("RGB").resize((1, 1), Image.BOX).resize((1024, 1024)); s.paste(side(Image.open(have[f"truck_side_{n}"]), 1.9, (1024, 512)), (0, 0))
             if f"truck_back_{n}" in have: s.paste(side(Image.open(have[f"truck_back_{n}"]), 1.0, (512, 512)), (0, 512))

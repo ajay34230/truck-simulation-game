@@ -163,8 +163,8 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 			var h2: float = 4.2+floorf(pick*3.0)*3.0
 			house(k,11,h2,10,of(["#d9c9ad","#c6d3d8","#e0b99a","#cfcbbf"],pick),c("#6d6f72"),true)
 			k.box(0,2.7,-5.6,10.6,0.25,1.6,of(["#c4463a","#2f7fa8","#d99a2b","#3f8f5a"],pick)); k.box(0,3.0,-5.1,6.0,1.5,0.2,c("#4a4d4f"))
-			var shops: Array[String] = OwnPicture.named("shop_")
-			if not shops.is_empty(): k.picture(shops[rng.randi()%shops.size()],0,3.75,-5.22,5.9,1.47)
+			var shops: Array[String] = OwnPicture.named("shop_") # four kinds in one part of the city, so that few batches are drawn
+			if not shops.is_empty(): k.picture(shops[posmod((floori(k.origin.x/220.0)+floori(k.origin.z/220.0))*4+rng.randi()%4,shops.size())],0,3.75,-5.22,5.9,1.47)
 			var sheets: Array[String] = OwnPicture.named("poster_")
 			if pick>0.7 and not sheets.is_empty(): k.picture(sheets[rng.randi()%sheets.size()],4.7,1.35,-5.03,1.0,1.5)
 		"flat block": k.model("buildings/"+("flats_cream" if pick<0.5 else "flats_teal"))

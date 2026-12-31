@@ -196,3 +196,56 @@ pictures/sign_place_name.webp,picture,1024,main:assets/indian_png_pack/sign_plac
 pictures/sign_small.webp,picture,1024,main:assets/indian_png_pack/sign_warning_set.png + sign_warning_set_2.png + sign_rules_set.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_pack,Own work (made by Ajay)
 pictures/wall_paint_cement.webp,picture,1024,main:assets/indian_png_pack/wall_paint_cement.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_pack,Own work (made by Ajay)
 pictures/wall_paint_farm.webp,picture,1024,main:assets/indian_png_pack/wall_paint_farm.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_pack,Own work (made by Ajay)
+trucks/far_single_cab_pickup_truck.res,model,,approved:63,Mint,https://mint.gg/free-3d-models/single-cab-pickup-truck,CC0
+trucks/single_cab_pickup_truck.glb,model,,approved:63,Mint,https://mint.gg/free-3d-models/single-cab-pickup-truck,CC0
+trucks/single_cab_pickup_truck_c.jpg,model,1024,approved:63,Mint,https://mint.gg/free-3d-models/single-cab-pickup-truck,CC0
+trucks/single_cab_pickup_truck_n.jpg,model,512,approved:63,Mint,https://mint.gg/free-3d-models/single-cab-pickup-truck,CC0
+trucks/single_cab_pickup_truck_orm.jpg,model,512,approved:63,Mint,https://mint.gg/free-3d-models/single-cab-pickup-truck,CC0
+trucks/single_cab_pickup_truck_t_c.jpg,model,512,approved:63,Mint,https://mint.gg/free-3d-models/single-cab-pickup-truck,CC0
+trucks/single_cab_pickup_truck_t_orm.jpg,model,256,approved:63,Mint,https://mint.gg/free-3d-models/single-cab-pickup-truck,CC0
+trucks/far_indian_decorated_truck.res,model,,approved:176,Mint,https://mint.gg/free-3d-models/indian-decorated-truck,CC0
+trucks/indian_decorated_truck.glb,model,,approved:176,Mint,https://mint.gg/free-3d-models/indian-decorated-truck,CC0
+trucks/indian_decorated_truck_c.jpg,model,1024,approved:176,Mint,https://mint.gg/free-3d-models/indian-decorated-truck,CC0
+trucks/indian_decorated_truck_n.jpg,model,512,approved:176,Mint,https://mint.gg/free-3d-models/indian-decorated-truck,CC0
+trucks/indian_decorated_truck_orm.jpg,model,512,approved:176,Mint,https://mint.gg/free-3d-models/indian-decorated-truck,CC0
+trucks/indian_decorated_truck_t_c.jpg,model,512,approved:176,Mint,https://mint.gg/free-3d-models/indian-decorated-truck,CC0
+trucks/indian_decorated_truck_t_orm.jpg,model,256,approved:176,Mint,https://mint.gg/free-3d-models/indian-decorated-truck,CC0
+trucks/cargo_lorry.glb,model,,approved:39,Mint,https://mint.gg/free-3d-models/cargo-lorry,CC0
+trucks/cargo_lorry_c.jpg,model,1024,approved:39,Mint,https://mint.gg/free-3d-models/cargo-lorry,CC0
+trucks/cargo_lorry_n.jpg,model,512,approved:39,Mint,https://mint.gg/free-3d-models/cargo-lorry,CC0
+trucks/cargo_lorry_orm.jpg,model,512,approved:39,Mint,https://mint.gg/free-3d-models/cargo-lorry,CC0
+trucks/far_mini_cargo_truck.res,model,,approved:45,Mint,https://mint.gg/free-3d-models/mini-cargo-truck,CC0
+trucks/mini_cargo_truck.glb,model,,approved:45,Mint,https://mint.gg/free-3d-models/mini-cargo-truck,CC0
+trucks/mini_cargo_truck_c.jpg,model,1024,approved:45,Mint,https://mint.gg/free-3d-models/mini-cargo-truck,CC0
+trucks/mini_cargo_truck_n.jpg,model,512,approved:45,Mint,https://mint.gg/free-3d-models/mini-cargo-truck,CC0
+trucks/mini_cargo_truck_orm.jpg,model,512,approved:45,Mint,https://mint.gg/free-3d-models/mini-cargo-truck,CC0
+trucks/mini_cargo_truck_t_c.jpg,model,512,approved:45,Mint,https://mint.gg/free-3d-models/mini-cargo-truck,CC0
+trucks/mini_cargo_truck_t_orm.jpg,model,256,approved:45,Mint,https://mint.gg/free-3d-models/mini-cargo-truck,CC0
+trucks/far_water_tanker_truck.res,model,,approved:42,Mint,https://mint.gg/free-3d-models/water-tanker-truck,CC0
+trucks/water_tanker_truck.glb,model,,approved:42,Mint,https://mint.gg/free-3d-models/water-tanker-truck,CC0
+trucks/water_tanker_truck_c.jpg,model,1024,approved:42,Mint,https://mint.gg/free-3d-models/water-tanker-truck,CC0
+trucks/water_tanker_truck_n.jpg,model,512,approved:42,Mint,https://mint.gg/free-3d-models/water-tanker-truck,CC0
+trucks/water_tanker_truck_orm.jpg,model,512,approved:42,Mint,https://mint.gg/free-3d-models/water-tanker-truck,CC0
+trucks/water_tanker_truck_t_c.jpg,model,512,approved:42,Mint,https://mint.gg/free-3d-models/water-tanker-truck,CC0
+trucks/water_tanker_truck_t_orm.jpg,model,256,approved:42,Mint,https://mint.gg/free-3d-models/water-tanker-truck,CC0
+trucks/far_refrigerated_truck.res,model,,approved:43,Mint,https://mint.gg/free-3d-models/refrigerated-truck,CC0
+trucks/refrigerated_truck.glb,model,,approved:43,Mint,https://mint.gg/free-3d-models/refrigerated-truck,CC0
+trucks/refrigerated_truck_c.jpg,model,1024,approved:43,Mint,https://mint.gg/free-3d-models/refrigerated-truck,CC0
+trucks/refrigerated_truck_n.jpg,model,512,approved:43,Mint,https://mint.gg/free-3d-models/refrigerated-truck,CC0
+trucks/refrigerated_truck_orm.jpg,model,512,approved:43,Mint,https://mint.gg/free-3d-models/refrigerated-truck,CC0
+trucks/refrigerated_truck_t_c.jpg,model,512,approved:43,Mint,https://mint.gg/free-3d-models/refrigerated-truck,CC0
+trucks/refrigerated_truck_t_orm.jpg,model,256,approved:43,Mint,https://mint.gg/free-3d-models/refrigerated-truck,CC0
+trucks/far_red_cargo_truck.res,model,,approved:40,Mint,https://mint.gg/free-3d-models/red-cargo-truck,CC0
+trucks/red_cargo_truck.glb,model,,approved:40,Mint,https://mint.gg/free-3d-models/red-cargo-truck,CC0
+trucks/red_cargo_truck_t_c.jpg,model,512,approved:40,Mint,https://mint.gg/free-3d-models/red-cargo-truck,CC0
+trucks/red_cargo_truck_t_orm.jpg,model,256,approved:40,Mint,https://mint.gg/free-3d-models/red-cargo-truck,CC0
+pictures/shop_ganga_provisions.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_ganga_provisions.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_gulab_mithai.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_gulab_mithai.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_malabar_cafe.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_malabar_cafe.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_meghdoot_medical.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_meghdoot_medical.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_nukkad_chai.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_nukkad_chai.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_safar_dhaba.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_safar_dhaba.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_sahyadri_tyres.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_sahyadri_tyres.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_shakti_spares.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_shakti_spares.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_sundar_fruits.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_sundar_fruits.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)
+pictures/shop_udaan_mobile.webp,picture,1024,main:assets/indian_png_variants/shop_boards/shop_udaan_mobile.png,Ajay,https://github.com/ajay34230/truck-simulation-game/tree/main/assets/indian_png_variants,Own work (made by Ajay)

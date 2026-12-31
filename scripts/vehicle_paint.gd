@@ -11,7 +11,7 @@ const FARM: Array[String] = ["#2b5fa3", "#b3262a", "#2f7d4a", "#d9582b", "#e2b13
 ## [colours for area 1, colours for area 2]. On the tipper area 1 is the bed and area 2 the cab. Ambulances, police cars and fire trucks are left out on purpose.
 const PALETTE: Dictionary = {
 	"box_truck_small": [TRUCK, BOX], "garbage_truck": [["#f1f1ee", "#e2a72e", "#d9582b"], ["#54b448", "#2f7d4a", "#e2a72e", "#6f757c"]],
-	"water_tanker_small": [TRUCK, ["#1884cc", "#2f7d4a", "#f0ede4"]], "milk_tanker_small": [TRUCK, ["#f2f4f2", "#e6ebee"]], "fuel_tanker_small": [TRUCK, ["#d9dde0", "#f0ede4", "#e2a72e"]],
+	"water_tanker_small": [TRUCK, ["#3b7fa6", "#4d8a62", "#f0ede4"]], "milk_tanker_small": [TRUCK, ["#f2f4f2", "#e6ebee"]], "fuel_tanker_small": [TRUCK, ["#d9dde0", "#f0ede4", "#e2a72e"]],
 	"tanker_semi_truck": [TRUCK, ["#c9ccd0", "#f0ede4"]], "cattle_truck": [TRUCK, []],
 	"cane_road_train": [TRUCK, ["#78843c", "#a3201f", "#1f5fa8"]], "grain_road_train": [TRUCK, ["#9ca8a8", "#d8b060", "#8fa8c0"]], "tow_truck": [TRUCK, []], "timber_forwarder": [["#d9582b", "#e2a72e", "#2f7d4a"], []],
 	"mini_truck_yellow": [TRUCK, TRUCK], "mini_truck_orange": [TRUCK, []], "mini_truck_blue": [TRUCK, []],

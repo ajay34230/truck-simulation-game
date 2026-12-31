@@ -10,4 +10,4 @@
 `--shape` by vehicle: box_truck_small 1.9, garbage_truck 1.4, mini_truck_yellow 2.0, mini_truck_orange 2.1,
 tractor_cane_trailer 2.5, water_tanker_small 2.6, city_bus 3.5. Import with mipmaps and VRAM compression.
 
-The sheets box_truck_small_1 to 3 and city_bus_1 and 2 are made by `tools/make_own_pictures.py` from the pictures on branch main.
+The sheets box_truck_small_1 to 14 and city_bus_1 to 4 are made by `tools/make_own_pictures.py` from the pictures on branch main.
