@@ -39,8 +39,14 @@ func _run() -> void:
 	main._start_quick({"region":0,"truck":0}); var pump: Dictionary = main.world.map.places_of("pump")[0]
 	main.truck.set_road(int(pump.road)); main.truck.reset_at(float(pump.s)); main.truck.fuel = 20.0; check(main._at_pump(),"a pump is found on the road"); main._action(); main._step_pump(5.0); check(main.truck.fuel==100.0,"and fills the tank")
 	main._return_to_menu()
+	# A packed test app starts with the test money on; the tester's own choice is kept afterwards.
+	var flag: String = ProjectSettings.globalize_path(Tools.FLAG_PATH)
+	if FileAccess.file_exists(flag): DirAccess.remove_absolute(flag)
+	check(not Tools.money_wanted(),"on a computer the test money starts off")
+	Tools.packed = true; check(Tools.money_wanted(),"in a packed test app it starts on")
+	Tools.want_money(false); check(not Tools.money_wanted(),"switched off it stays off")
+	DirAccess.remove_absolute(flag); Tools.pretend_public = true; check(not Tools.money_wanted(),"a packed public app never has it"); Tools.packed = false
 	# The same game as a public build.
-	Tools.pretend_public = true
 	check(not Tools.on() and not Extra.available() and not Tools.money_wanted(),"a public build has neither")
 	main._settings_request("test_money",{"on":true}); check(not main.test_money and main.economy.coins<Tools.MONEY,"the switch does nothing there")
 	coins = main.economy.coins; main._garage_gift = true

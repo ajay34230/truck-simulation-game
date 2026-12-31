@@ -9,11 +9,14 @@ const MONEY: int = 50000000
 
 static var pretend_public: bool = false # tests only: behave like a public build
 
+static var packed: bool = OS.has_feature("template") # an exported app, not the editor or the tests
+
 static func on() -> bool: return OS.is_debug_build() and not PUBLIC and not pretend_public
 
-## The tester's choice from last time. A public build never reads it.
+## The tester's choice from last time; a fresh test app starts with the money on. Never in a public build.
 static func money_wanted() -> bool:
-	if not on() or not FileAccess.file_exists(FLAG_PATH): return false
+	if not on(): return false
+	if not FileAccess.file_exists(FLAG_PATH): return packed
 	var f := ConfigFile.new()
 	return f.load(FLAG_PATH)==OK and f.get_value("test","money",false)==true
 
