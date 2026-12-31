@@ -168,7 +168,7 @@ Owner's rules of the same day that bind these groups:
 | G01 | DONE | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
 | G02 | DONE | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
 | G03 | DONE | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
-| G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
+| G04 | WAIT (phone) | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
 | G05 | DONE | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
 | G06 | DONE | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
 | G07 | REALISM | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
@@ -275,3 +275,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Form answers DONE: scripts/trip_rules.gd, tests/test_trip_rules.gd (29 checks): time limit only on fast jobs, roadside help for coins, random hour, easy or real driving.
 - E04 to E07 and the horn DONE: docs/TRAFFIC.md, tests/test_traffic.gd (34 checks). Traffic step on a desktop: about 0.42 ms with 12 vehicles, 0.12 ms with 4.
 - G06 second half, G09 and E18 DONE: tests/test_stress.gd drives 20 trips through all ten regions with the most traffic, twice round. Desktop: the game's data at most 105 MB, 4 MB more in the second round, no node left behind, game step 0.76 ms on average and 5.1 ms at most (61.8 ms before side roads were opened while loading). Drawing: about 230 draw calls and 45,000 triangles at Low, 260 and 56,000 at High, 37 MB video memory (tools/measure_drawing.gd). Phone speed is not measured.
+- Traffic colours DONE: repainted versions of 11 kinds, no twins on the road, a place for painting PNGs on bus and box truck (assets/paintings). G04 on a computer: HUD layouts, steering, camera and mirrors checked by test and picture; the phone part waits for group H.

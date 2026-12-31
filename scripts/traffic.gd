@@ -22,6 +22,7 @@ var lanes: Array[float] = []
 var lane_rates: Array[float] = []
 var roads: Array[int] = []
 var kinds: Array[String] = []
+var colours: Array[int] = []
 var lengths: Array[float] = []
 var widths: Array[float] = []
 var masses: Array[float] = []
@@ -61,7 +62,7 @@ func setup(w: Node) -> void:
 		if is_instance_valid(actor): remove_child(actor); actor.queue_free()
 	for post: Node3D in _signals: remove_child(post); post.queue_free()
 	_signals.clear(); _signal_at=Vector2(-1,-1)
-	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from]: list.clear()
+	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from]: list.clear()
 	bridge_locks.clear(); _bridge_wait.clear(); _bridge_hold.clear()
 	_area_road=-1; _areas.clear()
 	_rng.seed=7919+int(world.get("region_id") if "region_id" in world else 0)*131
@@ -71,9 +72,10 @@ func setup(w: Node) -> void:
 		add_child(actor)
 		actors.append(actor); positions.append(0.0); cooldown.append(0.0); speeds.append(0.0)
 		directions.append(-1 if i%2==0 else 1); lanes.append(0.0); lane_rates.append(0.0)
-		roads.append(0); kinds.append(""); lengths.append(3.8); widths.append(1.65); masses.append(1450.0); cruise.append(12.0)
+		roads.append(0); kinds.append(""); colours.append(0); lengths.append(3.8); widths.append(1.65); masses.append(1450.0); cruise.append(12.0)
 		give_way.append(0.0); passing.append(false); turning.append({}); asked.append(-1.0); waiting.append(0.0); _blend.append(1.0); _from.append(Transform3D.IDENTITY)
 		actor.visible=false
+	fleet.warm()
 	reset(0.0)
 
 # --- The road network ----------------------------------------------------------
@@ -143,17 +145,27 @@ func reset(s: float, road: int = 0) -> void:
 		if directions[i]==1: candidate=s+65.0+float(i)*(gap+11.0)
 		_put(i,road,candidate)
 
-func _dress(i: int, kind: String) -> void:
-	if kinds[i]==kind and actors[i].get_child_count()>0: return
+func _dress(i: int, kind: String, colour: int = 0) -> void:
+	if kinds[i]==kind and colours[i]==colour and actors[i].get_child_count()>0: return
 	for old: Node in actors[i].get_children(): actors[i].remove_child(old); old.queue_free()
-	kinds[i]=kind
-	actors[i].add_child(fleet.build(kind))
+	kinds[i]=kind; colours[i]=colour
+	actors[i].add_child(fleet.build(kind,colour))
 	var t: Dictionary=Fleet.TYPES[kind]
 	lengths[i]=float(t.length); widths[i]=float(t.width); masses[i]=float(t.mass)
 
+## A kind and colour that nobody on the road has right now.
+func _dress_new(i: int) -> void:
+	var kind: String=""; var colour: int=0
+	for k in 12:
+		kind=Fleet.pick(_area,_rng.randf(),_most_kg); colour=_rng.randi_range(0,Fleet.colours(kind)-1)
+		var twin: bool=false
+		for j in range(actors.size()): twin=twin or j!=i and waiting[j]<=0.0 and kinds[j]==kind and colours[j]==colour
+		if not twin: break
+	_dress(i,kind,colour)
+
 func _put(i: int, road: int, candidate: float) -> void:
 	_look_at_road(road)
-	_dress(i,Fleet.pick(_area,_rng.randf(),_most_kg))
+	_dress_new(i)
 	roads[i]=road
 	var length: float=_length(road)
 	var s: float=clampf(candidate,0.0,length)
@@ -212,7 +224,7 @@ func _keep_count(truck: Node, road: int, tr_s: float) -> void:
 
 func _swap(i: int, j: int) -> void:
 	if i==j: return
-	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from]:
+	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from]:
 		var kept: Variant=list[i]; list[i]=list[j]; list[j]=kept
 
 # --- Narrow bridges ----------------------------------------------------------------
@@ -429,7 +441,8 @@ func _actor_target(i: int, truck: Node, truck_road: int, truck_on_branch: bool) 
 			target.speed=minf(float(target.speed),sqrt(allowed*allowed+2.0*2.0*remain))
 			# Blend toward a shared centerline before reaching the deck.
 			target.lane=float(target.lane)*clampf(gap_to_entry/13.0,0.0,1.0) if not crossing else 0.0
-			if not crossing and gap_to_entry>=0.0 and bool(b.get("single_lane",true)) and not _may_enter(int(b.id),dir):
+			var closing: bool=int(_bridge_hold.get(int(b.id),0))==dir and speeds[i]*speeds[i]/7.0>gap_to_entry-14.0 # too late to stop
+			if not crossing and gap_to_entry>=0.0 and bool(b.get("single_lane",true)) and not _may_enter(int(b.id),dir) and not (closing and int(bridge_locks.get(int(b.id),0))==dir):
 				target.stop=a-14.0 if dir>0 else z+14.0
 				target.lane=_lane_at(s,dir,i)
 	else:

@@ -18,3 +18,7 @@
   60 on rough roads, with 8 km/h to spare and 4 s after the warning. `economy.pay_fine()`.
 - **Drawing:** beyond 65 m a vehicle is one piece; near it, 4 or 5 parts with turning wheels.
 - **Automatic graphics** lowers `share`; the setting and the pay stay.
+- **Colours:** `Fleet.PAINT` lists the paint of each model and the colours it may get. A vehicle takes
+  a kind and colour that nobody on the road has. Vertex-coloured vehicles share one material; the two
+  mini trucks have one small repainted picture per colour. Taxi and garbage truck keep their colours.
+- **Paintings:** `assets/paintings/README.md`. `Fleet.PANEL` says where a picture goes.
