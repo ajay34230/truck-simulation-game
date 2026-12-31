@@ -47,7 +47,7 @@ const COMMON := [
 	"steering_mode","reverse_mode","steering_sensitivity","left_handed","steering_assist",
 	"preset","auto_optimize","battery_saver","brightness","fps_limit",
 	"master_volume","music_volume","mute",
-	"difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
+	"driving_style","difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
 	"language","text_size","default_camera","minimap_visible","hud_hide"
 ]
 
@@ -99,6 +99,7 @@ func _build_schema() -> void:
 			_slider("ambience_volume","Wind and rain","Sound of the weather and the road wind.",0.6,0.0,1.0,0.05,"percent")
 		]},
 		{"id":"gameplay","title":"Game","description":"Difficulty, units and saving.","note":"Difficulty and simulation rules start with your next trip. Turning a rule off lowers the pay. Simulation difficulty keeps every rule on.","options":[
+			_choice("driving_style","Driving","Easy: more grip and stronger brakes, the truck won't tip over, 10% less pay. Real: every rule of the road.",1,_choices(["Easy","Real"])),
 			_choice("difficulty","Difficulty","Harder jobs pay more.",1,_choices(["Easy","Normal","Hard","Simulation"])),
 			_choice("traffic_density","Traffic","How many other vehicles you meet.",1,_choices(["None","Low","Medium","High"])),
 			_choice("speed_units","Speed","Unit on the speed gauge.",0,_choices(["km/h","mph"])),

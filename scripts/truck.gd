@@ -14,6 +14,7 @@ const CargoBody = preload("res://scripts/cargo_body.gd")
 const Contact = preload("res://scripts/solid_contact.gd")
 const Beside = preload("res://scripts/roadside.gd")
 const BOUNCE: float = 0.05 # share of the speed into a wall that comes back
+const Style=preload("res://scripts/trip_rules.gd")
 const SCRAPE: float = 0.36 # friction of truck metal on walls and rails
 const RAIL_HEIGHT: float = 0.62 # m, where a guard rail or kerb pushes on the truck
 const WEAR_COMPONENTS = ["engine","transmission","suspension","tyres","brakes","chassis","steering","bodywork","fuel_system","cargo_platform"]
@@ -46,6 +47,8 @@ var traffic_status: String = ""
 var speed_limit_kmh: float = 0.0
 var weather_grip: float = 1.0
 var weather_wind: float = 0.0 # signed lateral acceleration, m/s²
+var easy: bool=false # easy driving, set at the start of a trip
+var _last_grip: float=1.0
 var weather_headwind: float = 0.0 # positive = against the nose
 var weather_drag: float = 0.0 # extra rolling drag of snow or soaked ground, share of weight
 var weather_dust: float = 0.0 # 0..1
@@ -184,7 +187,7 @@ func _wear_from_use(metres: float, load: float, load_ratio: float, grade: float,
 	var used: Dictionary=Parts.use_wear(metres,load_ratio,float(road_profile.get("roughness",0.025)),load,rpm/get_redline_rpm(),braking,lateral_acceleration/9.81,grade,float(road_profile.get("tyre_wear",1.0)),cargo_kg/maxf(1.0,get_capacity()))
 	used.brakes*=Heat.brake_wear(heat.brakes); used.engine*=Heat.engine_wear(heat.engine)*(1.0+0.5*weather_dust)
 	used.tyres*=1.0+Parts.UNEVEN_TYRES*float(component_wear.get("suspension",0.0))*0.01
-	for key: String in used: component_wear[key]=minf(100.0,float(component_wear.get(key,0.0))+float(used[key])*_care(key))
+	for key: String in used: component_wear[key]=minf(100.0,float(component_wear.get(key,0.0))+float(used[key])*_care(key)*(Style.EASY_USE if easy else 1.0))
 
 func component_health(key: String) -> float:
 	return maxf(0.25,1.0-float(component_wear.get(key,0.0))*0.0075)
@@ -686,6 +689,9 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_steer=move_toward(_steer,clampf(steering,-1.0,1.0),dt*3.1)
 	var old_speed: float = speed_mps
 	var speed_abs: float=absf(speed_mps)
+	if easy:
+		var lock: float=Style.easy_steer(speed_mps,float(_spec.base),get_track_width(),center_of_gravity.y,_last_grip)
+		_steer=clampf(_steer,-lock,lock)
 	var mass_empty: float=float(_spec["mass"])
 	var mass: float=get_gross_mass_kg()
 	var load_ratio: float=cargo_kg/mass_empty
@@ -714,6 +720,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		if off_road>0.99: road_profile.hazard={}
 		# Rain, dust and tyre wear follow the ground that carries most wheels.
 		if off_road>0.5: road_profile.merge(Surface.beside(str(strip.kind)),true)
+	if easy: surface_grip=Style.easy_grip(surface_grip)
+	_last_grip=surface_grip
 	var mu: float=surface_grip*(0.58 if shoulder and not real_ground else 0.90)*(1.0+tyre_level*Parts.TYRE_GRIP)*Parts.worn_grip(component_health("tyres"),(0.95-surface_grip)/0.25)*road_contact
 	_update_contact_loads(current)
 	var wb: float=float(_spec["base"])
@@ -723,7 +731,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	# grade, rolling resistance and quadratic air resistance / gross vehicle mass.
 	# Engine torque goes through the selected gear and final drive to the tyres.
 	var wheel_radius: float=float(_spec["wheel"])
-	var engine_scale: float=(1.0+engine_level*Parts.ENGINE_POWER)*condition*component_health("engine")*component_health("transmission")*(Heat.engine_power(heat.engine) if wear_enabled else 1.0)
+	var engine_scale: float=(1.0+engine_level*Parts.ENGINE_POWER)*condition*component_health("engine")*component_health("transmission")*(Heat.engine_power(heat.engine) if wear_enabled else 1.0)*(Style.EASY_ENGINE if easy else 1.0)
 	var pedal: float=throttle if speed_mps>=-0.12 else brake
 	_torque_build=move_toward(_torque_build,1.0 if pedal>0.025 else 0.35,dt*(3.2 if pedal>0.025 else 2.0))
 	var drive_gear: int=_gear_index
@@ -739,7 +747,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	if off_road>0.0 or sink>0.0: _dig(strip,engine_force*maxf(throttle,brake*0.8 if speed_mps<=0.12 else 0.0),tractive_force_limit,speed_abs,dt)
 	engine_force=minf(maxf(0.0,engine_force),tractive_force_limit)
 	engine_tractive_force=engine_force
-	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)*(Heat.brake_fade(heat.brakes) if wear_enabled else 1.0)
+	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)*(Heat.brake_fade(heat.brakes) if wear_enabled else 1.0)*(Style.EASY_BRAKES if easy else 1.0)
 	var max_brake_split: Vector2=Loads.brake_split(rated_brake,contact_loads,mu)
 	var brake_force: float=max_brake_split.x+max_brake_split.y
 	var longitudinal_capacity: float=mu*Loads.total(contact_loads)
@@ -963,7 +971,7 @@ func _step_heat(old_speed: float, load: float, handbrake: bool, region: int, dt:
 	if not wear_enabled: return
 	var into_brakes: float=(service_brake_forces.x+service_brake_forces.y)*absf(old_speed)
 	if handbrake: into_brakes=maxf(0.0,old_speed*old_speed-speed_mps*speed_mps)*0.5*get_gross_mass_kg()/dt
-	heat.brakes=Heat.brake_step(heat.brakes,into_brakes/float(_spec.mass),speed_mps,Heat.air(region),dt)
+	heat.brakes=Heat.brake_step(heat.brakes,(Style.EASY_USE if easy else 1.0)*into_brakes/float(_spec.mass),speed_mps,Heat.air(region),dt)
 	heat.engine=Heat.engine_step(heat.engine,Powertrain.power_share(model_id,rpm,load),speed_mps,Heat.air(region),component_health("engine"),dt)
 
 func set_body_color(value: String) -> void:

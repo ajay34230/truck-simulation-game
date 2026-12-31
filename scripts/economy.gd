@@ -10,6 +10,7 @@ const HISTORY_LIMIT := 80
 const MAX_COINS := 1000000000
 const WearTruck=preload("res://scripts/truck.gd")
 const Parts=preload("res://scripts/part_service.gd")
+const Rules=preload("res://scripts/trip_rules.gd")
 const CONTAINER_SHARE := 0.08
 const COMPONENTS: Array[String] = ["engine", "brakes", "suspension", "tyres", "fuel", "cargo_capacity", "durability"]
 const COMPONENT_NAMES := {"engine":"Engine", "brakes":"Brakes", "suspension":"Suspension", "tyres":"Tyres", "fuel":"Fuel capacity", "cargo_capacity":"Cargo capacity", "durability":"Durability"}
@@ -50,6 +51,7 @@ const MILESTONES := [
 ]
 
 var coins: int = 400
+var owed: int = 0 # roadside help that the purse could not cover
 var owned: Array = [true, false, false]
 var upgrades: Array = [0, 0, 0] # legacy all-component baseline
 var component_upgrades: Array = [{}, {}, {}] # bonus levels atop each baseline
@@ -128,6 +130,7 @@ func load_progress() -> void:
 	if not FileAccess.file_exists(SAVE_PATH) or f.load(SAVE_PATH) != OK:
 		return
 	coins = int(_num(f.get_value("progress","coins",coins),400,0,MAX_COINS))
+	owed = int(_num(f.get_value("progress","owed",0),0,0,MAX_COINS))
 	var saved_owned: Variant = f.get_value("progress","owned",owned)
 	if saved_owned is Array and saved_owned.size() == 3:
 		for i in range(3): owned[i] = _bool(saved_owned[i], i == 0)
@@ -213,7 +216,7 @@ func load_progress() -> void:
 func save_progress() -> Error:
 	var f := ConfigFile.new()
 	f.set_value("meta","version",SAVE_VERSION)
-	for key in ["coins","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
+	for key in ["coins","owed","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
 		f.set_value("progress",key,get(key))
 	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys"]:
 		f.set_value("career",key,get(key))
@@ -229,6 +232,7 @@ func save_progress() -> Error:
 
 func reset_career() -> Error:
 	coins = 400
+	owed = 0
 	owned = [true,false,false]
 	upgrades = [0,0,0]
 	component_upgrades = [{},{},{}]
@@ -293,6 +297,12 @@ func truck_catalog() -> Array:
 			t.component_prices[c] = p
 		result.append(t)
 	return result
+
+## Roadside help is never refused: what the purse can't pay comes off the next pay.
+func pay_help(price: int) -> void:
+	var now: int = mini(coins,maxi(0,price))
+	_spend(now); owed = mini(MAX_COINS,owed+maxi(0,price)-now)
+	save_progress()
 
 func _spend(amount: int) -> void:
 	coins -= amount
@@ -439,9 +449,9 @@ func _threshold(l: int) -> int:
 func has_completed_journey(id: String) -> bool:
 	return not id.is_empty() and completed_journeys.has(id)
 
-func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, manifest: Dictionary = {}) -> Dictionary:
+func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: float, elapsed: float, multiplier: float = 1.0, manifest: Dictionary = {}, job: Dictionary = {}) -> Dictionary:
 	if not _valid_contract(contract_idx): return {"total":0}
-	var c: Dictionary = CONTRACTS[contract_idx]
+	var c: Dictionary = CONTRACTS[contract_idx] if job.is_empty() else job
 	var base: float = float(c.reward)
 	var cargo_factor: float = clampf(_num(condition,0.0,0,100)/100.0,0.15,1.0)
 	var damage_factor: float = 1.0 - _num(damage,100,0,100)/100.0*0.25
@@ -468,11 +478,14 @@ func reward_breakdown(contract_idx: int, condition: float, damage: float, fuel: 
 	# A closed container needs no care on the way, so hiring one for other goods costs a share.
 	var container_fee: int = roundi(base*CONTAINER_SHARE) if bool(manifest.get("hired_container",false)) and cargo_factor>0.0 else 0
 	var total: int = maxi(0 if not manifest.is_empty() and cargo_factor<=0.0 else 1,roundi(raw*factor)-container_fee)
+	# Only a fast job has a time limit.
+	var late: int = total-roundi(float(total)*Rules.late_factor(c,safe_elapsed))
+	total -= late
 	var good_paid: int = roundi(cargo_base*float(manifest.get("good",0))/maxf(1.0,float(manifest.get("original",1))))
 	return {"base_reward":int(base),"penalties":int(base)-base_after_penalty,"bonus":raw_int-base_after_penalty,
 		"fuel_bonus":roundi(adjusted*fuel_rate),"time_bonus":roundi(adjusted*time_rate),"clean_bonus":roundi(adjusted*clean_rate),
 		"cargo_factor":cargo_factor,"damage_factor":damage_factor,"driving_performance":roundi((cargo_factor*0.60+damage_factor*0.25+_num(fuel,0,0,100)/100.0*0.15)*100),
-		"multiplier":factor,"multiplier_adjustment":total-raw_int+container_fee,"container_fee":container_fee,"pre_multiplier":raw_int,"total":total,
+		"multiplier":factor,"multiplier_adjustment":total+late-raw_int+container_fee,"container_fee":container_fee,"late_deduction":late,"pre_multiplier":raw_int,"total":total,
 		"manifest":manifest.duplicate(true),"transport_fee":roundi(transport_fee),"cargo_base":roundi(cargo_base),"cargo_paid":roundi(cargo_paid),"good_paid":good_paid,"partial_paid":roundi(cargo_paid)-good_paid,
 		"cargo_deduction":roundi(cargo_base)-roundi(cargo_paid),"vehicle_deduction":roundi(transport_fee+cargo_paid)-base_after_penalty}
 
@@ -497,7 +510,9 @@ func complete_detailed(contract_idx: int, condition: float, damage: float, fuel:
 	var reward: int = int(breakdown.total)
 	var xp_earned: int = maxi(10,roundi((35.0+driven/70.0+float(c.difficulty)*20.0) * float(breakdown.multiplier) * float(breakdown.cargo_factor)))
 	var previous_level: int = level()
-	coins = mini(MAX_COINS,coins+reward)
+	var help: int = mini(owed,reward/2)
+	owed -= help
+	coins = mini(MAX_COINS,coins+reward-help)
 	completed += 1
 	xp = mini(MAX_COINS,xp+xp_earned)
 	best_distance = maxf(best_distance,driven)
@@ -524,6 +539,7 @@ func complete_detailed(contract_idx: int, condition: float, damage: float, fuel:
 	var saved: Error = save_progress()
 	result = result.duplicate(true)
 	result["ok"] = true
+	result["help_paid"] = help
 	result["level_before"] = previous_level
 	result["level_after"] = level()
 	result["total_coins"] = coins

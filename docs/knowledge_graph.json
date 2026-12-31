@@ -159,7 +159,7 @@
       "public_state": []
     },
     "scripts/economy.gd": {
-      "sha256": "ee3966b358484f8256cabafdb53dab7504fa6f10f9badfd596bd689352d0ded2",
+      "sha256": "b36fea9af1f1f1e9789a5be949820c08e8afca0621c92bec577ca0ed011aa37b",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -172,6 +172,7 @@
         "capacity",
         "component_price",
         "truck_catalog",
+        "pay_help",
         "_spend",
         "buy",
         "resale_price",
@@ -202,10 +203,12 @@
       "signals": [],
       "preloads": [
         "scripts/truck.gd",
-        "scripts/part_service.gd"
+        "scripts/part_service.gd",
+        "scripts/trip_rules.gd"
       ],
       "public_state": [
         "coins",
+        "owed",
         "owned",
         "upgrades",
         "component_upgrades",
@@ -235,7 +238,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "bb851bc8effc2026357749df5092c1f90f9a9b31bc75a623d636303b0d818551",
+      "sha256": "a03709f45f41d9fe9c53541164f473a951be4182b91ae37d9d8b99e0043c9144",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -301,6 +304,7 @@
         "show_pause",
         "_show_load_plan",
         "_quick_graphics",
+        "show_help_call",
         "show_completion"
       ],
       "signals": [
@@ -430,7 +434,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "97ebcbe2e79955dc1080adc44a77602808ec83e93449917c4f5c878116ec1823",
+      "sha256": "d47962ae269728c78da368cae7e0d83ac1344e851b4341f892f8127007b628c1",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -438,7 +442,7 @@
       "public_state": []
     },
     "scripts/journey_store.gd": {
-      "sha256": "66171edeb8a5d599c09fffa1b943c1c99284966d814cf761628f0d7d7c847e7b",
+      "sha256": "12adcc11eb3e34b60fb55fbb55dd28afe20171d1f3bf2507b54f379f5169293d",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -495,7 +499,7 @@
       ]
     },
     "scripts/main.gd": {
-      "sha256": "c3a2e8a8b93414b44d4a0bf1345df777e362785aec561153951ecf30b0d12687",
+      "sha256": "e2e84aeb07f2947202821438df40920bc22e9b41f56b529d5d35209accf6453b",
       "class": null,
       "functions": [
         "_ready",
@@ -597,6 +601,9 @@
         "_unhandled_input",
         "_read_controller",
         "_physics_process",
+        "_ask_for_help",
+        "_help_price",
+        "_call_help",
         "_process",
         "_update_camera",
         "_camera_clearance",
@@ -1018,7 +1025,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "1845d7494edcbf5d5b8460226ef852bf4a3d40eb0a2c5bc7beba3ae0f4d3b492",
+      "sha256": "768b41128087ad75329b9fc66b58c54349a8f274baad6020560a43bf52f8b90b",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -1206,8 +1213,16 @@
         "dark"
       ]
     },
+    "scripts/trip_rules.gd": {
+      "sha256": "03d07fffebf132807f9ff44b5b0e655ea0371df61d7f3b858debcb75786573bd",
+      "class": "TripRules",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/truck.gd": {
-      "sha256": "cd9a296cc180fad6b755ce8d6dbe273f710d152bbdbc624a02b93739442e28e9",
+      "sha256": "f941720cc927b83e3286bcdd24fd25d35c4ee99d60925c0dc4bbda944d489dd0",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -1291,7 +1306,8 @@
         "scripts/part_heat.gd",
         "scripts/cargo_body.gd",
         "scripts/solid_contact.gd",
-        "scripts/roadside.gd"
+        "scripts/roadside.gd",
+        "scripts/trip_rules.gd"
       ],
       "public_state": [
         "model_id",
@@ -1316,6 +1332,7 @@
         "speed_limit_kmh",
         "weather_grip",
         "weather_wind",
+        "easy",
         "weather_headwind",
         "weather_drag",
         "weather_dust",
@@ -1388,11 +1405,12 @@
       "public_state": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "f07ea7fa2424a2617eb5eae18bc0f7cf5d699a43ed8e82511198a1bc6a5f8092",
+      "sha256": "97de1612af627b655bf39365d6eca39c1571b3889e323dde508fc31d4b372d3a",
       "class": "WeatherManager",
       "functions": [
         "setup",
         "reset",
+        "set_time",
         "set_weather",
         "tick",
         "_drive_truck",

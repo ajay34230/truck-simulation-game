@@ -103,6 +103,10 @@ func reset(region_id: int, selected_weather: int=0) -> void:
 	_apply_visuals()
 	if not _headless and is_instance_valid(_cloud): _cloud.position=_camera.global_position+Vector3(0,125,0)
 
+func set_time(id: int) -> void:
+	time_of_day=clampi(id,0,3)
+	_apply_visuals()
+
 func set_weather(id: int) -> void:
 	target=clampi(id,0,NAMES.size()-1)
 

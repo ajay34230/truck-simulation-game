@@ -195,6 +195,7 @@ func _go_back() -> void:
 	elif delivery_phase == "complete": _return_to_menu()
 	elif delivery_phase != "menu":
 		if not paused: _toggle_pause()
+		elif menu_page == "help_call": return # the truck can't drive on without an answer
 		elif menu_page in ["pause","load_plan"]: _resume()
 		elif menu_page in ["help","credits","privacy"]: _open_settings("info")
 		else: _open_page("pause")
@@ -405,6 +406,8 @@ func _make_rules(overrides: Dictionary = {}) -> Dictionary:
 	if rules.assist_penalty_applied: mult *= 0.9
 	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim"]:
 		if not bool(rules[key]):mult*=0.94
+	rules["easy_driving"] = int(settings_values.get("driving_style",1)) == 0
+	if rules.easy_driving: mult *= TripRules.EASY_PAY
 	rules.reward_multiplier = clampf(mult,0.25,1.5)
 	return rules
 
@@ -534,6 +537,7 @@ func _begin_drive(phase: String, start: float) -> void:
 	traffic.reset(start)
 	traffic.density = int(run_rules.get("traffic_density",2))
 	truck.steering_assist = bool(run_rules.get("steering_assist",false))
+	truck.easy = bool(run_rules.get("easy_driving",false))
 	truck.wear_enabled=bool(run_rules.get("vehicle_damage",true)) and bool(run_rules.get("vehicle_wear",true))
 	if not truck.wear_enabled:truck.wear_state({})
 	# A truck that sets off with worn parts says so once at the start.
@@ -541,13 +545,14 @@ func _begin_drive(phase: String, start: float) -> void:
 	_slow_told = false; _slow_seconds = 0.0; smooth.pause(5.0)
 	truck.road_sim_enabled=bool(run_rules.get("road_condition_sim",true))
 	weather.reset(int(world.region_id),int(quick_config.get("weather",0)) if phase=="quick" else WeatherScript.career_weather(int(world.region_id),int(run_rules.get("difficulty",1))))
+	if phase != "quick": weather.set_time(TripRules.time_of_day(journey_id))
 	truck.weather_grip=1.0;truck.weather_wind=0.0
 	truck.set_realtime_shadows(sun.shadow_enabled)
 	world.follow(int(truck.road_id),start,true)
 	camera_mode = int(settings_values.get("default_camera",0))
 	camera_yaw=0.0; camera_pitch=0.0
-	headlights = false
-	truck.set_headlights(false)
+	headlights = int(weather.time_of_day) == 3
+	truck.set_headlights(headlights)
 	delivery_phase = phase
 	elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
 	paused = false; message = ""; last_completion = {}; failure_reason = ""
@@ -722,6 +727,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"restart_delivery": _restart()
 		"save_journey": _save_journey(int(payload.get("slot",-1)))
 		"recover": _recover(); _resume()
+		"call_help": _call_help()
 		"abandon": _record_abandoned_condition(); _remove_journey_copies(journey_id); _return_to_menu()
 		"main_menu":
 			if delivery_phase in ["pickup","drive","quick"]: _save_journey(journey_slot,false)
@@ -1432,12 +1438,36 @@ func _physics_process(delta: float) -> void:
 	world.follow(int(truck.road_id),float(truck.distance_m))
 	if truck.rolled_over and message_timer <= 0.0:
 		_notify("The truck rolled over! Press Recover.", 4.0)
-	if delivery_phase == "drive" and (truck.fuel<=0.0 or truck.damage>=100.0 or truck.cargo_condition<=0.0 and cargo_manifest.original==0):
+	if not TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps)).is_empty(): _ask_for_help(); return
+	if delivery_phase == "drive" and truck.cargo_condition<=0.0 and cargo_manifest.original==0:
 		last_reward=0
 		last_completion={"reward":0,"xp_earned":0,"breakdown":{"base_reward":0,"bonus":0,"penalties":0,"total":0}}
 		if bool(run_rules.get("vehicle_damage",true)):
 			economy.record_condition(truck.model_id,truck.damage);economy.record_component_wear(truck.model_id,truck.component_wear)
-		_finish_delivery(false,"The truck broke down, the fuel ran out or the cargo was destroyed.")
+		_finish_delivery(false,"The cargo was destroyed.")
+
+## Out of fuel or broken down: the trip waits until help is called or the player gives up.
+func _ask_for_help() -> void:
+	if paused: return
+	_toggle_pause()
+	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
+	menu_page = "help_call"
+	front.show_help_call({"kind":kind,"price":_help_price(kind),"coins":economy.coins})
+
+func _help_price(kind: String) -> int:
+	return TripRules.help_price(kind,float(EconomyScript.TRUCKS[truck.model_id].price),delivery_phase == "drive")
+
+func _call_help() -> void:
+	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
+	if kind.is_empty() or not delivery_phase in ["drive","quick"]: return
+	if delivery_phase == "drive":
+		economy.pay_help(_help_price(kind))
+		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear)
+	if float(truck.fuel) <= 0.0: truck.fuel = TripRules.HELP_FUEL
+	if float(truck.damage) >= 100.0: truck.damage = TripRules.HELP_DAMAGE
+	elapsed += TripRules.HELP_SECONDS
+	_resume(); _autosave_now()
+	_notify("Help came. Drive on carefully.",4.0)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera): return
