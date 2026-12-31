@@ -1,4 +1,6 @@
-# Notes for joining v0.7-before-realism with v0.7-routes-and-missions
+# Notes from the join
+
+v0.7-off-road, v0.7-cargo and v0.7-routes-and-missions are all joined into v0.7-before-realism (2026-12-31). Nothing is left to join. Kept because it explains which lines of main.gd belong to which rule.
 
 Rules live in `scripts/trip_rules.gd` and `scripts/economy.gd`. These main.gd lines belong to them:
 
@@ -13,9 +15,7 @@ For created jobs: a fast job carries `"fast": true` and, if wanted, `"time_limit
 last argument of `economy.reward_breakdown()` so the late rule sees it. `TripRules.time_text(job, elapsed)`
 gives the clock for the driving screen ("" when the job has no limit). The driving screen shows it.
 
-## State of v0.7-routes-and-missions
-
-v0.7-before-realism at 3743048 is joined into this branch, so the final join is a fast-forward.
+## Good to know
 
 - Run `tools/get_private_models.sh` before a build, or animals are missing (docs/ASSET_LICENSES.md).
 - `traffic.still` holds things that stand on a road (broken-down truck, barrier); traffic drives round
@@ -23,3 +23,9 @@ v0.7-before-realism at 3743048 is joined into this branch, so the final join is 
 - `truck.knock` and `truck.rubbing` feed the hit and scrape sounds; main.gd sets `knock` back.
 - `economy.garage()` leaves out trucks that a hired driver uses; `garage(true)` lists all.
 - Test arrays with one entry per truck: use `economy.own(n)`, there are eight trucks now.
+- `_trip_weather(region)` in main.gd asks `WeatherManager.mission_weather()`; the answer depends only on
+  the trip's id, region, difficulty and hour, so a loaded trip gets the same weather. Tests that need dry
+  roads set `weather_manager.always = 0`.
+- `_can_turn_round()`, `_turn_round()`, `_step_turn()` make the TURN ROUND button. Traffic is asked first
+  with `traffic.turn_asked` and `room_to_turn()`; oncoming vehicles wait up to 6 s for the truck.
+- `_recover()` puts the truck in its own lane and calls `traffic.make_room()`.

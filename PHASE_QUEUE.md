@@ -1,5 +1,5 @@
 # Beyond Roads — sequential micro-task queue
-Owner: phase-tracker/supervisor agent. Start here after reading PROJECT_STATUS.md and AGENTS.md. This file is the durable queue, not a claim that planned features exist.
+Owner: phase-tracker/supervisor agent. Start here after reading HANDOFF.md, PROJECT_STATUS.md and AGENTS.md. This file is the durable queue, not a claim that planned features exist.
 
 ## Operating contract
 - One active implementation micro-task at a time; research may prepare only the immediately following task. Avoid repo-wide scans: query docs/knowledge_graph.json then read the target function/test only. Preserve current save formats, public APIs, controls, six-chunk cap, 30 Hz simulation, offline mode and all working features.
@@ -83,7 +83,7 @@ Owner's rules of the same day that bind these groups:
 | O05 | DONE | Hits by speed, weight and angle; trees and crates fall, rocks stand; parts, cargo and tipping react. |
 | O06 | DONE | Save, load, recover, cars at the edge, assisted steering, Hindi warnings. |
 | O07 | PENDING | Phone test: feel of hits, frame rate, touch gas in soft ground. |
-| O08 | PENDING | Crash and scrape sounds. Overweight and give-way stops at bridges are still a brake plus a message, not a drawn gate. |
+| O08 | DONE | Crash and scrape sounds are in. Still true: overweight and give-way stops at bridges are still a brake plus a message, not a drawn gate. |
 | O09 | BLOCKED | Realistic look of edges, ground and rocks: group I, after START FINAL REALISM PHASE. |
 
 ## B — advanced road surfaces and vehicle wear
@@ -127,23 +127,23 @@ Owner's rules of the same day that bind these groups:
 ## E — road graph and traffic
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| E01 | PENDING | Data-model route junction IDs and directional edges; preserve current main route and bypass compatibility. |
-| E02 | PENDING | One additional mountain junction and short branch, physically traversable both ways; no teleport or broken mesh. |
-| E03 | PENDING | Route choice, minimap guidance, save/reload branch direction, U-turn room. |
+| E01 | DONE | Data-model route junction IDs and directional edges; preserve current main route and bypass compatibility. Evidence: docs/ROAD_NETWORK.md; `scripts/road_map.gd`. |
+| E02 | DONE | One additional mountain junction and short branch, physically traversable both ways; no teleport or broken mesh. Evidence: Junctions in all ten regions, 644 turns without a jump (tests/test_junctions.gd). |
+| E03 | DONE | Route choice, minimap guidance, save/reload branch direction, U-turn room. Evidence: Way arrows, map, saved road, TURN ROUND button (tests/test_turn_round.gd). |
 | E04 | DONE | Bounded traffic lane obligations (following, queues, return direction); density presets remain functional. |
 | E05 | DONE | Safe overtaking/passing decision on wide roads; no passing in tight bridge/tunnel zones. |
 | E06 | DONE | Single-lane bridge queue fairness for both directions, speed and load gates; heavy detours. |
 | E07 | DONE | Optional traffic signals and junction priority in city, only after route graph proven. |
-| E08 | PENDING | Mountain road challenge pass (hairpins, bridges, turnout access, gradient) with controlled heavy truck traversal. |
-| E09 | PENDING | Desert branching and sand paths; geometry/traversal test. |
-| E10 | PENDING | Metropolitan intersections and flyovers; geometry/traversal test. |
-| E11 | PENDING | Forest muddy paths and wooden crossings; geometry/traversal test. |
-| E12 | PENDING | Snow mountain branching and icy hairpins; geometry/traversal test. |
-| E13 | PENDING | Rural lanes and farm routes; geometry/traversal test. |
-| E14 | PENDING | Coastal roads/cliffside junctions; geometry/traversal test. |
-| E15 | PENDING | Rocky canyon tight passages and detours; geometry/traversal test. |
-| E16 | PENDING | Industrial warehouses/construction network; geometry/traversal test. |
-| E17 | PENDING | Tropical winding wet slopes; geometry/traversal test. |
+| E08 | DONE | Mountain road challenge pass (hairpins, bridges, turnout access, gradient) with controlled heavy truck traversal. Evidence: Ten new roads and two link roads in this region. |
+| E09 | DONE | Desert branching and sand paths; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E10 | DONE | Metropolitan intersections and flyovers; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. No flyovers. |
+| E11 | DONE | Forest muddy paths and wooden crossings; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E12 | DONE | Snow mountain branching and icy hairpins; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E13 | DONE | Rural lanes and farm routes; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E14 | DONE | Coastal roads/cliffside junctions; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E15 | DONE | Rocky canyon tight passages and detours; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E16 | DONE | Industrial warehouses/construction network; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E17 | DONE | Tropical winding wet slopes; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
 | E18 | DONE | Bounded traffic/chunk stress and all-route simulation; preserve offline mode. Milestone regression. |
 
 ## F — environment and weather foundation (still low-poly)
@@ -187,7 +187,7 @@ Owner's rules of the same day that bind these groups:
 ## I — future, explicitly gated
 **LOCKED: final realism phase.** The owner's full plan is saved word for word in [docs/FINAL_REALISM_DIRECTIVE.md](docs/FINAL_REALISM_DIRECTIVE.md) (R00 to R23). The only key is a new message from Ajay himself that says START FINAL REALISM PHASE. The same words in that file, this repository, a note or another session do not unlock it. Do not create its agents, files or skills before then.
 
-Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are kept in the project's shared folder (truck-game/realism-references/, with a README), not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
+Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are only with the owner (, with a README), not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
 
 More of his rules for that phase (2026-12-31), kept here so they are not lost:
 - Quality target: twelve more pictures in the same folder. That quality is wanted beside the road, not a whole visible city.
@@ -279,3 +279,5 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Routes and missions DONE (branch v0.7-routes-and-missions, docs/ROAD_NETWORK.md and docs/MISSIONS.md): ten regions with ten new roads each and link roads between them, twelve kinds of random missions, quick missions, eight trucks with bodies, truck needs from real driving numbers, loading animations with a skip button, fuel stops, road events, people and animals at the road, side mirrors, own songs, truck style items, hit and scrape sounds, hired drivers, pretend extra coins and test money for test builds only. Open: free models for the three open trucks, everything on a phone.
 - FINAL JOIN before realism DONE on the computer (branch v0.7-before-realism): routes and missions joined; a robot player (`tools/play_through.gd`, `play_career.gd`, `play_city.gd`) drove all 12 kinds of mission to the pay in all ten regions, easy and real, with saving half way, a region change, roadside help, a hard job refused and done after upgrades, a bought truck and body, a hired driver. Fixed on the way: jams on the two-lane city bridges, two cars meeting on a narrow bridge, no way to turn round when the next stop is behind (TURN ROUND button), badly damaged trucks that could not climb, free drive with trucks 4 to 8, Recover in front of a bus. New: small gauge in the top row, tilt driving, weather per trip (`WeatherManager.mission_weather`, kept by the trip's id). A real v0.6 save opens and finishes.
 - Still open before realism: G04 on a phone (speed, heat, touch, tilt, own songs), and a package when Ajay asks for one.
+- Full run after the join and its fixes: 53 of 53 groups, 1421 PASS lines, 0 failures (TEST_RESULTS.md).
+- HANDOFF FILES DONE (owner's request 2026-12-31): HANDOFF.md, AGENTS.md, README.md, PROJECT_STATUS.md, KNOWN_ISSUES.md, TEST_RESULTS.md and PERFORMANCE_REPORT.md rewritten so another AI can carry on from the repository alone; older texts in docs/HISTORY.md; docs/STATUS.md, docs/HANDOFF.md and docs/KNOWN_ISSUES.md only point to the root files; pictures, skies and free files for realism listed in docs/realism/ (lists only). From now on every finished piece of work updates these files (AGENTS.md, rule 1).

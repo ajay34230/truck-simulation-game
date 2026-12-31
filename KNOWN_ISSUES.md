@@ -1,11 +1,38 @@
-# v0.7 cargo limits
+# Known issues and limits
+
+Brought up to date: 2026-12-31, branch `v0.7-before-realism`. This is the only list. The notes below the line are older and still true.
+
+## Not tried on a phone (nothing of v0.7 was)
+
+- Speed, heat, memory, battery, touch, sound, controller. Every number in this repository comes from a computer.
+- **Tilt driving** was tried on a pretend phone only. Whether a given phone hands over the gravity sensor and the gyroscope, and how it feels, is unknown. The settings and the Centre button are there to correct it.
+- **Own songs:** the phone's file window, and whether its music app keeps playing beside the game.
+- **The app package:** none was built from v0.7. The build script switches test money and pretend adverts off for a public build; that was checked with a stand-in for Godot, not with a real package. 64-bit only takes effect with the next build.
+- Hindi was not read by a native reader.
+
+## Faults and gaps we know
+
+- After a hard push two traffic vehicles can stand inside each other until they drive on. Recover clears them away.
+- The three open trucks (Trail Pickup, Cargo 4x2, Summit Hauler) and the cabin are still simple shapes made by code. The owner agreed that they wait for realism.
+- A few goods, houses, trees and rocks are plain shapes made by code, for the same reason.
+- The city has crossings and signals but no flyovers.
+- Overweight and give-way stops at bridges are a brake and a message, not a drawn gate.
+- No animals cross the road in a copy of the public repository: their files are kept out (HANDOFF.md, part 6).
+- Each app build is signed with a temporary key, so a new test app starts without the old progress.
+- Hills away from the road are rough: the land between roads is drawn in 20 m steps.
+
+---
+
+# Older notes, still true
+
+## Cargo limits
 - Holding, loosening, soaking and liquid values are game estimates, not measured on a truck. The load moves as one block; bed rails do not add holding force.
 - A crash damages cargo but does not slide it. Liquid does not push the truck forward or back, it only moves weight.
 - Phone feel, button timing and Hindi wording are untested.
 
-# v0.6 limits
+## v0.6 limits
 
-- v0.7 off-road: not tried on a phone. No crash sound yet. The stops for overweight trucks and for giving way at one-lane bridges are a brake and a message, not a drawn gate. Tree crowns do not block the camera. A fallen tree is no longer solid. On-screen gas is on or off, so in soft ground the driver taps it.
+- v0.7 off-road: not tried on a phone. The stops for overweight trucks and for giving way at one-lane bridges are a brake and a message, not a drawn gate. Tree crowns do not block the camera. A fallen tree is no longer solid. On-screen gas is on or off, so in soft ground the driver taps it.
 - All vehicle values are game estimates, not a real truck. Rear pairs and tandems count as one wheel; no anti-roll bar.
 - Phone frame rate, memory, touch feel, tilt, controller and sound are untested. Hindi needs a native reader. 3D road signs stay English.
 - Potholes at the posted 18 km/h can shake the suspension as much as slightly faster crossings, because of its natural rhythm; damage still falls with speed.
@@ -13,24 +40,8 @@
 - How fast each graphics level runs on a phone is not measured.
 - Each build is signed with a temporary key and has its own app ID, so v0.6 installs beside v0.5 and starts with new progress.
 
-# v0.6 interim limits
-- Quasi-static contact groups, estimated CG/drive layout/load sensitivity, and ideal brake allocation are not measured axle dynamics, wheel slip ratios or physical ABS. A06 lock/grip saturation is telemetry; handbrake and rollover model still legacy.
-- A07 gearbox helper is isolated and tested, not integrated; A08 is next. Per-wheel suspension, actual collision refinement and real Android measurements remain pending. No realistic graphics or new APK in this checkpoint.
+## The way the truck is simulated
 
-
-# v0.5 explicit limitations
-- Camera clearance uses five ray samples rather than a swept sphere; clips may still occur on isolated tiny edges, while repositioning/streaming, or in cabin near-plane views. FPP mount and mirrors remain unchanged and require physical QA.
-- U-turn pads are designated at safe route sections, not full open-world driving; route-coordinate solver and approximate traffic overlap are retained. Manual steering requires driver input on bends; road/bridge governors still enforce safety limits. Return-direction detours are selected at their approach junction; full reverse-route delivery scenarios are not yet calibrated.
-- Original HUD icons, pedal feel, wheel animation and landscape safe-area layout need phone visual review; headless touch tests cannot judge appearance.
-- The v0.5 separate Android application ID preserves earlier trial apps but cannot automatically transfer their private saves. Same-version save schema remains compatible. No claim of device performance.
-
-
-# Known issues and explicit scope limits
-- Route-coordinate vehicle solver remains an approximation; no calibrated real-truck model, articulated trailer, proper wheel contact solver, full free-roam collision bodies or rigid-body cargo field.
-- Road hazard strips show deterministic locations; physical response is analytic, not individual mesh collider deformation.
-- Cargo loss uses a compact packet ledger and pooled visual crate proxies; recovery requires stopping nearby. Simple worker proxies and representative loading motion exist; item-specific equipment/worker animations and staged unloading are not fully implemented.
-- Lighting and weather use low-cost procedural artwork, not true sampled HDRI, volumetric clouds, genuine reflection captures, physically accurate haze distortion, wipers or accumulation.
-- Near/mid mountain LOD changes happen at chunk-batch distance. Visual LOD transitions need real-device review.
-- The other nine region visual identities remain at v0.3 low-poly level; weather and physical systems are shared, but individual HD imagery passes remain approval-gated.
-- Android phone FPS/RAM, mirror and weather rendering, audio and multitouch require testing.
-- Independent trial application ID may preserve old app installations, but app-private v0.3 progress is not automatically transferred. Existing save schema handling must remain backward compatible.
+- The truck moves along road coordinates with measured forces. It is not a free rigid body, there is no articulated trailer, and no value is calibrated against a real truck (docs/A11_SOLVER_COMPARISON.md says why this was kept).
+- The camera keeps clear of the ground with five rays; a tiny edge can still clip.
+- Weather is drawn cheaply: no reflections, wipers, drops on the glass or lying water and snow. These belong to realism.

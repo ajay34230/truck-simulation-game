@@ -40,7 +40,8 @@ A car needs `road` beside its metres. Use `world.road(road).pose(s)`, `.edge_lim
 `.total_length`, `.in_junction(s)` and `.mouths` (`{"s","side","other","tail"}`: road `other`
 joins here with its start, or with its end if `tail`). To turn off, continue on road `other` at
 metres 13 (or length - 13). Bridges with a weight limit exist only on road 0.
-Until cars have a road of their own, `traffic.gd` keeps them on the road the truck is on.
+`traffic.gd` gives every vehicle its road in `roads[i]` (docs/TRAFFIC.md). Two-lane bridges are driven in
+two lanes; on a one-lane bridge whoever is on it goes first.
 
 ## For stops and saves
 
@@ -76,4 +77,4 @@ triangles end after 140 to 230 m (`SceneKit.flush()`).
 ## Limits
 
 Heights and hills are game estimates. A region's land grid is 20 m, so nothing finer than that
-exists away from the roads. Not measured on a phone yet; see `docs/PHASE_QUEUE.md` for times.
+exists away from the roads. Not measured on a phone yet; see PERFORMANCE_REPORT.md for times.

@@ -25,6 +25,19 @@ needed `fast, time_limit_s` (time limit), `climb_kmh, stop_m` (mountain load), `
 steepest part, stopping distance downhill and trip time. A job for later is made for one or two
 levels more engine and brakes than the best truck has now.
 
+## Weather and hour of a trip
+
+`WeatherManager.mission_weather(journey_id, region, difficulty, hour, fast)` picks from `SKIES`, 3 to 6
+kinds a region, some only at certain hours. The kinds in `SEVERE` are kept away from easy and fast jobs.
+The hour comes from `TripRules.time_of_day(journey_id)`. Both follow from the trip's id, so saving and
+loading changes neither (`tests/test_weather.gd`).
+
+## When the next stop lies behind
+
+`trip_guide.behind(heading)` notices it, and once the truck stands still the action button shows
+TURN ROUND. The truck is put facing the other way in its own lane; oncoming traffic is asked to wait first
+(`tests/test_turn_round.gd`).
+
 ## Money (tools/measure_economy.gd: always the best offer, no extra coins, no hired drivers)
 
 About 1,900 coins and 17 minutes a trip. New trucks in order of buying:
@@ -62,7 +75,7 @@ in the busy city with automatic graphics on. They are slow; the test suites stay
 ## Models that code still builds
 
 The three open trucks (Trail Pickup, Cargo 4x2, Summit Hauler), the cabin seen from inside, the
-the hose at pumps and dairies, a few kinds of goods without a free model
+hose at pumps and dairies, a few kinds of goods without a free model
 (tarpaulin, straps, pipes), the houses, trees and rocks of the plain land, road boards, bridge
 signs and the region gate. Everything else is a free model.
 

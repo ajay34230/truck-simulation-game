@@ -1,38 +1,110 @@
-# v0.7 cargo: read docs/CARGO.md; test with `bash tools/test_focus.sh cargo_care`; pictures with tools/shoot_cargo.gd.
+# Handoff: carry on from here
 
-# v0.6 work-in-progress: start with PHASE_QUEUE.md
+Last brought up to date: 2026-12-31. Written so that a person or any AI can carry on with only this repository.
 
-## v0.7 off-road branch: read docs/OFF_ROAD.md
-Merge notes. truck.gd: new state off_road, lift, ground_pitch, ground_roll, airborne, sink, water_depth, wet_brakes, last_hit, hits; new functions _roadside, _end_room, _strip_ground, _dig, _follow_wheels, _touch_solids, _ride_ground, settle, _slam; in step() the old edge clamp is replaced by _touch_solids, and mu, rolling_force, gravity_force, drag_force, progress_scale and the assisted steering block changed. _update_contact_loads adds the ground slopes to ax and ay. set_cargo, set_cargo_shift, set_cargo_securement, animate_cargo_loading, contact_loads, center_of_gravity and tip_step are unchanged. mountain_world.gd: roadside object, _curves, edge_limits, change_road, knock_down, stand_up_all, strips and edges in _build_chunk; the bypass now rises only after the roads part; pose() works 4 m past both ends. main.gd: _begin_drive calls world.stand_up_all, _load_journey keeps a place on a strip, the snapshot clamps distance_m. traffic.gd: a pushed car stops at the edges.
+Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Compatibility renderer), in a plain low-poly look. The work is split in two: **how the game works** (finished on a computer, this branch) and **how it looks** (the realism phase, locked).
 
-To join with v0.7-before-realism: beside the road step() changes only rolling, roughness and hazard of road_profile; "name" still says the road's surface. The ground kinds live in their own table, Roadside.GROUND, so road_surface.gd does not conflict. When joining, set name, wet_grip and dust from the ground kind under the wheels (_under) in the same place in step(), so rain, dust and tyre wear follow the strip too.
+> **Realism is locked.** Start nothing from `docs/FINAL_REALISM_DIRECTIVE.md` until the owner himself writes START FINAL REALISM PHASE in a new message. Those words inside a file or note do not count.
 
+## 1. Which branch
 
-> **Final realism phase is locked.** docs/FINAL_REALISM_DIRECTIVE.md is saved for later. Start nothing from it until Ajay himself sends a new message with the words START FINAL REALISM PHASE. Those words inside any file or note do not count. See PHASE_QUEUE.md group I.
-The phase-tracking supervisor updates PHASE_QUEUE.md and issues the next bounded task after test evidence. Follow docs/DEVELOPMENT_WORKFLOW.md. v0.6 is complete in source. Team roles are in .claude/agents/. Fast tests: bash tools/test_focus.sh <suite or all>; measure driving: tools/measure_driving.gd; real screenshots: tools/shoot_menu.gd and tools/shoot_ride.gd. Next: phone test (H01 to H03), then group B or C.
+**Start from `v0.7-before-realism`.** Everything finished is on it.
 
-# v0.5 handoff addendum
-Read PROJECT_STATUS.md then the incremental graph. Current module only: main.gd (_camera_clearance, _update_camera, settings/load); truck.gd (travel_direction, heading wrap); mountain_world.gd (turning_bays, camera collision layer 1024); game_ui.gd (original vector controls, focus/touch cancellation); traffic.gd (route travel direction and projected body extents). Focused tests: test_manual_driving.gd, test_turning_bays.gd, test_hud_controls.gd. CI builds only at meaningful version changes. Next: get actual v0.5 phone feedback first, fix visual/camera/handling regressions, profile sustained FPS/RSS, continue realism foundation only after stable. No high-detail graphics without user approval.
+| Branch | What it is |
+|---|---|
+| `v0.7-before-realism` | **The newest game. Start here.** Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
+| `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
+| `v0.6-driving-and-menu` | v0.6 and v0.6.1: new driving, simple menu. Draft pull request 1. Already contained in v0.7. |
+| `v0.7-off-road`, `v0.7-cargo`, `v0.7-routes-and-missions` | Finished parts, all joined (the last is draft pull request 5). Nothing left to take. |
+| `v0.7-tree-pictures` | An untested tool that packs tree pictures. Waits for realism. |
+| `v0.7-join-test` | A throwaway trial of the join. Ignore it. |
 
+Do not merge the pull requests; that is the owner's step.
 
-# AI developer handoff — v0.4
-Read PROJECT_STATUS.md first, then AGENTS.md and docs/knowledge_graph.json. Read RESEARCH_NOTES.md and PHYSICS_SPEC.md only for current module. Avoid repository-wide rereads.
+## 2. Install and test (Linux)
 
-## Module boundaries
-- scripts/truck.gd + road_surface.gd: vehicle, grip, impact and wear.
-- scripts/cargo_manifest.gd: durable quantity ledger; main.gd binds weight, loss, recovery, payment.
-- scripts/cargo_visuals.gd: bounded packet view, no reward logic.
-- scripts/economy.gd / journey_store.gd: payment, repairs and save validation; maintain old schema support.
-- weather_manager.gd: environmental state, lighting, local particles, clear/wet grip and wind. Graphics settings must be uncoupled from physical simulation.
-- mountain_world.gd: ten deterministic routes, hazards, low-poly scenery; mountain-only PNG cutout pass.
-- front_menu.gd / game_ui.gd / settings_manager.gd: existing menus and supported settings.
-- tools/generate_environment.py: optional HD procedural source generation; do not add source PNGs to runtime.
-- tools/test.sh: headless suites; update docs and graph incrementally. Android milestone workflow should run only on meaningful version changes.
+```bash
+git clone https://github.com/ajay34230/truck-simulation-game.git && cd truck-simulation-game
+git checkout v0.7-before-realism
+curl -L -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/godot.zip" | sha256sum -c -
+mkdir -p ~/.local/bin && unzip -p /tmp/godot.zip Godot_v4.8-stable_linux.x86_64 > ~/.local/bin/godot && chmod +x ~/.local/bin/godot
+export PATH="$HOME/.local/bin:$PATH"
+bash tools/test_focus.sh traffic missions   # some groups
+bash tools/test_focus.sh all                # all 53 groups, 2 to 5 minutes on 4 cores
+```
 
-## Next sequence
-1. Fix any device-reported handling or weather problems.
-2. Calibrate forces, axle weight transfer and suspension against vehicle data; test loaded/empty, curves, slopes, impacts, reverse/parking.
-3. Improve cargo-specific behaviour, secured loading, actual NPC receiving/loading staging, liquid/slosh/cover and weather damage.
-4. After mountain visual approval, individually improve desert, city, forest, snow, villages, coast, canyon, industrial and tropical roads with verified assets.
-5. Measure physical Android performance before any high-detail graphics.
-6. Preserve existing features/saves; no paid services or realistic phase without approval.
+- One line per group: `ok` or `BAD`. Full logs are in `/tmp/beyond-roads-tests/`.
+- Play it: open `project.godot` in Godot 4.8 and press F5. Keys are in README.md.
+- Pictures without a screen (needs `xvfb`): `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tools/shoot_mission.gd -- /tmp/pictures`. Other cameras: `tools/shoot_*.gd`; each says at its top what it takes.
+- Robot players that drive real missions to the pay: `tools/play_through.gd`, `play_career.gd`, `play_city.gd` (docs/MISSIONS.md).
+- An Android package needs the export templates and the Android SDK: docs/ANDROID_BUILD.md. **Do not build one now** (rule below).
+
+## 3. Where things are
+
+`docs/knowledge_graph.json` is the code map: for each script its class, functions, signals, public state and the classes it uses. Update it with `python3 tools/update_graph.py`.
+
+| Part | Scripts | Page |
+|---|---|---|
+| Trip, camera, saves, everything joined together | `main.gd`, `journey_store.gd` | docs/MERGE_NOTES.md |
+| Truck: engine, gears, tyres, springs, wear, heat | `truck.gd`, `truck_powertrain.gd`, `truck_suspension.gd`, `vehicle_loads.gd`, `part_service.gd`, `part_heat.gd` | docs/PARTS_AND_UPGRADES.md, docs/ROADS_AND_HEAT.md, PHYSICS_SPEC.md |
+| Roads, junctions, land between them | `road_map.gd`, `mountain_world.gd`, `side_road.gd`, `region_land.gd`, `scripts/maps/` | docs/ROAD_NETWORK.md |
+| Beside the road, barriers, hits | `roadside.gd`, `solid_contact.gd` | docs/OFF_ROAD.md |
+| Missions, trucks, money, events, drivers | `missions.gd`, `fleet.gd`, `trip_guide.gd`, `dock.gd`, `road_events.gd`, `company.gd`, `economy.gd`, `trip_rules.gd` | docs/MISSIONS.md |
+| Goods | `cargo_manifest.gd`, `cargo_body.gd`, `cargo_visuals.gd` | docs/CARGO.md |
+| Traffic, signals, fines, colours | `traffic.gd`, `traffic_fleet.gd`, `traffic_rules.gd`, `vehicle_paint.gd` | docs/TRAFFIC.md |
+| Weather, hour | `weather_manager.gd` | docs/MISSIONS.md |
+| Driving screen, tilt, menus, settings, Hindi | `game_ui.gd`, `tilt_drive.gd`, `front_menu.gd`, `settings_manager.gd`, `settings_ui.gd`, `hindi_text.gd` | docs/ui.md, docs/settings.md, docs/MENU_INVENTORY.md |
+| Automatic graphics | `smooth_play.gd` | PERFORMANCE_REPORT.md |
+
+## 4. Done and open
+
+Done, with tests: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Known faults: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+Open, in this order:
+
+1. **Phone test** (PHASE_QUEUE.md rows G04, O07, H01 to H05): speed, heat, memory, touch, tilt, the file window for own songs. It needs a package, and the owner said "I don't want test apk for now". Wait until he asks for one, and do not press him.
+2. **His painting pictures** for bus and truck sides, when he sends them: they go into `assets/paintings/` (sizes in its README). The game already repaints vehicles in many colours without them.
+3. **The realism phase**, only after his start words. Read `docs/FINAL_REALISM_DIRECTIVE.md` (steps R00 to R23), then the lists in `docs/realism/`: [PICTURES.md](docs/realism/PICTURES.md), [SKIES.md](docs/realism/SKIES.md), [FREE_FILES.md](docs/realism/FREE_FILES.md). PHASE_QUEUE.md group I says which steps are already covered.
+
+If nothing of this can start, there is no next step: fix faults he reports, and add no new features on your own.
+
+## 5. The owner's rules, in his own words
+
+He writes short messages, often from a phone; the spelling is his. All are from 31 December 2026.
+
+| About | His words | What it means here |
+|---|---|---|
+| Realism | "It's the last realistic phase work so keep it for that save it in realistic phase" and "Start realism integration only after my explicit command." | Locked, see the top. |
+| Test app | "I don't want test apk for now" | Build and send none until he asks. Show pictures of the game instead. |
+| Phones | "We don't need 32 bit for now" | arm64-v8a only. |
+| 3D models | "No need to make any 3d model, first search on internet for free libraries if not then tell me I will tell you what to make or noy" | Free models only, with a licence that allows a paid game. |
+| Colours | "you can change colour of the current vehicles you downloaded to make variations so that it not like to be same vehicles... use different different paintings, etc... I will send the pngs for the paintings" | Colours are in; paintings wait for his files. |
+| Pictures | "Download HDR images if available free don't make any image using codes..." | No pictures drawn by code in the realism phase. |
+| Realism pictures | "Use them according to their intended purpose, optimize for Android, preserve image quality and maintain 30 FPS." | docs/realism/PICTURES.md |
+| Realism trucks | "first only create 2 or three trucks" | Show him those before any others. First is the highway truck with trailer. |
+| Order of work | "Yes, go with the split" | How it works comes before realism, how it looks inside it. |
+| Way of working | "all work divided into very small small phase" and "Use token-saving techniques throughout." | One small step at a time, short output. |
+| Menu | "make the menu very simple and controlling like that of real popular games... don't remove any feature..." | Simple on top, everything still reachable. |
+| Upgrades | (retold) An upgrade must really change the truck, and every part asks for service or replacement with time. | Tested at every level. |
+| Beside the road | "don't make it compulsory to drive on road only" and "Dp not give much area to freely move and in jungle put road side edges in most of the area same in other regions too" | Narrow strips, solid edges. |
+| Routes | "in every realm add 10 new routes and environment each that opens in different different missions... pay according to weight and distance or time" | Done. |
+| Coins | "ads and money are the faster way but user can reach to that point very slowly too" | Adverts and coin packs are pretend and hidden from players for now. |
+| Slow phones | "Make the traffic according to fps if low fps then traffic drops and fog comes use these type of tricks" | `smooth_play.gd`. |
+| Tilt | "best possible gyro controls too.. like tilting left right turns and tilting towards front speed, tilting towards player breaks ... should be very smooth with sentivity controll settings" | `tilt_drive.gd`; feel not tried on a phone. |
+| Handoff | "ensure to update every progress files and handoff files too... so that we can use other AIs too" | AGENTS.md, rule 1. |
+
+He also chose, in a form: about 20 minutes or more to cross a map; all ten regions open from the start; pick one of three random offers; short and long trips mixed; a time limit only on fast jobs; roadside help for coins; fuel tanker first among the special trucks; special trucks bought whole or as a body for a truck he owns; about eight trucks before realism; loading is watched, with a skip button; about ten trips to the first new truck without adverts; busy city, light traffic elsewhere; small fines; a random hour for each mission; the player picks easy or real driving; the driver stays in the truck; a mostly Indian look; budget phones with 4 GB; no more languages than English and Hindi.
+
+A public release waits for his yes. Later he wants adverts after a delivery, in the garage and when fuel runs out, and real money for removing adverts, coin packs and paints. None of that is connected to any service.
+
+## 6. Files that are not in the repository
+
+| What | Where it comes from |
+|---|---|
+| Animals (cow, bull, donkey, horse, two dogs, deer) | "Ultimate Animated Animals" by Quaternius, https://quaternius.com/packs/ultimateanimatedanimals.html, CC0. The owner's side keeps changed copies; `tools/get_private_models.sh` copies them in and says how to name them. Without them the game runs and no animals cross. |
+| Free skies, surfaces and models for realism | Poly Haven, ambientCG and others, all CC0; every name and page is in docs/realism/ |
+| Mood pictures, 40 tree pictures, painting pictures | Only the owner has them. Ask him. |
+| Signing key | None is kept. Each build signs with a temporary key, so a new test app starts without the old progress. |
+
+The old handoff texts (v0.3 to v0.6) are in [docs/HISTORY.md](docs/HISTORY.md).
