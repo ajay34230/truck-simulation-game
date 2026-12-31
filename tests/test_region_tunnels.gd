@@ -95,6 +95,8 @@ func drive(done: Callable, top: float = 17.0, most: int = 4000) -> bool:
 	for n in most:
 		if done.call(): return true
 		var dir: float = 1.0 if cos(t.heading_error)>0.0 else -1.0; var bend: float = wrapf(t.heading_error-(0.0 if dir>0.0 else PI),-PI,PI)
+		var way: Vector3 = t.road_world().pose(t.distance_m).forward; var on: Vector3 = t.road_world().pose(t.distance_m+dir*12.0).forward
+		bend -= Vector2(way.x,way.z).angle_to(Vector2(on.x,on.z)) # looks 12 m ahead, like any driver
 		main.ui.steering = clampf((-dir*2.0-t.lateral_m)*dir*0.12-bend*2.2,-1.0,1.0); main.ui.throttle = 0.9 if t.speed_mps<top else 0.0; main.ui.brake = 0.0
 		for i in main.traffic.active_count: # keeps its distance
 			var gap: float = (main.traffic.positions[i]-t.distance_m)*dir
@@ -106,7 +108,8 @@ func drive(done: Callable, top: float = 17.0, most: int = 4000) -> bool:
 		for i in main.traffic.active_count: if main.traffic.waiting[i]<=0.0 and main.traffic.actors[i].visible: car = i
 		var car_was: Vector3 = from.affine_inverse()*main.traffic.actors[car].global_position if car>=0 else Vector3.ZERO
 		var began: int = Time.get_ticks_usec()
-		main._physics_process(DT)
+		var knocks: int = t.hits; main._physics_process(DT)
+		if t.hits>knocks: print("INFO touched the ",t.last_hit.kind," in region ",main.world.region_id,", ",int(main.tunnels.depth())," m in, at ",int(v*3.6)," km/h, lateral ",snappedf(t.lateral_m,0.1))
 		if main.world!=old_world:
 			# The step moved the truck by a stride; everything else keeps its place round it.
 			slowest = maxf(slowest,float(Time.get_ticks_usec()-began)/1000.0)
@@ -130,7 +133,7 @@ func _ring() -> void:
 		check(inside and u>Tunnel.HIDDEN and Tunnel.LENGTH-u>Tunnel.HIDDEN-1.0 and worst.jump<0.1 and worst.car<0.1 and worst.speed<0.3 and float(worst.off)<0.3,"region %d changes into %d out of sight, %d m in, and nothing jumps %s"%[r,to,int(Tunnel.LENGTH-u),str(worst)])
 		var one: bool = (not RoadMap._made.has(r) or RoadMap._made[r]._lines.is_empty()) and not RegionLand._made.has(r) and main.get_children().filter(func(c: Node) -> bool: return c is MountainWorld and not c.is_queued_for_deletion()).size()==1
 		var out: bool = await drive(func() -> bool: return main.tunnels.depth()<-30.0)
-		check(one and out and t.speed_mps>5.0 and t.damage<=float(before[0])+0.5 and t.fuel<=fuel and not main.world._others[int(t.road_id)]._active_chunks.is_empty() and main.tunnels.outside,"it drives out into region %d at %.0f km/h, and region %d is gone from memory %s"%[to,t.speed_mps*3.6,r,"" if one and t.speed_mps>8.0 else str([one,t.damage,RoadMap._made.keys(),RegionLand._made.keys()])])
+		check(one and out and t.speed_mps>5.0 and t.damage<=float(before[0])+0.5 and t.fuel<=fuel and not main.world._others[int(t.road_id)]._active_chunks.is_empty() and main.tunnels.outside,"it drives out into region %d at %.0f km/h, and region %d is gone from memory %s"%[to,t.speed_mps*3.6,r,"" if one and t.speed_mps>8.0 and t.damage<0.6 else str([one,t.damage,t.last_hit,t.hits,RoadMap._made.keys(),RegionLand._made.keys()])])
 		if not main.journeys.validate_snapshot(main._snapshot()).size()>0: check(false,"a trip in region %d can be saved"%to)
 
 func about_turn() -> void:

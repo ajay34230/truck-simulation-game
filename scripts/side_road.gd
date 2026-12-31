@@ -51,7 +51,7 @@ func _ensure_route() -> void:
 		# A lay-by in front of the tunnel, and a bay to turn round in its middle.
 		var mouth: float = info.portal; var mid: float = mouth+Tunnel.LENGTH*0.5
 		_tunnel = Vector2(mouth,total_length)
-		_turning_bays.append({"id":_turning_bays.size()+1,"center":mouth-85.0,"start":mouth-140.0,"end":mouth-30.0,"flat_start":mouth-110.0,"flat_end":mouth-60.0,"width":TURN_BAY_WIDTH,"heading":0.0})
+		_turning_bays.append({"id":_turning_bays.size()+1,"center":mouth-85.0,"start":mouth-140.0,"end":mouth-20.0,"flat_start":mouth-110.0,"flat_end":mouth-65.0,"width":TURN_BAY_WIDTH,"heading":0.0})
 		_turning_bays.append({"id":_turning_bays.size()+1,"center":mid,"start":mid-Tunnel.BAY_END,"end":mid+Tunnel.BAY_END,"flat_start":mid-Tunnel.BAY_FLAT,"flat_end":mid+Tunnel.BAY_FLAT,"width":Tunnel.BAY*2.0,"heading":0.0})
 	if float(info.bridge)>0.0:
 		_bridge = {"id":0,"start":float(info.bridge)-15.0,"end":float(info.bridge)+15.0,"width":float(_region.width),"detour_side":1.0}
@@ -73,9 +73,10 @@ func _add_pad(at: float, reach: float, wide: float) -> void:
 func _road_width(s: float) -> float:
 	if float(info.portal)>0.0 and s>=float(info.portal): return Tunnel.half_width(s-float(info.portal))*2.0
 	var base: float = float(_region.width)+0.35*sin(s/210.0+float(road_id))
+	# The road takes the tunnel's width inside the lay-by, so it never pinches between lay-by and mouth.
+	if float(info.portal)>0.0: base = lerpf(base,Tunnel.HALF*2.0,smoothstep(float(info.portal)-110.0,float(info.portal)-70.0,s))
 	var bay: Dictionary = _turning_bay_at(s)
-	if not bay.is_empty(): base = lerpf(base,float(bay.width),_bay_blend(s,bay))
-	return lerpf(base,Tunnel.HALF*2.0,smoothstep(float(info.portal)-28.0,float(info.portal)-6.0,s)) if float(info.portal)>0.0 else base
+	return base if bay.is_empty() else lerpf(base,float(bay.width),_bay_blend(s,bay))
 
 func _bridge_at(s: float) -> Dictionary:
 	return _bridge if not _bridge.is_empty() and s>=float(_bridge.start) and s<float(_bridge.end) else {}
