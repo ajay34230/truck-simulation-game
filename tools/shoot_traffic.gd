@@ -21,6 +21,7 @@ func _drive(s: float, kmh: float, seconds: float) -> void:
 	for i in int(seconds*30.0):
 		main.truck.distance_m += kmh/3.6/30.0; main.truck.speed_mps = kmh/3.6; main.truck.lateral_m = main.traffic._lane_at(main.truck.distance_m,1)
 		main.truck._place(main.truck._pose(main.truck.distance_m)); main.traffic.step(1.0/30.0,main.truck,2)
+	for i in 30: main.truck.speed_mps = kmh/3.6; main.truck.step(1.0/30.0,0.4,0.0,0.0,false) # the gearbox picks its gear
 	main.traffic.events.clear(); main.world.follow(0,main.truck.distance_m,true); main._update_camera(1.0,true)
 	for i in 6: await process_frame
 func _run() -> void:
