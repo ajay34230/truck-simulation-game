@@ -25,6 +25,8 @@ var _next_reverse_ms: int = 0
 var _mirror_cursor: int = 0
 var _headless: bool = false
 var _dash_text: String = ""
+## Only needed while the driving gauge is hidden in settings.
+var show_dash_text: bool = false
 
 func _ready() -> void:
 	layer = 0
@@ -128,13 +130,13 @@ func _ensure_views(camera: Camera3D) -> void:
 		var panel := _feed(mirrors,_new_view(i,camera),["LEFT","REAR","RIGHT"][i],true,Vector2(134,62))
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reverse_panel = _feed(_canvas,_new_view(3,camera),"REVERSE CAMERA",false,Vector2(182,100))
-	_place(_reverse_panel,0.5,1,0.5,1,-99,-226,99,-126)
+	_place(_reverse_panel,0.5,0,0.5,0,-120,198,120,332)
 	_reverse_panel.hide()
 	var dash := PanelContainer.new()
 	dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dash.add_theme_stylebox_override("panel",_frame())
 	_canvas.add_child(dash)
-	_place(dash,0.5,1,0.5,1,-110,-161,110,-131)
+	_place(dash,0.5,1,0.5,1,-110,-190,110,-158)
 	_dash_label = _label("0 km/h · N · FUEL 100%",12,AMBER)
 	dash.add_child(_dash_label)
 	_canvas.hide()
@@ -283,7 +285,7 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 		_next_reverse_ms = 0
 	_reversing = reversing
 	_reverse_panel.visible = reversing
-	_dash_label.get_parent().visible = not reversing
+	_dash_label.get_parent().visible = not reversing and show_dash_text
 	if not reversing:
 		_views[3].render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var current_text := "%d km/h   ·   %s   ·   FUEL %d%%" % [roundi(absf(speed_kmh)),gear,roundi(clampf(fuel,0.0,100.0))]

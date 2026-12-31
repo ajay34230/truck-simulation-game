@@ -5,6 +5,10 @@ extends Node3D
 
 const Surface = preload("res://scripts/road_surface.gd")
 const Loads = preload("res://scripts/vehicle_loads.gd")
+const Powertrain = preload("res://scripts/truck_powertrain.gd")
+const Suspension = preload("res://scripts/truck_suspension.gd")
+const Parts = preload("res://scripts/part_service.gd")
+const RAIL_HEIGHT: float = 0.62 # m, where a guard rail or kerb pushes on the truck
 const WEAR_COMPONENTS = ["engine","transmission","suspension","tyres","brakes","chassis","steering","bodywork","fuel_system","cargo_platform"]
 const TRUCK_NAMES: Array[String] = ["Trail Pickup", "Cargo 4×2", "Summit Hauler"]
 const SPECS: Array[Dictionary] = [
@@ -52,6 +56,18 @@ var service_brake_forces: Vector2 = Vector2.ZERO # front/rear groups, N
 var brake_grip_limited: bool = false # demand reaches tyre limit; not a measured wheel lock
 var applied_tyre_force: float = 0.0 # signed longitudinal tyre force, N
 var combined_lateral_budget: float = 0.0 # remaining lateral force, N
+var suspension: Suspension.State = Suspension.State.new() # per-wheel travel and loads
+var suspension_params: Dictionary = {}
+var road_contact: float = 1.0 # share of normal grip left while wheels hop, 0..1
+var tip_angle: float = 0.0 # rad, whole truck about its outer wheels; sign as lateral_acceleration
+var _tip_rate: float = 0.0
+var _support_ay: float = 0.0
+var _suspension_key: Vector3 = Vector3(-1,-1,-1)
+var engine_brake_force: float = 0.0 # closed-throttle drag at the driven tyres, N
+var _gear_index: int = 0 # -1 reverse, 0 neutral, 1..6
+var _since_shift: float = 1.0
+var _shift_left: float = 0.0 # seconds of reduced drive remaining in this gear change
+var _torque_build: float = 0.0 # 0..1, smooth throttle response
 var _last_hazard: int = -1
 var _cargo_visual_offset: float = 0.0
 var _cargo_securement: String = "straps"
@@ -65,8 +81,6 @@ var _yaw_rate: float = 0.0
 var _front_steer_angle: float = 0.0
 var _curve_timer: float = 0.0
 var _curve_speed_cap: float = 100.0
-var _lean_velocity: float = 0.0
-var _pitch_velocity: float = 0.0
 var _front_axle_pivots: Array[Node3D] = []
 var _body_material: StandardMaterial3D
 
@@ -121,6 +135,18 @@ func wear_state(data: Dictionary) -> void:
 func add_wear(key: String, amount: float) -> void:
 	if wear_enabled and WEAR_COMPONENTS.has(key): component_wear[key]=clampf(float(component_wear.get(key,0.0))+maxf(0.0,amount),0.0,100.0)
 
+func _care(key: String) -> float:
+	# Upgraded parts wear more slowly.
+	return 1.0/(1.0+Parts.SLOWER_WEAR*_level(key))
+
+func _wear_from_use(metres: float, load: float, load_ratio: float, grade: float, dt: float) -> void:
+	# Ordinary use ages every part a little; crashes and potholes add to it elsewhere.
+	if not wear_enabled or metres<=0.0: return
+	var braking: float=(service_brake_forces.x+service_brake_forces.y)*absf(speed_mps)*dt/float(_spec["mass"])
+	var used: Dictionary=Parts.use_wear(metres,load_ratio,float(road_profile.get("roughness",0.025)),load,rpm/get_redline_rpm(),braking,lateral_acceleration/9.81,grade)
+	used.tyres*=1.0+Parts.UNEVEN_TYRES*float(component_wear.get("suspension",0.0))*0.01
+	for key: String in used: component_wear[key]=minf(100.0,float(component_wear.get(key,0.0))+float(used[key])*_care(key))
+
 func component_health(key: String) -> float:
 	return maxf(0.25,1.0-float(component_wear.get(key,0.0))*0.0075)
 
@@ -141,14 +167,14 @@ func animate_cargo_loading() -> void:
 	tween.tween_property(_cargo_visual,"scale",Vector3.ONE,0.7).set_trans(Tween.TRANS_SINE)
 
 func get_capacity() -> float:
-	return float(_spec["capacity"]) * (1.0 + 0.10 * _level("cargo_capacity", "capacity"))
+	return float(_spec["capacity"]) * (1.0 + Parts.CARGO_ROOM * _level("cargo_capacity", "capacity"))
 
 func get_cab_camera_offset() -> Vector3:
 	# Ahead of the colored body/windscreen for the lightweight cabin placeholder.
 	return Vector3(0.0, 2.15 + float(model_id) * 0.36, -float(_spec["length"]) * 0.5 - 0.06)
 
 func get_max_speed() -> float:
-	return float(_spec["max_speed"]) * (1.0 + 0.035 * _level("engine", "engine_power"))
+	return float(_spec["max_speed"]) * (1.0 + Parts.ENGINE_SPEED * _level("engine", "engine_power"))
 
 func reset_at(s: float) -> void:
 	if not is_instance_valid(_world):
@@ -168,8 +194,6 @@ func reset_at(s: float) -> void:
 	_road_yaw_rate = 0.0
 	_curve_timer = 0.0
 	_curve_speed_cap = 100.0
-	_lean_velocity = 0.0
-	_pitch_velocity = 0.0
 	lateral_m = 0.0
 	speed_mps = 0.0
 	heading_error = 0.0
@@ -177,7 +201,10 @@ func reset_at(s: float) -> void:
 	_steer = 0.0
 	_spin = 0.0
 	_impact_cooldown = 0.5
+	suspension.reset(); road_contact=1.0; tip_angle=0.0; _tip_rate=0.0; _support_ay=0.0; _suspension_key=Vector3(-1,-1,-1)
+	_refresh_suspension()
 	_last_hazard=-1;bump_g=0.0
+	_gear_index=0; _since_shift=1.0; _shift_left=0.0; _torque_build=0.0; engine_brake_force=0.0; rpm=_idle_rpm()
 	_gear_update(0.0)
 	var p: Dictionary = _world.call("pose", distance_m)
 	_previous_forward = Vector3(p["forward"]).normalized()
@@ -196,9 +223,50 @@ func _update_contact_loads(pose_value: Dictionary) -> void:
 	var slope_g: float=normal_g*grade
 	var ax: float=longitudinal_acceleration+slope_g*cos(heading_error)
 	var ay: float=lateral_acceleration-slope_g*sin(heading_error)
+	_support_ay=ay
 	contact_loads=Loads.contacts(get_gross_mass_kg(),float(_spec.base),get_track_width(),center_of_gravity.x,center_of_gravity.y,ax,ay,normal_g)
 	front_axle_load=Loads.front(contact_loads)
 	rear_axle_load=Loads.rear(contact_loads)
+
+func _refresh_suspension() -> void:
+	# Springs depend only on truck, cargo, upgrade and wear, so rebuild on change.
+	var key := Vector3(cargo_kg,_level("suspension"),snappedf(component_health("suspension"),0.02))
+	if key==_suspension_key: return
+	var old: Dictionary=suspension_params
+	suspension_params=Suspension.params_for(model_id,_spec,cargo_kg,key.y,key.z)
+	if suspension.primed and not old.is_empty(): Suspension.rebase(suspension,old,suspension_params)
+	_suspension_key=key
+
+func _step_suspension(prior: float, dt: float) -> void:
+	# Physics only: runs the same on every graphics preset and without a screen.
+	_refresh_suspension()
+	var live: bool=road_sim_enabled
+	Suspension.advance(suspension,prior,distance_m,lateral_m,float(road_profile.get("roughness",0.0)) if live else 0.0,road_profile.get("hazard",{}) if live else {},contact_loads,suspension_params,dt,cos(heading_error))
+	# A wheel that is light for a moment cannot use its full share of grip.
+	var c: Vector4=suspension.contact
+	var kept: float=minf(c.x,contact_loads.x)+minf(c.y,contact_loads.y)+minf(c.z,contact_loads.z)+minf(c.w,contact_loads.w)
+	var share: float=clampf(kept/maxf(1.0,Loads.total(contact_loads)),0.35,1.0)
+	road_contact=lerpf(road_contact,share,minf(1.0,dt*9.0))
+
+func _step_rollover(speed_abs: float, dt: float) -> void:
+	# The inner wheels lift past the tipping limit and drop again if the driver
+	# straightens in time. Assisted driving keeps the truck upright.
+	if steering_assist:
+		tip_angle=0.0; _tip_rate=0.0
+		return
+	var track: float=get_track_width()
+	var drive: float=_support_ay if speed_abs>4.0 else 0.0
+	var tip: Vector2=Loads.tip_step(Vector2(tip_angle,_tip_rate),drive,track,center_of_gravity.y,dt)
+	tip_angle=tip.x; _tip_rate=tip.y
+	if absf(tip_angle)>0.02: road_warning="Tipping • steer straight"
+	elif speed_abs>4.0 and Loads.inner_fraction(contact_loads)<0.13: road_warning="Leaning hard • ease the steering"
+	if absf(tip_angle)>=Loads.tip_point(track,center_of_gravity.y): _overturn(signf(tip_angle))
+
+func _overturn(side: float) -> void:
+	if rolled_over: return
+	rolled_over=true; _roll_direction=side; speed_mps=0.0; tip_angle=0.0; _tip_rate=0.0
+	damage=minf(100.0,damage+14.0); cargo_condition=maxf(0.0,cargo_condition-13.0)
+	add_wear("chassis",12.0); add_wear("bodywork",14.0)
 
 func _pose(s: float) -> Dictionary:
 	if branch_id > 0:
@@ -331,19 +399,32 @@ func apply_collision_impulse(delta_v: Vector2, separation: Vector2, closing_spee
 	speed_mps = clampf(velocity.dot(f),-6.0,get_max_speed())
 	lateral_slip_mps = clampf(velocity.dot(Vector2(-f.y,f.x)),-5.0,5.0)
 	if closing_speed > 0.8:
-		var durability: float = 1.0+_level("durability","armor")*0.12
-		var severity: float = clampf(sqrt(maxf(0.0,contact_energy)/maxf(1.0,get_gross_mass_kg()))*1.9+delta_v.length()*1.0,0.8,42.0)
-		damage = minf(100.0,damage+severity/durability)
-		add_wear("bodywork",severity*1.0); add_wear("chassis",severity*0.65)
-		add_wear("steering",severity*0.25); add_wear("cargo_platform",severity*0.38)
-		add_wear("fuel_system",severity*0.08)
-		cargo_condition = maxf(0.0,cargo_condition-severity*0.7)
+		# Energy absorbed per kilogram gives an equivalent crash speed; direction in the
+		# truck's own axes (x forward, y right) decides which parts suffer.
+		var own := Vector2(delta_v.dot(f),delta_v.dot(Vector2(-f.y,f.x)))
+		var crash_speed: float = sqrt(2.0*maxf(0.0,contact_energy)/maxf(1.0,get_gross_mass_kg()))+own.length()*0.5
+		_take_impact(maxf(0.8,_impact_severity(crash_speed)),own.normalized() if own.length()>0.01 else Vector2(-1,0))
 		_impact_cooldown = 0.40
-		if absf(delta_v.y)>4.1 and cargo_kg>get_capacity()*0.5 and absf(speed_mps)>8.0:
-			rolled_over = true
-			_roll_direction = signf(delta_v.y)
-			speed_mps=0.0
+		if absf(own.y)>0.5 and not steering_assist:
+			_tip_rate += signf(own.y)*Loads.trip_rate(absf(own.y),get_track_width(),center_of_gravity.y,RAIL_HEIGHT)
 	_place(_pose(distance_m))
+
+func _impact_severity(crash_speed: float) -> float:
+	# Damage points grow with crash energy (speed squared); walking-pace bumps are light.
+	return clampf(0.35*crash_speed+0.42*crash_speed*crash_speed,0.0,45.0)
+
+func _take_impact(severity: float, push: Vector2) -> void:
+	# push = direction the truck is shoved, own axes. A shove backward is a hit in front.
+	if severity<=0.0: return
+	damage=minf(100.0,damage+severity/(1.0+_level("durability","armor")*Parts.ARMOR)/lerpf(1.0,component_health("chassis"),0.5))
+	cargo_condition=maxf(0.0,cargo_condition-severity*0.7/lerpf(1.0,component_health("cargo_platform"),0.5))
+	var front: float=maxf(0.0,-push.x)
+	var back: float=maxf(0.0,push.x)
+	var side: float=absf(push.y)
+	add_wear("bodywork",severity); add_wear("chassis",severity*0.62)
+	add_wear("steering",severity*(0.35*front+0.42*side)); add_wear("engine",severity*0.30*front)
+	add_wear("cargo_platform",severity*(0.55*back+0.30*side)); add_wear("tyres",severity*0.22*side)
+	add_wear("fuel_system",severity*0.10*(side+back))
 
 func step(delta: float, throttle: float, brake: float, steering: float, handbrake: bool) -> void:
 	if not is_instance_valid(_world): return
@@ -358,7 +439,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		if is_instance_valid(_visual):
 			_visual.rotation.z = lerpf(_visual.rotation.z,_roll_direction*PI*0.5,minf(dt*3.8,1.0))
 			_visual.position.y = lerpf(_visual.position.y,0.70,minf(dt*3.5,1.0))
-		_gear_update(0.0)
+		_gear_update(0.0,dt)
 		return
 
 	throttle=clampf(throttle,0.0,1.0)
@@ -381,25 +462,31 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var region: int=int(_world.get("region_id")) if _world.get("region_id")!=null else 0
 	road_profile=Surface.sample(current,distance_m,region,branch_id)
 	var surface_grip: float=clampf((float(road_profile.grip) if road_sim_enabled else float(current.get("friction",1.0)))*weather_grip,0.12,1.15)
-	var mu: float=surface_grip*(0.58 if shoulder else 0.90)*(1.0+tyre_level*0.035)*component_health("tyres")
+	var mu: float=surface_grip*(0.58 if shoulder else 0.90)*(1.0+tyre_level*Parts.TYRE_GRIP)*Parts.worn_grip(component_health("tyres"),(0.95-surface_grip)/0.25)*road_contact
 	_update_contact_loads(current)
-	var cg: float=0.78+float(model_id)*0.18+load_ratio*0.34
 	var wb: float=float(_spec["base"])
 	road_warning=""; bump_g=move_toward(bump_g,0.0,dt*14.0)
 	var condition: float=maxf(0.3,1.0-damage*0.0065)
 	# Longitudinal forces are in N: powertrain rated traction, tire-limited brakes,
 	# grade, rolling resistance and quadratic air resistance / gross vehicle mass.
-	var ratio: float=clampf(speed_abs/maxf(top_speed,1.0),0.0,1.0)
-	# Smooth gear torque curve; 5% modulation avoids abrupt automatic shifts.
-	var torque_curve: float=0.96+0.08*sin(clampf((rpm-850.0)/2400.0,0.0,1.0)*PI)
-	var engine_force: float=mass_empty*float(_spec["engine"])*(1.0+engine_level*0.10)*condition*(1.0-0.42*ratio)*torque_curve*component_health("engine")*component_health("transmission")
+	# Engine torque goes through the selected gear and final drive to the tyres.
+	var wheel_radius: float=float(_spec["wheel"])
+	var engine_scale: float=(1.0+engine_level*Parts.ENGINE_POWER)*condition*component_health("engine")*component_health("transmission")
+	var pedal: float=throttle if speed_mps>=-0.12 else brake
+	_torque_build=move_toward(_torque_build,1.0 if pedal>0.025 else 0.35,dt*(3.2 if pedal>0.025 else 2.0))
+	var drive_gear: int=_gear_index
+	if drive_gear==0: drive_gear=-1 if brake>0.055 and speed_mps<=0.12 else 1
+	var engine_force: float=Powertrain.drive_force(model_id,drive_gear,speed_abs,wheel_radius,pedal)*engine_scale*_torque_build
+	# Driveline limiter: a launch in low gear stays as smooth as the rated pull.
+	engine_force=minf(engine_force,mass_empty*float(_spec["engine"])*1.12*engine_scale)
+	if _shift_left>0.0: engine_force*=0.18 # drive drops out while the gear changes
 	# Rear-driven 4×2 uses only rear group support; AWD uses both groups.
 	# Existing rated demand remains the engine limit on high-grip surfaces.
 	var driven_normal: float=rear_axle_load+(front_axle_load if bool(_spec.front_driven) else 0.0)
 	tractive_force_limit=maxf(0.0,mu*driven_normal)
 	engine_force=minf(maxf(0.0,engine_force),tractive_force_limit)
 	engine_tractive_force=engine_force
-	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*0.11)*component_health("brakes")
+	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")
 	var max_brake_split: Vector2=Loads.brake_split(rated_brake,contact_loads,mu)
 	var brake_force: float=max_brake_split.x+max_brake_split.y
 	var longitudinal_capacity: float=mu*Loads.total(contact_loads)
@@ -407,10 +494,14 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var brake_decel: float=brake_force/maxf(1.0,mass)
 	var gravity_force: float=-mass*9.81*grade*cos(heading_error)/sqrt(1.0+grade*grade)
 	var rolling_force: float=mass*9.81*((float(road_profile.rolling) if road_sim_enabled else 0.012)+(0.042 if shoulder else 0.0))
-	var drag_force: float=(1.65+float(model_id)*0.9)*speed_abs*speed_abs
+	var drag_force: float=(1.65+float(model_id)*0.9)*speed_abs*speed_abs*lerpf(1.2,1.0,component_health("bodywork"))
 	var force: float=gravity_force
 	if speed_abs>0.075: force-=signf(speed_mps)*(rolling_force+drag_force)
 	var external_force: float=force # grade, rolling resistance and aerodynamic drag are not tyre demand
+	# Gearbox: choose from wheel speed, pedal, load and what is resisting the truck.
+	var chosen: int=Powertrain.choose_gear(model_id,_gear_index,speed_mps,wheel_radius,throttle,cargo_kg/maxf(1.0,get_capacity()),_since_shift,-external_force,engine_scale)
+	_set_gear(chosen,dt)
+	engine_brake_force=minf(tractive_force_limit,Powertrain.engine_brake_force(model_id,_gear_index,speed_abs,wheel_radius))
 	var service_braking: bool=false
 	var bridge: Dictionary=_bridge_limits(current,brake_decel,steering)
 	# Choosing a bypass may change the sampler.
@@ -456,7 +547,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		if speed_mps>0.12:
 			force-=brake_force*brake
 		elif fuel>0.0 and damage<100.0:
-			force-=engine_force*0.64*brake
+			force-=engine_force*0.80*brake
 		else:
 			force=0.0
 			speed_mps=0.0
@@ -468,8 +559,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 			force+=engine_force*throttle*clampf((cap-speed_mps)*0.8+0.20,0.0,1.0)
 	else:
 		if speed_abs>0.075:
-			# Closed throttle engine drag is smooth rather than a fixed braking jump.
-			force-=signf(speed_mps)*mass*(0.11+speed_abs*0.018)
+			# Closed throttle: engine drag through the gear, plus a small driveline drag.
+			force-=signf(speed_mps)*(engine_brake_force+mass*0.10)
 		elif absf(grade)<0.20:
 			speed_mps=0.0
 			force=0.0
@@ -545,10 +636,13 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		var center: float=float(hazard.center)
 		if absf(distance_m-center)>10.0: _last_hazard=-1
 		if absf(distance_m-center)<36.0 and speed_abs*3.6>float(hazard.speed):
-			road_warning="%s ahead • slow to %d km/h"%[str(hazard.kind).capitalize(),int(hazard.speed)]
+			var where: String="Speed Breaker ahead"
+			if str(hazard.kind)!="speed breaker":
+				where="Pothole on the right" if Suspension.pothole_lateral(hazard)*cos(heading_error)>0.0 else "Pothole on the left"
+			road_warning="%s • slow to %d km/h"%[where,int(hazard.speed)]
 		if _last_hazard!=int(hazard.id) and (prior-center)*(distance_m-center)<=0.0 and absf(distance_m-prior)>0.001:
 			_last_hazard=int(hazard.id)
-			bump_g=Surface.impact_g(speed_abs,float(hazard.height),float(hazard.width))/(1.0+0.12*_level("suspension"))
+			bump_g=Surface.impact_g(speed_abs,float(hazard.height),float(hazard.width))/(1.0+Parts.SUSPENSION_SOFT*_level("suspension"))*Suspension.hazard_cover(lateral_m,get_track_width(),hazard)
 			var impact: float=maxf(0.0,bump_g-1.1)*(0.8+load_ratio*0.45)/component_health("suspension")
 			if impact>0.0:
 				damage=minf(100.0,damage+impact*0.52)
@@ -556,6 +650,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 				add_wear("suspension",impact*1.6);add_wear("tyres",impact*0.60);add_wear("cargo_platform",impact*0.25)
 				road_warning="Harsh road impact • suspension + cargo"
 	elif hazard.is_empty(): _last_hazard=-1
+	_step_suspension(prior,dt)
 	var next: Dictionary=_pose(distance_m)
 	var f0: Vector3=Vector3(current["forward"])
 	var f1: Vector3=Vector3(next["forward"])
@@ -575,42 +670,29 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var edge_limit: float=maxf(0.28,actual_half-get_vehicle_width()*0.36+0.52)
 	if absf(lateral_m)>edge_limit:
 		var side: float=signf(lateral_m)
-		var lateral_impact: float=maxf(absf(velocity.y),0.15)
-		var longitudinal_impact: float=absf(speed_mps)
+		# Only the speed INTO the rail is an impact; the speed along it is a scrape.
+		var into: float=maxf(0.0,velocity.y*side)
 		lateral_m=side*edge_limit
-		# Side-wall impulse reflects a little lateral motion while friction scrubs momentum.
-		lateral_slip_mps=-side*minf(2.0,lateral_impact*0.24)
-		if _impact_cooldown<=0.0:
+		lateral_slip_mps=-side*minf(2.0,into*0.24)
+		var scrub: float=0.45*1.24*into
+		speed_mps=move_toward(speed_mps,0.0,minf(scrub,absf(speed_mps)*0.5))
+		if _impact_cooldown<=0.0 and into>0.12:
 			_impact_cooldown=0.65
-			var severity: float=1.2+lateral_impact*1.25+longitudinal_impact*0.38
-			damage=clampf(damage+severity/(1.0+_level("durability","armor")*0.12),0.0,100.0)
-			add_wear("bodywork",severity);add_wear("steering",severity*0.5);add_wear("chassis",severity*0.6);add_wear("tyres",severity*0.22)
-			cargo_condition=maxf(0.0,cargo_condition-severity*0.72)
-			var impact_cg: float=0.9+float(model_id)*0.16+load_ratio*0.34
-			if (longitudinal_impact>12.0 and lateral_impact>0.9) or (longitudinal_impact>8.5 and lateral_impact>1.0 and impact_cg>1.3):
-				rolled_over=true
-				_roll_direction=-side
-				damage=minf(100.0,damage+16.0)
-				cargo_condition=maxf(0.0,cargo_condition-14.0)
-				speed_mps=0.0
-			else:
-				speed_mps*=clampf(0.48+0.10/(lateral_impact+0.1),0.48,0.80)
+			var severity: float=_impact_severity(into)+minf(1.5,absf(speed_mps)*into*0.12)
+			_take_impact(severity,Vector2(0.0,-side))
+			if not steering_assist: _tip_rate-=side*Loads.trip_rate(into*1.24,get_track_width(),center_of_gravity.y,RAIL_HEIGHT)
 		if steering_assist: heading_error=-side*0.09*direction
 		_yaw_rate*=0.35
 	var load: float=maxf(throttle,brake*0.7 if speed_mps<-0.05 else 0.0)
 	engine_stress=clampf(load*(0.58+maxf(0.0,grade)*2.2+load_ratio*0.27),0.0,1.0)
 	add_wear("engine",maxf(0.0,engine_stress-0.9)*dt*0.08)
 	add_wear("transmission",maxf(0.0,engine_stress-0.9)*dt*0.04)
-	if service_braking: add_wear("brakes",maxf(0.0,absf(longitudinal_acceleration)-3.0)*dt*0.012)
-	# Quasi-static rollover threshold depends on CG and track; assisted mode stays conservative.
-	if not steering_assist and speed_abs>6.0 and absf(lateral_acceleration)>9.81*get_vehicle_width()*0.84/(2.0*cg):
-		rolled_over=true;_roll_direction=-signf(lateral_acceleration);speed_mps=0.0
-		damage=minf(100.0,damage+12.0);cargo_condition=maxf(0.0,cargo_condition-12.0)
-		add_wear("chassis",12.0); add_wear("bodywork",14.0)
+	_wear_from_use(absf(distance_m-prior)*progress_scale,load,load_ratio,grade,dt)
+	_step_rollover(speed_abs,dt)
 	if road_warning.is_empty() and surface_grip<0.50:road_warning="Low grip • reduce speed"
 	if fuel>0.0:
-		fuel=maxf(0.0,fuel-dt*float(_spec["fuel_rate"])*(0.065+load*(0.85+load_ratio*0.24+maxf(grade,0.0)))/(1.0+0.10*_level("fuel_capacity","fuel")))
-	_gear_update(load)
+		fuel=maxf(0.0,fuel-dt*float(_spec["fuel_rate"])*(0.065+load*(0.85+load_ratio*0.24+maxf(grade,0.0)))/(1.0+Parts.FUEL_RANGE*_level("fuel_capacity","fuel"))/lerpf(1.0,component_health("fuel_system"),0.6))
+	_gear_update(load,dt)
 	_update_contact_loads(next)
 	_place(next)
 	_update_visual(dt,service_braking,shoulder)
@@ -642,18 +724,31 @@ func _level(key: String, alternate: String = "") -> float:
 		return clampf(float(upgrades[alternate]), 0.0, 10.0)
 	return 0.0
 
-func _gear_update(load: float) -> void:
-	var kph: float = absf(speed_mps) * 3.6
-	if speed_mps < -0.12:
-		gear = "R"
-		rpm = clampf(900.0 + kph * 65.0 + load * 600.0, 800.0, 3200.0)
-	elif kph < 0.4:
-		gear = "N"
-		rpm = 850.0 + load * 420.0
-	else:
-		var g: int = clampi(int(kph / 15.5) + 1, 1, 6)
-		gear = str(g)
-		rpm = clampf(1050.0 + fmod(kph, 15.5) * 96.0 + load * 500.0, 850.0, 3400.0)
+func get_redline_rpm() -> float:
+	return float(Powertrain.profile(model_id).redline)
+
+func _idle_rpm() -> float:
+	return float(Powertrain.profile(model_id).idle)
+
+func _set_gear(value: int, dt: float) -> void:
+	_since_shift+=dt
+	_shift_left=maxf(0.0,_shift_left-dt)
+	if value==_gear_index: return
+	# Only a change between two forward gears interrupts drive.
+	if _gear_index>0 and value>0: add_wear("transmission",Parts.SHIFT_WEAR*_care("transmission"))
+	if _gear_index>0 and value>0: _shift_left=float(Powertrain.profile(model_id).shift)
+	_gear_index=value
+	_since_shift=0.0
+
+func _gear_update(load: float, dt: float = 0.0) -> void:
+	# Gear label and tachometer read the same gearbox state that makes the force.
+	if absf(speed_mps)<=0.12: _gear_index=0
+	elif speed_mps<0.0: _gear_index=-1
+	elif _gear_index<1: _gear_index=1
+	gear="R" if _gear_index<0 else ("N" if _gear_index==0 else str(_gear_index))
+	var target: float=_idle_rpm()+load*(get_redline_rpm()-_idle_rpm())*0.30
+	if _gear_index!=0: target=Powertrain.running_rpm(model_id,_gear_index,absf(speed_mps),float(_spec["wheel"]),load)
+	rpm=target if dt<=0.0 else lerpf(rpm,target,minf(1.0,dt*11.0))
 
 func _place(p: Dictionary) -> void:
 	var fwd: Vector3 = Vector3(p["forward"]).normalized()
@@ -676,19 +771,19 @@ func _update_visual(dt: float, braking: bool, shoulder: bool) -> void:
 		if is_instance_valid(pivot): pivot.rotation.x = _spin
 	for pivot: Node3D in _front_axle_pivots:
 		if is_instance_valid(pivot): pivot.rotation.y = -_front_steer_angle
-	var suspension_level: float = _level("suspension")
-	var load_fraction: float = clampf(cargo_kg / maxf(1.0,get_capacity()),0.0,1.4)
-	var ride: float = 0.016 + (0.030 if shoulder else 0.0)+float(road_profile.get("roughness",0.0))*0.25
-	var bob: float = sin(_runtime*(5.0+absf(speed_mps)*0.42))*ride*minf(absf(speed_mps)*0.25,1.0)/(1.0+suspension_level*0.12)
-	var lean_target: float = clampf(-lateral_acceleration*(0.017+load_fraction*0.009)/(1.0+suspension_level*0.14),-0.22,0.22)
-	var pitch_target: float = clampf(longitudinal_acceleration*0.018/(1.0+suspension_level*0.12),-0.12,0.10)
 	if rolled_over: return
-	# Critically damped visual body spring response (not independent wheel bodies).
-	_lean_velocity+=(lean_target-_visual.rotation.z)*42.0*dt-_lean_velocity*10.0*dt
-	_pitch_velocity+=(pitch_target-_visual.rotation.x)*42.0*dt-_pitch_velocity*10.0*dt
-	_visual.rotation.z+=_lean_velocity*dt
-	_visual.rotation.x+=_pitch_velocity*dt
-	_visual.position.y=lerpf(_visual.position.y,bob+minf(0.13,bump_g*0.024),minf(1.0,dt*5.0))
+	# The body and every wheel show the simulated springs; nothing here feeds back.
+	var side: float=signf(tip_angle)
+	_visual.rotation=Vector3(suspension.pitch+float(suspension_params.ride_pitch),0.0,suspension.roll+tip_angle)
+	_visual.position=Vector3(0.0,suspension.heave-float(suspension_params.ride_drop)+absf(sin(tip_angle))*get_track_width()*0.5,0.0)
+	var sag: Vector4=suspension_params.sag
+	for i: int in _wheel_pivots.size():
+		var corner: int=mini(i,2+(i&1))
+		var node: Node3D=_front_axle_pivots[i] if i<_front_axle_pivots.size() else _wheel_pivots[i]
+		if not is_instance_valid(node): continue
+		# On the lifted side the spring pushes its wheel to full droop.
+		var lifted: bool=absf(tip_angle)>0.01 and (corner&1)==(1 if side>0.0 else 0)
+		node.position.y=radius+sag[corner]+(-float(suspension_params.droop[corner]) if lifted else suspension.travel[corner])
 	if is_instance_valid(_rear_brake_material): _rear_brake_material.emission_enabled=braking
 
 func _material(c: Color, roughness: float = 0.85) -> StandardMaterial3D:

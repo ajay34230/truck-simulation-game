@@ -13,8 +13,8 @@ func buttons(node: Node, label: String) -> Array:
 	if node is Button and str(node.text).strip_edges().to_lower() == label.to_lower(): found.append(node)
 	for child in node.get_children(): found.append_array(buttons(child,label))
 	return found
-func click(label: String) -> bool:
-	var list: Array = buttons(main.front,label)
+func click(label: String, layer: Node = null) -> bool:
+	var list: Array = buttons(layer if layer else main.front,label)
 	for b in list:
 		if not b.disabled and b.is_visible_in_tree():
 			b.pressed.emit(); return true
@@ -22,9 +22,8 @@ func click(label: String) -> bool:
 func _run() -> void:
 	main = M.instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false)
-	var initial_continue: Array = buttons(main.front,"Continue  ·  No Save")
-	if initial_continue.is_empty(): initial_continue=buttons(main.front,"Continue Journey")
-	check(not initial_continue.is_empty() and initial_continue[0].disabled,"Continue disabled without valid snapshot")
+	check(click("Drive") and main.delivery_phase=="menu" and main.menu_page=="contracts","DRIVE opens the job list without a valid snapshot")
+	main._open_page("home")
 	for page: String in ["career","contracts","map","garage","quick_drive","achievements","profile","help","credits","privacy"]:
 		main._menu_request("navigate",{"page":page}); await process_frame
 		check(main.menu_page == page,"page navigation: "+page)
@@ -44,14 +43,17 @@ func _run() -> void:
 			check(schema_check.is_valid(str(spec.key),spec.default),"valid default: "+str(spec.key))
 	print("Settings validated: %d" % total_settings)
 	check(main.settings_ui.set_draft_value("fps_limit",45),"FPS draft accepts valid supported value")
-	check(main.settings_ui.apply_draft() and main.settings_ui.is_preview_pending(),"risky graphics Apply launches preview")
-	check(Engine.max_fps == 45 and main.settings.values.fps_limit==old.fps_limit,"preview changes runtime but not persisted setting")
-	main.settings_ui._process(13.0)
-	check(not main.settings_ui.is_preview_pending() and Engine.max_fps == old.fps_limit,"preview timeout automatically restores runtime")
-	main.settings_ui.set_draft_value("fps_limit",45)
-	main.settings_ui.apply_draft(); main.settings_ui.confirm_preview()
+	main.settings_ui._changed("fps_limit",45)
+	check(Engine.max_fps == 45 and main.settings.values.fps_limit==45,"a graphics change is used and saved at once")
+	check(main.settings_ui.can_undo_graphics() and FileAccess.file_exists(S.TRIAL_PATH),"the old picture is one tap away and kept safe")
+	var crashed = S.new(); crashed.load_settings()
+	check(crashed.recover_trial() and crashed.values.fps_limit==old.fps_limit,"after a crash the next start brings the old picture back")
+	main.settings_ui.undo_graphics()
+	check(Engine.max_fps == old.fps_limit and not main.settings_ui.can_undo_graphics(),"Undo restores the picture")
+	main.settings_ui._changed("fps_limit",45); main._process(13.0)
+	check(not FileAccess.file_exists(S.TRIAL_PATH) and not S.new().recover_trial(),"after some seconds the new picture counts as safe")
 	var reload = S.new(); reload.load_settings()
-	check(reload.values.fps_limit==45 and Engine.max_fps==45,"confirmed FPS persists across manager reload")
+	check(reload.values.fps_limit==45 and Engine.max_fps==45,"chosen FPS persists across manager reload")
 	check(not main.settings.set_values({"fps_limit":1234}),"reject invalid setting")
 	main._settings_request("apply",{"values":{"button_size":2,"left_handed":true,"button_opacity":0,"speed_units":1,"distance_units":1,"hud_opacity":0.7,"minimap_visible":false,"fps_counter":true,"fuel_visible":false,"text_size":2,"fov":75.0,"master_volume":0.0,"difficulty":2,"fuel_sim":false,"vehicle_damage":false,"cargo_damage":false,"traffic_density":0,"steering_assist":false}})
 	check(absf(main.camera.fov-75.0)<0.01 and main.engine_audio.volume_db < -80.0,"camera and audio runtime bindings")
@@ -69,8 +71,8 @@ func _run() -> void:
 	main._menu_request("navigate",{"page":"truck_status"}); main._menu_request("navigate",{"page":"pause"}); main._menu_request("resume",{})
 	check(not main.paused,"pause submenu and resume")
 	main._menu_request("main_menu",{})
-	var continue_buttons: Array = buttons(main.front,"Continue Journey")
-	check(not continue_buttons.is_empty() and not continue_buttons[0].disabled,"Continue enabled with valid snapshot")
+	check(click("Drive") and main.delivery_phase=="drive" and main.journey_id==identifier,"DRIVE continues the valid snapshot")
+	main._menu_request("main_menu",{})
 	main._load_journey(1)
 	check(main.delivery_phase=="drive" and absf(main.truck.distance_m-1000.0)<0.01 and absf(main.elapsed-63.0)<0.01 and main.journey_id==identifier,"load restores saved route distance, elapsed and ID")
 	check(main.ui._hud["speed_unit"].text=="mph" and not main.ui._hud["minimap"].visible and not main.ui._hud["fuel_row"].visible,"HUD live settings applied")
@@ -101,8 +103,10 @@ func _run() -> void:
 	check(main.delivery_phase=="menu","abandon returns to main menu")
 	main._open_page("home")
 	var before_reset: int = main.economy.coins
-	check(click("New Game") and main.economy.coins==before_reset,"new-game confirmation prevents immediate deletion")
-	check(click("Reset career"),"confirm reset button")
+	check(click("Settings"),"settings open for new game")
+	main.settings_ui._select_category("storage")
+	check(click("New game",main.settings_ui) and main.economy.coins==before_reset,"new-game confirmation prevents immediate deletion")
+	check(click("Delete all and start",main.settings_ui),"confirm reset button")
 	check(main.economy.coins==400 and main.economy.xp==0 and main.economy.completed==0,"confirmed career reset resets progress")
 	print("RESULT failures=%d" % failures)
 	main.free(); quit(1 if failures else 0)

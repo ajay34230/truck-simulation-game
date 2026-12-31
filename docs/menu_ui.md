@@ -1,5 +1,7 @@
 # Section 21 front menu
 
+> Simple menu (v0.6): the first level is DRIVE, Jobs, Garage, Profile, Settings. Other pages are tabs; docs/MENU_INVENTORY.md section C lists where each one is. Shared look, icons, touch size and text lookup are in `scripts/menu_kit.gd`. `back` is a new action for the screen arrow, Android back, Escape and controller B (`main.gd` `_go_back`). `start_contract` and `quick_start` accept `replace_oldest`. Focus works for keyboard and controller. Where the text below differs, this note is right.
+
 `scripts/front_menu.gd` is a native Godot CanvasLayer (no duplicated 3D viewport or external assets). The menu is sized for the 960×540 landscape canvas. The garage reveals the existing 3D truck in its center panel; selecting a truck thumbnail emits a preview action so the game controller changes the actual truck model.
 
 ## API

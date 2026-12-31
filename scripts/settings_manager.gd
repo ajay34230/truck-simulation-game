@@ -30,81 +30,119 @@ func _choices(labels: Array) -> Array:
 	for i in range(labels.size()): result.append({"value":i,"label":str(labels[i])})
 	return result
 
+## Position in this list is the saved value. "Off" leaves the action unassigned.
+const PAD_BUTTONS := ["Off","A","B","X","Y","LB","RB","Back","L3","R3","D-pad up","D-pad down","D-pad left","D-pad right"]
+const PAD_CODES := [-1,JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_LEFT_STICK,JOY_BUTTON_RIGHT_STICK,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]
+const PAD_ACTIONS := ["pad_action","pad_handbrake","pad_horn","pad_camera","pad_reverse","pad_lights","pad_recover"]
+
+## Which setting owns this controller button, or "" when none does.
+func pad_action_for(code: int, current: Dictionary) -> String:
+	for key: String in PAD_ACTIONS:
+		var at: int = int(current.get(key,0))
+		if at > 0 and at < PAD_CODES.size() and PAD_CODES[at] == code: return key
+	return ""
+
+## Shown first on each settings page. The rest waits under "Advanced".
+const COMMON := [
+	"steering_mode","reverse_mode","steering_sensitivity","left_handed","steering_assist",
+	"preset","battery_saver","brightness","fps_limit",
+	"master_volume","music_volume","mute",
+	"difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
+	"language","text_size","default_camera","minimap_visible","hud_hide"
+]
+
+func is_common(key: String) -> bool:
+	return COMMON.has(key)
+
 func _build_schema() -> void:
 	schema = [
-		{"id":"graphics","title":"Graphics","description":"Balance visual quality, frame rate and battery life.","note":"Ultra Lite and Low are recommended for budget phones. Realistic assets are planned later. Shadow and render-scale behavior depend on renderer/device support.","options":[
-			_choice("weather_quality","Weather particles","Camera-local rain, snow or dust; does not change driving physics.",1,_choices(["Off","Low","High"])),
-			_bool("cloud_layer","Animated cloud layer","Show a lightweight moving layer of procedural clouds.",true),
-			_bool("auto_optimize","Auto optimize","Allow adaptive quality to protect the selected frame-rate target.",true),
-			_choice("preset","Quality preset","Sets render scale, view distance, vegetation and shadows.",1,_choices(["Ultra Lite","Low","Medium","High"]),true),
-			_choice("fps_limit","Frame-rate limit","Caps rendering speed without reducing driving physics ticks.",30,[{"value":20,"label":"20 FPS"},{"value":30,"label":"30 FPS"},{"value":45,"label":"45 FPS"},{"value":60,"label":"60 FPS"}],true),
-			_slider("render_scale","Render resolution","Lower scaling reduces 3D rendering work.",0.85,0.5,1.0,0.05,"percent",true),
-			_slider("view_distance","View distance","Far camera visibility limit.",800,300,1500,100,"m",true),
-			_choice("vegetation_density","Vegetation density","Control nearby trees and decorative rocks.",1,_choices(["Off","Sparse","Full"]),true),
-			_bool("shadows","Realtime shadows","Turn on higher-cost directional shadows.",false,true),
-			_slider("brightness","Brightness","Adjust scene lighting intensity.",1.0,0.65,1.45,0.05,"percent",true),
-			_bool("battery_saver","Battery saver","Use a lower rendering load when battery life matters.",false,true),
-			_bool("fps_counter","FPS counter","Show the observed rendering frame rate on the HUD.",false)
+		{"id":"graphics","title":"Graphics","description":"Picture quality, speed and battery.","note":"Slow phone? Choose Ultra Lite. Realistic graphics are planned for later and are not in this version.","options":[
+			_choice("preset","Quality","Sets resolution, view distance, plants and shadows.",1,_choices(["Ultra Lite","Low","Medium","High"]),true),
+			_bool("battery_saver","Battery saver","Less drawing work, longer play time.",false,true),
+			_slider("brightness","Brightness","How bright the world looks.",1.0,0.65,1.45,0.05,"percent",true),
+			_choice("fps_limit","Frame rate limit","Higher is smoother and uses more battery.",30,[{"value":20,"label":"20 FPS"},{"value":30,"label":"30 FPS"},{"value":45,"label":"45 FPS"},{"value":60,"label":"60 FPS"}],true),
+			_bool("auto_optimize","Lower quality when slow","Drops one quality step if the game slows down.",true),
+			_slider("render_scale","3D resolution","Lower is faster and less sharp.",0.85,0.5,1.0,0.05,"percent",true),
+			_slider("view_distance","View distance","How far you can see.",800,300,1500,100,"m",true),
+			_choice("vegetation_density","Trees and rocks","How many stand beside the road.",1,_choices(["Off","Sparse","Full"]),true),
+			_bool("shadows","Shadows","Live sun shadows. Heavy for small phones.",false,true),
+			_choice("weather_quality","Rain and snow","How much rain, snow or dust is drawn. Driving does not change.",1,_choices(["Off","Low","High"])),
+			_bool("cloud_layer","Moving clouds","Light clouds in the sky.",true),
+			_bool("fps_counter","Show frame rate","Shows FPS while driving.",false)
 		]},
-		{"id":"controls","title":"Controls","description":"Customize acceleration, steering and touch buttons.","note":"The control preview below tests input scaling only. Gyroscope steering and controller remapping are planned features.","options":[
-			_choice("steering_mode","Steering control","Choose a draggable wheel or classic left/right buttons.",1,_choices(["Buttons","Steering wheel"])),
-			_slider("steering_sensitivity","Steering sensitivity","Fine-adjust left and right steering response.",1.0,0.5,1.5,0.05,"percent"),
-			_slider("brake_sensitivity","Brake sensitivity","Fine-adjust brake and reverse response.",1.0,0.5,1.5,0.05,"percent"),
-			_slider("accelerator_sensitivity","Accelerator sensitivity","Fine-adjust acceleration response.",1.0,0.5,1.5,0.05,"percent"),
-			_bool("invert_steering","Invert steering","Swap left and right driving inputs.",false),
-			_choice("button_size","Button size","Choose the size of mobile driving controls.",1,_choices(["Small","Normal","Large"])),
-			_choice("button_opacity","Button opacity","Adjust transparency of on-screen controls.",1,_choices(["45%","70%","100%"])),
-			_bool("left_handed","Left-handed controls","Swap the main touch-control groups.",false),
-			_bool("steering_assist","Auto-steer (optional)","Off: you steer the truck. On: automatic road-following and lane correction.",false)
+		{"id":"controls","title":"Controls","description":"Steering, pedals and buttons.","note":"","options":[
+			_choice("steering_mode","Steering","How you turn the truck.",1,_choices(["Buttons","Steering wheel","Tilt phone"])),
+			_choice("reverse_mode","Going back","D / N / R buttons, or hold the brake pedal.",0,_choices(["D / N / R","Hold brake"])),
+			_slider("steering_sensitivity","Steering strength","Higher turns faster.",1.0,0.5,1.5,0.05,"percent"),
+			_bool("left_handed","Left-handed layout","Pedals on the left, steering on the right.",false),
+			_bool("steering_assist","Auto-steer","The truck follows the road by itself. Hard jobs pay less with it.",false),
+			_slider("brake_sensitivity","Brake strength","How hard the brake pedal works.",1.0,0.5,1.5,0.05,"percent"),
+			_slider("accelerator_sensitivity","Gas strength","How hard the gas pedal works.",1.0,0.5,1.5,0.05,"percent"),
+			_slider("tilt_sensitivity","Tilt strength","Higher needs less tilting.",1.0,0.5,2.0,0.05,"percent"),
+			_bool("invert_steering","Reverse left and right","Swaps the steering direction.",false),
+			_choice("button_size","Button size","Size of the driving controls.",1,_choices(["Small","Normal","Large"])),
+			_choice("button_opacity","Button visibility","How solid the driving controls look.",1,_choices(["45%","70%","100%"])),
+			_choice("pad_action","Controller: load / deliver","Button on a connected controller.",1,_choices(PAD_BUTTONS)),
+			_choice("pad_handbrake","Controller: handbrake","Button on a connected controller.",2,_choices(PAD_BUTTONS)),
+			_choice("pad_horn","Controller: horn","Button on a connected controller.",3,_choices(PAD_BUTTONS)),
+			_choice("pad_camera","Controller: view","Button on a connected controller.",4,_choices(PAD_BUTTONS)),
+			_choice("pad_reverse","Controller: D / R","Button on a connected controller.",5,_choices(PAD_BUTTONS)),
+			_choice("pad_lights","Controller: lights","Button on a connected controller.",6,_choices(PAD_BUTTONS)),
+			_choice("pad_recover","Controller: recover","Button on a connected controller.",7,_choices(PAD_BUTTONS))
 		]},
-		{"id":"audio","title":"Audio","description":"Adjust engine audio, horn and overall sound.","note":"The lightweight trial uses engine and horn sounds only. Music and environmental sound layers may be added later.","options":[
-			_slider("master_volume","Master volume","Overall game output volume.",1.0,0.0,1.0,0.05,"percent"),
-			_slider("engine_volume","Engine volume","Truck motor and RPM sounds.",0.8,0.0,1.0,0.05,"percent"),
-			_slider("horn_volume","Horn volume","Truck horn sound level.",0.8,0.0,1.0,0.05,"percent"),
-			_bool("mute","Mute all audio","Silence the game's audio output.",false)
+		{"id":"audio","title":"Sound","description":"Volume of the game.","note":"","options":[
+			_slider("master_volume","Main volume","All game sound.",1.0,0.0,1.0,0.05,"percent"),
+			_slider("music_volume","Music","Calm road music, made for this game.",0.5,0.0,1.0,0.05,"percent"),
+			_bool("mute","Mute","Turns all sound off.",false),
+			_slider("engine_volume","Engine","Truck motor sound.",0.8,0.0,1.0,0.05,"percent"),
+			_slider("horn_volume","Horn","Truck horn sound.",0.8,0.0,1.0,0.05,"percent"),
+			_slider("ambience_volume","Wind and rain","Sound of the weather and the road wind.",0.6,0.0,1.0,0.05,"percent")
 		]},
-		{"id":"gameplay","title":"Gameplay","description":"Choose simulation difficulty, traffic and local saving.","note":"Beyond Roads is offline. Difficulty and simulation rules take effect on the next journey and are locked for a running delivery. Simulation uses mandatory fuel, damage and traffic; weather is selected in Quick Drive; trailers remain planned.","options":[
-			_choice("difficulty","Difficulty","Choose driving and damage challenge.",1,_choices(["Easy","Normal","Hard","Simulation"])),
-			_bool("fuel_sim","Fuel simulation","Use fuel while driving and manage the fuel reserve.",true),
-			_bool("vehicle_damage","Vehicle damage","Allow handling and condition penalties after crashes.",true),
-			_bool("cargo_damage","Cargo damage","Allow cargo-condition penalties after harsh driving.",true),
-			_bool("road_condition_sim","Road condition simulation","Apply pothole/speed-breaker impacts and surface rolling resistance.",true),
-			_bool("vehicle_wear","Component wear","Enable wear that changes engine, tyres, brakes and handling.",true),
-			_bool("cargo_movement","Cargo movement","Allow cargo movement, shifting and loss under high loads.",true),
-			_bool("weather_traction","Weather traction","Rain, snow and storms affect road grip.",true),
-			_bool("wind_sim","Crosswind simulation","Strong wind applies lateral forces to the truck.",true),
-			_bool("driving_warnings","Driving warnings","Show grip, cargo and road hazard warning messages.",true),
-			_choice("traffic_density","Traffic density","Set the amount of nearby AI traffic.",1,_choices(["None","Low","Medium","High"])),
-			_bool("tutorial_hints","Tutorial hints","Display guidance for controls and deliveries.",true),
-			_choice("speed_units","Speed units","Display speed in kilometres or miles per hour.",0,_choices(["km/h","mph"])),
-			_choice("distance_units","Distance units","Display delivery distance in kilometres or miles.",0,_choices(["Kilometres","Miles"])),
-			_bool("autosave","Autosave","Save active journey progress automatically.",true),
-			_choice("autosave_interval","Autosave frequency","Time between automatic journey snapshots.",60,[{"value":30,"label":"30 seconds"},{"value":60,"label":"60 seconds"},{"value":120,"label":"120 seconds"}])
+		{"id":"gameplay","title":"Game","description":"Difficulty, units and saving.","note":"Difficulty and simulation rules start with your next trip. Turning a rule off lowers the pay. Simulation difficulty keeps every rule on.","options":[
+			_choice("difficulty","Difficulty","Harder jobs pay more.",1,_choices(["Easy","Normal","Hard","Simulation"])),
+			_choice("traffic_density","Traffic","How many other vehicles you meet.",1,_choices(["None","Low","Medium","High"])),
+			_choice("speed_units","Speed","Unit on the speed gauge.",0,_choices(["km/h","mph"])),
+			_choice("distance_units","Distance","Unit for road length.",0,_choices(["Kilometres","Miles"])),
+			_bool("autosave","Save by itself","Saves your trip while you drive.",true),
+			_bool("tutorial_hints","Driving tips","Shows what to do next.",true),
+			_bool("fuel_sim","Fuel use","The tank empties while you drive.",true),
+			_bool("vehicle_damage","Truck damage","Crashes hurt the truck.",true),
+			_bool("cargo_damage","Cargo damage","Rough driving hurts the cargo.",true),
+			_bool("road_condition_sim","Rough roads","Potholes, bumps and soft ground matter.",true),
+			_bool("vehicle_wear","Part wear","Parts wear down and need repair.",true),
+			_bool("cargo_movement","Moving cargo","Cargo can slide and fall off.",true),
+			_bool("weather_traction","Slippery weather","Rain and snow reduce grip.",true),
+			_bool("wind_sim","Side wind","Strong wind pushes the truck.",true),
+			_bool("driving_warnings","Driving warnings","Tells you about grip, cargo and road dangers.",true),
+			_choice("autosave_interval","Save every","Time between saves.",60,[{"value":30,"label":"30 seconds"},{"value":60,"label":"60 seconds"},{"value":120,"label":"120 seconds"}])
 		]},
-		{"id":"camera","title":"Camera","description":"Choose a driving view and tune framing.","note":"Camera distance and height adjust external views; cabin and bumper views retain their fixed mounting position.","options":[
-			_choice("default_camera","Default camera","View selected when starting a journey.",0,_choices(["Chase","Cabin","Bumper","Wide"])),
-			_slider("fov","Field of view","Camera angle in degrees.",67.0,50.0,85.0,1.0,"deg"),
-			_slider("distance","External distance","Multiplier for chase and wide camera distance.",1.0,0.7,1.5,0.05,"percent"),
-			_slider("height","External height","Multiplier for external camera height.",1.0,0.75,1.4,0.05,"percent"),
-			_slider("smoothing","Camera smoothing","Smooth external camera movement and tracking.",0.7,0.0,1.0,0.05,"percent")
+		{"id":"language","title":"Language","description":"Language of the game.","note":"","options":[
+			_choice("language","Language / भाषा","Menus, help and driving messages.",0,_choices(["English","हिन्दी"]))
 		]},
-		{"id":"hud","title":"HUD & display","description":"Choose which driving information appears on-screen.","note":"Essential driving controls and the pause menu remain usable even when the optional dashboard is hidden.","options":[
-			_slider("hud_opacity","Display opacity","Adjust the dashboard's opacity.",1.0,0.35,1.0,0.05,"percent"),
-			_bool("minimap_visible","Minimap","Show route overview and current position.",true),
-			_bool("fuel_visible","Fuel gauge","Show the truck's remaining fuel.",true),
-			_bool("cargo_visible","Cargo condition","Show cargo condition while delivering.",true),
-			_bool("damage_visible","Vehicle condition","Show truck damage.",true),
-			_bool("progress_visible","Route progress","Display journey percentage and route indicator.",true),
-			_bool("notifications","Notifications","Show status notifications during driving.",true),
-			_bool("hud_hide","Hide optional dashboard","Hide the optional display for immersive driving.",false)
+		{"id":"hud","title":"Driving screen","description":"What you see while driving.","note":"","options":[
+			_bool("minimap_visible","Small map","Shows the road and your truck.",true),
+			_bool("hud_hide","Hide the gauges","Clean view. Buttons and pause stay.",false),
+			_slider("hud_opacity","Gauge visibility","How solid the gauges look.",1.0,0.35,1.0,0.05,"percent"),
+			_bool("fuel_visible","Fuel","Shows the fuel bar.",true),
+			_bool("cargo_visible","Cargo","Shows the cargo bar.",true),
+			_bool("damage_visible","Truck health","Shows the health bar.",true),
+			_bool("progress_visible","Trip line","Shows how much of the trip is done.",true),
+			_bool("notifications","Messages","Shows short messages while driving.",true)
 		]},
-		{"id":"accessibility","title":"Accessibility","description":"Make the interface more comfortable to use.","note":"English is the available language in this prototype. Full localization and additional assistive features are planned.","options":[
-			_bool("reduced_motion","Reduced motion","Avoid optional camera movement and effects.",false),
-			_choice("text_size","Interface text size","Choose more compact or larger interface text.",1,_choices(["Compact","Normal","Large"]))
+		{"id":"camera","title":"Camera","description":"Your view of the truck.","note":"","options":[
+			_choice("default_camera","First view","Camera at the start of a trip.",0,_choices(["Behind","Cabin","Bumper","Wide"])),
+			_slider("fov","View angle","Wider shows more.",67.0,50.0,85.0,1.0,"deg"),
+			_slider("distance","Camera distance","For the behind and wide views.",1.0,0.7,1.5,0.05,"percent"),
+			_slider("height","Camera height","For the behind and wide views.",1.0,0.75,1.4,0.05,"percent"),
+			_slider("smoothing","Camera smoothness","Higher follows the truck more softly.",0.7,0.0,1.0,0.05,"percent")
 		]},
-		{"id":"language","title":"Language & region","description":"English · available language","note":"English is the only completed translation. Hindi, Spanish, French, German, Portuguese, Arabic, Russian, Japanese and Chinese are not available in this trial. Distance and speed units are controlled in Gameplay.","options":[]},
-		{"id":"storage","title":"Save & storage","description":"Manage journey snapshots and career data.","note":"Settings and save files are stored locally by the game. Export/import use local save slots, not cloud sync.","options":[]},
-		{"id":"info","title":"About & privacy","description":"Mountain Edition · Beyond Roads","note":"This lightweight mountain prototype is designed to work offline. It uses generated low-poly world geometry and local progress files; realistic graphics are a future milestone.","options":[]}
+		{"id":"accessibility","title":"Easier to see","description":"Text and motion.","note":"","options":[
+			_choice("text_size","Text size","Size of the words in the game.",1,_choices(["Small","Normal","Large"])),
+			_bool("high_contrast","Strong contrast","Black panels with white edges and brighter text.",false),
+			_bool("reduced_motion","Less motion","Stops camera drift and moving effects.",false)
+		]},
+		{"id":"info","title":"Help and about","description":"","note":"","options":[]},
+		{"id":"storage","title":"Saved trips","description":"Three slots on this phone.","note":"","options":[]}
 	]
 
 func default_values() -> Dictionary:
@@ -170,6 +208,31 @@ func risky_changed(candidate: Dictionary, baseline: Dictionary) -> bool:
 	for key: String in _specs:
 		if bool(_specs[key].get("risky",false)) and candidate.get(key) != baseline.get(key): return true
 	return false
+
+## Graphics apply at once. The old picture is kept in a small file for the first
+## seconds; if the game dies in that time, the next start brings it back.
+const TRIAL_PATH: String = "user://graphics_trial.cfg"
+
+func begin_trial(old: Dictionary) -> void:
+	if FileAccess.file_exists(TRIAL_PATH): return # still protecting an earlier picture
+	var file := ConfigFile.new()
+	for key: String in _specs:
+		if bool(_specs[key].get("risky",false)) and old.has(key): file.set_value("graphics",key,old[key])
+	file.save(TRIAL_PATH)
+
+func end_trial() -> void:
+	if FileAccess.file_exists(TRIAL_PATH): DirAccess.remove_absolute(ProjectSettings.globalize_path(TRIAL_PATH))
+
+func recover_trial() -> bool:
+	var file := ConfigFile.new()
+	if not FileAccess.file_exists(TRIAL_PATH): return false
+	var readable: bool = file.load(TRIAL_PATH) == OK and file.has_section("graphics")
+	end_trial()
+	if not readable: return false
+	var old: Dictionary = {}
+	for key: String in file.get_section_keys("graphics"):
+		if is_valid(key,file.get_value("graphics",key)): old[key] = file.get_value("graphics",key)
+	return set_values(old) and save_settings()
 
 func load_settings() -> bool:
 	values = default_values()

@@ -120,6 +120,10 @@ func tick(delta: float) -> void:
 		_cloud_mat.uv1_offset=Vector3(fmod(time_s*0.002,1.0),fmod(time_s*0.0007,1.0),0)
 		_particles.position=_camera.global_position+Vector3(0,3,0)
 
+## The phone renderer adds a light with shadows in a second step that comes out
+## brighter. This keeps the picture the same with shadows on and off.
+const SHADOW_LIGHT: float = 0.25
+
 func _apply_visuals() -> void:
 	if not is_instance_valid(_game): return
 	var settings: Dictionary=_game.settings_values
@@ -145,7 +149,7 @@ func _apply_visuals() -> void:
 		var flash: float=0.0 if bool(settings.get("reduced_motion",false)) else _flash*4.0
 		_sun.light_color=[Color("ffe2b5"),Color("ffd1a5"),Color("ffb17b"),Color("b8cafa")][time_of_day]
 		_sun.rotation_degrees=Vector3([-47.0,-12.0,-12.0,-45.0][time_of_day],[-32.0,-65.0,90.0,50.0][time_of_day],0)
-		_sun.light_energy=float(settings.get("brightness",1.0))*float([1.0,0.85,0.72,0.18][time_of_day])*(1.0-darkness*0.75)+flash
+		_sun.light_energy=float(settings.get("brightness",1.0))*float([1.0,0.85,0.72,0.18][time_of_day])*(1.0-darkness*0.75)*(SHADOW_LIGHT if _sun.shadow_enabled else 1.0)+flash
 	if _headless or not is_instance_valid(_particles): return
 	_cloud.visible=cloud_quality
 	var cloud_light:float=0.22 if time_of_day==3 else 1.0

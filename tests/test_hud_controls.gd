@@ -84,5 +84,43 @@ func _run():
 	assert(ui.throttle==1.0)
 	ui.suspend_input()
 	assert(ui.throttle==0.0 and not ui._hold_controls["throttle"].held)
+	_touch(ui,3,throttle_center,false)
+	# A second finger can press one-shot controls while the first holds the gas.
+	for left_handed in [false,true]:
+		for size_index in range(3):
+			for steering_mode in [0,1]:
+				ui.configure_settings({"steering_mode":steering_mode,"left_handed":left_handed,"button_size":size_index})
+				ui.show_hud()
+				ui.update_hud({"rpm":1430.0,"redline":2700.0,"gear":"3","speed_kmh":41.0,"action_available":true})
+				await process_frame
+				await process_frame
+				var counts:={"camera":0,"pause":0,"lights":0,"horn":0,"recover":0,"action":0,"D":0,"N":0,"R":0}
+				var bump=func(key): counts[key]+=1
+				var links=[[ui.camera_requested,bump.bind("camera")],[ui.pause_requested,bump.bind("pause")],[ui.headlights_requested,bump.bind("lights")],[ui.horn_requested,bump.bind("horn")],[ui.recover_requested,bump.bind("recover")],[ui.action_requested,bump.bind("action")],[ui.drive_mode_requested,bump]]
+				for link in links: link[0].connect(link[1])
+				_touch(ui,0,ui._hold_controls["throttle"].get_global_rect().get_center(),true)
+				var rects: Array[Rect2]=[]
+				for key in ui._hold_controls: if ui._hold_controls[key].is_visible_in_tree(): rects.append(ui._hold_controls[key].get_global_rect())
+				for key in ui._tap_controls:
+					var rect=ui._tap_controls[key].get_global_rect()
+					assert(rect.size.x>=63.9 and rect.size.y>=63.9,"%s is smaller than 48 dp"%key)
+					assert(Rect2(0,0,960.1,540.1).encloses(rect),"%s is off screen"%key)
+					for other in rects: assert(not rect.intersects(other),"%s overlaps another control"%key)
+					rects.append(rect)
+					_touch(ui,1,rect.get_center(),true)
+					assert(ui.throttle==1.0,"gas must stay pressed while %s is tapped"%key)
+					_touch(ui,1,rect.get_center(),false)
+				for key in counts: assert(counts[key]==1,"%s fired %d times"%[key,counts[key]])
+				for link in links: link[0].disconnect(link[1])
+				_touch(ui,0,Vector2.ZERO,false)
+				assert(ui._hud["gear"].text=="3" and ui._hud["rpm"].text=="1430 RPM" and ui._hud["gauge"].redline==2700.0)
+	# Pedals plus D / N / R.
+	const P=preload("res://scripts/drive_input.gd")
+	assert(P.pedals("D",1,0,0,false)=={"throttle":1.0,"brake":0.0,"handbrake":false})
+	assert(P.pedals("N",1,0,5,false).throttle==0.0)
+	assert(P.pedals("R",1,0,0,false).brake==1.0,"gas in R drives back")
+	assert(P.pedals("R",0,1,-3,false)=={"throttle":1.0,"brake":0.0,"handbrake":false},"brake slows a truck that rolls back")
+	assert(P.pedals("D",0,1,0,false).handbrake and P.pedals("D",0,1,0,false).brake==0.0,"brake never turns into reverse")
+	assert(not P.can_change("R",5) and not P.can_change("D",-5) and P.can_change("N",20))
 	print("DRIVING_HUD_LAYOUT_POINTERS_OK")
 	quit()

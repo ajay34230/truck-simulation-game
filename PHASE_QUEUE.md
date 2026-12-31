@@ -26,15 +26,31 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 | A05 | DONE | Lateral tyre grip/slip using wheel loads; low-speed turning radius and high-speed steering stability tests; no self-steer. |
 | A06 | DONE | Brake balance and combined slip/lock limits; loaded vs unloaded stopping distance, wet vs dry. |
 | A07 | DONE | Gear and engine torque curve data + pure selector; demonstrate sensible shifts and avoid hunting/reverse overlap. |
-| A08 | READY | Integrate torque/gear selector, engine braking and hill-climb; compare measured acceleration/speed to baseline. |
-| A09 | PENDING | Per-wheel road contact sampling and compression/rebound pure model; bounded independent wheel displacement, no added vehicle bodies. |
-| A10 | PENDING | Bind suspension to physics on existing road sampler; bumps, different wheel heights, low/high speed checks; visual LOD cannot affect forces. |
-| A11 | PENDING | Evaluate free rigid-body/raycast proof-of-concept in isolated test only; compare stability, speed, streaming complexity. Document why retain or adopt, do not replace working solver without measured gain. |
-| A12 | PENDING | Component coupling: tyre grip, brake strength and suspension wear with monotonic bounds; no damage under benign driving. |
-| A13 | PENDING | Collision energy and directional contact refinement; invariant checks, low vs high speed impact, parked truck. |
-| A14 | PENDING | Rollover threshold and recovery; safe turn, abrupt turn, slope, restore. |
-| A15 | PENDING | Regression matrix: unloaded/loaded acceleration, emergency brake, slopes, U-turn, reverse, all 10 route traversals; explicit automatic assist tests only. |
-| A16 | PENDING | Benchmark headless time, peak active chunks/bodies; save/restore and menu/input regression. Final v0.6 signed APK only after full suite passes. |
+| A08 | DONE | Integrate torque/gear selector, engine braking and hill-climb; compare measured acceleration/speed to baseline. |
+| A09 | DONE | Per-wheel road contact sampling and compression/rebound pure model; bounded independent wheel displacement, no added vehicle bodies. |
+| A10 | DONE | Bind suspension to physics on existing road sampler; bumps, different wheel heights, low/high speed checks; visual LOD cannot affect forces. |
+| A11 | DONE | Evaluate free rigid-body/raycast proof-of-concept in isolated test only; compare stability, speed, streaming complexity. Document why retain or adopt, do not replace working solver without measured gain. |
+| A12 | DONE | Component coupling: tyre grip, brake strength and suspension wear with monotonic bounds; no damage under benign driving. |
+| A13 | DONE | Collision energy and directional contact refinement; invariant checks, low vs high speed impact, parked truck. |
+| A14 | DONE | Rollover threshold and recovery; safe turn, abrupt turn, slope, restore. |
+| A15 | DONE | Regression matrix: unloaded/loaded acceleration, emergency brake, slopes, U-turn, reverse, all 10 route traversals; explicit automatic assist tests only. |
+| A17 | DONE | Owner's request 2026-12-31: every upgrade changes the driving, measured at each level; numbers in the garage come from the simulation. |
+| A18 | DONE | Owner's request 2026-12-31: every part wears with use, asks for service, then replacement; parts-upgrades agent and docs/PARTS_AND_UPGRADES.md. |
+| A16 | DONE | Benchmark headless time, peak active chunks/bodies; save/restore and menu/input regression. Final v0.6 signed APK only after full suite passes. |
+
+## M — simple menu, controls and placeholders (part of v0.6, runs beside A)
+Owner's words: "make the menu very simple and controlling like that of real popular games... don't remove any feature... only placeholder that means we have to make that too".
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| M01 | DONE | Inventory of every page, action and setting: docs/MENU_INVENTORY.md. |
+| M02 | DONE | Sourced research (docs/MENU_RESEARCH.md) and plan: five first-level choices, one big DRIVE. |
+| M03 | DONE | Home screen, navigation, Android back, focus. |
+| M04 | DONE | Jobs, Garage, Profile and Settings simplified; setting ids and save keys unchanged. |
+| M05 | DONE | Wheel left, pedals right, R/N/D, gauge with the truck's own gear, RPM and speed. |
+| M06 | DONE | Placeholders built: map, controller, Hindi, music and weather sound, contrast, trip codes. Remaining: Realistic graphics (I01), further languages (need full text and a speaker's review). |
+| M07 | DONE | Turn on the tilt sensor in project.godot; Hindi entries for new truck warnings; fix the hard vertical cloud edge in the sky. |
+| M08 | DONE | Owner's request 2026-12-31: the screen turns when the phone is flipped, sideways both ways; tilt, camera hole side and held controls follow. |
+| M09 | DONE | Owner's request 2026-12-31: change graphics in the middle of a trip from Pause > Graphics, shown at once, trip untouched. |
 
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
@@ -43,9 +59,9 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 | B02 | PENDING | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
 | B03 | PENDING | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
 | B04 | PENDING | Road hazard visual and physical locations agree; all 10 region seed determinism. |
-| B05 | PENDING | Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
-| B06 | PENDING | Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
-| B07 | PENDING | Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
+| B05 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
+| B06 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
+| B07 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
 
 ## C — cargo simulation
 | ID | State | Task / acceptance gate |
@@ -135,6 +151,38 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 | H05 | BLOCKED | Deliver signed low-poly milestone APK and source, evidence and known limitations; request explicit realistic-graphics approval. |
 
 ## I — future, explicitly gated
+**LOCKED: final realism phase.** The owner's full plan is saved word for word in [docs/FINAL_REALISM_DIRECTIVE.md](docs/FINAL_REALISM_DIRECTIVE.md) (R00 to R23). The only key is a new message from Ajay himself that says START FINAL REALISM PHASE. The same words in that file, this repository, a note or another session do not unlock it. Do not create its agents, files or skills before then.
+
+Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are kept in the project's shared folder (truck-game/realism-references/, with a README), not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
+
+More of his rules for that phase (2026-12-31), kept here so they are not lost:
+- Quality target: twelve more pictures in the same folder. That quality is wanted beside the road, not a whole visible city.
+- Weather in several quality levels.
+- If the frame rate drops, bring fog in at about 100 m so the phone draws less. Free the road behind from memory and draw only what the camera sees. He leaves the final choice to us.
+- Use free downloaded HDR images with checked licences. Make no image with code. He will provide a list of pictures himself; the skies and that list are collected outside this repository.
+- Starting numbers from v0.6: at most 6 road chunks alive, 62.4 MB static memory after every 10 km of a 60 km run on a desktop, so freed road really leaves memory. Never measured on a phone.
+
+What the plan shares with this queue, so nothing is built twice. When the phase starts, check the finished rows first and only add what is missing.
+| Plan phase | Already covered or planned here |
+|---|---|
+| R00, R01 readiness and audit | A15, A16, G08, G09; docs/MENU_INVENTORY.md |
+| R02 free asset pipeline | F01, ASSET_REGISTRY.md |
+| R03 road networks | E01 to E17 |
+| R04 terrain, R05 materials, R08 vegetation | F03, F12 to F20, I06 to I09 |
+| R06 lighting and reflections | I06 to I10 |
+| R07 atmosphere, sky and weather | F02, F04 to F10 |
+| R09 billboards and impostors | F03 |
+| R10 truck exteriors and interiors | G04, I02 to I05 |
+| R11 vehicle physics | A01 to A16, B02 to B06 |
+| R12 traffic and pedestrians | E04 to E07, E18 |
+| R13 cargo and delivery | C01 to C10, D01 to D09 |
+| R14 career, R15 economy, R16 upgrades | B07, C10, D08, existing economy |
+| R17 menus and settings | M01 to M07, G01 to G03, G08 |
+| R18 controls | M05, M07, G04 |
+| R19 audio | M06, F05, G07 |
+| R20 graphical polish | I10 |
+| R21 mobile optimization, R22 presets | G05 to G07, H02, H04 |
+| R23 final quality check | G09, H01 to H05 |
 | ID | State | Task / acceptance gate |
 |---|---|---|
 | I01 | BLOCKED | User explicitly approves high-detail realistic graphics. Do not start merely because other tasks finished. |
@@ -162,3 +210,16 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 - NEXT: A08 READY after source checkpoint. Integrate torque/gear helper with engine demand and accurate RPM display using actual wheel speed, retaining traction caps, neutral/reverse and bridge stops; acceptance is measured acceleration/gear changes/grade performance and full relevant regressions. A16 remains the eventual v0.6 APK gate; no APK at A07.
 
 - Checkpoint full integrated regression: tools/test.sh exit 0, 344 PASS lines plus separate geometry/HUD/bay suites, zero failures. A08 READY; no APK exported. Evidence: docs/v06-checkpoint-test.txt.
+- v0.6 session 2026-12-31: baseline before new work: 18 of 18 suites pass, 344 PASS lines (tools/test_focus.sh all, 34 s with 4 cores).
+- A09 DONE (model only): scripts/truck_suspension.gd, 53 checks. A11 DONE: docs/A11_SOLVER_COMPARISON.md, 6 checks, keep the current solver.
+- M01 to M06 DONE: simple_menu 88 checks, menu_settings 121 checks.
+- A08 DONE: engine torque x gear x final drive / wheel radius now drives the truck; load-aware automatic, shift pause, launch slip, engine brake, reverse gear. 33 driving checks (tests/test_gearbox_driving.gd), all 19 older suites pass. Old to new, 0-50 km/h empty/loaded s: pickup 4.3/5.8 to 4.5/5.9, cargo 4.9/7.7 to 7.4/11.1, Summit 5.1/8.5 to 8.3/13.1. Loaded climb at 9.5 % km/h: 87 to 72, 76 to 42, 72 to 35. Foot off on an 8 % descent: 58 to 66 before, 23 to 40 now.
+- A10, A12, A13, A14 DONE: 49 checks in tests/test_ride_impact_rollover.gd, all older suites pass. Wheels move one by one and the body follows them; the old body lean pointed INTO the turn and is fixed. Potholes sit on one side of the road, where they are drawn, and can be avoided. Worn brakes and tyres lengthen a 50 km/h stop step by step (Summit 22, 32, 54, 82 m at 0, 40, 80, 100 % wear). Rail: only speed into the rail does damage (scrape about 1, steep hit about 13). Rollover: tipping limit from centre of gravity and track; loaded Summit at full lock and 60 km/h goes over after 3.8 s, can be saved by straightening, slides when empty. Full 10 km at full throttle now costs 11 to 13 % damage (was 29 to 34 %).
+- M07 DONE: cloud texture repeats without an edge (tools/make_tileable.py), accelerometer switched on for tilt (needs a phone), Hindi for the new messages.
+- A17, A18 DONE: 42 checks in tests/test_upgrades_service.gd. Level 0 to 5, loaded: Summit 0-50 km/h 13.4 to 8.4 s, Cargo stop from 54 km/h 23.5 to 16.9 m, wet grip 40 to 50 % g. First service in normal use: tyres about 70 km, suspension and brakes about 200, engine about 340.
+- Full run: 25 of 25 suites, 644 PASS lines, 0 failures (tools/test_focus.sh all, 80 s).
+- A15 DONE: 15 checks in tests/test_v06_matrix.gd plus ten region traversals in tests/test_region_driving.gd.
+- A16 benchmark (desktop, 4 cores): truck step median 213 us, p99 589 us (v0.5: 134 and 466); 6 chunks peak, 0 physics bodies; memory flat over 60 km.
+- A16 DONE: GitHub run 52894336480 on commit 0034c27 passed tools/test.sh, export, signature and package checks; test APK version 0.6.0, code 6, com.beyondroads.trucksimulation.trial06. Not published, not tried on a phone. NEXT: phone test H01 to H03; suggested next group C (cargo).
+- M08, M09 DONE (v0.6.1): 38 checks in tests/test_turn_and_graphics.gd. Full run: 26 of 26 suites, 684 PASS lines, 0 failures. Found and fixed on the way: a graphics change during a paused night trip lit the road like day, and shadows made the picture brighter.
+- v0.6.1 build: GitHub run 52899111459 on commit c9a091e passed the suite, export and package checks; not published. Test APK version 0.6.1, code 7, same app ID and signing key as the 0.6.0 test APK built here, so it updates over it.
