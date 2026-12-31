@@ -39,6 +39,9 @@ func _run() -> void:
 		for i in 200: view._last_ms = Time.get_ticks_msec()-50; view.update_view(true,truck,main.camera,false,2,60.0,"2",80.0,0.0)
 		check(absf(view._needles[0].rotation.z)<0.03 and absf(view._needles[1].rotation.z)<0.03,word+"60 km/h and 1600 rpm stand in the middle of their dials"); check(view._number.text=="60","the number says 60")
 		view.update_view(true,truck,main.camera,false,2,60.0,"2",80.0,0.5); check(view._steering_wheel.rotation.z<-0.5,word+"the wheel turns with the steering")
+	var before: float = truck.damage; truck.heat = {"brakes":20.0,"engine":82.0}; check(CockpitView.warning(80.0,truck)=="" and CockpitView.warning(9.0,truck)=="LOW FUEL","no lamp when all is well, a lamp for low fuel")
+	truck.heat = {"brakes":340.0,"engine":82.0}; check(CockpitView.warning(9.0,truck)=="HOT BRAKES","hot brakes come first"); truck.heat = {"brakes":20.0,"engine":82.0}; truck.damage = 80.0; check(CockpitView.warning(80.0,truck)=="SERVICE","a damaged truck asks for service"); truck.damage = before
+	var at: Vector3 = main.camera.global_position; main.settings_values["seat_height"] = 8.0; main._update_camera(0.1,true); check(absf(main.camera.global_position.y-at.y-0.08)<0.01,"the seat can be set higher"); main.settings_values["seat_height"] = 0.0
 	# The outside view keeps its own small mirrors in their old shape.
 	main.camera_mode = 0; view.outside = true; view.update_view(false,truck,main.camera,false,2); check(view._outside_box.visible and view._views[0].size.x>view._views[0].size.y,"outside view: wide mirror pictures as before")
 	view.update_view(true,truck,main.camera,false,2,0.0,"1",80.0,0.0); view.update_view(true,truck,main.camera,false,2,0.0,"1",80.0,0.0); check(view._views[0].size.x<view._views[0].size.y and not view._outside_box.visible,"back in the cabin: upright mirror pictures")

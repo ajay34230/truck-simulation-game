@@ -135,7 +135,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "1ea6cb2e0cef998b538764dfce92bdc3d43b74d1346faf2a2fba4a842c3f0654",
+      "sha256": "bfbea391d74f033491473e2f9792434d715147ddc6d6ca19cfae6ee48f1e8b5a",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -164,6 +164,9 @@
         "scripts/safe_area.gd"
       ],
       "public_state": [
+        "glass",
+        "dust",
+        "sway",
         "wheel_side",
         "show_hands",
         "horn_s",
@@ -172,7 +175,9 @@
       ],
       "uses": [
         "CabinHands",
-        "MobileSafeArea"
+        "MobileSafeArea",
+        "PartHeat",
+        "RealModels"
       ]
     },
     "scripts/company.gd": {
@@ -684,7 +689,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "3c5bf4555e38ac60136c37642667e178bad021c5299039f5d98909587f05ebc9",
+      "sha256": "9a5737c810993eff6789fd0014747da230801075af82061503ba89edc4740d42",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -787,7 +792,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "7de44442854f05a6cee38bdb3c47ba13c17b7d915530d7fda178d11f58017a9f",
+      "sha256": "882877d98128c2136ed9d3f900d5578252aa00077fe36f90d4464e96a0f3c2bb",
       "class": null,
       "functions": [
         "_ready",
@@ -1923,7 +1928,7 @@
       ]
     },
     "scripts/settings_manager.gd": {
-      "sha256": "6468de0fae7e0e9b85879397d252de0513666ac1e41f52fa6b7c21251dc509c1",
+      "sha256": "52698b77314ae14f66f9173c9335982c9e7eb855a2f00da3b6c4a7809669408e",
       "class": "SettingsManager",
       "functions": [
         "_init",

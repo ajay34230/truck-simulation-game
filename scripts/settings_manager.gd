@@ -147,6 +147,8 @@ func _build_schema() -> void:
 			_choice("default_camera","First view","Camera at the start of a trip.",0,_choices(["Behind","Cabin","Bumper","Wide"])),
 			_choice("wheel_side","Steering wheel side","Where you sit in the cabin.",0,_choices(["Right","Left"])),
 			_bool("driver_hands","Driver's hands","Hands on the wheel and the gear lever in the cabin.",true),
+			_slider("seat_height","Seat height","Higher or lower in the cabin, in centimetres.",0.0,-8.0,8.0,1.0),
+			_slider("seat_back","Seat distance","Further from the wheel or nearer, in centimetres.",0.0,-8.0,8.0,1.0),
 			_slider("fov","View angle","Wider shows more.",67.0,50.0,85.0,1.0,"deg"),
 			_slider("distance","Camera distance","For the behind and wide views.",1.0,0.7,1.5,0.05,"percent"),
 			_slider("height","Camera height","For the behind and wide views.",1.0,0.75,1.4,0.05,"percent"),

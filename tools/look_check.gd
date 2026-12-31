@@ -109,8 +109,8 @@ func _run() -> void:
 			for i in 24: await process_frame # the light of a new sky is worked out over some frames
 			for name: String in (arg.places.split(",") if arg.has("places") else PLACES):
 				if arg.has("left"): main.cockpit.wheel_side = -1.0; main.truck.wheel_side = -1.0
-				main.camera_yaw = float(arg.get("yaw","0"))
 				_place(name)
+				if arg.has("yaw"): main.camera_yaw = float(arg.yaw); main._update_camera(0.1,true)
 				if name.begins_with("run:"): await _run_up()
 				var cab: bool = name.begins_with("cabin")
 				main.cockpit._next_mirror_ms = 0

@@ -34,6 +34,26 @@ var _real: Node3D
 const DIALS := [Vector3(0.3876,0.7345,-0.3865),Vector3(0.6188,0.7345,-0.3865)]
 const SWEEP := deg_to_rad(118.0)
 var _needles: Array[Node3D] = []
+## Dirt on the windscreen outside the wipers' path, lit like everything else.
+const GLASS := "shader_type spatial;
+render_mode cull_disabled, shadows_disabled, depth_draw_never;
+uniform sampler2DArray grain : repeat_enable, filter_linear_mipmap;
+uniform float dust = 0.4;
+void fragment() {
+	vec2 p = vec2((UV.x - 0.5) * 2.5, 1.0 - UV.y);
+	float left = length(p - vec2(-0.80, -0.16)); float right = length(p - vec2(0.36, -0.16));
+	float wiped = max(smoothstep(1.02, 0.96, left) * smoothstep(0.02, 0.08, left), smoothstep(1.02, 0.96, right) * smoothstep(0.02, 0.08, right));
+	float fine = texture(grain, vec3(p * 3.1, 2.0)).b * 1.6; float broad = texture(grain, vec3(p.yx * 0.7 + 0.3, 2.0)).b * 1.6;
+	float spots = smoothstep(0.35, 1.0, fine) * smoothstep(0.25, 0.9, broad) + 0.25 * broad;
+	float rim = smoothstep(0.75, 1.30, abs(p.x)) + smoothstep(0.80, 1.0, p.y);
+	ALBEDO = vec3(0.86, 0.74, 0.60); ROUGHNESS = 1.0; SPECULAR = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	ALPHA = clamp(dust * spots * (mix(0.42, 0.03, wiped) + 0.45 * rim * (1.0 - wiped)), 0.0, 0.7);
+}"
+var glass: bool = true
+var dust: float = 0.3
+var sway: float = 1.0
+var _pane: MeshInstance3D
+var _warning: Label3D
 var _number: Label3D
 const WHEEL := Vector3(0,-0.385,-0.655)
 var wheel_side: float = 1.0
@@ -251,6 +271,14 @@ func _build_interior(truck: Node3D) -> void:
 	_put_on_dash(str(truck.get("upgrades").get("look",{}).get("dash","plain")) if "upgrades" in truck else "plain")
 	_interior.hide()
 
+## The one thing the driver should know first; empty when all is well.
+static func warning(fuel: float, truck: Node3D) -> String:
+	var heat: Dictionary = truck.get("heat") if "heat" in truck else {}
+	if float(heat.get("brakes",0.0))>=PartHeat.BRAKE_HOT: return "HOT BRAKES"
+	if float(heat.get("engine",0.0))>=PartHeat.ENGINE_HOT: return "HOT ENGINE"
+	if fuel<15.0: return "LOW FUEL"
+	return "SERVICE" if float(truck.get("damage"))>65.0 else ""
+
 static func has_real() -> bool: return ResourceLoader.exists(REAL%"right")
 
 func _build_real(truck: Node3D) -> void:
@@ -273,6 +301,9 @@ func _build_real(truck: Node3D) -> void:
 		var stick: MeshInstance3D = _piece(pin,"Needle",Vector3(0,0.021,0),Vector3(0.0035,0.050,0.0015),red); stick.name = "Needle"; _needles.append(pin)
 	_number = Label3D.new(); _number.name = "SpeedNumber"; _number.position = Vector3(0.5032*wheel_side,0.784,-0.386); _number.pixel_size = 0.00042; _number.font_size = 64; _number.outline_size = 0
 	_number.modulate = Color(0.62,0.60,0.54); _number.layers = CABIN_MASK; _number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED; _real.add_child(_number)
+	_warning = Label3D.new(); _warning.name = "WarningLamp"; _warning.position = Vector3(0.5032*wheel_side,0.812,-0.386); _warning.pixel_size = 0.00030; _warning.font_size = 64; _warning.outline_size = 0; _warning.layers = CABIN_MASK; _warning.modulate = Color(0.95,0.42,0.05); _warning.visible = false; _real.add_child(_warning)
+	_pane = MeshInstance3D.new(); _pane.name = "Windscreen"; var quad := QuadMesh.new(); quad.size = Vector2(2.12,0.76); _pane.mesh = quad; _pane.position = Vector3(0,1.41,-0.74); _pane.rotation.x = deg_to_rad(-17.0); _pane.layers = CABIN_MASK; _pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dirt := ShaderMaterial.new(); dirt.shader = Shader.new(); dirt.shader.code = GLASS; dirt.set_shader_parameter("grain",load(RealModels.KIT+"kit_c.webp")); _pane.material_override = dirt; _real.add_child(_pane)
 	# The rear camera is a screen in the dashboard, the side views are the glass of the door mirrors.
 	var shader := Shader.new(); shader.code = FEED
 	for i in 3:
@@ -377,6 +408,12 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 		for i in 2:
 			var part: float = clampf(absf(speed_kmh)/120.0,0.0,1.0) if i==0 else clampf(float(truck.get("rpm"))/3200.0,0.0,1.0)
 			_needles[i].rotation.z = lerpf(_needles[i].rotation.z,lerpf(SWEEP,-SWEEP,part),near)
+		_pane.visible = glass; if glass: (_pane.material_override as ShaderMaterial).set_shader_parameter("dust",dust)
+		var alarm: String = warning(fuel,truck); _warning.visible = alarm!=""; if _warning.text!=alarm: _warning.text = alarm
+		# The cabin gives a little with the springs, the driver's head stays calmer.
+		var springs: Object = truck.get("suspension"); var lean := Vector3.ZERO
+		if springs!=null: lean = Vector3(clampf(float(springs.get("pitch")),-0.06,0.06),0.0,clampf(float(springs.get("roll")),-0.06,0.06))*0.35*sway
+		_interior.rotation = _interior.rotation.lerp(lean,near)
 		var shown: String = str(roundi(absf(speed_kmh))); if _number.text!=shown: _number.text = shown
 	set_active(true)
 	_set_quality(quality)
