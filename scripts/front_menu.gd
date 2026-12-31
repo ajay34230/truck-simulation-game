@@ -895,7 +895,7 @@ func _delivery_details(body: BoxContainer) -> void:
 		_field(rows,"Cargo held with",kit.stepper(RESTRAINTS.map(func(m: String): return m.capitalize()),maxi(0,RESTRAINTS.find(held)),func(i: int): _send("secure_cargo",{"method":RESTRAINTS[i]})),150)
 	else:
 		_stat_line(load_list,"Cargo held with",held.capitalize())
-		rows.add_child(kit.label("You can change this only while stopped at the pickup.",14,MUTED,true))
+		rows.add_child(kit.label("You can change how the cargo is held only while stopped at the pickup.",14,MUTED,true))
 
 func _grown_panel(parent: Node) -> PanelContainer:
 	var node := kit.panel(parent,PANEL,14)
@@ -929,7 +929,7 @@ func _overlay_card(width: float, height: float) -> BoxContainer:
 
 func show_pause(data: Dictionary) -> void:
 	_clear(data,"pause",true)
-	var stack := _overlay_card(860,492)
+	var stack := _overlay_card(860,452)
 	var head := kit.box(stack,false,10)
 	var title := kit.label("PAUSED",26,INK)
 	kit.grow(title)
