@@ -69,6 +69,10 @@ Until cars have a road of their own, `traffic.gd` keeps them on the road the tru
 Building one 250 m chunk took 15 to 21 ms (median by region, slowest 30 ms) on the build computer;
 split over frames the longest single frame was 5.5 to 10.5 ms. Not measured on a phone.
 
+Low graphics, twelve views a region: Metropolitan City 48,000 triangles in the middle and 70,000 at
+most, Rural Villages 49,000 and 103,000, both about 270 draw calls. Houses of more than 2,000
+triangles end after 140 to 230 m (`SceneKit.flush()`).
+
 ## Limits
 
 Heights and hills are game estimates. A region's land grid is 20 m, so nothing finer than that

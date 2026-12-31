@@ -169,11 +169,12 @@
       ]
     },
     "scripts/dock_view.gd": {
-      "sha256": "66abeb5370c57e24db5bf6ecf46dba61748bb7c04a92a8c058748b14b8d1c022",
+      "sha256": "580fbe1b94434ebeea84d57a6a58ab99d32ad0ebacc2770b07ae5c0e53d43526",
       "class": "DockView",
       "functions": [
         "setup",
         "_add_worker",
+        "_add_forklift",
         "_add_stack",
         "_add_hose",
         "_front",
@@ -1115,7 +1116,7 @@
       "public_state": []
     },
     "scripts/places.gd": {
-      "sha256": "a08de35e526f8bc6f113663249216367c7271e70fe27acf90600aa4f5f745596",
+      "sha256": "4358886e15601a3afc78c94b0fd9cae41bb8a850bc08f3a2a92a5035a2eb6d9f",
       "class": "Places",
       "functions": [],
       "signals": [],
@@ -1200,7 +1201,7 @@
       ]
     },
     "scripts/road_life.gd": {
-      "sha256": "8600b056f69253905eedd9557ee7842ff13ddb99be808a6d9548631aea21cdf9",
+      "sha256": "57c56ff93c3e553dce4eff4d90da6c5afea828d765eb54183c98209d5d0265d2",
       "class": "RoadLife",
       "functions": [
         "setup",
@@ -1331,7 +1332,7 @@
       "public_state": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "be40ba4237233a628f12989d8895db9513bb2ff64b90d68fbdfdafc8ce1fd83a",
+      "sha256": "f5c9798e68f2089097c598cdb481bf4856ae6fe9a12cd2b712dd0012a3ba5636",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -1358,7 +1359,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "ec5639182776be93048874770accec100e54b3deaa11708f024e2c485fbcbb6e",
+      "sha256": "93d61a50f6c57f78a62ea192176c282680d6e8addc00d1d2f67beb8a08f205b7",
       "class": "Scenery",
       "functions": [],
       "signals": [],
@@ -1877,7 +1878,7 @@
       "public_state": []
     },
     "scripts/vehicle_paint.gd": {
-      "sha256": "74504804794cc1a7bfaeb426ea5bf537538f65a67237c75f4e056550123e39f9",
+      "sha256": "738e5d65d761ee59bc1d987e545f8dae62ef6c479fdda54d0ad328d3c2a84709",
       "class": "VehiclePaint",
       "functions": [],
       "signals": [],

@@ -20,15 +20,15 @@ const RECIPES: Dictionary = {
 	"saltflat":[[0.3,14,40,"salt heap"],[0.12,9,14,"marker"]],
 	"scrub":[[0.6,9,34,"dry bush"],[0.25,10,30,"cactus"],[0.12,16,34,"camels"]],
 	"solar":[[0.85,14,22,"solar"],[0.5,30,40,"solar"]],
-	"mudtown":[[0.6,11,18,"mud house"],[0.35,22,34,"mud house"],[0.15,9,11,"stall"],[0.04,18,28,"temple"]],
+	"mudtown":[[0.6,11,18,"mud house"],[0.35,22,34,"mud house"],[0.15,9,11,"small shop"],[0.04,18,28,"temple"]],
 	"windfarm":[[0.22,30,60,"turbine"],[0.3,9,24,"dry bush"]],
 	"palmgrove":[[0.8,9,26,"palm"],[0.5,18,44,"palm"],[0.10,18,30,"hut"]],
 	"highstreet":[[0.85,12,14,"shop"],[0.4,28,40,"flat block"],[0.3,8,9,"lamp"]],
 	"towers":[[0.7,16,22,"tower"],[0.4,36,52,"tower"],[0.4,8,9,"lamp"]],
 	"park":[[0.8,9,34,"round"],[0.5,9,24,"bush"],[0.25,9,12,"bench"],[0.35,8,9,"lamp"]],
 	"building":[[0.5,16,26,"half built"],[0.2,18,30,"crane"],[0.3,10,18,"pipes"]],
-	"oldtown":[[0.9,10,12,"old house"],[0.4,24,32,"old house"],[0.06,28,38,"dome"],[0.03,12,18,"temple"]],
-	"suburb":[[0.65,12,18,"villa"],[0.5,9,28,"round"],[0.3,8,9,"lamp"]],
+	"oldtown":[[0.9,10,12,"old house"],[0.4,24,32,"old house"],[0.06,28,38,"dome"],[0.03,12,18,"temple"],[0.10,8,9,"small shop"]],
+	"suburb":[[0.65,12,18,"villa"],[0.5,9,28,"round"],[0.3,8,9,"lamp"],[0.05,9,11,"small shop"],[0.05,10,14,"bus stand"]],
 	"containers":[[0.75,13,22,"containers"],[0.15,24,32,"gantry"],[0.25,8,9,"lamp"]],
 	"jungle":[[0.95,8,24,"jungle tree"],[0.9,16,44,"jungle tree"],[0.8,8,18,"fern"]],
 	"bamboo":[[0.95,8,20,"bamboo"],[0.8,16,34,"bamboo"]],
@@ -42,7 +42,7 @@ const RECIPES: Dictionary = {
 	"fields":[[0.9,9,11,"crop"],[0.7,24,28,"crop"],[0.10,26,38,"farmhouse"],[0.12,12,18,"hay"]],
 	"mustard":[[0.95,9,11,"mustard crop"],[0.8,24,28,"mustard crop"],[0.10,24,36,"farmhouse"]],
 	"cane":[[0.95,8,10,"cane crop"],[0.8,22,26,"cane crop"]],
-	"village":[[0.6,10,16,"village house"],[0.35,22,32,"village house"],[0.35,9,30,"round"],[0.06,14,18,"well"],[0.04,16,26,"temple"]],
+	"village":[[0.6,10,16,"village house"],[0.35,22,32,"village house"],[0.35,9,30,"round"],[0.06,14,18,"well"],[0.04,16,26,"temple"],[0.07,9,12,"small shop"],[0.04,10,14,"bus stand"]],
 	"canal":[[0.5,9,20,"round"],[0.6,8,12,"reeds"],[0.6,24,28,"crop"]],
 	"kilns":[[0.22,16,26,"kiln"],[0.5,10,18,"brick stack"],[0.08,22,30,"tall chimney"]],
 	"dairyland":[[0.4,14,34,"cows"],[0.35,8,9,"fence"],[0.14,18,28,"barn"],[0.2,14,26,"hay"]],
@@ -85,7 +85,7 @@ static func beside(kit: SceneKit, w: Node, kind: String, s0: float, rng: RandomN
 	kit.shade = 1.0
 
 ## Half the room a shape needs; everything else needs 3 m.
-const REACH: Dictionary = {"temple":6.0,"farmhouse":6.0,"fort":12.0,"terrace":10.0,"waterfall":10.0,"slab":7.0,"monastery":13.0,"dune":14.0,"mud house":5.0,"solar":9.0,"turbine":4.0,"shop":6.5,"flat block":6.5,"tower":10.0,"half built":9.0,"crane":5.0,"old house":7.0,"dome":9.0,"villa":5.0,"containers":7.5,"gantry":9.0,"wood cabin":5.0,"ski house":6.0,"crop":10.0,"mustard crop":10.0,"cane crop":9.0,"tea rows":10.0,"village house":5.0,"kiln":8.0,"barn":8.0,"big wheel":11.0,"fish house":5.0,"lighthouse":5.0,"tank":7.0,"mesa":17.0,"arch":10.0,"headframe":6.0,"dam wall":20.0,"warehouse":11.0,"wagons":9.0,"mill hall":11.0,"cooling tower":15.0,"scrap heap":6.0,"crusher":7.0,"gravel heap":6.0,"fruit row":10.0,"lift":5.0,"tall chimney":3.0,"pipes":6.0,"stupa":5.0,"fence":10.0,"lamp":0.5,"flags":6.0}
+const REACH: Dictionary = {"temple":6.0,"bus stand":5.0,"farmhouse":6.0,"fort":12.0,"terrace":10.0,"waterfall":10.0,"slab":7.0,"monastery":13.0,"dune":14.0,"mud house":5.0,"solar":9.0,"turbine":4.0,"shop":6.5,"flat block":6.5,"tower":10.0,"half built":9.0,"crane":5.0,"old house":7.0,"dome":9.0,"villa":5.0,"containers":7.5,"gantry":9.0,"wood cabin":5.0,"ski house":6.0,"crop":10.0,"mustard crop":10.0,"cane crop":9.0,"tea rows":10.0,"village house":5.0,"kiln":8.0,"barn":8.0,"big wheel":11.0,"fish house":5.0,"lighthouse":5.0,"tank":7.0,"mesa":17.0,"arch":10.0,"headframe":6.0,"dam wall":20.0,"warehouse":11.0,"wagons":9.0,"mill hall":11.0,"cooling tower":15.0,"scrap heap":6.0,"crusher":7.0,"gravel heap":6.0,"fruit row":10.0,"lift":5.0,"tall chimney":3.0,"pipes":6.0,"stupa":5.0,"fence":10.0,"lamp":0.5,"flags":6.0}
 
 static func c(text: String) -> Color: return Color(text)
 static func of(list: Array, pick: float) -> Color: return Color(str(list[mini(int(pick*list.size()),list.size()-1)]))
@@ -142,15 +142,18 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 		"monastery": k.box(0,-5,3,24,11,10,c("#efe7d8")); k.box(0,6,3,25,1.2,11,c("#8a3b2c")); k.box(0,6.8,4,14,5,8,c("#efe7d8")); k.box(0,11.8,4,15,1.1,9,c("#8a3b2c")); k.roof(0,12.9,4,8,2.6,8,c("#d9b04a"))
 		"farmhouse": k.model("buildings/"+("small_farmhouse" if pick<0.5 else "small_farmhouse_blue")); k.model("nature/broadleaf_tree",6.0,0,2.0,pick*5.0,0.8)
 		"temple": k.model("buildings/"+("hindu_temple_striped" if pick<0.5 else "hindu_temple_white"))
-		"village house": k.model("buildings/"+["mud_house","house_flat_roof","small_farmhouse","small_farmhouse_blue"][mini(3,int(pick*4.0))])
+		"village house": k.model("buildings/"+["mud_house","house_flat_roof","small_farmhouse","small_farmhouse_blue","mud_house","small_farmhouse","indian_village_house","indian_house"][mini(7,int(pick*8.0))])
 		"old house": k.model("buildings/"+["houses_stacked","row_houses","house_roof_terrace"][mini(2,int(pick*3.0))])
-		"mud house": house(k,6.5,2.9,6,of(["#c69a66","#b98a58","#d0a875"],pick),c("#a87c4c"),true); k.pole(2.4,2.9,1.5,0.5,0.9,c("#a87c4c"))
+		"mud house": k.model("buildings/"+("mud_house" if pick<0.75 else "indian_village_house"))
+		"small shop": k.model(["roadside/indian_tea_stall","buildings/indian_grocery_shop","roadside/indian_food_cart","roadside/market_stall"][mini(3,int(pick*4.0))])
+		"bus stand": k.model("roadside/indian_bus_stand")
 		"hut": k.pole(0,-0.6,0,4.6,2.4,c("#a1814f")); k.cone(0,1.7,0,6.4,3.2,c("#b79a55")); k.box(0,0,-2.3,1.0,1.7,0.2,c("#4a3623"))
 		"wood cabin","ski house":
 			var snowy: bool = what=="ski house"
 			house(k,8.5,3.4,7,c("#8a5f3c") if pick<0.5 else c("#6f4c33"),c("#eef4f6") if snowy else c("#5a4634")); k.box(2.6,3.2,1,0.9,3.0,0.9,c("#77706a"))
 		"ice hut": k.ball(0,-1.6,0,5.2,4.2,5.2,c("#e6f0f3")); k.box(0,-0.3,-2.6,1.6,1.6,1.8,c("#d5e4ea"))
 		"villa": k.model("buildings/"+("house_roof_terrace" if pick<0.6 else "house_flat_roof"))
+		"shop" when pick<0.3: k.model("buildings/indian_shop_row") # the others stay plain, a street of these is too much for a phone
 		"shop":
 			var h2: float = 4.2+floorf(pick*3.0)*3.0
 			house(k,11,h2,10,of(["#d9c9ad","#c6d3d8","#e0b99a","#cfcbbf"],pick),c("#6d6f72"),true)

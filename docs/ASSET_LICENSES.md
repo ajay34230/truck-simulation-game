@@ -10,5 +10,5 @@ Music (`music_road.wav`), wind and rain loops are original: `tools/generate_audi
 | --- | --- | --- |
 | `assets/vehicles/` | Kayque Rotondo; Kay Lousberg (cars, taxi) | CC0, see `assets/vehicles/LICENCES.md` |
 | `assets/models/people`, `buildings`, `cargo`, `nature`, `roadside` | Kayque Rotondo | CC0 |
-| `assets/models/herd/`, `assets/vehicles/forklift.glb`, `buildings/hindu_temple_*` | Mint (mint.gg) | CC0 |
+| `assets/models/herd/`, `assets/vehicles/forklift.glb`, `hindu_temple_*`, `indian_*` | Mint (mint.gg) | CC0 |
 | `assets/models/animals/` (not in this repository) | Quaternius | Free to use in games. Not published here as separate files, so Git ignores the folder. Copy them in with `tools/get_private_models.sh` before a build. Without them no animals cross. |

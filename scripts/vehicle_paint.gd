@@ -8,7 +8,7 @@ const TRUCK: Array[String] = ["#d9582b", "#e2a72e", "#1f5fa8", "#2f7d4a", "#b326
 const BOX: Array[String] = ["#f0ede4", "#e8c766", "#b9c4cc", "#8fb8d8", "#c96a4a", "#7fa88a"]
 const BUS: Array[String] = ["#f1f1ee", "#c43a2f", "#2f7d4a", "#e2a72e", "#2a6fb5", "#d8d2bf"]
 const FARM: Array[String] = ["#2b5fa3", "#b3262a", "#2f7d4a", "#d9582b", "#e2b13a"]
-## [colours for area 1, colours for area 2]. Ambulances, police cars and fire trucks are left out on purpose.
+## [colours for area 1, colours for area 2]. On the tipper area 1 is the bed and area 2 the cab. Ambulances, police cars and fire trucks are left out on purpose.
 const PALETTE: Dictionary = {
 	"box_truck_small": [TRUCK, BOX], "garbage_truck": [["#f1f1ee", "#e2a72e", "#d9582b"], ["#54b448", "#2f7d4a", "#e2a72e", "#6f757c"]],
 	"water_tanker_small": [TRUCK, ["#1884cc", "#2f7d4a", "#f0ede4"]], "milk_tanker_small": [TRUCK, ["#f2f4f2", "#e6ebee"]], "fuel_tanker_small": [TRUCK, ["#d9dde0", "#f0ede4", "#e2a72e"]],
@@ -17,6 +17,7 @@ const PALETTE: Dictionary = {
 	"mini_truck_yellow": [TRUCK, TRUCK], "mini_truck_orange": [TRUCK, []], "mini_truck_blue": [TRUCK, []],
 	"city_bus": [BUS, ["#2f7d4a", "#c43a2f", "#2a6fb5", "#e2a72e"]], "bus_long": [BUS, []], "school_bus": [["#e4b43c"], []], "motorhome": [BUS, []], "small_box_trailer": [BOX, []],
 	"tractor_grain_cart": [FARM, FARM], "tractor_feed_mixer": [FARM, FARM], "tractor_round_baler": [FARM, []], "tractor_cane_trailer": [FARM, ["#78843c", "#a3201f", "#d9582b", "#2b5fa3"]], "combine_harvester": [["#d8d4c4", "#2f7d4a", "#e2b13a"], ["#b3262a"]],
+	"auto_rickshaw": [["#2a9d58", "#1f7d46", "#25282c", "#1f5fa8", "#2f8f8f"], []], "scooter": [CAR, []], "tipper_truck": [["#e2a72e", "#d9582b", "#b3262a", "#2f7d4a", "#8a9096"], TRUCK], "indian_truck": [["#d87840", "#c9502e", "#2f7d4a", "#1f5fa8", "#e2a72e", "#8a5a3a"], []], "indian_bus": [["#c02c40", "#2a6fb5", "#2f7d4a", "#e8e4d8", "#d9582b"], ["#f0c030", "#f0ede4", "#8fb8d8"]], "forklift": [["#e8683a", "#e2a72e", "#2f7d4a", "#b3262a"], []],
 	"taxi": [["#e8b63a", "#f1f1ee", "#25282c"], []], "motorbike": [CAR, []], "pickup_yellow": [[], []], "bicycle": [CAR, []], "cargo_bicycle": [CAR, []], "ice_cream_van": [["#fc4890", "#7fc8d8", "#f1d98a"], []]
 }
 static var _materials: Dictionary = {}

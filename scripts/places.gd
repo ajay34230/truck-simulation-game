@@ -51,7 +51,7 @@ static func build(k: SceneKit, place: Dictionary) -> void:
 	var look: Array = LOOK.get(kind,["",6.0]); var pick: int = int(place.id)
 	if str(look[0])!="":
 		var file: String = look[0]
-		if kind=="house": file = "buildings/"+["house_roof_terrace","house_flat_roof","mud_house","houses_stacked","small_farmhouse_blue"][pick%5]
+		if kind=="house": file = "buildings/"+["house_roof_terrace","indian_village_house","house_flat_roof","indian_house","mud_house","houses_stacked","small_farmhouse_blue"][pick%7]
 		k.box(0,-3.2,back+float(look[1]),22,3.15,float(look[1])*2.0,Color("#8d8b84")) # level ground under it
 		k.model(file,0,-0.05,back+float(look[1]))
 	match kind:
@@ -65,7 +65,8 @@ static func build(k: SceneKit, place: Dictionary) -> void:
 		"fuel_co": k.model("buildings/gas_depot",22,-0.05,back+12.0); k.box(22,-3.2,back+12,24,3.15,24,Color("#8d8b84"))
 		"clinic": k.box(0,5.4,back+1.4,2.2,2.2,0.3,Color.WHITE); k.box(0,5.7,back+1.2,1.5,0.5,0.2,Color("#c43c33")); k.box(0,5.2,back+1.2,0.5,1.5,0.2,Color("#c43c33"))
 		"market":
-			for q: float in [-6.0,-2.0,2.0,6.0]: k.model("roadside/market_stall",q,0,back+1.0)
+			for q: float in [-2.0,2.0]: k.model("roadside/market_stall",q,0,back+1.0)
+			k.model("roadside/indian_tea_stall",-6.0,0,back+1.2); k.model("roadside/indian_food_cart",6.0,0,back+0.9)
 	# Goods waiting at the edge of the yard.
 	var give: Array = KINDS[kind].gives if KINDS.has(kind) else []
 	if not give.is_empty():

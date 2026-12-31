@@ -66,7 +66,9 @@ func flush(parent: Node3D, prefix: String, reach: float) -> void:
 	for k in lists.size(): _batch(parent,prefix+NAMES[k],shapes[k],Transform3D.IDENTITY,lists[k],reach)
 	for path: String in models:
 		var n: int = 0
-		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],reach); n += 1
+		# The detailed models (about 2500 triangles) end sooner; small ones are not seen far away.
+		var far: float = minf(reach,140.0 if path.begins_with("roadside/indian") or path.ends_with("grocery_shop") else (230.0 if path.contains("/indian_") else reach))
+		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],far); n += 1
 	lists = [[],[],[],[],[]]; models.clear()
 
 func _batch(parent: Node3D, label: String, mesh: Mesh, inner: Transform3D, list: Array, reach: float) -> void:
