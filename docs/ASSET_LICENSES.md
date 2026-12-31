@@ -130,3 +130,12 @@ Real recordings by people, from freesound.org; none made by code or by an AI too
 | [120621 Car engine idle variations, 'turn it off', Blyth.wav](https://freesound.org/s/616598/) | TRP | CC0 | traffic/car |
 | [Garage Door Opening & Closing.wav](https://freesound.org/s/572097/) | twickabrick | CC0 | shop/lift |
 <!-- /sounds -->
+
+## Skills for AI helpers
+
+Text files in `.claude/skills/`, not part of the app, copied unchanged with their licence files. List: docs/SKILLS_AND_AGENTS.md.
+
+| Files | Maker and page | Licence |
+|---|---|---|
+| using-superpowers, writing-plans, executing-plans, systematic-debugging, verification-before-completion, dispatching-parallel-agents | Jesse Vincent, https://github.com/obra/superpowers | MIT |
+| caveman | Julius Brussee, https://github.com/JuliusBrussee/caveman | Apache 2.0, with an MIT licence file and a NOTICE |

@@ -4,6 +4,8 @@
 
 **Start:** read [HANDOFF.md](HANDOFF.md) first. It says which branch to use, how to run the tests, what is done and what comes next, and it holds the owner's rules in his own words. Then PROJECT_STATUS.md and the first ready step in PHASE_QUEUE.md, group I. Look up scripts in `docs/knowledge_graph.json` before you open them; do not read the whole repository.
 
+**Roles and skills:** [docs/SKILLS_AND_AGENTS.md](docs/SKILLS_AND_AGENTS.md) lists the agents and skills used for this game and when to use each. They are plain text files in `.claude/`, so any AI can read them.
+
 ## Always
 
 1. **Update the progress files with every finished piece of work, in the same commit:** HANDOFF.md, PROJECT_STATUS.md, PHASE_QUEUE.md (row and evidence log), KNOWN_ISSUES.md, TEST_RESULTS.md, PERFORMANCE_REPORT.md when something was measured, README.md when players or readers notice it, and the page in `docs/` for that part. Run `python3 tools/update_graph.py` when a script changed. The owner wants any other AI to be able to carry on from the repository alone.

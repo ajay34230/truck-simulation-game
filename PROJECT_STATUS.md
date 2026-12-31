@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 17:46 | Wish: GitHub holds the skills and agents used here. Done: 8 agents, 7 skills as files, the rest listed in docs/SKILLS_AND_AGENTS.md |
 | 17:43 | Wish: progress files are updated after every event, not only after finished steps |
 | 17:40 | Desert: road rails, posts and boards have photo steel and paint; power plant, factory, tanks and camels are real (P07.12) |
 | 17:38 | Wish: left and right views in the real door mirrors only (P05.11a) |
