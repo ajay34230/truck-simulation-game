@@ -7,6 +7,7 @@ extends RefCounted
 ## A spot is {"road":int,"s":metres along that road}. side: -1 left, +1 right.
 
 const Catalog = preload("res://scripts/region_catalog.gd")
+const SERVICE: GDScript = preload("res://scripts/maps/service_spots.gd")
 const STEP: float = 5.0
 const MAPS: Array[GDScript] = [
 	preload("res://scripts/maps/map_0.gd"),preload("res://scripts/maps/map_1.gd"),preload("res://scripts/maps/map_2.gd"),preload("res://scripts/maps/map_3.gd"),preload("res://scripts/maps/map_4.gd"),
@@ -42,6 +43,9 @@ func _read(id: int) -> void:
 			if not at.is_empty(): _joins[int(at[0])].append({"s":float(at[1]),"side":float(at[2]),"other":int(r.id),"tail":tail==1})
 	for raw: Array in MAPS[id].PLACES:
 		places.append({"id":places.size(),"kind":str(raw[0]),"road":int(raw[1]),"s":float(raw[2]),"side":float(raw[3])})
+	# Service centres come last, so the numbers of the other places stay as saves know them.
+	for raw: Array in SERVICE.SPOTS[id]:
+		places.append({"id":places.size(),"kind":"service","road":int(raw[0]),"s":float(raw[1]),"side":float(raw[2])})
 
 ## Roads that begin or end beside this road.
 func joins(road: int) -> Array:
