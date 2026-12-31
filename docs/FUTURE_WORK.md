@@ -45,3 +45,22 @@ Use our own names and shapes: JCB is a company's name and its machines are its d
 ## Room kept for it now
 
 The realism plan ([realism/PLAN.md](realism/PLAN.md)) keeps five things open at no cost: marked work sites in the map data (step P07.1), surface kinds as data (P07.2), buildings that keep their id (P07.3), ground in small pieces that can be rebuilt alone (P07.6), and a slot for moving parts on vehicles (P06.11).
+
+## Models that are already here
+
+The owner sent five free models for this work on 31 December 2026 and said to keep them with the remaining work, not to work on them now. They lie in [future_models/](future_models/README.md), outside the app. Licence CC0.
+
+| Model | For | Parts that can move | Triangles |
+|---|---|---|---|
+| Bulldozer | Pushing sand and rubble, clearing a knocked-down house | Blade (own part, turns at its arms). The tracks are part of the body and do not run. | 28,610 |
+| Concrete mixer truck | Bringing concrete to a building site; it could join the normal trucks first | Drum, six wheels | 29,998 |
+| Air compressor | Standing at a site, power for a breaker hammer | None | 15,012 |
+| Concrete pipe | Goods for a flat bed, laid in a trench that was dug | None (one group of pipes) | 5,912 |
+| Oil pump | A working oil field in the desert or industrial region | Beam, crank, connecting rod | 14,744 |
+
+Still to do before any of them goes into the game:
+
+1. **Realistic surfaces.** They look like toys now, with pastel colours painted into their pictures. The owner wants "natural and realistic textures": worn yellow paint, bare steel at the edges, dust, mud, real concrete, rubber.
+2. Fewer triangles for a phone, and a simple version for far away. Grab3D also has a lighter file of the bulldozer and of the mixer truck.
+3. Tracks that seem to run on the bulldozer.
+4. Still missing: a digger with boom, arm and bucket. Grab3D offers an excavator (CC0, https://grab3d.com/models/vehicles/excavator/); it was not downloaded and nobody has checked whether its arm is in separate parts.

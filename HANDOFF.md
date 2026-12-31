@@ -67,7 +67,7 @@ Open, in this order:
 2. **Phone test of v0.7.0** (rows G04, O07, H01 to H05). The owner has the app. What he reports about start, smoothness, heat, touch, tilt, a fuel trip and saving goes into KNOWN_ISSUES.md and PERFORMANCE_REPORT.md. Fix what he finds before looks are built on top of it.
 3. **His painting pictures** for bus and truck sides, when he sends them: they go into `assets/paintings/` (sizes in its README).
 
-Later, not now: diggers and ground that can be changed, [docs/FUTURE_WORK.md](docs/FUTURE_WORK.md).
+Later, not now: diggers and ground that can be changed, [docs/FUTURE_WORK.md](docs/FUTURE_WORK.md). Five free construction models wait in `docs/future_models/` on branch v0.8-model-textures.
 
 ## 5. The owner's rules, in his own words
 

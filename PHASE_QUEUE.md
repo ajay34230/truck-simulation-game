@@ -217,6 +217,7 @@ Owner's rules of the same day that bind these groups:
 
 After P01.1 these may start beside P01: P05.1 (search for free truck and cabin models), P19.1, P20.1, P21.1, P22.1, P23.1. The rows marked REALISM in groups D, F and G and the rows I01 to I11 are covered by this plan; do not work from them.
 Work for later, not now: [docs/FUTURE_WORK.md](docs/FUTURE_WORK.md) (diggers, ground that changes, knocking down).
+Also later, not now: five free construction models (bulldozer, concrete mixer truck, air compressor, concrete pipe, oil pump) wait in `docs/future_models/`; realistic surfaces for them are still to do.
 
 **His answers to 18 questions are in [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); they win over older notes here.**
 
@@ -318,3 +319,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Realism answers, 2026-12-31: the owner's 18 answers are in docs/realism/ANSWERS.md; blocked first steps RD01 to RD24 written. List only, the phase stays locked.
 - Test app v0.7.0 DONE, 2026-12-31, on the owner's request, for him only: built here from this branch, version code 8, app id `com.beyondroads.trucksimulation.trial07` (beside v0.6.1), 44,632,151 bytes, SHA256 starts d34aadc5. A packed test app now starts with the test money on (`TestTools.packed`), a public one never has it. 53 groups, 1428 PASS lines; the packed game passed four groups and one whole fuel round on a computer. Phone results open.
 - Realism plan DONE, 2026-12-31: docs/realism/PLAN.md, DIRECTIVE_MAP.md (all 508 placed), FUTURE_WORK.md. It replaces the short list RD01 to RD24. No realism step has been worked on yet.
+- Construction models KEPT FOR LATER, 2026-12-31 (branch v0.8-model-textures): five CC0 models from Grab3D the owner sent are in docs/future_models/, outside the app (.gdignore); uses, moving parts and what is missing in docs/FUTURE_WORK.md. No game file changed, no test run needed.
