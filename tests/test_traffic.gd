@@ -23,12 +23,13 @@ func _run()->void:
 func _fleet()->void:
 	var f:=Fleet.new();var bad:=[];var most:=0
 	for kind:String in Fleet.TYPES:
-		var n:Node3D=f.build(kind);root.add_child(n);var box:AABB=n.get_node("Far").mesh.get_aabb()
+		var n:Node3D=f.build(kind);root.add_child(n);var box:AABB=n.get_node("Far").transform*n.get_node("Far").mesh.get_aabb()
 		var tris:int=n.get_node("Far").mesh.get_faces().size()/3;most=maxi(most,tris)
-		if absf(box.size.z-Fleet.TYPES[kind].length)>0.35 or absf(box.position.y)>0.08 or n.get_meta("wheels").size()<3: bad.append([kind,box])
+		if Fleet.SEATS.has(kind) and n.get_node_or_null("Rider")==null: bad.append([kind,"nobody drives it"])
+		if absf(box.size.z-Fleet.TYPES[kind].length)>0.35 or absf(box.position.y)>0.12 or n.get_meta("wheels").size()<2: bad.append([kind,box])
 		n.free()
 	check(bad.is_empty(),"%d kinds stand on the road, have wheels and their real length %s"%[Fleet.TYPES.size(),str(bad)])
-	check(most<4500,"no heavy model (%d triangles at most)"%most)
+	check(most<3200,"every far version is light (%d triangles at most)"%most)
 	# Colours: only the body paint, set per vehicle, so all colours share one shape and one material.
 	var shapes:={};var looks:={};var materials:={};var sets:=0
 	for kind:String in Fleet.TYPES:
@@ -41,7 +42,7 @@ func _fleet()->void:
 			n.free()
 	check(looks.size()==sets and sets>150,"%d colour versions, all different"%sets)
 	check(shapes.size()==Fleet.TYPES.size(),"one shape per kind for every colour (%d)"%shapes.size())
-	check(materials.size()<=3 and bad.is_empty(),"at most three materials for all of them (%d)"%materials.size())
+	check(materials.size()<=9 and bad.is_empty(),"one material per picture for all of them (%d)"%materials.size())
 	var marks:=true
 	for kind:String in Fleet.TYPES:
 		var n:Node3D=f.build(kind);var arrays:Array=n.get_node("Far").mesh.surface_get_arrays(0)
@@ -61,7 +62,7 @@ func _fleet()->void:
 	check(carried.has(sheet) and carried.size()==2,"some buses carry a painting, others only paint")
 	var seen:={}
 	for i in 400: seen[Fleet.pick("city",i/400.0)]=seen.get(Fleet.pick("city",i/400.0),0)+1
-	check(seen.has("auto") and seen.has("city_bus") and seen.auto>=seen.city_bus,"auto-rickshaws and buses in the city")
+	check(seen.has("auto_rickshaw") and seen.has("city_bus") and seen.auto_rickshaw>=seen.city_bus,"auto-rickshaws and buses in the city")
 	var heavy:=false
 	for i in 200: heavy=heavy or Fleet.TYPES[Fleet.pick("open",i/200.0,8000.0)].mass>8000.0
 	check(not heavy,"heavy vehicles stay off roads with a weak bridge")
@@ -198,7 +199,7 @@ func _passing()->void:
 		c.step(DT,t,1);early=early or (c.passing[1] and c.positions[2]>c.positions[1])
 	check(not early,"it waits while a bus comes the other way")
 func _horn()->void:
-	t.reset_at(700.0);t.lateral_m=c._lane_at(700.0,1);_alone([{"kind":"auto","dir":1,"s":730.0,"v":8.0},{"kind":"taxi","dir":-1,"s":760.0,"v":8.0}])
+	t.reset_at(700.0);t.lateral_m=c._lane_at(700.0,1);_alone([{"kind":"auto_rickshaw","dir":1,"s":730.0,"v":8.0},{"kind":"taxi","dir":-1,"s":760.0,"v":8.0}])
 	var lane:float=c.lanes[0]
 	check(c.horn(t)==1,"the horn reaches the vehicle ahead, not the one coming towards us")
 	for n in 100: t.speed_mps=8.0;t.distance_m+=0.1;c.step(DT,t,1)

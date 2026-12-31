@@ -39,7 +39,7 @@ func _run() -> void:
 	# One of each kind in a row, seen from the side.
 	var t = main.traffic; t.reset(2000.0); t.active_count = 12
 	# Two lanes of parked vehicles, the same kinds in other colours.
-	var row := ["auto","car_hatchback","mini_truck_orange","city_bus","mini_truck_yellow","box_truck_small"]
+	var row := ["scooter","auto_rickshaw","car_hatchback","indian_truck","tipper_truck","city_bus"]
 	main.truck.reset_at(1960.0); main.truck._place(main.truck._pose(1960.0))
 	for lane in 2:
 		var at := 1996.0

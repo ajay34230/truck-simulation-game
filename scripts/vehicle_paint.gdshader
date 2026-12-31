@@ -16,7 +16,8 @@ void vertex() {
 void fragment() {
 	vec4 base = has_picture ? texture(model_picture, UV) : COLOR;
 	vec3 col = base.rgb;
-	float a = base.a * 255.0;
+	// the paint mark is read without smoothing: a blend of two marks would mean a third area
+	float a = (has_picture ? texelFetch(model_picture, ivec2(clamp(UV, 0.0, 0.9999) * vec2(textureSize(model_picture, 0))), 0).a : base.a) * 255.0;
 	float shade = 1.0;
 	if (a < 116.0) {
 		shade = pow(clamp((a - 5.0) / 70.0, 0.0, 1.5), 2.2);

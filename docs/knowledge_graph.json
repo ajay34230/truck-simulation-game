@@ -1172,7 +1172,7 @@
       "public_state": []
     },
     "scripts/traffic.gd": {
-      "sha256": "3375b075f5180bcd989617d06b0cef2a935c7536eeef01ff9fb856156c62ff52",
+      "sha256": "4bee321670ac08702d9acc3b91f1889cd8f04325c558544bf252b538f53a80ff",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -1265,15 +1265,13 @@
       ]
     },
     "scripts/traffic_fleet.gd": {
-      "sha256": "599414669118165670d5e2f01724a2b3b5f7d5c556530ba4cbea3698b9420745",
+      "sha256": "bc6e4092742ed4e568a2cd8b3430b6ffc64600cf4e313108ca4f94645d32da68",
       "class": null,
       "functions": [
         "_parts",
         "warm",
         "_sheets",
-        "build",
-        "_auto_rickshaw",
-        "_box"
+        "build"
       ],
       "signals": [],
       "preloads": [],
@@ -1486,7 +1484,7 @@
       "public_state": []
     },
     "scripts/vehicle_paint.gd": {
-      "sha256": "74504804794cc1a7bfaeb426ea5bf537538f65a67237c75f4e056550123e39f9",
+      "sha256": "738e5d65d761ee59bc1d987e545f8dae62ef6c479fdda54d0ad328d3c2a84709",
       "class": "VehiclePaint",
       "functions": [],
       "signals": [],

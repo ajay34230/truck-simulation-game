@@ -330,17 +330,18 @@ func _leader(i: int, truck: Node, truck_here: bool) -> Dictionary:
 	for j in range(active_count):
 		if i==j or waiting[j]>0.0 or roads[j]!=roads[i] or directions[j]!=directions[i]: continue
 		var gap: float=(positions[j]-positions[i])*float(directions[i])-(lengths[i]+lengths[j])*0.5
-		if gap>-0.8 and gap<near and _overlap(i,lanes[j],widths[j],0.25): near=gap; best={"gap":gap,"speed":speeds[j],"lane":lanes[j],"length":lengths[j],"width":widths[j]}
+		# Whoever is behind waits, also when the two touch: its middle is behind the other's middle.
+		if gap>-(lengths[i]+lengths[j])*0.5 and gap<near and _overlap(i,lanes[j],widths[j],0.25): near=gap; best={"gap":gap,"speed":speeds[j],"lane":lanes[j],"length":lengths[j],"width":widths[j]}
 	if truck_here:
 		var tr_s: float=float(truck.distance_m)
 		var gap: float=(tr_s-positions[i])*float(directions[i])-(lengths[i]+float(truck.get_vehicle_length()))*0.5
-		if gap>=-0.7 and gap<near and _overlap(i,float(truck.lateral_m),float(truck.get_vehicle_width()),0.45):
+		if gap>-(lengths[i]+float(truck.get_vehicle_length()))*0.5 and gap<near and _overlap(i,float(truck.lateral_m),float(truck.get_vehicle_width()),0.45):
 			best={"gap":gap,"speed":maxf(0.0,Vector2(truck.route_velocity()).x*float(directions[i])),"lane":float(truck.lateral_m),"length":float(truck.get_vehicle_length()),"width":float(truck.get_vehicle_width())}
 	return best
 
 ## Free road for overtaking: straight, wide, no bridge, tunnel or junction, nobody coming.
 func _can_pass(i: int, lead: Dictionary, truck: Node, truck_here: bool) -> bool:
-	if kinds[i] in ["auto","tractor_cane_trailer"] or _area=="city": return false
+	if kinds[i] in ["auto_rickshaw","scooter","tractor_cane_trailer"] or _area=="city": return false
 	var quick: float=cruise[i]+3.0-float(lead.speed)
 	if quick<4.0 or float(lead.gap)>16.0: return false
 	var w: Node=_road(roads[i]); var dir: int=directions[i]
