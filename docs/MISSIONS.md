@@ -53,7 +53,7 @@ pretend ads, the coin packs and the test money do not exist (`tests/test_extra_c
 ## Models that code still builds
 
 The three open trucks (Trail Pickup, Cargo 4x2, Summit Hauler), the cabin seen from inside, the
-auto-rickshaw in traffic, the hose at pumps and dairies, a few kinds of goods without a free model
+auto-rickshaw in traffic (a free one is ready), the hose at pumps and dairies, a few kinds of goods without a free model
 (tarpaulin, straps, pipes), the houses, trees and rocks of the plain land, road boards, bridge
 signs and the region gate. Everything else is a free model.
 

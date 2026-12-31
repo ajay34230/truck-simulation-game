@@ -8,6 +8,6 @@ cd "$(dirname "$0")/.."
 from="${1:-/mnt/project-files/truck-game/free-assets/models-game}/animals"
 [ -d "$from" ] || { echo "No animal models at $from" >&2; exit 1; }
 mkdir -p assets/models/animals
-for name in cow_brown bull donkey horse dog_brown dog_husky deer goat; do
+for name in cow_brown bull donkey horse dog_brown dog_husky deer; do
 	if [ -f "$from/$name.glb" ]; then cp "$from/$name.glb" assets/models/animals/; echo "$name"; fi
 done

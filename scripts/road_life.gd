@@ -3,14 +3,15 @@ extends Node3D
 ## People beside the road and animals that cross it, a few near the truck and none elsewhere.
 ## Animals wait at the edge for fast vehicles, run from the horn and always get away: a careless
 ## driver pays a small fine and gets a dent, nothing worse is shown.
-## The animal models stay out of the public project (tools/get_private_models.sh); without them
-## there are only people.
+## Goats and buffalo are part of the project. The other animals stay out of the public files
+## (tools/get_private_models.sh); without them only goats and buffalo cross.
 
 const FOLDER: String = "res://assets/models/"
 const MEN: Array[String] = ["farmer","man_white_polo","old_man_straw_hat","old_woman","woman_purple","worker_blue_shirt","driver_white_shirt","mechanic_navy"]
 const BUSY: Dictionary = {"house":3,"market":3,"school":3,"hotel":2,"camp":2,"farm":2,"dairy":2,"village_store":2,"city_store":2,"pump":1,"clinic":2}
 ## Which animals live in each region.
-const ANIMALS: Array = [["cow_brown","goat"],["donkey","goat"],["cow_brown","dog_brown"],["cow_brown","deer"],["horse","dog_husky"],["cow_brown","bull","goat"],["cow_brown","dog_brown"],["donkey","goat"],["dog_brown","cow_brown"],["cow_brown","bull"]]
+const ANIMALS: Array = [["cow_brown","goat"],["donkey","goat"],["cow_brown","dog_brown"],["cow_brown","deer"],["horse","dog_husky"],["cow_brown","buffalo","goat"],["buffalo","dog_brown"],["donkey","goat"],["dog_brown","goat"],["cow_brown","buffalo"]]
+const GOATS: Array[String] = ["goat_white","goat_black","goat_brown_kid"]
 const REACH: float = 120.0 # m, people further away are not there
 const EVERY := Vector2(650.0,1300.0) # m of driving between two crossings
 const WALK: float = 0.95
@@ -31,7 +32,8 @@ var _rng := RandomNumberGenerator.new()
 func setup(world: Node) -> void:
 	_world = world; clear()
 	for file: String in MEN: _scene("people/"+file)
-	for file: String in ANIMALS[int(world.region_id)]: _scene("animals/"+file)
+	for file: String in ANIMALS[int(world.region_id)]:
+		for one: String in (GOATS if file=="goat" else [file] as Array[String]): _scene(_path(one))
 
 func clear() -> void:
 	for id: int in _people.keys(): _send_home(id)
@@ -40,6 +42,9 @@ func clear() -> void:
 func _scene(path: String) -> PackedScene:
 	if not _scenes.has(path): _scenes[path] = load(FOLDER+path+".glb") if ResourceLoader.exists(FOLDER+path+".glb") else null
 	return _scenes[path]
+
+## Free to publish ones in herd/, the others in the ignored folder.
+static func _path(file: String) -> String: return ("herd/" if file.begins_with("goat") or file=="buffalo" else "animals/")+(file if file!="goat" else GOATS[0])
 
 func _make(path: String, anim: String) -> Array:
 	var scene: PackedScene = _scene(path)
@@ -104,7 +109,7 @@ func _drop_herd() -> void:
 func _start_crossing(truck: Node3D) -> void:
 	_left = 60.0 # looks again a little later when nothing fits here
 	var road: Node = _world.road(_road); var way: float = signf(float(truck.speed_mps)*cos(float(truck.heading_error)))
-	var names: Array = (ANIMALS[int(_world.region_id)] as Array).filter(func(f: String) -> bool: return _scene("animals/"+f)!=null)
+	var names: Array = (ANIMALS[int(_world.region_id)] as Array).filter(func(f: String) -> bool: return _scene(_path(f))!=null)
 	if names.is_empty(): _left = 5000.0; return
 	for ahead in range(100,215,8):
 		var s: float = float(truck.distance_m)+way*float(ahead)
@@ -113,8 +118,8 @@ func _start_crossing(truck: Node3D) -> void:
 		var side: float = 1.0 if free.y>half+1.6 else (-1.0 if -free.x>half+1.6 else 0.0)
 		if side==0.0: continue
 		var file: String = names[_rng.randi_range(0,names.size()-1)]
-		for n in (1 if file.begins_with("dog") else _rng.randi_range(1,3)):
-			var made: Array = _make("animals/"+file,"eat")
+		for n in (1 if file.begins_with("dog") else (_rng.randi_range(2,4) if file=="goat" else _rng.randi_range(1,3))):
+			var made: Array = _make(_path(GOATS[n%3] if file=="goat" else file),"eat")
 			if made.is_empty(): return
 			var start: float = side*(half+1.5+0.4*float(n%2))
 			_herd.append({"node":made[0],"player":made[1],"s":s+float(n)*2.6*way,"lat":start,"to":-side*(half-0.7),"wait":float(n)*1.3,"mood":"wait","half":half,"told":false})

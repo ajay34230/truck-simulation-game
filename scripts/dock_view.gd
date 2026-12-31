@@ -15,6 +15,7 @@ var tank: bool = false
 var workers: Array = [] # [node, AnimationPlayer, item in hand, start of its walk 0..1]
 var _stack: MultiMeshInstance3D
 var _hose: MultiMeshInstance3D
+var _forklift: Node3D
 var _clock: float = 0.0
 
 ## road = the road's world, spot = a stop of missions.gd. goods = its cargo.
@@ -31,6 +32,7 @@ func setup(road: Node, spot: Dictionary, is_load: bool, goods: String, is_tank: 
 	var zone := MeshInstance3D.new(); zone.name = "Zone"; zone.mesh = pad; zone.material_override = paint; zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	zone.position = Vector3(side*(edge+2.5),0.12,0); add_child(zone)
 	var file: String = str((CargoBody.GOODS.get(goods,["cardboard_box_large"]) as Array)[0]); if file.ends_with("heap") or file in ["log_large","timber_stack"]: file = "wooden_box" if file!="timber_stack" else "timber_stack"
+	if not tank and (str(spot.kind).ends_with("_store") and spot.kind!="village_store" or spot.kind in ["factory","sawmill","feed_mill"]): _add_forklift()
 	if not tank: _add_stack(file)
 	else: _add_hose(BY_TANK.get(goods,Color("#2a2d30")))
 	var who: Array = ["worker_orange","worker_blue_shirt"] if loading else (["farmer","man_white_polo"] if spot.kind in ["farm","house","dairy","village_store"] else ["mechanic_navy","worker_blue_shirt"])
@@ -51,6 +53,14 @@ func _add_worker(file: String, phase: float, item: String) -> void:
 		m.transform = Transform3D(Basis.from_scale(Vector3.ONE*size),Vector3(-(box.position.x+box.size.x*0.5)*size,0,-(box.position.z+box.size.z*0.5)*size))*(part[1] as Transform3D)
 		hold = Node3D.new(); hold.position = Vector3(0,0.92,0.42); hold.add_child(m); node.add_child(hold); hold.visible = false
 	workers.append([node,player,hold,phase])
+
+## Big warehouses have a forklift that shuttles beside the goods.
+func _add_forklift() -> void:
+	_forklift = (load("res://assets/vehicles/forklift.glb") as PackedScene).instantiate(); _forklift.name = "Forklift"; add_child(_forklift)
+	for part: Array in Kit.parts("cargo/pallet_with_boxes"):
+		var m := MeshInstance3D.new(); m.mesh = part[0]; m.transform = Transform3D(Basis.IDENTITY,Vector3(0,0.12,-1.25))*(part[1] as Transform3D); _forklift.add_child(m)
+	for m: Node in _forklift.find_children("*","MeshInstance3D",true,false): (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (m as MeshInstance3D).visibility_range_end = 90.0
+	_forklift.position = Vector3(side*(edge+5.5),0,7.4)
 
 func _add_stack(file: String) -> void:
 	var part: Array = Kit.parts("cargo/"+file)[0]; var turn: Transform3D = part[1]
@@ -79,6 +89,10 @@ func step(dock: DeliveryDock, delta: float, truck: Node3D) -> void:
 	_clock += delta
 	var busy: bool = dock!=null and dock.kind in ["load","unload"] and truck!=null
 	var share: float = dock.share() if busy else 0.0
+	if _forklift!=null:
+		var gone: float = (0.5-0.5*cos(_clock*0.7))*3.6 if busy else 0.0; var rolled: float = _forklift.position.z-(7.4-gone)
+		_forklift.position.z = 7.4-gone
+		for w: Node in _forklift.get_children(): if str(w.name).begins_with("wheel") or str(w.name).begins_with("axle"): (w as Node3D).rotate_x(-rolled/0.28)
 	if _stack!=null: _stack.multimesh.visible_instance_count = clampi(roundi(float(STACK)*(1.0-share if loading else share)),0,STACK)
 	if not busy:
 		if _hose!=null: _hose.visible = false
