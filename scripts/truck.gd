@@ -99,7 +99,9 @@ var _curve_speed_cap: float = 100.0
 var _front_axle_pivots: Array[Node3D] = []
 var _body_material: StandardMaterial3D
 
-var _world: Node
+var _world: Node # the road the truck is on; the map's main road is _map
+var _map: Node
+var road_id: int = 0 # 0 = the region's main road, 1 to 10 = the other roads of the map
 var _spec: Dictionary = SPECS[0]
 var _visual: Node3D
 var _contact_shadow: MeshInstance3D
@@ -139,7 +141,7 @@ var _under: Array = [] # ground under FL, FR, RL, RR
 var _rear_brake_material: StandardMaterial3D
 
 func setup(world: Node, p_model_id: int = 0, p_upgrades: Dictionary = {}, p_cargo_kg: float = 0.0) -> void:
-	_world = world
+	_world = world; _map = world; road_id = 0
 	model_id = clampi(p_model_id, 0, SPECS.size() - 1)
 	_spec = SPECS[model_id]
 	upgrades = p_upgrades.duplicate()
@@ -508,11 +510,22 @@ func _dig(strip: Dictionary, wanted: float, limit: float, speed_abs: float, dt: 
 	else: sink=maxf(0.0,sink-dt*(0.10+speed_abs*0.22))
 	if off_road<=0.0: sink=maxf(0.0,sink-dt*0.6)
 
+func _go_on(road: int) -> void:
+	road_id=road; _world=_map.call("road",road)
+	speed_limit_kmh=0.0; bridge_status=""
+
+## Put the truck on a road of the map without moving it: the caller then sets the metres.
+func set_road(road: int) -> void:
+	if is_instance_valid(_map) and _map.has_method("road"): _go_on(road)
+
+func road_world() -> Node: return _world
+
 func _follow_wheels(p: Dictionary) -> Dictionary:
 	# At a fork the truck is on whichever road it is driven onto.
 	if not _world.has_method("change_road"): return p
 	var change: Dictionary=_world.call("change_road",distance_m,lateral_m,branch_id,0.0)
 	if change.is_empty(): return p
+	if change.has("road"): _go_on(int(change.road))
 	branch_id=int(change.branch_id); distance_m=float(change.s); lateral_m=float(change.lateral)
 	heading_error=wrapf(heading_error-float(change.turn),-PI,PI)
 	_road_yaw_rate=0.0
@@ -527,10 +540,12 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 	var lines: Array=[]; var posts: Array=[]
 	if side!=null:
 		var reach: float=half.length()+0.6
-		if absf(lateral_m)+half.length()<float(p.width)*0.5+Beside.EDGE and distance_m>8.0 and distance_m<_route_length()-8.0 and not (branch_id>0 or side._bridge_of.has(int(distance_m/Beside.STEP))): return p
+		var junction: bool=_world.has_method("in_junction") and bool(_world.call("in_junction",distance_m))
+		if not junction and absf(lateral_m)+half.length()<float(p.width)*0.5+Beside.EDGE and distance_m>8.0 and distance_m<_route_length()-8.0 and not (branch_id>0 or side._bridge_of.has(int(distance_m/Beside.STEP))): return p
 		for i in range(floori((distance_m-reach)/Beside.STEP)-1,floori((distance_m+reach)/Beside.STEP)+2):
 			var near: Dictionary=side.solids(i)
 			lines.append_array(near.lines); posts.append_array(near.posts)
+		if junction: lines.append_array(_world.call("mouth_lines",distance_m))
 	else:
 		var f: Vector3=p.forward; var r: Vector3=p.right; var c: Vector3=p.position
 		for way: float in [-1.0,1.0]:
@@ -685,6 +700,10 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var shoulder: bool=off_road>0.0 if real_ground else absf(lateral_m)>safe_half+0.22
 	var region: int=_region()
 	road_profile=Surface.sample(current,distance_m,region,branch_id)
+	if road_id>0:
+		var bump: Dictionary=_world.call("hazard_at",distance_m)
+		road_profile.hazard=bump if not bump.is_empty() and absf(float(bump.center)-distance_m)<=42.0 else {}
+	var free_steer: bool=real_ground and absf(_steer)>0.12 and bool(_world.call("in_junction",distance_m))
 	var surface_grip: float=clampf((float(road_profile.grip) if road_sim_enabled else float(current.get("friction",1.0)))*weather_grip,0.12,1.15)
 	# Each wheel has its own ground: grip, drag and bumps are the mean of the four.
 	var strip: Dictionary=_strip_ground() if real_ground and off_road>0.0 else {}
@@ -830,7 +849,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	var direction: float=-1.0 if speed_mps<-0.12 else 1.0
 	var slip_damping: float=clampf(mu*4.5,0.8,5.0)
 	# On a strip beside the road the driver steers freely, assisted or not.
-	var guided: bool=steering_assist and not (real_ground and absf(lateral_m)>road_half+0.2)
+	# At a junction the assist only holds the road while the wheel is left alone.
+	var guided: bool=steering_assist and not (real_ground and absf(lateral_m)>road_half+0.2) and not free_steer
 	if guided and speed_abs>0.24:
 		# Light lane bias; narrow bridges and bypasses use the centerline.
 		var lane_target: float=-minf(0.72,maxf(0.0,safe_half-0.60)*0.42) if road_half>2.6 and branch_id==0 else 0.0

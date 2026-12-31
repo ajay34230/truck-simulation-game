@@ -376,7 +376,7 @@ def write(g, pl, folder):
          "## start and end: [road, metres along it, side], or [] where the road ends at a place.", "const ROADS: Array[Dictionary] = ["]
     for r in g.roads[1:]:
         n = r.name; e = r.end
-        o.append('\t{"name":"%s","scenery":"%s","surface":"%s","bends":"%s","length":%d,"start":[%d,%d,%d],"end":%s,"bridge":%d,"line":"%s"},' % (n[0], n[2], n[3], n[4], r.len, *r.start, "[%d,%d,%d]" % e if e else "[]", r.bridge or -1, pack(r.line)))
+        o.append('\t{"name":"%s","hi":"%s","scenery":"%s","surface":"%s","bends":"%s","length":%d,"start":[%d,%d,%d],"end":%s,"bridge":%d,"line":"%s"},' % (n[0], n[1], n[2], n[3], n[4], r.len, *r.start, "[%d,%d,%d]" % e if e else "[]", r.bridge or -1, pack(r.line)))
     o[-1] = o[-1][:-1]; o += ["]", "## [kind, road (0 = the old main road), metres along it, side]", "const PLACES: Array[Array] = ["]
     o += ['\t["%s",%d,%d,%d]%s' % (k, r, m, s, "," if i < len(pl) - 1 else "") for i, (k, r, m, s) in enumerate(pl)] + ["]", ""]
     open(os.path.join(folder, "map_%d.gd" % g.id), "w").write("\n".join(o))

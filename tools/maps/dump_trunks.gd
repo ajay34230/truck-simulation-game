@@ -11,6 +11,12 @@ func _init() -> void:
 		out.append({"region":r,"length":w.total_length,"grade":info.grade,"width":info.width,"pts":pts,
 			"bays":w.turning_bays().map(func(b: Dictionary) -> Array: return [b.center,b.heading]),
 			"bridges":w.bridges().map(func(b: Dictionary) -> Array: return [b.branch_start,b.branch_end,b.detour_side]),
+			"spans":w.bridges().map(func(b: Dictionary) -> Array: return [b.start,b.end]),
+			"bypass":w.bridges().map(func(b: Dictionary) -> Array:
+				var line: Array = []
+				for s in range(int(b.branch_start),int(b.branch_end)+1,5):
+					var q: Vector3 = w.pose(float(s),int(b.id)).position; line.append([q.x,q.z,q.y])
+				return line),
 			"tunnel":[w._tunnel.x,w._tunnel.y]})
 		w.free()
 	var f := FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE)
