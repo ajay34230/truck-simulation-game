@@ -1,0 +1,38 @@
+{
+ "size": 1024,
+ "trees": {
+  "plants_tropical_trees_B_1": {
+   "at": [
+    4,
+    4,
+    320,
+    594
+   ],
+   "shape": 0.539,
+   "trunk": 0.221,
+   "trunk_width": 0.093
+  },
+  "plants_tropical_trees_B_3": {
+   "at": [
+    330,
+    4,
+    305,
+    594
+   ],
+   "shape": 0.514,
+   "trunk": 0.54,
+   "trunk_width": 0.319
+  },
+  "plants_tropical_trees_B_2": {
+   "at": [
+    641,
+    4,
+    370,
+    432
+   ],
+   "shape": 0.857,
+   "trunk": 0.507,
+   "trunk_width": 0.134
+  }
+ }
+}

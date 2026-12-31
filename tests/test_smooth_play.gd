@@ -24,7 +24,7 @@ func _rules()->void:
 	s.frame(4000.0,30.0);feed(s,33.4,4);check(s.level==0,"a long stop (loading, another app) is not counted")
 	feed(s,50.0,2);check(s.level==0,"two slow seconds are not enough")
 	feed(s,50.0,3);check(s.level==1,"slow for a few seconds: one step (%d)"%s.level)
-	feed(s,50.0,60);check(s.level==Smooth.LAST,"still slow: down to the last step and no further")
+	feed(s,50.0,80);check(s.level==Smooth.LAST,"still slow: down to the last step and no further")
 	feed(s,33.4,10);check(s.level==Smooth.LAST,"ten good seconds do not raise it")
 	feed(s,33.4,25);check(s.level==Smooth.LAST-1,"a long good spell raises one step (%d)"%s.level)
 	# The raise was too much for the phone: back down, and the next try waits longer.
@@ -34,12 +34,12 @@ func _rules()->void:
 	var q:=Smooth.new();feed(q,33.4,8,60.0);check(q.level>=1,"measured against the player's own limit of 60 FPS")
 	q=Smooth.new();feed(q,50.0,30,20.0);check(q.level==0,"at a 20 FPS limit, 20 FPS is fine")
 	# Fog distance follows speed.
-	check(is_equal_approx(Smooth.view(2,20.0,1.0,800.0),800.0),"far view stays until shadows, plants and detail are used up")
+	check(is_equal_approx(Smooth.view(Smooth.DETAIL,20.0,1.0,800.0),800.0),"far view stays until shadows, plants and detail are used up")
 	var at80:float=Smooth.view(Smooth.LAST,80.0/3.6,1.0,1000.0)
 	check(at80>=195.0 and at80<=230.0,"about 200 m at 80 km/h (%d m)"%int(at80))
 	check(Smooth.view(Smooth.LAST,0.0,1.0,1000.0)>=100.0 and Smooth.view(Smooth.LAST,0.0,1.0,1000.0)<140.0,"nearer only when slow (%d m)"%int(Smooth.view(Smooth.LAST,0.0,1.0,1000.0)))
 	check(Smooth.view(Smooth.LAST,80.0/3.6,0.4,1000.0)>at80+80.0,"further on slippery ground")
-	check(Smooth.view(3,10.0,1.0,1000.0)>Smooth.view(4,10.0,1.0,1000.0),"it closes in two steps")
+	check(Smooth.view(Smooth.FOG,10.0,1.0,1000.0)>Smooth.view(Smooth.FOG+1,10.0,1.0,1000.0),"it closes in two steps")
 	for v in 31:
 		var stop:float=float(v)*float(v)/(2.0*2.6)+float(v)*1.5
 		if Smooth.view(Smooth.LAST,float(v),1.0,1500.0)<stop+20.0: check(false,"room to stop at %d m/s"%v);return
@@ -56,10 +56,13 @@ func _game()->void:
 	check(t.active_count==4,"four vehicles at High traffic outside the city")
 	var pay:float=float(main.run_rules.reward_multiplier);var sight:float=w.sight_m;var grip:float=float(main.truck.weather_grip)
 	play(33.4,7);play(50.0,4)
-	check(main.smooth.level==1 and not main.sun.shadow_enabled and is_equal_approx(main.get_viewport().scaling_3d_scale,1.0),"first the shadows and small plants")
-	play(50.0,6);check(main.smooth.level==2 and main.get_viewport().scaling_3d_scale<0.9 and main.camera.far>=1500.0,"then detail, the view stays")
+	check(main.smooth.level==Smooth.CLOUDS and main.sun.shadow_enabled and w.cloud_goal()==0.0,"first the moving clouds, nothing else")
+	play(50.0,5);check(main.smooth.level==Smooth.WEATHER and w._lean and main.sun.shadow_enabled,"then half of the rain, snow or dust")
+	play(50.0,5)
+	check(main.smooth.level==Smooth.SHADOWS and not main.sun.shadow_enabled and is_equal_approx(main.get_viewport().scaling_3d_scale,1.0),"then the shadows and small plants")
+	play(50.0,5);check(main.smooth.level==Smooth.DETAIL and main.get_viewport().scaling_3d_scale<0.9 and main.camera.far>=1500.0,"then detail, the view stays")
 	play(50.0,12);for i in 200: main._follow_view(0.05)
-	check(main.smooth.level>=4 and main.camera.far<700.0 and w.view_limit_m>0.0,"then the view closes in behind fog (%d m)"%int(main.camera.far))
+	check(main.smooth.level>=Smooth.FOG+1 and main.camera.far<700.0 and w.view_limit_m>0.0,"then the view closes in behind fog (%d m)"%int(main.camera.far))
 	check(w._env.fog_enabled and w._env.fog_depth_end<=main.camera.far+0.5 and w._env.fog_depth_begin>40.0,"fog hides the far edge")
 	check(is_equal_approx(w.sight_m,sight) and is_equal_approx(float(main.truck.weather_grip),grip),"weather sight and grip are untouched")
 	# Traffic goes last and never disappears in front of the player.
@@ -77,7 +80,7 @@ func _game()->void:
 	check(is_equal_approx(float(main.run_rules.reward_multiplier),pay) and int(main.run_rules.traffic_density)==3,"pay follows the chosen traffic")
 	# Paused time doesn't count, and a choice by hand is shown at once.
 	main.paused=true;play(33.4,200);check(main.smooth.level==Smooth.LAST,"the pause menu isn't measured");main.paused=false
-	main._set_graphics("preset",2);check(main.smooth.level==0 and is_equal_approx(main.camera.far,1000.0),"a new choice shows at once")
+	main._set_graphics("preset",2);check(main.smooth.level==0 and is_equal_approx(main.camera.far,1000.0) and w.cloud_goal()>0.0,"a new choice shows at once")
 	main.paused=false;main.delivery_phase="quick"
 	main._set_graphics("auto_optimize",false);main.paused=false;play(50.0,60);check(main.smooth.level==0,"Automatic off: nothing is lowered")
 	check(bool(main._menu_data().graphics.has("automatic")),"Pause shows the Automatic choice")

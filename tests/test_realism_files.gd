@@ -1,0 +1,81 @@
+extends SceneTree
+## Files of the realistic look (P02.8) and what loads them (P02.6, P03.1): licence listed, small enough, right
+## names, no master pictures, one sky and only used surfaces in memory, a sky for every case.
+const FOLDER := "res://assets/realism/"
+const LIST := "res://docs/realism/PHONE_COPIES.csv"
+## Most bytes a file may have in the app, by folder.
+const MOST := {"surfaces":1_300_000,"far":700_000,"fx":500_000,"trees":1_500_000,"skies":800_000,"trucks":6_000_000,"cabin":6_000_000,"models":3_000_000}
+const ENDINGS := {"surface":["_c.webp","_n.webp","_orm.webp"],"sky":[".webp",".json"],"plants":[".webp",".json"]}
+const MAY_BE_SOLD := ["CC0","his own","Public domain"]
+var failed: int = 0
+func check(ok: bool, label: String) -> void:
+	if ok: print("PASS ",label)
+	else: failed += 1; print("FAIL ",label)
+## On its own, so that nothing here still holds the last surface.
+func _open_all() -> Array:
+	return RealismKit.SURFACES.keys().filter(func(n: String) -> bool: return not RealismKit.has(n) or RealismKit.surface(n)==null)
+func _initialize() -> void: call_deferred("_run")
+func _run() -> void:
+	var listed: Dictionary = {}; var bad: Array = []; var gone: Array = []
+	var file := FileAccess.open(LIST,FileAccess.READ); var head: PackedStringArray = file.get_csv_line()
+	while not file.eof_reached():
+		var row: PackedStringArray = file.get_csv_line()
+		if row.size()<head.size(): continue
+		var d: Dictionary = {}
+		for i in head.size(): d[head[i]] = row[i]
+		if str(d.maker).is_empty() or str(d.page).is_empty() or not MAY_BE_SOLD.any(func(l: String) -> bool: return str(d.licence).begins_with(l)): bad.append(d.file)
+		for ending: String in ENDINGS.get(d.kind,[str(d.file).get_extension().insert(0,".") if not str(d.file).get_extension().is_empty() else ".webp"]):
+			var path: String = str(d.file).trim_suffix(ending)+ending; listed[path] = true
+			if not FileAccess.file_exists(FOLDER+path): gone.append(path)
+	check(listed.size()>50 and bad.is_empty(),"every copy names maker, page and a licence that allows a paid game: %s"%[bad])
+	check(gone.is_empty(),"every listed copy is there: %s"%[gone])
+	var stray: Array = []; var heavy: Array = []; var names: Array = []; var wide: Array = []; var total: int = 0
+	var right := RegEx.create_from_string("^[A-Za-z0-9_]+(\\.[a-z0-9]+)+$")
+	for folder: String in DirAccess.get_directories_at(FOLDER):
+		for f: String in DirAccess.get_files_at(FOLDER+folder):
+			if f.ends_with(".import") or f.ends_with(".uid"): continue
+			var path: String = folder+"/"+f; var size: int = FileAccess.get_file_as_bytes(FOLDER+path).size(); total += size
+			if not listed.has(path): stray.append(path)
+			if size>int(MOST.get(folder,0)): heavy.append([path,size])
+			if right.search(f)==null: names.append(path)
+			if f.ends_with(".webp"):
+				var pic: Texture2D = load(FOLDER+path)
+				if pic==null or maxi(pic.get_width(),pic.get_height())>(4096 if folder=="far" else 2048): wide.append(path)
+	check(stray.is_empty(),"no file without a line in the list: %s"%[stray])
+	check(heavy.is_empty(),"no file over the size for its kind: %s"%[heavy])
+	check(names.is_empty(),"plain file names: %s"%[names])
+	check(wide.is_empty(),"no master-size picture inside the app: %s"%[wide])
+	check(total<150_000_000,"all copies together %d MB, under 150"%(total/1_000_000))
+	# A sky for every region, hour and weather, the same one for the same mission.
+	var none: Array = []; var wrong: Array = []
+	for region in 10:
+		for hour in 4:
+			for weather in LookCatalogue.WEATHER.size():
+				var skies: Array[String] = LookCatalogue.skies_for(region,hour,weather)
+				if skies.is_empty() or skies.any(func(n: String) -> bool: return not RealSky.there(n)): none.append([region,hour,weather])
+				if LookCatalogue.pick(skies,"trip 7")!=LookCatalogue.pick(skies,"trip 7"): wrong.append([region,hour,weather])
+	check(none.is_empty(),"a sky for all 480 cases: %s"%[none])
+	check(wrong.is_empty(),"the same mission keeps its sky")
+	var seen: Dictionary = {}
+	for i in 40: seen[LookCatalogue.pick(LookCatalogue.skies_for(1,0,0),"trip %d"%i)] = true
+	check(seen.size()>1,"other missions get other skies (%d)"%seen.size())
+	var two: Array[String] = ["a","b"]
+	check(LookCatalogue.pick(two,"x",["a"])=="b" and LookCatalogue.pick(two,"x",["a","b"]) in two,"the last skies are skipped while another fits")
+	# One sky in memory.
+	var sky := RealSky.new(); check(sky.show("TharSunset") and sky.on,"a sky shows"); var first: WeakRef = weakref(sky.in_memory())
+	check(sky.show("qwantani_noon") and first.get_ref()==null,"the old sky leaves the memory")
+	check(not sky.show("no_such_sky") and not sky.on and sky.in_memory()==null,"without a picture the painted sky stays")
+	for name: String in LookCatalogue.SKIES:
+		sky.show(name); var to: Vector3 = sky.sun_direction()
+		if to.y<=0.1 or absf(to.length()-1.0)>0.01: wrong.append(name)
+	check(wrong.is_empty(),"the sun stands over the land in every sky: %s"%[wrong]); sky.drop()
+	# Surfaces: shared, lighter on demand, gone when unused.
+	wrong = _open_all()
+	check(wrong.is_empty(),"every surface has its pictures: %s"%[wrong])
+	check(RealismKit.in_memory().is_empty(),"unused surfaces leave the memory: %s"%[RealismKit.in_memory()])
+	var a: ORMMaterial3D = RealismKit.surface("sand"); check(a==RealismKit.surface("sand"),"one material for every use of a surface")
+	RealismKit.set_detail(RealismKit.COLOUR); check(a.normal_texture==null and a.orm_texture==null and a.albedo_texture!=null,"least detail is colour alone")
+	RealismKit.set_detail(RealismKit.BUMPS); check(a.normal_texture!=null and a.orm_texture==null,"middle detail adds bumps")
+	RealismKit.set_detail(RealismKit.FULL); check(a.normal_texture!=null and a.orm_texture!=null,"full detail adds shine")
+	check(RealismKit.surface("no_such_surface")==null,"no surface of that name, no material")
+	print("RESULT %d failed"%failed); quit(1 if failed>0 else 0)

@@ -1,5 +1,9 @@
 # Test results
 
+## v0.8 realism, light and skies, 2026-12-31 (branch v0.8-realism)
+
+`bash tools/test_focus.sh all`: **54 of 54 groups passed, 1455 PASS lines, 0 failures.** New group: realism_files. The menu test now waits one frame between pages, because 81 settings on so many pages in one frame overfilled the engine's message queue; a player never opens pages that fast. Only on a computer.
+
 ## v0.7 before realism, 2026-12-31 (branch v0.7-before-realism)
 
 `bash tools/test_focus.sh all`: **53 of 53 groups passed, 1428 PASS lines, 0 failures** (with the private animal files in place). Godot 4.8, headless, on a computer.

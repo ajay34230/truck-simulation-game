@@ -1,0 +1,62 @@
+file,kind,size,master,maker,page,licence
+surfaces/asphalt,surface,1024,free:surfaces/asphalt_01,"Dario Barresi, Charlotte Baglioni",https://polyhaven.com/a/asphalt_01,CC0
+surfaces/asphalt_worn,surface,1024,free:surfaces/road_damaged,Dimitrios Savva,https://polyhaven.com/a/road_damaged,CC0
+surfaces/gravel_road,surface,1024,free:surfaces/gravel_road,Amal Kumar,https://polyhaven.com/a/gravel_road,CC0
+surfaces/sandy_gravel,surface,1024,free:surfaces/sandy_gravel_02,Dario Barresi,https://polyhaven.com/a/sandy_gravel_02,CC0
+surfaces/sand,surface,1024,free:surfaces/coast_sand_01,Rob Tuytel,https://polyhaven.com/a/coast_sand_01,CC0
+surfaces/cracked_earth,surface,1024,free:surfaces/mud_cracked_dry_03,"Dario Barresi, Dimitrios Savva",https://polyhaven.com/a/mud_cracked_dry_03,CC0
+surfaces/red_rock,surface,1024,free:surfaces/rock_face_03,"Dario Barresi, Rico Cilliers",https://polyhaven.com/a/rock_face_03,CC0
+surfaces/stones,surface,1024,free:surfaces/aerial_rocks_02,Rob Tuytel,https://polyhaven.com/a/aerial_rocks_02,CC0
+surfaces/rocky_ground,surface,1024,free:surfaces/rocky_terrain_02,Amal Kumar,https://polyhaven.com/a/rocky_terrain_02,CC0
+surfaces/leather,surface,1024,free:surfaces/brown_leather,Rob Tuytel,https://polyhaven.com/a/brown_leather,CC0
+surfaces/concrete,surface,1024,free:surfaces/concrete_pavement_02,Charlotte Baglioni,https://polyhaven.com/a/concrete_pavement_02,CC0
+surfaces/road_cracks,surface,1024,free:surfaces/AsphaltDamageSet001,ambientCG,https://ambientcg.com/view?id=AsphaltDamageSet001,CC0
+surfaces/smudges,surface,512,free:surfaces/SurfaceImperfections015,Lennart Demes (ambientCG),https://ambientcg.com/view?id=SurfaceImperfections015,CC0
+far/canyon_1,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon.png,"Ajay, owner of this game",-,his own
+far/canyon_2,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon_02.png,"Ajay, owner of this game",-,his own
+far/canyon_3,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon_03.png,"Ajay, owner of this game",-,his own
+far/canyon_4,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon_04.png,"Ajay, owner of this game",-,his own
+far/canyon_5,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon_05.png,"Ajay, owner of this game",-,his own
+far/canyon_A,far_view,1536,hd:far_rocky_canyon_A.png,"Ajay, owner of this game",-,his own
+far/canyon_B,far_view,1536,hd:far_rocky_canyon_B.png,"Ajay, owner of this game",-,his own
+fx/dust_smoke_1,glow,768,art:22_fx_dust_smoke/fx_dust_smoke.png,"Ajay, owner of this game",-,his own
+fx/dust_smoke_2,glow,768,art:22_fx_dust_smoke/fx_dust_smoke_02.png,"Ajay, owner of this game",-,his own
+fx/dust_smoke_3,glow,768,art:22_fx_dust_smoke/fx_dust_smoke_03.png,"Ajay, owner of this game",-,his own
+fx/dust_smoke_4,glow,768,art:22_fx_dust_smoke/fx_dust_smoke_04.png,"Ajay, owner of this game",-,his own
+fx/dust_smoke_5,glow,768,art:22_fx_dust_smoke/fx_dust_smoke_05.png,"Ajay, owner of this game",-,his own
+fx/dust_smoke_A,glow,768,hd:fx_dust_smoke_A.png,"Ajay, owner of this game",-,his own
+fx/rain_glass_A,glow,512,hd:fx_rain_on_glass_A.png,"Ajay, owner of this game",-,his own
+fx/dust_smoke_B,glow,768,hd:fx_dust_smoke_B.png,"Ajay, owner of this game",-,his own
+fx/rain_glass_B,glow,512,hd:fx_rain_on_glass_B.png,"Ajay, owner of this game",-,his own
+trees/coconut,plants,1024,trees:Coconut,"Ajay, owner of this game",-,his own
+trees/gulmohar,plants,1024,trees:Gulmohar,"Ajay, owner of this game",-,his own
+trees/tropical_A,plants,1024,hd:plants_tropical_trees_A.png|3,"Ajay, owner of this game",-,his own
+trees/tropical_B,plants,1024,hd:plants_tropical_trees_B.png|3,"Ajay, owner of this game",-,his own
+skies/HimalayanDawn,sky,1774,art:HDR/HimalayanDawn/Summit.hdr,"Ajay, owner of this game",-,his own
+skies/TharSunset,sky,1774,art:HDR/TharSunset/Dunes.hdr,"Ajay, owner of this game",-,his own
+skies/MetroBlue,sky,1774,art:HDR/MetroBlue/Skyline.hdr,"Ajay, owner of this game",-,his own
+skies/CedarMist,sky,1774,art:HDR/CedarMist/Canopy.hdr,"Ajay, owner of this game",-,his own
+skies/GlacierPass,sky,1774,art:HDR/GlacierPass/Glacier.hdr,"Ajay, owner of this game",-,his own
+skies/AravalliHarvest,sky,1774,art:HDR/AravalliHarvest/Harvest.hdr,"Ajay, owner of this game",-,his own
+skies/KonkanCove,sky,1774,art:HDR/KonkanCove/Full.hdr,"Ajay, owner of this game",-,his own
+skies/AmberCanyon,sky,1774,art:HDR/AmberCanyon/Full.hdr,"Ajay, owner of this game",-,his own
+skies/HarbourLights,sky,1774,art:HDR/HarbourLights/Full.hdr,"Ajay, owner of this game",-,his own
+skies/MonsoonGhats,sky,1774,art:HDR/MonsoonGhats/Full.hdr,"Ajay, owner of this game",-,his own
+skies/autumn_field,sky,2048,sky:autumn_field_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/autumn_field_puresky,CC0
+skies/belfast_sunset,sky,2048,sky:belfast_sunset_puresky_2k.hdr,"Greg Zaal, Dimitrios Savva, Jarod Guest",https://polyhaven.com/a/belfast_sunset_puresky,CC0
+skies/citrus_orchard_road,sky,2048,sky:citrus_orchard_road_puresky_2k.hdr,"Dimitrios Savva, Jarod Guest",https://polyhaven.com/a/citrus_orchard_road_puresky,CC0
+skies/industrial_sunset,sky,2048,sky:industrial_sunset_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/industrial_sunset_puresky,CC0
+skies/kloofendal_48d_partly_cloudy,sky,2048,sky:kloofendal_48d_partly_cloudy_puresky_2k.hdr,"Greg Zaal, Jarod Guest",https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky,CC0
+skies/kloofendal_misty_morning,sky,2048,sky:kloofendal_misty_morning_puresky_2k.hdr,Greg Zaal,https://polyhaven.com/a/kloofendal_misty_morning_puresky,CC0
+skies/mud_road,sky,2048,sky:mud_road_puresky_2k.hdr,"Sergey Rudavin, Jarod Guest",https://polyhaven.com/a/mud_road_puresky,CC0
+skies/overcast_soil,sky,2048,sky:overcast_soil_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/overcast_soil_puresky,CC0
+skies/qwantani_dusk_1,sky,2048,sky:qwantani_dusk_1_puresky_2k.hdr,"Greg Zaal, Jarod Guest",https://polyhaven.com/a/qwantani_dusk_1_puresky,CC0
+skies/qwantani_dusk_2,sky,2048,sky:qwantani_dusk_2_puresky_2k.hdr,"Greg Zaal, Jarod Guest",https://polyhaven.com/a/qwantani_dusk_2_puresky,CC0
+skies/qwantani_moon_noon,sky,2048,sky:qwantani_moon_noon_puresky_2k.hdr,"Greg Zaal, Jarod Guest",https://polyhaven.com/a/qwantani_moon_noon_puresky,CC0
+skies/qwantani_night,sky,2048,sky:qwantani_night_puresky_2k.hdr,"Greg Zaal, Jarod Guest",https://polyhaven.com/a/qwantani_night_puresky,CC0
+skies/qwantani_noon,sky,2048,sky:qwantani_noon_puresky_2k.hdr,"Greg Zaal, Jarod Guest",https://polyhaven.com/a/qwantani_noon_puresky,CC0
+skies/qwantani_sunset,sky,2048,sky:qwantani_sunset_puresky_2k.hdr,"Greg Zaal, Jarod Guest",https://polyhaven.com/a/qwantani_sunset_puresky,CC0
+skies/rosendal_park_sunset,sky,2048,sky:rosendal_park_sunset_puresky_2k.hdr,"Dimitrios Savva, Jarod Guest",https://polyhaven.com/a/rosendal_park_sunset_puresky,CC0
+skies/scythian_tombs,sky,2048,sky:scythian_tombs_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/scythian_tombs_puresky,CC0
+skies/snow_field,sky,2048,sky:snow_field_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/snow_field_puresky,CC0
+skies/sunflowers,sky,2048,sky:sunflowers_puresky_2k.hdr,"Jarod Guest, Sergej Majboroda",https://polyhaven.com/a/sunflowers_puresky,CC0

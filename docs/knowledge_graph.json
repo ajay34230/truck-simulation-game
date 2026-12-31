@@ -612,7 +612,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "7419cb0ec8e393b73d3d3e879e6d0fe7ac0db63059d852cea1b4674fc3ed67dd",
+      "sha256": "135a2b451868311a87cb1e86c406b774a7da75b6909c9c1c18d03addddf86c02",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -702,8 +702,17 @@
         "SceneKit"
       ]
     },
+    "scripts/look_catalogue.gd": {
+      "sha256": "ec02e6ca90bc90b775cf71aaa0c279c399b75774858d1c24241327a01f2a12d6",
+      "class": "LookCatalogue",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
     "scripts/main.gd": {
-      "sha256": "9368fc5237d7d2ab06cbb42d558be59b35720b8e40519cc3bcab02e09ff93071",
+      "sha256": "894c56e07377a164aff1a1f7aa908f4eb8f479fb5bcff11fedeb49d169715f53",
       "class": null,
       "functions": [
         "_ready",
@@ -1268,6 +1277,46 @@
         "SceneKit"
       ]
     },
+    "scripts/real_sky.gd": {
+      "sha256": "9d77ae921efef859fb569c710b035862af434678055578fb31e2aa12417c2903",
+      "class": "RealSky",
+      "functions": [
+        "_init",
+        "ask",
+        "ready_to_show",
+        "show",
+        "reflect",
+        "drop",
+        "in_memory",
+        "sun_direction",
+        "sun_strength",
+        "sun_colour",
+        "haze",
+        "light",
+        "_put"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "on",
+        "name",
+        "info",
+        "sky",
+        "turn"
+      ],
+      "uses": [
+        "LookCatalogue"
+      ]
+    },
+    "scripts/realism_kit.gd": {
+      "sha256": "060e67718b19736080fb76f1daa6941e860d041383c3eb5a55a6ed82bb58cb66",
+      "class": "RealismKit",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
     "scripts/region_catalog.gd": {
       "sha256": "fc23924c5197920c60f33efdaa8f9ff59afd1a29b5bc74eac2272e240bad0bdd",
       "class": "RegionCatalog",
@@ -1530,7 +1579,7 @@
       ]
     },
     "scripts/settings_manager.gd": {
-      "sha256": "47bf0dcbf23817eb529f5a709b35713b9d8427bf0c5786bac6373021e02ec07b",
+      "sha256": "0d3d4c92f5616ab5fa012cafaf37ad90bf282447e03c88d4ae24219d59a202ec",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -1674,7 +1723,7 @@
       ]
     },
     "scripts/smooth_play.gd": {
-      "sha256": "5ed6792e7440408d68bacbb6c46e7e0cea3c908b7ab8044737ad356e1f5a76d9",
+      "sha256": "6f7f433a6db52651602ca9eb4819a4b8a3d9b159995124f9c53d104f8e41b7e9",
       "class": null,
       "functions": [
         "reset",
@@ -1897,7 +1946,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "a1f64520fb89d849f047ba69f14f979c80d71d4aaf2b02ab28cd710a4a82fb95",
+      "sha256": "98d520b1f38861408440c25f177c6ea951470065db883ecadc5b46799d9da1eb",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -1964,6 +2013,7 @@
         "_gear_update",
         "_place",
         "_update_visual",
+        "set_lamp_share",
         "_material",
         "_box",
         "_build_visual",
@@ -2128,20 +2178,26 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "be0ba75fab17ecca97d579d2c42e48f16130f1cf0874b8a2be8bfa088cd7977f",
+      "sha256": "d97a11115c05b2b0bd60aeec2f2f873aa47818289c4d628f612ef0521ed0d766",
       "class": "WeatherManager",
       "functions": [
         "setup",
         "reset",
+        "sky_name",
+        "_choose_sky",
+        "_paint_sky",
         "set_time",
         "set_weather",
         "tick",
         "_drive_truck",
         "apply_rules",
         "warning",
+        "cloud_goal",
+        "lighten",
         "set_view_limit",
         "_apply_fog",
         "_apply_visuals",
+        "_spared",
         "_process"
       ],
       "signals": [],
@@ -2162,9 +2218,13 @@
         "soaking",
         "time_s",
         "time_of_day",
+        "real",
         "view_limit_m"
       ],
-      "uses": []
+      "uses": [
+        "LookCatalogue",
+        "RealSky"
+      ]
     }
   },
   "relations": [

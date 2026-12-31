@@ -32,6 +32,17 @@ Level Low, 1280 x 640. One game step 0.36 ms in the middle, 5 ms at 99 %, 89 ms 
 
 Of that, the cabin may take 25 draw calls, 25 thousand triangles and 30 MB, the player's truck with trailer 30, 45 thousand and 25 MB, one sky 12 MB.
 
+**After the light and sky steps (P03), desert, same drive:**
+
+| Level | Draw calls, middle / most | Thousand triangles, middle / most | Picture memory, MB | All video memory, MB |
+|---|---|---|---|---|
+| Ultra Lite | 243 / 292 | 45 / 66 | 42 | 59 |
+| Low | 281 / 317 | 57 / 71 | 47 | 63 |
+| Medium (now with shadows) | 301 / 330 | 61 / 76 | 61 | 80 |
+| High | 310 / 348 | 63 / 77 | 59 | 77 |
+
+All four are far inside the limits above, so there is room for the real surfaces, trees and trucks. The real sky costs 4 to 14 MB. A colour step over the whole picture is now drawn at every level; its cost on a phone is not measured yet.
+
 ## v0.7 before realism, 2026-12-31
 
 | What | Measured | Tool |
@@ -46,7 +57,7 @@ Of that, the cabin may take 25 draw calls, 25 thousand triangles and 30 MB, the 
 | Drawing at High | 260 draw calls, 56,000 triangles, 37 MB video memory | tools/measure_drawing.gd |
 | Road pieces alive | 6 at most | tests/test_stress.gd |
 
-**When the frame rate drops** (`scripts/smooth_play.gd`, 3 seconds of frame times against the player's limit): first shadows and small plants, then far detail and sharpness, then closer fog in two steps, then fewer vehicles in two steps. It goes back up after 20 good seconds. In the city run it went through all steps from 0 to 6.
+**When the frame rate drops** (`scripts/smooth_play.gd`, 3 seconds of frame times against the player's limit), in the owner's order: 1 the moving clouds fade out, 2 half the rain, snow or dust, 3 shadows and small plants, 4 far detail, sharpness and smooth edges, 5 and 6 closer fog, 7 and 8 fewer vehicles. The cabin stays. It goes back up one step after 20 good seconds, and waits twice as long after a raise that was too much.
 
 No part is slow enough on the computer to move to Rust; measure on a phone first.
 

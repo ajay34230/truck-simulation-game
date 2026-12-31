@@ -1,7 +1,7 @@
 extends SceneTree
 ## Realism look check (P01.2, P01.3): the same six pictures of every region, one 3 minute drive, and the numbers.
 ##   xvfb-run -a -s "-screen 0 1280x640x24" godot --path . --rendering-driver opengl3 --resolution 1280x640 \
-##     --script res://tools/look_check.gd -- <folder> regions=0,1 preset=1 weather=0 time=0 truck=1 drive=1 shots=1
+##     --script res://tools/look_check.gd -- <folder> regions=0,1 preset=1 weather=0 time=0 truck=1 drive=1 shots=1 id=look places=cabin,chase
 ## Places: cabin, cabin_side, chase, roadside, bridge, stop. Same input, same pictures: no traffic, animals or clock.
 ## Writes <folder>/look_<preset>.jsonl, one line per region. Frame time on a computer without a graphics
 ## card says nothing about a phone; draw calls, triangles and picture memory do.
@@ -74,6 +74,8 @@ func _run() -> void:
 	for i in 3: main.journeys.delete_slot(i)
 	for i in main.economy.owned.size(): main.economy.owned[i] = true
 	main._save_and_apply(main.settings.preset_values(preset)); main._save_and_apply({"auto_optimize":false,"reduced_motion":true})
+	if arg.has("set"): # for example set=shadows:true,sky_quality:2
+		for pair: String in arg.set.split(","): main._save_and_apply({pair.get_slice(":",0):str_to_var(pair.get_slice(":",1))})
 	var out := FileAccess.open("%s/look_%d.jsonl"%[folder,preset],FileAccess.WRITE)
 	for r: String in arg.get("regions","0,1,2,3,4,5,6,7,8,9").split(","):
 		seed(7)
@@ -84,10 +86,12 @@ func _run() -> void:
 		await process_frame
 		row.load_ms = roundi((Time.get_ticks_usec()-a)/1000.0)
 		main.cockpit.outside = false
+		main.journey_id = arg.get("id","look"); main.weather._choose_sky(); main.weather._apply_visuals() # the same sky every time
 		for i in 90: main.weather.tick(DT)
 		if arg.get("shots","1")=="1":
 			main.ui.visible = false; main.set_process(false); row.places = {}
-			for name: String in PLACES:
+			for i in 24: await process_frame # the light of a new sky is worked out over some frames
+			for name: String in (arg.places.split(",") if arg.has("places") else PLACES):
 				_place(name); var cab: bool = name.begins_with("cabin")
 				main.cockpit._next_mirror_ms = 0
 				for i in 8:
@@ -96,7 +100,7 @@ func _run() -> void:
 					main.cockpit.update_view(cab,main.truck,main.camera,false,preset); await process_frame
 				await RenderingServer.frame_post_draw
 				row.places[name] = [int(_num(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),int(_num(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))]
-				root.get_texture().get_image().save_png("%s/r%s_%s_p%d.png"%[folder,r,name,preset])
+				root.get_texture().get_image().save_png("%s/r%s_%s_p%d_t%s.png"%[folder,r,name,preset,arg.get("time","0")])
 			main.set_process(true); main.ui.visible = true
 		if arg.get("drive","1")=="1": row.drive = await _drive()
 		row.video_mb = snappedf(_num(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,0.1); row.texture_mb = snappedf(_num(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,0.1); row.static_mb = snappedf(_num(Performance.MEMORY_STATIC)/1048576.0,0.1)

@@ -107,10 +107,13 @@ var _map: Node
 var road_id: int = 0 # 0 = the region's main road, 1 to 10 = the other roads of the map
 var _spec: Dictionary = SPECS[0]
 var _visual: Node3D
+## Head lamps: strength, reach in metres, half angle. Dipped beams light about 45 m of road.
+const BEAM := Vector3(5.0,55.0,34.0)
 var _contact_shadow: MeshInstance3D
 var _cargo_visual: Node3D
 var _wheel_pivots: Array[Node3D] = []
 var _head_lights: Array[SpotLight3D] = []
+var _lamp_share: float = 1.0 # RealSky.SPARE with a real sky, so the lamps fit its exposure
 var _headlight_material: StandardMaterial3D
 var _unit_box: BoxMesh
 var _wheel_mesh: CylinderMesh
@@ -1077,6 +1080,11 @@ func _update_visual(dt: float, braking: bool, shoulder: bool) -> void:
 		node.position.y=radius+sag[corner]+(-float(suspension_params.droop[corner]) if lifted else suspension.travel[corner])
 	if is_instance_valid(_rear_brake_material): _rear_brake_material.emission_enabled=braking
 
+func set_lamp_share(share: float) -> void:
+	if is_equal_approx(share,_lamp_share): return
+	for lamp: SpotLight3D in _head_lights: lamp.light_energy *= share/_lamp_share
+	_lamp_share = share
+
 func _material(c: Color, roughness: float = 0.85) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = c
@@ -1154,9 +1162,9 @@ func _build_visual() -> void:
 		lamp.position = Vector3(side * width * 0.34, base_y + 0.19, -length * 0.5 - 0.06)
 		lamp.rotation.x = -0.105
 		lamp.light_color = Color("#fff3cc")
-		lamp.light_energy = 1.7
-		lamp.spot_range = 18.0
-		lamp.spot_angle = 31.0
+		lamp.light_energy = BEAM.x*_lamp_share
+		lamp.spot_range = BEAM.y
+		lamp.spot_angle = BEAM.z; lamp.spot_attenuation = 0.7; lamp.spot_angle_attenuation = 1.6
 		lamp.shadow_enabled = false
 		lamp.visible = headlights_on
 		_visual.add_child(lamp)
@@ -1223,7 +1231,7 @@ func _add_extras(width: float, length: float, radius: float) -> void:
 		var tone: Color = Color("#ffd45e") if lamp=="fog" else Color("#eef5ff")
 		_headlight_material.albedo_color = tone; _headlight_material.emission = tone
 		for light: SpotLight3D in _head_lights:
-			light.light_color = tone; light.spot_range = 22.0 if lamp=="fog" else 34.0; light.spot_angle = 42.0 if lamp=="fog" else 33.0; light.light_energy = 1.9 if lamp=="fog" else 2.6
+			light.light_color = tone; light.spot_range = 22.0 if lamp=="fog" else 34.0; light.spot_angle = 42.0 if lamp=="fog" else 33.0; light.light_energy = (1.9 if lamp=="fog" else 2.6)*_lamp_share
 	var stripes: Array = {"white":["#f3f1ea"],"gold":["#d9a63a"],"marigold":["#ee8a1d","#b3262b"]}.get(str(look.get("stripe","plain")),[])
 	for i in stripes.size():
 		var paint: StandardMaterial3D = _material(Color(str(stripes[i])))
@@ -1241,7 +1249,7 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 		_box(_visual,"Headlamp",Vector3(side*width*0.36,radius*1.75,-length*0.5-0.02),Vector3(0.26,0.17,0.05),_headlight_material)
 		var lamp := SpotLight3D.new()
 		lamp.position = Vector3(side*width*0.34,radius*1.8,-length*0.5-0.08); lamp.rotation.x = -0.105
-		lamp.light_color = Color("#fff3cc"); lamp.light_energy = 1.7; lamp.spot_range = 18.0; lamp.spot_angle = 31.0; lamp.shadow_enabled = false; lamp.visible = headlights_on
+		lamp.light_color = Color("#fff3cc"); lamp.light_energy = BEAM.x*_lamp_share; lamp.spot_range = BEAM.y; lamp.spot_angle = BEAM.z; lamp.spot_attenuation = 0.7; lamp.spot_angle_attenuation = 1.6; lamp.shadow_enabled = false; lamp.visible = headlights_on
 		_visual.add_child(lamp); _head_lights.append(lamp)
 	# Goods stand inside the tank or box; only the open mini truck shows them on its bed.
 	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,radius*1.9,length*0.20); _cargo_rest = _cargo_visual.position
@@ -1251,21 +1259,16 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 
 func _build_contact_shadow(width: float, length: float) -> void:
 	# A single unshaded oval supplies inexpensive contact grounding on Ultra Lite.
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 1.0
-	mesh.bottom_radius = 1.0
-	mesh.height = 0.008
-	mesh.radial_segments = 20
-	mesh.rings = 1
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.05, 0.06, 0.05, 0.28)
+	# Dark under the middle and soft at the edge, so it also sits right under a real sun shadow.
+	var mesh := PlaneMesh.new(); mesh.size = Vector2(2.0,2.0)
+	var mat := ShaderMaterial.new(); mat.shader = Shader.new(); mat.render_priority = -1
+	mat.shader.code = "shader_type spatial; render_mode unshaded, depth_draw_never, shadows_disabled;
+void fragment() { vec2 p = abs(UV * 2.0 - 1.0); float d = length(max(p - vec2(0.55), 0.0)) / 0.45; ALBEDO = vec3(0.0); ALPHA = 0.62 * (1.0 - smoothstep(0.0, 1.0, d)); }"
 	_contact_shadow = MeshInstance3D.new()
 	_contact_shadow.name = "ContactShadow"
 	_contact_shadow.mesh = mesh
 	_contact_shadow.material_override = mat
-	_contact_shadow.scale = Vector3(width * 0.55, 1.0, length * 0.49)
+	_contact_shadow.scale = Vector3(width * 0.66, 1.0, length * 0.55)
 	_contact_shadow.position.y = 0.055
 	_contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_contact_shadow)

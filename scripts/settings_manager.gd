@@ -57,16 +57,19 @@ func is_common(key: String) -> bool:
 func _build_schema() -> void:
 	schema = [
 		{"id":"graphics","title":"Graphics","description":"Picture quality, speed and battery.","note":"Slow phone? Choose Ultra Lite. Realistic graphics are planned for later and are not in this version.","options":[
-			_choice("preset","Quality","Sets resolution, view distance, plants and shadows.",1,_choices(["Ultra Lite","Low","Medium","High"]),true),
+			_choice("preset","Quality","Sets resolution, view distance, plants, shadows, sky and reflections.",1,_choices(["Ultra Lite","Low","Medium","High"]),true),
 			_bool("battery_saver","Battery saver","Less drawing work, longer play time.",false,true),
 			_slider("brightness","Brightness","How bright the world looks.",1.0,0.65,1.45,0.05,"percent",true),
 			_choice("fps_limit","Frame rate limit","Higher is smoother and uses more battery.",30,[{"value":20,"label":"20 FPS"},{"value":30,"label":"30 FPS"},{"value":45,"label":"45 FPS"},{"value":60,"label":"60 FPS"}],true),
-			_bool("auto_optimize","Automatic","Draws less when the game slows down: shadows and plants, far view, then traffic. It comes back by itself, and the pay stays the same.",true),
+			_bool("auto_optimize","Automatic","Draws less when the game slows down: clouds and rain, shadows and plants, far view, then traffic. It comes back by itself, and the pay stays the same.",true),
 			_slider("render_scale","3D resolution","Lower is faster and less sharp.",0.85,0.5,1.0,0.05,"percent",true),
 			_slider("view_distance","View distance","How far you can see.",800,300,1500,100,"m",true),
 			_choice("vegetation_density","Trees and rocks","How many stand beside the road.",1,_choices(["Off","Sparse","Full"]),true),
 			_bool("shadows","Shadows","Live sun shadows. Heavy for small phones.",false,true),
 			_choice("weather_quality","Rain and snow","How much rain, snow or dust is drawn. Driving does not change.",1,_choices(["Off","Low","High"])),
+			_choice("sky_quality","Sky","A real sky lights the land. Small needs less memory.",1,_choices(["Painted","Real, small","Real, sharp"])),
+			_choice("reflections","Reflections","The sky mirrored in water, glass and paint.",1,_choices(["Off","Soft","Sharp"])),
+			_choice("smooth_edges","Smooth edges","Takes the steps off thin lines. Heavy for small phones.",0,_choices(["Off","Good","Best"]),true),
 			_bool("cloud_layer","Moving clouds","Light clouds in the sky.",true),
 			_bool("fps_counter","Show frame rate","Shows FPS while driving.",false)
 		]},
@@ -174,7 +177,7 @@ func get_value(key: String) -> Variant:
 
 func preset_values(index: int) -> Dictionary:
 	var i: int = clampi(index,0,3)
-	return {"preset":i,"render_scale":[0.65,0.85,1.0,1.0][i],"view_distance":[500,800,1000,1500][i],"vegetation_density":[0,1,2,2][i],"shadows":i == 3}
+	return {"preset":i,"render_scale":[0.65,0.85,1.0,1.0][i],"view_distance":[500,800,1000,1500][i],"vegetation_density":[0,1,2,2][i],"shadows":i >= 2,"sky_quality":[1,1,2,2][i],"reflections":[0,1,1,2][i],"smooth_edges":[0,0,1,1][i]}
 
 func is_valid(key: String, value: Variant) -> bool:
 	if not _specs.has(key): return false

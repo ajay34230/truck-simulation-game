@@ -12,3 +12,14 @@ Music (`music_road.wav`), wind and rain loops are original: `tools/generate_audi
 | `assets/models/people`, `buildings`, `cargo`, `nature`, `roadside` | Kayque Rotondo | CC0 |
 | `assets/models/herd/`, `assets/vehicles/forklift.glb`, `hindu_temple_*`, `indian_*` | Mint (mint.gg) | CC0 |
 | `assets/models/animals/` (not in this repository) | Quaternius | Free to use in games. Not published here as separate files, so Git ignores the folder. Copy them in with `tools/get_private_models.sh` before a build. Without them no animals cross. |
+
+## Realistic look (branch v0.8-realism)
+
+Every file in `assets/realism/` has its own line with maker, page and licence in [docs/realism/PHONE_COPIES.csv](realism/PHONE_COPIES.csv); `tests/test_realism_files.gd` fails when a line or a licence is missing.
+
+| Folder | From | Licence |
+| --- | --- | --- |
+| `assets/realism/surfaces/` | Poly Haven (Dario Barresi, Charlotte Baglioni, Dimitrios Savva, Rob Tuytel, Amal Kumar, Rico Cilliers), ambientCG | CC0 |
+| `assets/realism/skies/`, ten named after places | the owner's own skies | his own |
+| `assets/realism/skies/`, the others | Poly Haven, makers in the list | CC0 |
+| `assets/realism/far/`, `fx/`, `trees/` | the owner's own pictures | his own |

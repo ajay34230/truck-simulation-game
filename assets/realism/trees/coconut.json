@@ -1,0 +1,115 @@
+{
+ "size": 1024,
+ "trees": {
+  "Coconut_05": {
+   "at": [
+    4,
+    4,
+    197,
+    340
+   ],
+   "shape": 0.58,
+   "trunk": 0.423,
+   "trunk_width": 0.089
+  },
+  "Coconut_04": {
+   "at": [
+    207,
+    4,
+    191,
+    339
+   ],
+   "shape": 0.562,
+   "trunk": 0.244,
+   "trunk_width": 0.08
+  },
+  "Coconut_01": {
+   "at": [
+    404,
+    4,
+    202,
+    336
+   ],
+   "shape": 0.601,
+   "trunk": 0.31,
+   "trunk_width": 0.112
+  },
+  "Coconut_02": {
+   "at": [
+    612,
+    4,
+    175,
+    336
+   ],
+   "shape": 0.521,
+   "trunk": 0.296,
+   "trunk_width": 0.087
+  },
+  "Coconut_09": {
+   "at": [
+    793,
+    4,
+    196,
+    336
+   ],
+   "shape": 0.584,
+   "trunk": 0.405,
+   "trunk_width": 0.115
+  },
+  "Coconut_08": {
+   "at": [
+    4,
+    350,
+    201,
+    335
+   ],
+   "shape": 0.6,
+   "trunk": 0.46,
+   "trunk_width": 0.08
+  },
+  "Coconut_06": {
+   "at": [
+    211,
+    350,
+    205,
+    333
+   ],
+   "shape": 0.614,
+   "trunk": 0.254,
+   "trunk_width": 0.087
+  },
+  "Coconut_10": {
+   "at": [
+    422,
+    350,
+    221,
+    331
+   ],
+   "shape": 0.666,
+   "trunk": 0.457,
+   "trunk_width": 0.092
+  },
+  "Coconut_07": {
+   "at": [
+    649,
+    350,
+    196,
+    329
+   ],
+   "shape": 0.595,
+   "trunk": 0.418,
+   "trunk_width": 0.082
+  },
+  "Coconut_03": {
+   "at": [
+    4,
+    691,
+    240,
+    322
+   ],
+   "shape": 0.747,
+   "trunk": 0.453,
+   "trunk_width": 0.1
+  }
+ }
+}

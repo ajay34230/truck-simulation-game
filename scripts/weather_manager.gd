@@ -14,7 +14,24 @@ const EXPOSED = [1.1,1.0,0.6,0.5,1.1,0.85,1.2,0.9,0.7,0.7]
 const DARK = [0.0,0.13,0.35,0.61,0.18,0.18,0.30,0.34,0.28,0.05,0.16,0.04]
 # How fast open goods get wet, 1 = heavy rain. Snow wets them slowly.
 const SOAK = [0.0,0.45,1.0,1.0,0.0,0.20,0.0,0.30,0.0,0.0,0.0,0.0]
-const CLOUD = preload("res://assets/environment/cloud_layer.png")
+const CLOUD = preload("res://assets/environment/cloud_layer.png") # the present picture stays until the owner has chosen a new one
+## Thin clouds that drift over the sky picture; they thin out towards the edge of the layer.
+const CLOUD_CODE := "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform sampler2D pic : filter_linear_mipmap, repeat_enable;
+uniform vec4 colour : source_color = vec4(1.0);
+uniform float amount = 0.0;
+uniform float reach = 1150.0; // the layer ends before the far edge of the view does
+uniform vec2 drift = vec2(0.0);
+varying vec3 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 uv = at.xz / 2600.0 + drift;
+	uv = abs(fract(uv * 0.5) * 2.0 - 1.0);
+	vec4 t = texture(pic, uv);
+	ALBEDO = colour.rgb * mix(0.72, 1.0, t.r);
+	ALPHA = t.a * amount * (1.0 - smoothstep(reach * 0.33, reach, length(at.xz)));
+}"
 const THUNDER = preload("res://assets/environment/thunder.wav")
 var target: int = 0
 var grip: float = 1.0
@@ -45,7 +62,13 @@ var _sun: DirectionalLight3D
 var _sky: ProceduralSkyMaterial
 var _particles: CPUParticles3D
 var _cloud: MeshInstance3D
-var _cloud_mat: StandardMaterial3D
+## The real sky picture. The painted sky below it stays for the setting "Painted" and for missing files.
+var real: RealSky = null
+var _painted: Sky
+var _cloud_mat: ShaderMaterial
+var _cloud_now: float = 0.0
+var _no_clouds: bool = false # automatic graphics
+var _lean: bool = false
 var _thunder: AudioStreamPlayer
 var _headless: bool
 var _particle_kind: int = -1
@@ -98,16 +121,14 @@ func setup(game,world,truck,camera: Camera3D) -> void:
 	if _env and _env.sky:
 		_sky=_env.sky.sky_material as ProceduralSkyMaterial
 		_env.sky.radiance_size=Sky.RADIANCE_SIZE_32
+		_painted=_env.sky
 	if _headless: return
+	real=RealSky.new()
 	_cloud=MeshInstance3D.new()
-	var plane:=PlaneMesh.new(); plane.size=Vector2(1400,1400)
+	var plane:=PlaneMesh.new(); plane.size=Vector2(2400,2400)
 	_cloud.mesh=plane; _cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_cloud_mat=StandardMaterial3D.new()
-	_cloud_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cloud_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	_cloud_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	_cloud_mat.albedo_texture=CLOUD; _cloud_mat.albedo_color=Color(1,1,1,0.48)
-	_cloud_mat.uv1_scale=Vector3(2.0,2.0,1.0)
+	_cloud_mat=ShaderMaterial.new(); _cloud_mat.shader=Shader.new(); _cloud_mat.shader.code=CLOUD_CODE
+	_cloud_mat.set_shader_parameter("pic",CLOUD); _cloud_mat.render_priority=-100
 	_cloud.material_override=_cloud_mat
 	game.add_child(_cloud)
 	_particles=CPUParticles3D.new()
@@ -129,12 +150,31 @@ func reset(region_id: int, selected_weather: int=0) -> void:
 	time_of_day=clampi(int(_game.quick_config.get("time_of_day",0)),0,3) if is_instance_valid(_game) and _game is Node and "quick_config" in _game else 0
 	time_s=0.0; _visual_timer=0.3; _next_flash=16.0; _flash=0; _thunder_due=-1.0
 	grip=1.0; wind=0.0; visibility_m=1600; darkness=0.0; wetness=0.0; soaking=0.0
+	_choose_sky()
 	snow_cover=0.0; dust=0.0; sight_m=1600.0; _strikes=0; _snow_grip=float(SNOW_GRIP.get(target,0.60))
 	_apply_visuals()
 	if not _headless and is_instance_valid(_cloud): _cloud.position=_camera.global_position+Vector3(0,125,0)
 
+## One sky for the trip: the trip's own id decides, among those that fit region, hour and weather.
+func sky_name(id: String) -> String:
+	return LookCatalogue.pick(LookCatalogue.skies_for(_region,time_of_day,target),"%s sky %d"%[id,_region])
+
+func _choose_sky() -> void:
+	if real==null or not is_instance_valid(_game): return
+	var level: int=int(_game.settings_values.get("sky_quality",1)) if "settings_values" in _game else 0
+	if level<=0: real.drop(); _paint_sky(); return
+	var id: String=str(_game.journey_id) if "journey_id" in _game else ""
+	var which: String=sky_name(id); var dice:=RandomNumberGenerator.new(); dice.seed=hash("turn "+id)
+	if not real.show(which,level==1,dice.randf()*TAU): _paint_sky()
+
+## Back to the painted sky and its even light.
+func _paint_sky() -> void:
+	if not _env or _painted==null or _env.sky==_painted: return
+	_env.sky=_painted; _env.sky_rotation=Vector3.ZERO; _env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	_env.reflected_light_source=Environment.REFLECTION_SOURCE_BG; _env.tonemap_mode=Environment.TONE_MAPPER_LINEAR; _env.tonemap_exposure=1.0; _env.fog_light_energy=1.0; _env.adjustment_enabled=false; _env.adjustment_color_correction=null; _env.fog_aerial_perspective=0.0; _env.fog_sky_affect=1.0
+
 func set_time(id: int) -> void:
-	time_of_day=clampi(id,0,3)
+	time_of_day=clampi(id,0,3); _choose_sky()
 	_apply_visuals()
 
 func set_weather(id: int) -> void:
@@ -175,7 +215,6 @@ func tick(delta: float) -> void:
 		_apply_visuals()
 	if not _headless and is_instance_valid(_cloud):
 		_cloud.position=_camera.global_position+Vector3(0,125,0)
-		_cloud_mat.uv1_offset=Vector3(fmod(time_s*0.002,1.0),fmod(time_s*0.0007,1.0),0)
 		_particles.position=_camera.global_position+Vector3(0,3,0)
 
 ## 0..1, strength of the current gust. The same for everyone: no chance, no graphics.
@@ -246,6 +285,16 @@ func warning(speed: float) -> String:
 	if absf(speed)>8.0 and is_instance_valid(_truck) and absf(float(_truck.weather_wind))>0.42: return "Strong gusts • hold the wheel"
 	return ""
 
+## How much of the cloud layer the player should see, 0 to 1.
+func cloud_goal() -> float:
+	if _no_clouds or not bool(_game.settings_values.get("cloud_layer",true)): return 0.0
+	return clampf(0.45+darkness*0.9,0.0,0.95)
+
+## Automatic graphics: clouds go first, then half of what falls or blows.
+func lighten(no_clouds: bool, lean: bool) -> void:
+	_no_clouds=no_clouds
+	if lean!=_lean: _lean=lean; _apply_visuals()
+
 static func flash_light(amount: float, settings: Dictionary) -> float:
 	if bool(settings.get("reduced_motion",false)) or not bool(settings.get("lightning_flash",true)): return 0.0
 	return amount*4.0
@@ -253,6 +302,7 @@ static func flash_light(amount: float, settings: Dictionary) -> float:
 ## The phone renderer adds a light with shadows in a second step that comes out
 ## brighter. This keeps the picture the same with shadows on and off.
 const SHADOW_LIGHT: float = 0.25
+const REAL_SHADOW_LIGHT: float = 0.24 # the same under the real sky
 
 ## Automatic graphics closes the view behind a haze. Only the picture: sight_m, the warnings and the
 ## grip stay those of the weather. 0 switches it off.
@@ -272,6 +322,8 @@ func _apply_fog() -> void:
 	_env.fog_mode=Environment.FOG_MODE_EXPONENTIAL
 	_env.fog_enabled=visibility_m<1450
 	_env.fog_density=clampf(2.1/maxf(sight_m,40),0.001,0.035)
+	if real!=null and real.on:
+		_env.fog_enabled=true; _env.fog_density=RealSky.AIR if visibility_m>=1450 else maxf(RealSky.AIR,_env.fog_density)
 
 func _apply_visuals() -> void:
 	if not is_instance_valid(_game): return
@@ -279,7 +331,7 @@ func _apply_visuals() -> void:
 	var effects: int=clampi(int(settings.get("weather_quality",1)),0,2)
 	if "quality" in _game and int(_game.quality)==0: effects=mini(effects,1)
 	if bool(settings.get("battery_saver",false)): effects=mini(effects,1)
-	var cloud_quality: bool=bool(settings.get("cloud_layer",true))
+	if _lean: effects=mini(effects,1)
 	var sky_dark: float=snappedf(darkness,0.05)
 	var top_colors:Array[Color]=[Color("789fac"),Color("677d9e"),Color("526482"),Color("111d35")]
 	var horizon_colors:Array[Color]=[Color("d3ddd0"),Color("f0b992"),Color("db946f"),Color("36455b")]
@@ -298,10 +350,15 @@ func _apply_visuals() -> void:
 		_sun.light_color=[Color("ffe2b5"),Color("ffd1a5"),Color("ffb17b"),Color("b8cafa")][time_of_day]
 		_sun.rotation_degrees=Vector3([-47.0,-12.0,-12.0,-45.0][time_of_day],[-32.0,-65.0,90.0,50.0][time_of_day],0)
 		_sun.light_energy=float(settings.get("brightness",1.0))*float([1.0,0.85,0.72,0.18][time_of_day])*(1.0-darkness*0.75)*(SHADOW_LIGHT if _sun.shadow_enabled else 1.0)+flash
+	if real!=null and _env:
+		if real.on!=(int(settings.get("sky_quality",1))>0): _choose_sky()
+		if real.on:
+			real.light(_env,_sun,time_of_day,darkness,float(settings.get("brightness",1.0)),(REAL_SHADOW_LIGHT if time_of_day!=3 else 0.6) if _sun.shadow_enabled else 1.0); real.reflect(_env,int(settings.get("reflections",1)))
+			_sun.light_energy+=flash_light(_flash,settings)*RealSky.SPARE; _apply_fog()
+	if is_instance_valid(_truck) and _truck.has_method("set_lamp_share"): _truck.set_lamp_share(RealSky.SPARE if real!=null and real.on else 1.0)
 	if _headless or not is_instance_valid(_particles): return
-	_cloud.visible=cloud_quality
-	var cloud_light:float=0.22 if time_of_day==3 else 1.0
-	_cloud_mat.albedo_color=Color((1.0-darkness*.4)*cloud_light,(1.0-darkness*.4)*cloud_light,(1.0-darkness*.35)*cloud_light,0.28+darkness*.65)
+	var lit: Color=horizon if real==null or not real.on else real.haze(time_of_day)
+	_cloud_mat.set_shader_parameter("colour",_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)))
 	var kind: int=1 if target in [1,2,3] else (2 if target in [5,7] else (3 if target==6 else 0))
 	var budget: int=0 if effects==0 else ([0,55,100][effects] if target in [1,5] else [0,100,180][effects])
 	if kind!=_particle_kind or budget!=_particle_budget:
@@ -312,7 +369,7 @@ func _apply_visuals() -> void:
 			var box:=BoxMesh.new()
 			box.size=Vector3(.016,.55,.016) if kind==1 else (Vector3(.055,.055,.055) if kind==2 else Vector3(.12,.05,.12))
 			var material:=StandardMaterial3D.new(); material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-			material.albedo_color=Color("a9c6db") if kind==1 else (Color("edf5f5") if kind==2 else Color("b8a184"))
+			material.albedo_color=_spared(Color("a9c6db") if kind==1 else (Color("edf5f5") if kind==2 else Color("b8a184")))
 			box.material=material; _particles.mesh=box
 			_particles.direction=Vector3(.25,-1,0) if kind!=3 else Vector3(1,-.1,0)
 			_particles.initial_velocity_min=12 if kind==1 else 1.5
@@ -320,11 +377,20 @@ func _apply_visuals() -> void:
 			_particles.gravity=Vector3(0,-3,0) if kind==1 else Vector3(0,-.4,0)
 			_particles.emitting=true
 
+## A colour that no lamp lights, fitted to the exposure of the real sky.
+func _spared(c: Color) -> Color:
+	if real==null or not real.on: return c
+	var a: Color=c.srgb_to_linear()*RealSky.SPARE; a.a=1.0; return a.linear_to_srgb()
+
 func _process(_delta: float) -> void:
 	if _headless or not is_instance_valid(_particles) or not is_instance_valid(_game): return
 	var active: bool=not _game.paused and _game.delivery_phase not in ["menu","complete"]
 	_cloud.position=_camera.global_position+Vector3(0,125,0)
-	_cloud.visible=bool(_game.settings_values.get("cloud_layer",true))
+	# A slow fade, never a blink: about six seconds from full to nothing.
+	_cloud_now=move_toward(_cloud_now,cloud_goal(),_delta*0.14); _cloud.visible=_cloud_now>0.004
+	if _cloud.visible:
+		_cloud_mat.set_shader_parameter("amount",_cloud_now); _cloud_mat.set_shader_parameter("reach",clampf(sqrt(maxf(1.0,_camera.far*_camera.far-125.0*125.0))*0.95,200.0,1150.0))
+		_cloud_mat.set_shader_parameter("drift",Vector2(_camera.global_position.x,_camera.global_position.z)/2600.0+Vector2(time_s*0.0011,time_s*0.0005)*(1.0+wind*4.0))
 	_particles.visible=active
 	_particles.speed_scale=1.0 if active else 0.0
 	if not active and _thunder.playing: _thunder.stop()

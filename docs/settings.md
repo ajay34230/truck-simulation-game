@@ -13,7 +13,7 @@ The `schema` array contains category dictionaries with `id`, `title`, `descripti
 
 | Category | Keys |
 |---|---|
-| Graphics | `auto_optimize`, `preset`, `fps_limit`, `render_scale`, `view_distance`, `vegetation_density`, `shadows`, `brightness`, `battery_saver`, `fps_counter` |
+| Graphics | `auto_optimize`, `preset`, `fps_limit`, `render_scale`, `view_distance`, `vegetation_density`, `shadows`, `sky_quality`, `reflections`, `smooth_edges`, `cloud_layer`, `weather_quality`, `brightness`, `battery_saver`, `fps_counter` |
 | Controls | `steering_sensitivity`, `brake_sensitivity`, `accelerator_sensitivity`, `invert_steering`, `button_size`, `button_opacity`, `left_handed`, `steering_assist` |
 | Audio | `master_volume`, `engine_volume`, `horn_volume`, `mute` |
 | Gameplay | `difficulty`, `fuel_sim`, `vehicle_damage`, `cargo_damage`, `traffic_density`, `tutorial_hints`, `speed_units`, `distance_units`, `autosave`, `autosave_interval` |

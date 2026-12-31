@@ -26,7 +26,7 @@ func _run() -> void:
 	_place(900.0,15.0)
 	main.smooth.pause(100000.0)
 	await _shot("full")
-	main.smooth.level = 6; main._apply_smooth(); main._view_m = 185.0
+	main.smooth.level = main.Smooth.LAST; main._apply_smooth(); main._view_m = 185.0
 	for i in 40: await process_frame
 	await _shot("automatic")
 	main._toggle_pause(); main._open_page("graphics"); await _shot("pause_graphics")

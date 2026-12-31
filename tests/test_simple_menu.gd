@@ -207,6 +207,7 @@ func _run() -> void:
 				slider.value = slider.min_value if slider.value > (slider.min_value+slider.max_value)*0.5 else slider.max_value
 			if main.settings.values[key] == before: dead.append(key)
 			main.settings_ui._rebuild_now()
+			await process_frame # a page a frame, as in play: all in one frame fills the engine's message queue
 			found[key] = null
 			main.settings_ui._select_category(tab[2][0])
 			stack = [main.settings_ui._content]

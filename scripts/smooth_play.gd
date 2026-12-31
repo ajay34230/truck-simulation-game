@@ -1,10 +1,16 @@
 extends RefCounted
 ## Automatic graphics (G05). Watches the time per frame against the player's own FPS limit and
 ## says how much to leave out. It is a speed trick only: weather, grip, warnings and pay never see it.
-##   1 shadows and small plants   2 far detail and sharpness   3, 4 view closes in behind fog
-##   5, 6 fewer vehicles
-const LAST: int = 6
-const TRAFFIC: Array[float] = [1.0,1.0,1.0,1.0,1.0,0.6,0.3]
+## The owner's order: clouds, weather, roadside, road, truck, and the cabin last.
+##   1 the moving clouds fade out   2 half the rain, snow or dust   3 shadows and small plants
+##   4 far detail and sharpness   5, 6 view closes in behind fog   7, 8 fewer vehicles
+const CLOUDS: int = 1
+const WEATHER: int = 2
+const SHADOWS: int = 3
+const DETAIL: int = 4
+const FOG: int = 5
+const LAST: int = 8
+const TRAFFIC: Array[float] = [1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.6,0.3]
 const WINDOW: float = 3.0 # seconds that are judged together
 const SETTLE: float = 1.5 # not measured after a change, the change itself costs time
 const SLOW: float = 1.15
@@ -52,10 +58,10 @@ func frame(ms: float, fps_limit: float) -> bool:
 	level -= 1; _since_raise = 0.0; pause()
 	return true
 
-## How far the player sees, in metres. At steps 3 and 4 it follows the speed: never nearer than
+## How far the player sees, in metres. At steps 5 and 6 it follows the speed: never nearer than
 ## the truck needs to stop with room to spare, about 200 m at 80 km/h on a dry road.
 static func view(at_level: int, speed_mps: float, grip: float, chosen: float) -> float:
-	if at_level < 3: return chosen
+	if at_level < FOG: return chosen
 	var v: float = absf(speed_mps)
 	var need: float = maxf(110.0,60.0+v*1.5+v*v/(4.4*clampf(grip,0.3,1.0)))
-	return minf(chosen,need*(1.8 if at_level == 3 else 1.0))
+	return minf(chosen,need*(1.8 if at_level == FOG else 1.0))

@@ -1,0 +1,115 @@
+{
+ "size": 1024,
+ "trees": {
+  "Gulmohar_05": {
+   "at": [
+    4,
+    4,
+    249,
+    275
+   ],
+   "shape": 0.906,
+   "trunk": 0.461,
+   "trunk_width": 0.056
+  },
+  "Gulmohar_10": {
+   "at": [
+    259,
+    4,
+    257,
+    265
+   ],
+   "shape": 0.969,
+   "trunk": 0.468,
+   "trunk_width": 0.043
+  },
+  "Gulmohar_02": {
+   "at": [
+    522,
+    4,
+    265,
+    263
+   ],
+   "shape": 1.007,
+   "trunk": 0.449,
+   "trunk_width": 0.049
+  },
+  "Gulmohar_07": {
+   "at": [
+    4,
+    285,
+    245,
+    263
+   ],
+   "shape": 0.93,
+   "trunk": 0.504,
+   "trunk_width": 0.062
+  },
+  "Gulmohar_08": {
+   "at": [
+    255,
+    285,
+    279,
+    258
+   ],
+   "shape": 1.083,
+   "trunk": 0.482,
+   "trunk_width": 0.04
+  },
+  "Gulmohar_04": {
+   "at": [
+    540,
+    285,
+    261,
+    255
+   ],
+   "shape": 1.022,
+   "trunk": 0.557,
+   "trunk_width": 0.05
+  },
+  "Gulmohar_03": {
+   "at": [
+    4,
+    554,
+    277,
+    239
+   ],
+   "shape": 1.159,
+   "trunk": 0.497,
+   "trunk_width": 0.059
+  },
+  "Gulmohar_01": {
+   "at": [
+    287,
+    554,
+    267,
+    238
+   ],
+   "shape": 1.121,
+   "trunk": 0.479,
+   "trunk_width": 0.066
+  },
+  "Gulmohar_09": {
+   "at": [
+    560,
+    554,
+    315,
+    223
+   ],
+   "shape": 1.411,
+   "trunk": 0.528,
+   "trunk_width": 0.056
+  },
+  "Gulmohar_06": {
+   "at": [
+    4,
+    799,
+    288,
+    220
+   ],
+   "shape": 1.312,
+   "trunk": 0.49,
+   "trunk_width": 0.051
+  }
+ }
+}

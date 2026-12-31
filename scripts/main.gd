@@ -1571,19 +1571,25 @@ func _set_quality(index: int) -> void:
 ## Draws what the player chose, less what automatic graphics leaves out right now.
 func _apply_smooth() -> void:
 	var at: int = smooth.level
-	var shadows: bool = bool(_chosen.shadows) and at < 1
+	var shadows: bool = bool(_chosen.shadows) and at < Smooth.SHADOWS
 	if shadows != sun.shadow_enabled:
 		sun.shadow_enabled = shadows
 		if delivery_phase in ["pickup","drive","quick"]: weather._apply_visuals() # the sun is as bright either way
+	# Shadows stand near the truck, where they are seen; further away the haze and the sky's light take over.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality >= 3 else DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 90.0 if quality >= 3 else 45.0; sun.directional_shadow_fade_start = 0.7; sun.shadow_blur = 1.4
 	truck.set_realtime_shadows(sun.shadow_enabled)
-	world.set_thinning(mini(at,2))
-	get_viewport().scaling_3d_scale = maxf(0.5,float(_chosen.scale)*0.82) if at >= 2 else float(_chosen.scale)
+	weather.lighten(at >= Smooth.CLOUDS,at >= Smooth.WEATHER)
+	world.set_thinning(clampi(at-Smooth.SHADOWS+1,0,2))
+	get_viewport().scaling_3d_scale = maxf(0.5,float(_chosen.scale)*0.82) if at >= Smooth.DETAIL else float(_chosen.scale)
+	# Smooth edges go together with the sharpness.
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if at >= Smooth.DETAIL or bool(settings_values.get("battery_saver",false)) else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][clampi(int(settings_values.get("smooth_edges",0)),0,2)]
 	traffic.share = Smooth.TRAFFIC[at]; life.share = Smooth.TRAFFIC[at]
-	if at < 3: camera.far = float(_chosen.far); _view_m = float(_chosen.far); weather.set_view_limit(0.0)
+	if at < Smooth.FOG: camera.far = float(_chosen.far); _view_m = float(_chosen.far); weather.set_view_limit(0.0)
 
 ## The far edge moves with the speed, a little at a time, and fog hides it.
 func _follow_view(delta: float) -> void:
-	if smooth.level < 3: return
+	if smooth.level < Smooth.FOG: return
 	var wanted: float = Smooth.view(smooth.level,float(truck.speed_mps),float(truck.weather_grip),float(_chosen.far))
 	_view_m = move_toward(_view_m,wanted,(60.0 if wanted > _view_m else 200.0)*delta)
 	camera.far = minf(float(_chosen.far),_view_m*WeatherScript.VIEW_EDGE)
@@ -1834,7 +1840,7 @@ func _process(delta: float) -> void:
 			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)
 		_update_camera(delta,false)
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
-		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < 3 and not is_settings_open
+		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < Smooth.FOG and not is_settings_open
 		if not headless: cockpit.update_view(camera_mode==1,truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 		if is_instance_valid(engine_audio):
 			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.gas_wanted()) * 0.24,0.7,2.0)
