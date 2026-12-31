@@ -170,7 +170,7 @@ Owner's rules of the same day that bind these groups:
 | G03 | DONE | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
 | G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
 | G05 | REALISM | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
-| G06 | PENDING | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
+| G06 | ACTIVE | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
 | G07 | REALISM | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
 | G08 | PENDING | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
 | G09 | PENDING | Full headless end-to-end stress suite; no unverified performance claims. |
@@ -269,3 +269,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - O01 to O06 DONE (branch v0.7-off-road from ebd1998): 29 of 29 suites, 774 PASS lines, 0 failures. A mechanical-engineer review found 5 faults (open edge at bypass ends, repeat hit after a car touch, digging ignored the pedal, assisted steering on the way back, saving behind the start line); all fixed and covered by tests. No APK was built, as the owner asked.
 - Off-road branch v0.7-off-road (7e907a6) joined: 35 suites, 987 PASS lines, 0 failures (commit 5733126).
 - B03, B05, B06, B07 and F04 to F09 DONE: connected in truck.gd, 26 checks in tests/test_truck_heat_weather.gd. Fully loaded, 5 minutes on the brakes down 9 %: 304, 373, 405 C and a stop from 50 km/h in 19, 33, 44 m instead of 17, 20, 22 m; slowly with the engine holding the brakes stay cold. An overheated engine still climbs our steepest 9.5 % at 23 km/h or more. Normal driving in the hottest regions stays below every warning (93 C, 178 C). Pothole and breaker act wheel by wheel. Headwind, tailwind, deep snow and dust act on speed and engine wear. Temperatures are saved with the trip and shown in Pause, Truck. No phone was used.
+- G06 first half: the next 250 m chunk is built in pieces of about 2 ms per frame. Longest single frame, 252 chunks over all regions on a desktop: median 4.2 ms, 95 % under 6.0 ms, slowest 7.7 ms; built at once it was 16.8, 21.4 and 23.9 ms. Same chunk either way (tests/test_chunk_pieces.gd). Truck step about 0.2 ms. Not measured on a phone; no Rust needed so far. Open: memory over a long drive.

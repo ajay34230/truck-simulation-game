@@ -117,6 +117,7 @@ func _ready() -> void:
 	world = WorldScript.new()
 	world.name = "MountainWorld"
 	add_child(world)
+	world.build_in_pieces=true
 	world.update_stream(0.0)
 	_refresh_route_map()
 	traffic = TrafficScript.new()

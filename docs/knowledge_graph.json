@@ -467,7 +467,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "0b87b597d8bcba3f81f0c5e1f44e6432543eb7d51bedbba258be9418f1d14482",
+      "sha256": "a4c10369a2a4d28b94f58559cc0c0e48a580ce8d301c0506c0ca222d76a656d0",
       "class": null,
       "functions": [
         "_ready",
@@ -692,7 +692,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "afda35bcff74d5a3cc42b60ae625ca5672a1144b55b6d4a638a5478237d9541e",
+      "sha256": "8ef43339578e6b71aef7c3ab1b8bc436d5e48920f764c036113abed1709835fa",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -725,11 +725,16 @@
         "change_road",
         "active_chunk_count",
         "update_stream",
+        "pieces_waiting",
+        "_build_next_piece",
+        "_slice_used",
         "set_quality",
         "set_vegetation_density",
         "_apply_chunk_quality",
-        "_append_camera_faces",
         "_update_chunk_camera_collider",
+        "_add_ground_shape",
+        "_add_scenery_shape",
+        "_set_camera_shape",
         "_material",
         "_ensure_resources",
         "_make_tuft_mesh",
@@ -752,7 +757,9 @@
         "_triangle",
         "_quad",
         "_offset_range_quad",
+        "_new_chunk",
         "_build_chunk",
+        "_fill_chunk",
         "_add_edge",
         "_edge_band",
         "_edge_post",
@@ -773,7 +780,9 @@
         "_add_turning_bay_sign",
         "_add_depot"
       ],
-      "signals": [],
+      "signals": [
+        "_slice"
+      ],
       "preloads": [
         "scripts/region_catalog.gd",
         "scripts/road_surface.gd",
@@ -784,7 +793,9 @@
       "public_state": [
         "region_id",
         "total_length",
-        "roadside"
+        "roadside",
+        "build_in_pieces",
+        "slowest_slice_usec"
       ]
     },
     "scripts/part_heat.gd": {
