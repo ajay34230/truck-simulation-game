@@ -11,7 +11,7 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 - **Done on this branch:** real light and skies, tunnels, service centres and sounds joined, and most of the desert (phase P07): real roads and land, canyon views, clouds, water, dust, and approved houses, pump, palms, bushes and stones.
 - **The driver's hands** move in the cabin (scripts/cabin_hands.gd); the cabin round them is the approved closed one (scripts/cockpit_view.gd, `_build_real`).
 - **Approved by the owner in game pictures (31 December, 18:43):** the desert and the cabin, "Both look good". The desert is the base for the other nine regions (docs/realism/REGION_PATTERN.md).
-- **Doing now:** the highway truck with trailer (P06), with a stop for his look.
+- **Next, on his word:** the highway truck with trailer (P06), with a stop for his look. Prepared, not in the repo yet: the shared folder truck-game/p06-start/ holds the truck's and trailer's files, the paint shader and scripts/trailer.gd (untested draft); the README there says what is left.
 - **Then:** the villages with rain (P08), a stop with pictures, and so on region by region. Desert polish (P07.18) on the way.
 - **Money is short (about 75 dollars on 31 December, 18:50):** stop after each step and wait for his word: 1. cabin fixes and one test app, 2. highway truck with trailer, 3. villages with rain.
 - **Bridges 196 to 200 approved** ("All 5 bridges"), light files on `v0.8-free-models`; the cable bridge 198 looks like plastic close up: better surface or keep it far. Place each with the region that needs it.
@@ -58,7 +58,7 @@ bash tools/test_focus.sh all                # all groups, 2 to 5 minutes on 4 co
 - Play it: open `project.godot` in Godot 4.8 and press F5. Keys are in README.md.
 - Pictures without a screen (needs `xvfb`): `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tools/shoot_mission.gd -- /tmp/pictures`. Other cameras: `tools/shoot_*.gd`; each says at its top what it takes.
 - Robot players that drive real missions to the pay: `tools/play_through.gd`, `play_career.gd`, `play_city.gd` (docs/MISSIONS.md).
-- An Android package needs the export templates and the Android SDK: docs/ANDROID_BUILD.md. The last one is v0.8.0 desert test (31 December 2026, for the owner only, package name ending in trial08 so that it installs beside v0.7). Build the next one only when he asks.
+- An Android package needs the export templates and the Android SDK: docs/ANDROID_BUILD.md. The last one is v0.8.0 cabin test (version code 10, 31 December 2026, for the owner only, package name ending in trial08 so that it installs beside v0.7 and over the desert test). Build the next one only when he asks.
 
 ## 3. Where things are
 

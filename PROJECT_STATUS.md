@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 19:10 | Test app v0.8 with the cabin built (code 10, installs over the desert test app, 123 MB, arm64, checked unpacked on a computer). STOP: waits for his word before the highway truck |
 | 18:58 | His wish "make desert edges natural Luke sand": sand lies over the road edge and the white line, the red bank has sand at its foot and on top, the land slopes to the river at bridges |
 | 18:55 | The three cabin points he asked for: clean window edges, natural skin in the shade, indicators and hazard lights with buttons, green arrows on the dials |
 | 18:50 | He says about 75 dollars are left: stop after each step (fixes and app, highway truck, villages) and wait for his word |
