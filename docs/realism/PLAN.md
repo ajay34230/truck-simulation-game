@@ -2,7 +2,7 @@
 
 **The start.** On 31 December 2026 the owner asked for a test app of everything done so far and wrote about it: "After this start with the realism part". The app (v0.7) was delivered the same day, so this plan may start. His earlier rule was that realism waits for his own word; this is that word.
 
-It turns his directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIVE.md), 508 steps) and his 18 answers ([ANSWERS.md](ANSWERS.md)) into **25 phases and 237 small steps**, 17 of them stops that belong to him. Where each of the 508 went is in [DIRECTIVE_MAP.md](DIRECTIVE_MAP.md): 203 are in the game already, 298 have a step here, 7 are left out with the reason. None is lost. The working list with the state of each phase is [PHASE_QUEUE.md](../../PHASE_QUEUE.md), group I.
+It turns his directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIVE.md), 508 steps) and his 18 answers ([ANSWERS.md](ANSWERS.md)) into **25 phases and 241 small steps**, 17 of them stops that belong to him. Where each of the 508 went is in [DIRECTIVE_MAP.md](DIRECTIVE_MAP.md): 203 are in the game already, 299 have a step here, 6 are left out with the reason. None is lost. The working list with the state of each phase is [PHASE_QUEUE.md](../../PHASE_QUEUE.md), group I.
 
 ## How to work through it
 
@@ -95,7 +95,7 @@ His answers are newer, so they win.
 | P02 | Picture pipeline and library | 8 | 0 | P03 after step 3 |
 | P03 | Light, sky and quality levels | 10 | 0 | P02 from step 4, P05 |
 | P04 | A different look for every mission, kept in the save | 5 | 0 | P05, P06 |
-| P05 | The cabin | 15 | 2 | P03, P04, P20 to P23 |
+| P05 | The cabin | 19 | 2 | P03, P04, P20 to P23 |
 | P06 | The highway truck with trailer | 13 | 1 | P03, P04, P07 from step 1 |
 | P07 | Desert, the pattern region | 17 | 1 | P05, P06, P20 to P23 |
 | P08 | Rural Villages, with rain and the wet road | 13 | 1 | P09 step 1, P17, P20 to P23 |
@@ -113,7 +113,7 @@ His answers are newer, so they win.
 | P20 | Roads that are still missing | 5 | 0 | any phase but the region being dressed |
 | P21 | Driving details that are still missing | 5 | 0 | any phase but P06 steps 3 to 7 |
 | P22 | Goods, career and menus that are still missing | 11 | 0 | any phase |
-| P23 | Sound | 6 | 0 | any phase |
+| P23 | Sound (done elsewhere: branch v0.8-sounds) | 6 | 0 | any phase |
 | P24 | Polish and speed over all regions | 8 | 0 | P25 step 1 |
 | P25 | Final checks | 9 | 2 | nothing |
 
@@ -163,8 +163,8 @@ One look for all regions, before any region is dressed. Can run beside: P02 from
 | P03.6 | Night: moon, stars, headlight beams on the road, lamps in the cabin and streets | `scripts/weather_manager.gd`, `scripts/truck.gd` | free night skies | road readable at night | graphics | P03.3 |
 | P03.7 | Haze and fog in the colour of the sky | `scripts/weather_manager.gd` | - | no hard line at the view limit in any weather | graphics | P03.3 |
 | P03.8 | Levels Ultra Lite to High drive all new effects; every one can be set by hand | `scripts/settings_manager.gd`, `scripts/settings_ui.gd`, `scripts/hindi_text.gd` | P01.4 | test: each setting changes something real | graphics | P03.4 |
-| P03.9 | Automatic graphics takes the new effects away in the order weather, roadside, road, truck, cabin last | `scripts/smooth_play.gd` | his answers 5 and 6 | test_smooth_play extended | graphics | P03.8 |
-| P03.10 | Moving clouds from a cheap layer; thunder light | `scripts/weather_manager.gd` | cloud layer | no seam, lightning switch respected | graphics | P03.3 |
+| P03.9 | Automatic graphics takes the new effects away in the order clouds, weather, roadside, road, truck, cabin last | `scripts/smooth_play.gd` | his answers 5 and 6 | test_smooth_play extended | graphics | P03.8 |
+| P03.10 | Moving clouds from a picture layer, no 3D clouds (his words); thunder light. When the frame rate drops the layer is the first thing to go, with a slow fade, and it comes back only after a good while ("If fps drops cloud will not render"); in manual graphics it is the player's own switch | `scripts/weather_manager.gd`, `scripts/smooth_play.gd` | cloud pictures from free files or his | no seam, no blink, lightning switch respected | graphics | P03.3 |
 
 ### P04 A different look for every mission, kept in the save (5 steps)
 
@@ -175,10 +175,10 @@ His rule: random, fitting, no repeats, same after loading. Can run beside: P05, 
 | P04.1 | Catalogue of all pictures and skies as data: group, version, regions, weathers, hours, surroundings | `scripts/look_catalogue.gd` (new) | PICTURES.md, SKIES.md | test: every picture has a place; every region has at least one of each it needs | roads and nature | P02.8 |
 | P04.2 | Pick one set from the mission's id; skip what the last missions used | `scripts/look_catalogue.gd` | WeatherManager.mission_weather, TripRules.time_of_day | test: same id same set; no repeat while others fit | roads and nature | P04.1 |
 | P04.3 | Save the seed and the names with the mission; old saves still open | `scripts/journey_store.gd`, `scripts/main.gd` | a v0.7 save | test: save and load give the same set | roads and nature | P04.2 |
-| P04.4 | Load the new set, then free the old one; never in view | `scripts/main.gd`, `scripts/realism_kit.gd` | - | memory level after 20 missions | roads and nature | P04.3 |
+| P04.4 | Load the new set, then free the old one; never in view. One region's set loads and frees by itself, because regions change inside a tunnel (branch v0.8-region-tunnels calls it) | `scripts/main.gd`, `scripts/realism_kit.gd` | - | memory level after 20 missions | roads and nature | P04.3 |
 | P04.5 | Long trips: change the sky once, at a stop, in a tunnel or in fog | `scripts/weather_manager.gd` | - | no visible jump | roads and nature | P04.4 |
 
-### P05 The cabin (15 steps)
+### P05 The cabin (19 steps)
 
 He looks from here most, so it gets the most detail. Can run beside: P03, P04, P20 to P23.
 
@@ -192,6 +192,10 @@ He looks from here most, so it gets the most detail. Can run beside: P03, P04, P
 | P05.6 | Glass: windscreen and side windows with a light reflection and dust | `scripts/cockpit_view.gd` | group 19 | road stays readable | truck and cabin | P05.5, P03.5 |
 | P05.7 | Dials: speed, revs, fuel, heat, air, gear, live | `scripts/cockpit_view.gd` | group 16, gauge_faces_A | test: needles agree with truck values | truck and cabin | P05.3 |
 | P05.8 | Wheel, pedals and gear lever move with the driving | `scripts/cockpit_view.gd` | - | test: wheel angle follows steering | truck and cabin | P05.3 |
+| P05.8a | Hands: free CC0 pair (Godot XR Tools, by Miodrag Sejic, 26 bones, about 1,000 triangles each); natural skin, a sleeve and forearm that run out of the picture | assets/realism/cabin/, `scripts/cabin_hands.gd` (new), `docs/ASSET_LICENSES.md` | TRUCK_MODELS.md | no cut wrist in any of the six pictures | truck and cabin | P05.3 |
+| P05.8b | Both hands on the rim, fingers visibly round it, following the turn; they change grip on a big turn like a real driver | `scripts/cabin_hands.gd` | - | test: hand stays on the rim at every wheel angle | truck and cabin | P05.8, P05.8a |
+| P05.8c | One hand goes to the gear lever when the gear changes (automatic too), horn, lights, wipers, handbrake, then back; the other hand steers. Wheel on the right: left hand shifts; wheel on the left: right hand | `scripts/cabin_hands.gd` | truck gear and switches | test: each action moves the right hand and ends on the wheel; never late for the next gear | truck and cabin | P05.8b |
+| P05.8d | Hands off in the lowest level and when the frame rate drops for long; own switch | `scripts/settings_manager.gd`, `scripts/smooth_play.gd` | - | frame cost by level | truck and cabin | P05.8c, P03.9 |
 | P05.9 | Indicators, hazard lights, brake lamps, engine start and stop, with buttons that hide when not needed | `scripts/truck.gd`, `scripts/game_ui.gd` | - | test: state, saved, traffic sees the indicator | mechanical engineer | P05.1 |
 | P05.10 | Warning lamps and lit dials at night | `scripts/cockpit_view.gd` | - | test: lamp on for low fuel, heat, damage | truck and cabin | P05.7, P05.9 |
 | P05.11 | Mirrors for both cabin sides with their own quality setting | `scripts/cockpit_view.gd` | - | frame time by level | truck and cabin | P05.4 |
@@ -216,7 +220,7 @@ First realistic truck. Its driving values stay. Can run beside: P03, P04, P07 fr
 | P06.8 | Trailer sides as a choice; painted names, invented and Indian, different on each vehicle | `scripts/vehicle_paint.gd`, `scripts/fleet.gd` | group 18, his painting pictures when they come | art not mirrored, no real brand | truck and cabin | P06.1 |
 | P06.9 | Mud, dust and snow build up by road and weather, kept in the save; washing at a stop for coins | `scripts/truck.gd`, `scripts/vehicle_paint.gd`, `scripts/economy.gd` | group 19 | test: grows, saved, gone after washing | truck and cabin | P06.2 |
 | P06.10 | Scratches and small dents where the truck was hit; repair removes them | `scripts/truck.gd`, `scripts/vehicle_paint.gd` | - | test: place of the hit, gone after repair | truck and cabin | P06.2 |
-| P06.11 | Attachment slot: the model may carry named moving parts (tipper bed, later an arm); nothing uses it yet but the tipper | `scripts/truck_model.gd` | - | test: a named part turns; no cost without parts | truck and cabin | P06.1 |
+| P06.11 | Attachment slot: the model may carry named moving parts (tipper bed, later an arm) and the named points for visible upgrades (wheels, lamps, exhaust, bumper) that branch v0.8-service-centres uses; upgrades get the realistic materials too | `scripts/truck_model.gd` | - | test: a named part turns; no cost without parts | truck and cabin | P06.1 |
 | P06.12 | Truck check: six pictures, all levels, chase and cabin | `tools/look_check.gd` | - | inside budget | tester | P06.1 to .11 |
 | P06.13 | STOP: **The owner sees the truck and trailer in game pictures and says go on or what to change.** | - | step 12 | his words written down | **owner** | P06.12 |
 

@@ -64,7 +64,7 @@ Done, with tests: see [PROJECT_STATUS.md](PROJECT_STATUS.md). Known faults: [KNO
 
 Open, in this order:
 
-1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 25 phases in 237 small steps, with files, inputs, check, role and what each waits for. The state is in PHASE_QUEUE.md, group I. The branch is made (P01.1). His answers: [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); pictures, skies and free files are listed beside it.
+1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 25 phases in 241 small steps, with files, inputs, check, role and what each waits for. The state is in PHASE_QUEUE.md, group I. P01 is done but for the phone numbers (P01.6); P05.2 waits for his choice of cabin; next is P02. Numbers and limits: PERFORMANCE_REPORT.md; renderer: docs/realism/RENDERER.md; models: docs/realism/TRUCK_MODELS.md. Side branches made at the same time by others: `v0.8-region-tunnels` (regions join by tunnels), `v0.8-sounds` (all sound), `v0.8-service-centres` (drive-in workshops); join each when it is ready. His answers: [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); pictures, skies and free files are listed beside it.
 2. **Phone test of v0.7.0** (rows G04, O07, H01 to H05). The owner has the app. What he reports about start, smoothness, heat, touch, tilt, a fuel trip and saving goes into KNOWN_ISSUES.md and PERFORMANCE_REPORT.md. Fix what he finds before looks are built on top of it.
 3. **His painting pictures** for bus and truck sides, when he sends them: they go into `assets/paintings/` (sizes in its README).
 

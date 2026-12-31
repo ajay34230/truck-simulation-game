@@ -185,15 +185,15 @@ Owner's rules of the same day that bind these groups:
 | H05 | BLOCKED | Deliver signed low-poly milestone APK and source, evidence and known limitations; request explicit realistic-graphics approval. |
 
 ## I — realism, step by step
-**STARTED by the owner:** on 2026-12-31 he wrote about the v0.7 test app "After this start with the realism part"; the app was delivered the same day. The plan is [docs/realism/PLAN.md](docs/realism/PLAN.md) (25 phases, 237 steps, 17 of them his stops); where each of the 508 steps of his directive went is in [docs/realism/DIRECTIVE_MAP.md](docs/realism/DIRECTIVE_MAP.md). This table is the working list: take the first ready step, tick it here with its commit, name the next.
+**STARTED by the owner:** on 2026-12-31 he wrote about the v0.7 test app "After this start with the realism part"; the app was delivered the same day. The plan is [docs/realism/PLAN.md](docs/realism/PLAN.md) (25 phases, 241 steps, 17 of them his stops); where each of the 508 steps of his directive went is in [docs/realism/DIRECTIVE_MAP.md](docs/realism/DIRECTIVE_MAP.md). This table is the working list: take the first ready step, tick it here with its commit, name the next.
 
 | Phase | Name | Steps | State | Done | Ready now |
 |---|---|---|---|---|---|
-| P01 | Start and measuring | 6 | ACTIVE | P01.1 | P01.2 |
-| P02 | Picture pipeline and library | 8 | WAITS | - | - |
+| P01 | Start and measuring | 6 | ACTIVE | P01.1 to P01.5 | P01.6 waits for the owner's phone |
+| P02 | Picture pipeline and library | 8 | READY | - | P02.1 |
 | P03 | Light, sky and quality levels | 10 | WAITS | - | - |
 | P04 | A different look for every mission, kept in the save | 5 | WAITS | - | - |
-| P05 | The cabin | 15 | ACTIVE | - | P05.1 |
+| P05 | The cabin | 19 | OWNER | P05.1 | P05.2: the owner chooses the cabin |
 | P06 | The highway truck with trailer | 13 | WAITS | - | - |
 | P07 | Desert, the pattern region | 17 | WAITS | - | - |
 | P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
@@ -211,7 +211,7 @@ Owner's rules of the same day that bind these groups:
 | P20 | Roads that are still missing | 5 | WAITS | - | - |
 | P21 | Driving details that are still missing | 5 | WAITS | - | - |
 | P22 | Goods, career and menus that are still missing | 11 | WAITS | - | - |
-| P23 | Sound | 6 | WAITS | - | - |
+| P23 | Sound | 6 | ELSEWHERE | - | branch v0.8-sounds |
 | P24 | Polish and speed over all regions | 8 | WAITS | - | - |
 | P25 | Final checks | 9 | WAITS | - | - |
 
@@ -319,3 +319,5 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Test app v0.7.0 DONE, 2026-12-31, on the owner's request, for him only: built here from this branch, version code 8, app id `com.beyondroads.trucksimulation.trial07` (beside v0.6.1), 44,632,151 bytes, SHA256 starts d34aadc5. A packed test app now starts with the test money on (`TestTools.packed`), a public one never has it. 53 groups, 1428 PASS lines; the packed game passed four groups and one whole fuel round on a computer. Phone results open.
 - Realism plan DONE, 2026-12-31: docs/realism/PLAN.md, DIRECTIVE_MAP.md (all 508 placed), FUTURE_WORK.md. It replaces the short list RD01 to RD24. No realism step has been worked on yet.
 - P01.1 DONE 2026-12-31: branch v0.8-realism made from v0.7-before-realism (6df1844); 53 of 53 groups pass (179 s, 4 cores).
+- P01.2, P01.3 DONE: tools/look_check.gd, six places twice the same to the last dot; numbers of all ten regions in PERFORMANCE_REPORT.md. P01.4 DONE: limits per level there. P01.5 DONE: docs/realism/RENDERER.md, Compatibility stays.
+- P05.1 DONE: docs/realism/TRUCK_MODELS.md. Free hands found (CC0). No realistic free cabin; the owner was asked on 2026-12-31: his own cabin picture laid over simple shapes, or a free stylised 3D cabin.

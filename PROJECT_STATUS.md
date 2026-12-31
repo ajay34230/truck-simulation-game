@@ -32,6 +32,6 @@ Speed, heat, battery, memory, touch, tilt, sound, and the file window for own so
 
 ## Next
 
-1. Realism, step by step: [docs/realism/PLAN.md](docs/realism/PLAN.md), first step P01.1.
+1. Realism on branch `v0.8-realism`, step by step: [docs/realism/PLAN.md](docs/realism/PLAN.md). Measured and limits set (P01); pictures for the phone are next (P02); the cabin waits for the owner's choice (P05.2).
 2. What the owner finds on his phone with v0.7.0.
 3. His painting pictures for buses and trucks, when he sends them.

@@ -27,6 +27,16 @@ He filled in a form with 18 questions on 31 December 2026. His own words are in 
 
 **Way of working:** "Use all skills and other things I sent you also the token saving g skill agents too..the strict one". So: the code map in `docs/knowledge_graph.json` instead of reading everything, the roles in `.claude/agents/` (token-saver, designer, mechanical-engineer, deep-researcher, realistic-graphics), one small step at a time.
 
+## Said after the start (31 December 2026)
+
+| His words | What it means |
+|---|---|
+| "Add realistic hands and the realistic hand and finger actions with gear change in according to speed and other actions..." | Steps P05.8a to P05.8d. |
+| "we can skip clouds as we can use pngs for that, right?" and "If fps drops cloud will not render" | No 3D clouds; a picture layer that goes first when the frame rate drops (P03.10). |
+| Regions join through tunnels; the old region leaves the memory (retold) | Branch v0.8-region-tunnels. The look of one region must load and free by itself (P04.4). |
+| "very different different sound effects for trucks and people and horns.." | Branch v0.8-sounds, all of P23. |
+| Drive-in service centres, "the upgrades should be visible on the vehicle in a realistic and very very beautiful way" | Branch v0.8-service-centres; the realistic truck keeps the attachment points (P06.11). |
+
 ## The mood pictures
 
 His words: "These sew mostly references of what I want in the realism... I want graphics like that."

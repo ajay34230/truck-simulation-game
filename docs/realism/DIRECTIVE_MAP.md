@@ -2,7 +2,7 @@
 
 The owner's directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIVE.md)) step by step. **In the game** names the proof (a test group or a file); a new look may still come in the step named beside it. **Step** is a step of [PLAN.md](PLAN.md). **Left out** gives the reason.
 
-203 in the game, 298 in a step, 7 left out: 508 in all. "In the game" means tested on a computer, not on a phone.
+203 in the game, 299 in a step, 6 left out: 508 in all. "In the game" means tested on a computer, not on a phone.
 
 ## R00 Final phase readiness
 
@@ -248,7 +248,7 @@ The owner's directive ([../FINAL_REALISM_DIRECTIVE.md](../FINAL_REALISM_DIRECTIV
 | R10.16 | Implement realistic rearview and side mirrors. | **Step** P05.11 |
 | R10.17 | Implement adjustable mirror quality. | **Step** P05.11 |
 | R10.18 | Implement realistic cabin seats and controls. | **Step** P05.5 |
-| R10.19 | Implement driver hand animations. | **Left out:** the driver's hands are not in his cabin pictures and cost time in the view he looks at most; ask him at stop P05.15 |
+| R10.19 | Implement driver hand animations. | **Step** P05.8a to P05.8d (his words of 31 December 2026: "Add realistic hands and the realistic hand and finger actions") |
 | R10.20 | Implement gear-shifting animations. | **Step** P05.8 |
 | R10.21 | Implement cabin suspension movement. | **Step** P05.12 |
 | R10.22 | Implement interior camera adjustment. | **Step** P05.13 |
