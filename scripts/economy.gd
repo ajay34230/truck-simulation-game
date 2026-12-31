@@ -4,6 +4,7 @@ class_name MountainEconomy
 ## for v0.1 compatibility; the new garage uses independent component levels.
 
 const SAVE_PATH := "user://mountain_progress.cfg"
+const TEST_PATH := "user://mountain_progress_test.cfg"
 const SAVE_VERSION := 2
 const MAX_LEVEL := 5
 const HISTORY_LIMIT := 80
@@ -41,7 +42,7 @@ const MILESTONES := [
 	{"id":"clean_delivery","name":"Careful Driver","description":"Deliver a load in pristine condition"},
 	{"id":"mountain_complete","name":"Mountain Conqueror","description":"Complete the full 10 km mountain route"},
 	{"id":"second_truck","name":"Fleet Builder","description":"Own two trucks"},
-	{"id":"full_fleet","name":"Mountain Fleet","description":"Own all three trucks"},
+	{"id":"full_fleet","name":"Mountain Fleet","description":"Own three trucks"},
 	{"id":"distance_25k","name":"Long-Hauler","description":"Deliver cargo over a cumulative 25 km"},
 	{"id":"deliveries_10","name":"Reliable Carrier","description":"Complete ten contracts"},
 	{"id":"heavy_freight","name":"Heavy Freight","description":"Complete Heavy Summit Freight"},
@@ -51,6 +52,8 @@ const MILESTONES := [
 ]
 
 var coins: int = 400
+var save_path: String = SAVE_PATH
+var truck_fuel: Array = _fill(100.0) # % left in the tank after the last trip
 var owed: int = 0 # roadside help that the purse could not cover
 # One entry per truck in Fleet.TRUCKS. Saves from before a truck existed are shorter.
 var owned: Array = _fill(false,true)
@@ -97,7 +100,7 @@ static func _default_stats() -> Dictionary:
 		"total_distance_m":0.0, "total_cargo_kg":0.0, "total_earned":0,
 		"total_time_s":0.0, "deliveries_completed":0, "clean_deliveries":0,
 		"total_purchased":0, "total_sold":0, "total_repairs":0, "total_spent":0,
-		"max_reward":0, "best_distance":0.0, "total_fines":0
+		"max_reward":0, "best_distance":0.0, "total_fines":0, "extra_coins":0
 	}
 
 static func _num(v: Variant, fallback: float, lo: float, hi: float) -> float:
@@ -139,13 +142,13 @@ func _valid_contract(i: int) -> bool:
 
 func load_progress() -> void:
 	var f := ConfigFile.new()
-	if not FileAccess.file_exists(SAVE_PATH) or f.load(SAVE_PATH) != OK:
+	if not FileAccess.file_exists(save_path) or f.load(save_path) != OK:
 		return
 	coins = int(_num(f.get_value("progress","coins",coins),400,0,MAX_COINS))
 	owed = int(_num(f.get_value("progress","owed",0),0,0,MAX_COINS))
 	var lists: Dictionary = {}
 	for key: String in ["owned","upgrades"]: lists[key] = f.get_value("progress",key,[])
-	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted"]: lists[key] = f.get_value("career",key,[])
+	for key: String in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","bodies","fitted","truck_fuel"]: lists[key] = f.get_value("career",key,[])
 	_empty_garage()
 	for key: String in lists:
 		if not lists[key] is Array: lists[key] = []
@@ -163,6 +166,7 @@ func load_progress() -> void:
 		var color: String = _normalized_color(at.call("truck_colors",i,""))
 		if not color.is_empty(): truck_colors[i] = color
 		truck_damage[i] = _num(at.call("truck_damage",i,0.0),0,0,100)
+		truck_fuel[i] = _num(at.call("truck_fuel",i,100.0),100,0,100)
 		upgrade_investments[i] = int(_num(at.call("upgrade_investments",i,0),0,0,MAX_COINS))
 		var extra_bodies: Variant = at.call("bodies",i,[])
 		if extra_bodies is Array and Fleet.can_change(i):
@@ -228,23 +232,32 @@ func save_progress() -> Error:
 	f.set_value("meta","version",SAVE_VERSION)
 	for key in ["coins","owed","owned","upgrades","completed","selected_truck","selected_contract","best_distance"]:
 		f.set_value("progress",key,get(key))
-	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","recent_pairs","done_jobs"]:
+	for key in ["component_upgrades","truck_colors","truck_damage","truck_wear","upgrade_investments","xp","stats","history","achievements","completed_journeys","bodies","fitted","recent_pairs","done_jobs","truck_fuel"]:
 		f.set_value("career",key,get(key))
 	for key in ["quality","control_size","control_opacity","steering_sensitivity","difficulty","traffic_density","fuel_sim","vehicle_damage","cargo_damage","steering_assist"]:
 		f.set_value("settings",key,get(key))
 	# Atomic replacement keeps the previous valid progress if the write fails.
-	var temp: String = SAVE_PATH + ".tmp"
+	var temp: String = save_path + ".tmp"
 	var result: Error = f.save(temp)
 	if result != OK: return result
-	result = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(SAVE_PATH))
+	result = DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(save_path))
 	if result != OK: DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
 	return result
 
+## The first few trucks and no others, for tests and pictures.
+func own(first: int) -> void:
+	for i in TRUCKS.size(): owned[i] = i < maxi(1,first)
+
 func _empty_garage() -> void:
+	truck_fuel = _fill(100.0)
 	owned = _fill(false,true); upgrades = _fill(0); component_upgrades = _fill({}); truck_damage = _fill(0.0); truck_wear = _fill({}); upgrade_investments = _fill(0); bodies = _fill([])
 	truck_colors = TRUCKS.map(func(t: Dictionary) -> String: return str(t.color)); fitted = TRUCKS.map(func(t: Dictionary) -> String: return str(t.body))
 
 func reset_career() -> Error:
+	_clear_career()
+	return save_progress()
+
+func _clear_career() -> void:
 	coins = 400
 	owed = 0
 	_empty_garage(); recent_pairs = []; done_jobs = []
@@ -257,7 +270,6 @@ func reset_career() -> Error:
 	achievements = []
 	completed_journeys = {}
 	stats = _default_stats()
-	return save_progress()
 
 func can_start(job: Dictionary = {}) -> bool:
 	if not _valid_truck(selected_truck) or not owned[selected_truck] or float(truck_damage[selected_truck]) >= 100.0: return false
@@ -324,6 +336,7 @@ func truck_catalog() -> Array:
 		t.color = str(truck_colors[i])
 		t.colors = COLORS.duplicate()
 		t.damage = float(truck_damage[i])
+		t.fuel = float(truck_fuel[i]); t.fuel_price = fuel_price(i,float(truck_fuel[i]))
 		t.condition = 100.0 - float(truck_damage[i])
 		t.wear={}
 		t.repair_costs={}
@@ -346,6 +359,37 @@ func truck_catalog() -> Array:
 	return result
 
 ## Roadside help is never refused: what the purse can't pay comes off the next pay.
+const TANK_LITRES: Array[float] = [60.0,140.0,280.0] # by frame
+const LITRE_PRICE: float = 1.1
+
+## Coins to fill the tank from this level.
+func fuel_price(i: int, percent: float) -> int:
+	return ceili(clampf(100.0-percent,0.0,100.0)/100.0*TANK_LITRES[Fleet.frame(i)]*(1.0+0.10*float(component_level(i,"fuel")))*LITRE_PRICE) if _valid_truck(i) else 0
+
+func record_fuel(i: int, percent: float) -> void:
+	if _valid_truck(i) and is_finite(percent): truck_fuel[i] = clampf(percent,0.0,100.0)
+
+## Fills the tank as far as the coins go. Returns the new level.
+func buy_fuel(i: int, percent: float) -> float:
+	var price: int = fuel_price(i,percent)
+	if price <= 0: return percent
+	var paid: int = mini(coins,price)
+	_spend(paid); record_fuel(i,percent+(100.0-percent)*float(paid)/float(price)); save_progress()
+	return truck_fuel[i]
+
+## Coins that were not earned by driving.
+func add_extra(amount: int) -> void:
+	coins = mini(MAX_COINS,coins+maxi(0,amount)); stats["extra_coins"] = int(stats.get("extra_coins",0))+maxi(0,amount)
+	save_progress()
+
+## Test money is a career of its own in another file. The player's career stays as it was.
+func use_test_career(yes: bool, money: int) -> void:
+	save_progress()
+	save_path = TEST_PATH if yes else SAVE_PATH
+	if yes and not FileAccess.file_exists(TEST_PATH): save_progress()
+	_clear_career(); load_progress()
+	if yes: coins = money; owed = 0; save_progress()
+
 func pay_help(price: int) -> void:
 	var now: int = mini(coins,maxi(0,price))
 	_spend(now); owed = mini(MAX_COINS,owed+maxi(0,price)-now)

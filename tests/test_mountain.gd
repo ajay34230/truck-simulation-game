@@ -75,8 +75,8 @@ func _run() -> void:
 	main.set_physics_process(false)
 	main.set_process(false)
 	main.economy.coins = 400
-	main.economy.owned = [true,false,false]
-	main.economy.upgrades = [0,0,0]
+	main.economy.own(1)
+	main.economy.upgrades.fill(0)
 	main.economy.selected_truck = 0
 	main.economy.selected_contract = 0
 	main._start_contract()
@@ -127,7 +127,7 @@ func _run() -> void:
 	var saved = E.new()
 	saved.load_progress()
 	check(saved.coins == main.economy.coins,"saved coins reload: %d" % saved.coins)
-	main.economy.coins = 3000
+	main.economy.coins = 9000
 	check(main.economy.buy(1) and main.economy.owned[1],"garage purchase")
 	check(main.economy.upgrade(1) and main.economy.upgrades[1] == 1,"garage upgrade")
 	main._action()

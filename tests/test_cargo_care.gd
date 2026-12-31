@@ -178,7 +178,7 @@ func _truck() -> void:
 
 func _drive_phase(job: int = 0) -> void:
 	main._return_to_menu(); for i in 3: main.journeys.delete_slot(i)
-	main.economy.owned = [true,true,true]; main.economy.selected_contract = job
+	main.economy.own(3); main.economy.selected_contract = job
 	main._start_contract({"index":job}); Help.pick_up(main)
 
 func _ticks(count: int) -> void:

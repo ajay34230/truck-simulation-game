@@ -61,7 +61,7 @@ func _trips(e)->void:
 	check(float(e.truck_damage[0])>=19.9,"replacing the oldest trip does not repair the truck")
 	main._menu_request("abandon",{});await process_frame
 	for i in 3: main.journeys.delete_slot(i)
-	e.truck_damage=[0.0,0.0,0.0]
+	e.truck_damage.fill(0.0)
 func _codes(e)->void:
 	await _begin(0);Help.pick_up(main);main.truck.damage=0.0
 	var id:String=main.journey_id;main._save_journey(0,false,true)

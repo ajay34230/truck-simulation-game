@@ -19,7 +19,7 @@ func _sound()->bool:
 	return t.position.is_finite() and t.fuel>=0.0 and t.damage>=0.0 and t.damage<=100.0
 func _run()->void:
 	main=M.instantiate();root.add_child(main);for i in 4: await process_frame
-	main.set_physics_process(false);main.economy.owned=[true,true,true]
+	main.set_physics_process(false);main.economy.own(3)
 	for i in 3: main.journeys.delete_slot(i)
 	main._save_and_apply({"traffic_density":3,"steering_assist":true,"tutorial_hints":false})
 	Engine.max_fps=0

@@ -19,11 +19,13 @@ const CODE_PREFIX: String = "BR1-"
 const EXCHANGE_PREFIX: String = "user://mountain_journey_exchange_"
 const VALID_PHASES: Array[String] = ["pickup","drive","quick","quick_drive"]
 
+var prefix: String = PREFIX # test money keeps its trips in files of its own
+
 func _valid_slot(slot: int) -> bool:
 	return slot >= 0 and slot < SLOT_COUNT
 
 func slot_path(slot: int = 0) -> String:
-	return PREFIX+str(slot+1)+".json" if _valid_slot(slot) else ""
+	return prefix+str(slot+1)+".json" if _valid_slot(slot) else ""
 
 func export_path(slot: int = 0) -> String:
 	return EXCHANGE_PREFIX+str(slot+1)+".json" if _valid_slot(slot) else ""

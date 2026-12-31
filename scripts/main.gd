@@ -80,6 +80,8 @@ const Dock = preload("res://scripts/dock.gd")
 const Missions = preload("res://scripts/missions.gd")
 const DockView = preload("res://scripts/dock_view.gd")
 const Guide = preload("res://scripts/trip_guide.gd")
+const TestTools = preload("res://scripts/test_tools.gd")
+const ExtraCoins = preload("res://scripts/extra_coins.gd")
 const Places = preload("res://scripts/places.gd")
 const Trucks = preload("res://scripts/fleet.gd")
 const Beside = preload("res://scripts/roadside.gd")
@@ -99,6 +101,10 @@ var offers: Array[Dictionary] = [] # missions on the job page
 var quick_offers: Array[Dictionary] = []
 var chosen_offer: int = 0 # place in offers, or -1 when a fixed job is chosen
 var _guide_timer: float = 0.0
+var test_money: bool = false
+var _garage_gift: bool = true # the garage advert is open once after every delivery
+var _delivery_gift: int = 0
+var filling: float = -1.0 # seconds left at a pump
 var elapsed: float = 0.0
 var active_time: float = 0.0
 var camera_mode: int = 0
@@ -128,6 +134,7 @@ func _ready() -> void:
 	if not InputMap.event_is_action(pad_accept,"ui_accept"): InputMap.action_add_event("ui_accept",pad_accept)
 	headless = DisplayServer.get_name() == "headless"
 	economy.load_progress()
+	if TestTools.money_wanted(): _set_test_money(true)
 	settings.load_settings()
 	var graphics_restored: bool = settings.recover_trial()
 	settings_values = settings.values.duplicate(true)
@@ -323,6 +330,7 @@ func _menu_data() -> Dictionary:
 	data["continue_slot"] = _valid_slot()
 	if delivery_phase == "pickup": data["load_plan"] = _load_plan()
 	data["graphics"] = {"quality":quality,"shadows":bool(settings_values.get("shadows",false)),"battery_saver":bool(settings_values.get("battery_saver",false)),"automatic":bool(settings_values.get("auto_optimize",true)),"lowered":smooth.level>0}
+	data["extra"] = ExtraCoins.available(); data["garage_gift"] = ExtraCoins.worth("garage") if _garage_gift else 0; data["packs"] = ExtraCoins.PACKS; data["test_money"] = test_money
 	data["route_stops"] = _route_stops()
 	if delivery_phase == "menu" and menu_page in ["contracts","quick_missions"]:
 		var quick: bool = menu_page == "quick_missions"
@@ -417,7 +425,7 @@ func _select_truck(index: int) -> void:
 
 func _select_contract(index: int) -> void:
 	if delivery_phase != "menu" or index < 0 or index >= EconomyScript.CONTRACTS.size(): return
-	economy.selected_contract = index
+	economy.selected_contract = index; chosen_offer = -1
 	economy.save_progress()
 	_open_page(menu_page)
 
@@ -540,7 +548,8 @@ func _lane() -> int: return int(truck.branch_id)+100*int(truck.road_id)
 
 func _start_contract(payload: Dictionary = {}) -> void:
 	if delivery_phase != "menu": return
-	created_job = Missions.validate(payload.job) if payload.has("job") else {}
+	if payload.has("job"): created_job = Missions.validate(payload.job)
+	elif _is_mission(): created_job = {}
 	if payload.has("job"):
 		if created_job.is_empty(): front.show_feedback("This job is no longer there."); return
 		# The right truck and body come out of the garage by themselves.
@@ -560,8 +569,8 @@ func _start_contract(payload: Dictionary = {}) -> void:
 	destination = float(c.distance) if not _is_mission() else float(world.total_length)
 	_build_minimap()
 	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
-	truck.damage = float(economy.truck_catalog()[economy.selected_truck].get("damage",0.0))
-	truck.wear_state(economy.truck_catalog()[economy.selected_truck].get("wear",{}))
+	truck.damage = float(economy.truck_damage[economy.selected_truck]); truck.fuel = float(economy.truck_fuel[economy.selected_truck])
+	truck.wear_state(economy.truck_wear[economy.selected_truck])
 	if not bool(run_rules.vehicle_damage): truck.damage = 0.0
 	_plan_stops()
 	offers.clear(); quick_offers.clear(); chosen_offer = 0
@@ -609,7 +618,7 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	truck.set_road(road); truck.reset_at(start)
 	if ahead < 0.0:
 		truck.heading_error = PI; truck.settle(_road().pose(truck.distance_m))
-	cargo_work.clear(); _cargo_told.clear(); dock.cancel(); _fresh_load=false
+	cargo_work.clear(); _cargo_told.clear(); dock.cancel(); filling = -1.0; _fresh_load=false
 	traffic.reset(start,road)
 	traffic.density = int(run_rules.get("traffic_density",2))
 	truck.steering_assist = bool(run_rules.get("steering_assist",false))
@@ -684,7 +693,7 @@ func _load_journey(slot: int = -1) -> void:
 	var snap: Dictionary = journeys.load_snapshot(slot)
 	if snap.is_empty() or economy.has_completed_journey(str(snap.get("journey_id",""))): _feedback("This trip cannot be loaded"); return
 	var ti := int(snap.truck_id)
-	created_job = snap.get("job",{}).duplicate(true)
+	if snap.has("job") or _is_mission(): created_job = snap.get("job",{}).duplicate(true)
 	if ti < 0 or ti >= economy.owned.size() or not economy.owned[ti] or float(snap.cargo_kg)>float(economy.capacity(ti)): _feedback("You no longer own this truck"); return
 	journey_slot = slot; journey_id = str(snap.journey_id)
 	run_rules = snap.run_rules.duplicate(true)
@@ -768,7 +777,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"start_contract":
 			economy.selected_contract = clampi(int(payload.get("index",economy.selected_contract)),0,EconomyScript.CONTRACTS.size()-1)
 			_start_contract(payload)
-		"select_contract": chosen_offer = -1; _select_contract(index)
+		"select_contract": _select_contract(index)
 		"select_offer":
 			if delivery_phase == "menu": chosen_offer = clampi(int(payload.get("index",0)),0,2); _open_page(menu_page)
 		"new_offers":
@@ -821,6 +830,9 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 		"save_journey": _save_journey(int(payload.get("slot",-1)))
 		"recover": _recover(); _resume()
 		"call_help": _call_help()
+		"extra_done": _extra_done(str(payload.get("place","")))
+		"fill_tank":
+			if delivery_phase == "menu" and economy.owned[index]: economy.buy_fuel(index,float(economy.truck_fuel[index])); _open_page(menu_page)
 		"abandon": _record_abandoned_condition(); _remove_journey_copies(journey_id); _return_to_menu()
 		"main_menu":
 			if delivery_phase in ["pickup","drive","quick"]: _save_journey(journey_slot,false)
@@ -831,6 +843,33 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 			_autosave_now()
 			get_tree().quit()
 		_: unhandled_actions.append(action); push_error("Menu action has no handler: "+action)
+
+## Only in the tester's build. The own career and its trips are not touched.
+func _set_test_money(yes: bool) -> void:
+	if yes and not TestTools.on(): return
+	if yes == test_money: return
+	test_money = yes; TestTools.want_money(yes)
+	economy.use_test_career(yes,TestTools.MONEY)
+	journeys.prefix = journeys.PREFIX+"test_" if yes else journeys.PREFIX
+	offers.clear(); quick_offers.clear()
+
+func _may_have_extra() -> bool:
+	# Never while driving: only in the menu, after a delivery, or stopped with the help page open.
+	return ExtraCoins.available() and (delivery_phase in ["menu","complete"] or (paused and menu_page == "help_call"))
+
+## The player watched to the end (or a pack was bought). place: delivery, garage, fuel or a pack.
+func _extra_done(place: String) -> void:
+	if not _may_have_extra(): return
+	match place:
+		"delivery":
+			if delivery_phase == "complete" and _delivery_gift > 0:
+				var gift: int = _delivery_gift; _delivery_gift = 0; economy.add_extra(gift); front.extra_paid(gift,economy.coins)
+		"garage":
+			if delivery_phase == "menu" and _garage_gift: _garage_gift = false; economy.add_extra(ExtraCoins.worth("garage")); _open_page(menu_page)
+		"fuel":
+			if menu_page == "help_call": _call_help(true)
+		_:
+			if delivery_phase == "menu" and ExtraCoins.pack(place) > 0: economy.add_extra(ExtraCoins.pack(place)); _open_page(menu_page)
 
 func _truck_has_saved_journey(index: int) -> bool:
 	for slot in range(3):
@@ -865,6 +904,7 @@ func _delete_trip(slot: int) -> void:
 	journeys.delete_slot(slot)
 
 func _record_abandoned_condition() -> void:
+	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("fuel_sim",true)): economy.record_fuel(truck.model_id,truck.fuel); economy.save_progress()
 	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
 		economy.record_component_wear(truck.model_id,truck.component_wear)
@@ -950,6 +990,9 @@ func _settings_request(action: String,payload: Dictionary) -> void:
 				_refresh_storage()
 				_feedback("Trip added" if fits else "Not a trip code")
 		"reset_career": _reset_career()
+		"test_money":
+			if delivery_phase == "menu": _set_test_money(bool(payload.get("on",false))); _preview_truck(economy.selected_truck)
+			_feedback("Test money is on." if test_money else "Your own career is back.") if delivery_phase == "menu" else _feedback("Finish or leave this trip first.")
 		"help","credits","privacy":
 			settings_ui.hide_settings(); is_settings_open=false; _open_page(action)
 		"exit": _menu_request("exit",{})
@@ -1102,6 +1145,8 @@ func _action() -> void:
 	if not need.is_empty():
 		_start_cargo_work(need); return
 	if dock.busy(): dock.skip(); return
+	if _at_pump() and _dock_block() in ["away","moving"]:
+		filling = 4.0; _notify("Filling up. Stay stopped.",4.0); return
 	if delivery_phase == "pickup":
 		var block: String = _dock_block()
 		if not block.is_empty(): _notify(_dock_reason(block)); return
@@ -1266,6 +1311,8 @@ func _hand_over() -> void:
 	if bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
 		economy.record_component_wear(truck.model_id,truck.component_wear)
+	if bool(run_rules.get("fuel_sim",true)): economy.record_fuel(truck.model_id,truck.fuel); economy.save_progress()
+	_garage_gift = true; _delivery_gift = ExtraCoins.worth("delivery",last_reward)
 	_finish_delivery(bool(last_completion.get("ok",true)))
 
 ## Both loads of a there-and-back mission make one bill, each with half of the pay.
@@ -1300,6 +1347,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	for key in ["xp_progress","next_level_xp","current_level_xp"]:
 		if career_info.has(key): result[key] = career_info[key]
 	result.merge({"success":success,"reason":reason,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"time":elapsed,"elapsed":elapsed,"cargo_condition":float(truck.cargo_condition),"fuel_used":100.0-float(truck.fuel),"fuel_consumed":100.0-float(truck.fuel),"damage":float(truck.damage),"coins":economy.coins,"total_coins":economy.coins,"level":economy.level(),"xp":economy.xp,"contract":_job().name,"contract_name":_job().name,"fuel":float(truck.fuel),"reward":last_reward},true)
+	result["extra"] = _delivery_gift if success and ExtraCoins.available() else 0
 	front.show_completion(result)
 
 func _return_to_menu(page: String = "home") -> void:
@@ -1562,6 +1610,7 @@ func _physics_process(delta: float) -> void:
 	if not bool(run_rules.get("vehicle_damage",true)): truck.damage=0.0
 	if not bool(run_rules.get("cargo_damage",true)): truck.cargo_condition=100.0
 	_step_dock(delta)
+	_step_pump(delta)
 	if delivery_phase == "complete": return
 	if cargo_manifest.original>0 and not dock.busy():
 		var before_count: int=cargo_manifest.remaining()
@@ -1601,16 +1650,16 @@ func _ask_for_help() -> void:
 	_toggle_pause()
 	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
 	menu_page = "help_call"
-	front.show_help_call({"kind":kind,"price":_help_price(kind),"coins":economy.coins})
+	front.show_help_call({"kind":kind,"price":_help_price(kind),"coins":economy.coins,"extra":ExtraCoins.available()})
 
 func _help_price(kind: String) -> int:
 	return TripRules.help_price(kind,float(EconomyScript.TRUCKS[truck.model_id].price),delivery_phase == "drive")
 
-func _call_help() -> void:
+func _call_help(free: bool = false) -> void:
 	var kind: String = TripRules.help_needed(float(truck.fuel),float(truck.damage),float(truck.speed_mps))
 	if kind.is_empty() or not delivery_phase in ["drive","quick"]: return
 	if delivery_phase == "drive":
-		economy.pay_help(_help_price(kind))
+		if not free: economy.pay_help(_help_price(kind))
 		if bool(run_rules.get("vehicle_damage",true)): economy.record_condition(truck.model_id,truck.damage); economy.record_component_wear(truck.model_id,truck.component_wear)
 	if float(truck.fuel) <= 0.0: truck.fuel = TripRules.HELP_FUEL
 	if float(truck.damage) >= 100.0: truck.damage = TripRules.HELP_DAMAGE
@@ -1779,12 +1828,38 @@ func _update_dashboard() -> void:
 	var can_act: bool = not action_override.is_empty()
 	if delivery_phase == "pickup": can_act = _dock_block() in ["","moving","side","crooked"]
 	elif delivery_phase == "drive" and not can_act: can_act = _dock_block() in ["","moving","side","crooked"]
+	if filling >= 0.0: can_act = false; objective = "Filling up. Stay stopped."
+	elif not can_act and _at_pump():
+		can_act = true; action_override = Kit.t("FILL UP")+" · %d" % _pump_price()
+		if message_timer <= 0.0: objective = "Fuel pump. Fill up here."
 	if dock.busy():
 		can_act = dock.kind != "inspect"; action_override = "SKIP"
 		if CargoLedger.TANKS.has(str(_job().cargo)): objective = "%s %d%%" % [Kit.t("Filling the tank" if dock.kind == "load" else ("Emptying the tank" if dock.kind == "unload" else "Checking the load")),roundi(dock.share()*100.0)]
 		elif dock.kind == "load": objective = "Loading %d of %d. Stay stopped." % [dock.moved(),dock.items]
 		elif dock.kind == "unload" and dock.share() > 0.45: objective = "Unloading %d of %d. Stay stopped." % [dock.moved(),dock.items]
 	ui.update_hud({"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line,"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
+
+# --- Fuel pumps ---------------------------------------------------------------
+
+## Standing at one of the pumps of the map with room in the tank.
+func _at_pump() -> bool:
+	if filling >= 0.0 or float(truck.fuel) > 97.0 or absf(float(truck.speed_mps)) > 0.6 or not bool(run_rules.get("fuel_sim",true)) or bool(truck.rolled_over): return false
+	for p: Dictionary in world.map.place_on(int(truck.road_id)):
+		if str(p.kind) == "pump" and absf(float(p.s)-float(truck.distance_m)) < Dock.HALF_LENGTH and float(truck.lateral_m)*float(p.side) > -2.0: return true
+	return false
+
+## Free driving pays nothing and costs nothing.
+func _pump_price() -> int: return 0 if delivery_phase == "quick" else economy.fuel_price(truck.model_id,float(truck.fuel))
+
+func _step_pump(delta: float) -> void:
+	if filling < 0.0: return
+	if absf(float(truck.speed_mps)) > 0.6: filling = -1.0; _notify("The truck moved, so the filling stopped."); return
+	filling -= delta
+	if filling > 0.0: return
+	filling = -1.0
+	truck.fuel = 100.0 if delivery_phase == "quick" else economy.buy_fuel(truck.model_id,float(truck.fuel))
+	_notify("The tank is full." if float(truck.fuel) > 99.0 else "That is all your coins could buy.")
+	_autosave_now(); _update_dashboard()
 
 # --- The way over the road network ---------------------------------------------
 

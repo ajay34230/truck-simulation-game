@@ -56,67 +56,6 @@ var _main_scroll: ScrollContainer
 var _primary: Button
 var _key_navigation: bool = false
 
-class RouteMap extends Control:
-	var points := PackedVector2Array()
-	var branches: Array = []
-	var stops: Array = []
-	## Share of the road already driven, or -1 when no trip is running.
-	var truck_progress: float = -1.0
-
-	func set_points(value: Variant) -> void:
-		points.clear()
-		if value is Array or value is PackedVector2Array:
-			for item: Variant in value:
-				if item is Vector2:
-					points.append(item)
-				elif item is Vector3:
-					points.append(Vector2(item.x, item.z))
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#142026"))
-		for x: int in range(0, int(size.x), 32):
-			draw_line(Vector2(x,0),Vector2(x,size.y),Color("#1e2d34"),1.0)
-		for y: int in range(0, int(size.y), 32):
-			draw_line(Vector2(0,y),Vector2(size.x,y),Color("#1e2d34"),1.0)
-		if points.size() < 2:
-			return
-		var low := points[0]
-		var high := points[0]
-		for point: Vector2 in points:
-			low = low.min(point)
-			high = high.max(point)
-		for branch in branches:
-			for point: Vector2 in branch:
-				low=low.min(point); high=high.max(point)
-		var ext := high - low
-		ext = Vector2(maxf(1.0,ext.x),maxf(1.0,ext.y))
-		var scale_factor := minf((size.x-60.0)/ext.x,(size.y-60.0)/ext.y)
-		var offset := (size - ext*scale_factor)*0.5
-		var projected := PackedVector2Array()
-		for point: Vector2 in points:
-			projected.append(offset+(point-low)*scale_factor)
-		draw_polyline(projected,Color("#4c5d64"),10.0,true)
-		draw_polyline(projected,Color("#f2b544"),3.0,true)
-		for branch in branches:
-			var alt := PackedVector2Array()
-			for point: Vector2 in branch: alt.append(offset+(point-low)*scale_factor)
-			if alt.size()>1: draw_polyline(alt,Color("#77c3d0"),2.5,true)
-		for number: int in range(stops.size()):
-			var at := _along(projected,float(stops[number].get("progress",0.0)))
-			draw_circle(at,9.0,Color("#f2b544"))
-			draw_circle(at,7.0,Color("#142026"))
-			draw_string(ThemeDB.fallback_font,at+Vector2(-4,5),str(number+1),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#f1f5f2"))
-		if truck_progress >= 0.0:
-			var here := _along(projected,truck_progress)
-			draw_circle(here,11.0,Color("#101619"))
-			draw_circle(here,8.0,Color("#86cf9c"))
-
-	func _along(line: PackedVector2Array, progress: float) -> Vector2:
-		var at := clampf(progress,0.0,1.0)*float(line.size()-1)
-		var index := mini(int(at),line.size()-2)
-		return line[index].lerp(line[index+1],at-float(index))
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
@@ -474,14 +413,14 @@ func show_page(page: String, data: Dictionary) -> void:
 		"career":[_career,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
 		"contracts":[_contracts_page,JOB_TABS], "quick_missions":[_quick_missions,JOB_TABS], "quick_drive":[_quick_page,JOB_TABS], "map":[_map_page,JOB_TABS],
 		"delivery_details":[_delivery_details,TRIP_TABS], "world_map":[_map_page,TRIP_TABS], "truck_status":[_truck_status,TRIP_TABS],
-		"help":[_help,[]], "credits":[_credits,[]]
+		"extra_coins":[_extra_coins,[]], "help":[_help,[]], "credits":[_credits,[]]
 	}
 	if not pages.has(page):
 		# An unknown name can only come from code; never strand the player.
 		show_pause(data) if bool(data.get("in_game",false)) else show_home(data)
 		return
 	_clear(data,page)
-	pages[page][0].call(_shell({"help":"How to drive","credits":"About & privacy"}.get(page,""),pages[page][1]))
+	pages[page][0].call(_shell({"extra_coins":"Extra coins","help":"How to drive","credits":"About & privacy"}.get(page,""),pages[page][1]))
 
 # --- Jobs hub ----------------------------------------------------------------
 
@@ -511,7 +450,7 @@ func _job_card(rows: BoxContainer, title: String, line_two: String, pay_coins: i
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	kit.grow(info)
-	info.add_child(kit.label(Kit.t(title)+(" · "+extra if not extra.is_empty() else ""),17,INK))
+	info.add_child(kit.label(Kit.t(title)+(" · "+Kit.t(extra) if not extra.is_empty() else ""),17,INK))
 	info.add_child(kit.label(line_two,14,MUTED if fits else RED))
 	var pay := kit.label(str(pay_coins),20,AMBER)
 	pay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -546,7 +485,7 @@ func _offer_detail(detail: BoxContainer, quick: bool) -> void:
 	_stat_line(facts,"Weight and distance","%d kg · %s" % [int(pick.cargo_kg),_km(float(pick.distance))])
 	_stat_line(facts,"Pay","%d coins" % int(pick.reward),AMBER)
 	if bool(pick.get("fast",false)): _stat_line(facts,"Time limit",_duration(float(pick.time_limit_s)),RED)
-	else: _stat_line(facts,"Takes about","%d min" % int(pick.minutes))
+	else: _stat_line(facts,"Takes about",Kit.t("%d min" % int(pick.minutes)))
 	_stat_line(facts,"Road level","●".repeat(int(pick.difficulty))+"○".repeat(maxi(0,3-int(pick.difficulty))),AMBER)
 	var ready: bool = int(pick.truck) >= 0
 	var truck_row := kit.box(detail,false,8)
@@ -707,9 +646,11 @@ func _map_page(body: BoxContainer) -> void:
 	kit.grow(map,true,true)
 	map.custom_minimum_size = Vector2(300,240)
 	stack.add_child(map)
-	var legend := kit.box(stack,false,10)
+	var legend := HFlowContainer.new()
+	legend.add_theme_constant_override("h_separation",10)
+	stack.add_child(legend)
 	for item: Array in [["store","Shops and stores"],["farm","Farms and dairies"],["work","Works"],["fuel","Fuel"],["people","Houses"],["gate","Next region"]]:
-		legend.add_child(kit.label("● "+Kit.t(str(item[1])),13,NetMap.COLORS[item[0]]))
+		legend.add_child(kit.label("● "+Kit.t(str(item[1])),12,NetMap.COLORS[item[0]]))
 	var side := kit.panel(row,PANEL,12)
 	side.custom_minimum_size.x = 350
 	var list := kit.box(side,true,8)
@@ -741,6 +682,9 @@ func _show_garage(data: Dictionary) -> void:
 	var head := kit.box(_screen,true,0)
 	kit.place(head,0,0,1,0,16,12,-16,76)
 	_header(head,"Garage")
+	if bool(data.get("extra",false)):
+		var more := kit.button("Extra coins",_go.bind("extra_coins"),false,Vector2(150,TOUCH))
+		head.get_child(0).add_child(more); head.get_child(0).move_child(more,2)
 	var count := maxi(1,_catalog().size())
 	var selected := clampi(_preview_index if _preview_index >= 0 else int(data.get("selected_truck",0)),0,count-1)
 	var specs := _truck(selected)
@@ -824,6 +768,13 @@ func _upgrade_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: 
 		line.add_child(upgrade)
 
 func _repair_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool, health: float) -> void:
+	var fuel := float(specs.get("fuel",100.0))
+	var tank := kit.box(rows,false,8)
+	var level := kit.label("%s\n%d%%" % [Kit.t("Fuel"),roundi(fuel)],15,INK if fuel > 30.0 else RED,true)
+	kit.grow(level); tank.add_child(level)
+	var fill := kit.button("Full" if fuel > 99.0 else "Fill · %d" % int(specs.get("fuel_price",0)),_send.bind("fill_tank",{"index":selected}),false,Vector2(138,TOUCH))
+	fill.disabled = not owned or fuel > 99.0 or _coins() <= 0
+	tank.add_child(fill)
 	var cost := int(specs.get("repair_price",0))
 	var all := kit.button("Everything is fine" if cost <= 0 else "Fix everything · %d" % cost,_send.bind("repair_truck",{"index":selected}),cost > 0)
 	all.disabled = not owned or cost <= 0 or cost > _coins()
@@ -1194,9 +1145,54 @@ func show_help_call(data: Dictionary) -> void:
 	var buttons := kit.box(stack,false,10)
 	var leave := kit.button("Give up trip",_send.bind("abandon",{}),false,Vector2(0,72))
 	kit.grow(leave); buttons.add_child(leave)
+	if bool(data.get("extra",false)) and price > 0:
+		var ad := kit.button("Watch an ad, free help",_watch.bind("fuel"),false,Vector2(0,72))
+		kit.grow(ad); buttons.add_child(ad)
 	var call := kit.button("Call help",_send.bind("call_help",{}),true,Vector2(0,72))
 	kit.grow(call); buttons.add_child(call); _primary = call
 	_feedback_bar(stack)
+
+var _extra_button: Button
+
+## Shows the pretend advert of the tester's build, then says that it was watched to the end.
+func _watch(place: String) -> void:
+	if ExtraCoins.provider != null: ExtraCoins.provider.call("show",place,_send.bind("extra_done",{"place":place})); return
+	var cover := ColorRect.new()
+	cover.color = Color("#0b1114f2")
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.name = "PretendAd"
+	_screen.add_child(cover)
+	var text := kit.label("Test ad. Nothing is shown or sent.",22,INK,true)
+	text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cover.add_child(text)
+	await get_tree().create_timer(ExtraCoins.PRETEND_SECONDS).timeout
+	if not is_instance_valid(cover): return
+	cover.queue_free()
+	_send("extra_done",{"place":place})
+
+## Only where a provider exists: players see neither this page nor a way to it.
+func _extra_coins(body: BoxContainer) -> void:
+	if not bool(_data.get("extra",false)): return
+	body.add_child(kit.label("Every truck can be earned by driving. This is only a shortcut.",16,MUTED,true))
+	var rows := kit.scroll(body,10)
+	var gift := int(_data.get("garage_gift",0))
+	var line := kit.box(rows,false,10)
+	var text := kit.label("Watch an ad",19,INK,true)
+	kit.grow(text); line.add_child(text)
+	var watch := kit.button("+%d" % ExtraCoins.worth("garage") if gift > 0 else "After the next delivery",_watch.bind("garage"),true,Vector2(230,TOUCH))
+	watch.disabled = gift <= 0
+	line.add_child(watch)
+	for pack: Dictionary in _data.get("packs",[]):
+		var row := kit.box(rows,false,10)
+		var name_of := kit.label("%s\n%s" % [Kit.t(str(pack.name)),Kit.t("%d coins" % int(pack.coins))],19,INK,true)
+		kit.grow(name_of); row.add_child(name_of)
+		row.add_child(kit.button("Test purchase",_watch.bind(str(pack.id)),false,Vector2(230,TOUCH)))
+
+func extra_paid(amount: int, _coins_now: int) -> void:
+	if is_instance_valid(_extra_button): _extra_button.disabled = true
+	show_feedback("%s +%d" % [Kit.t("Extra coins"),amount])
 
 func show_completion(data: Dictionary) -> void:
 	_clear(data,"completion",true)
@@ -1213,6 +1209,9 @@ func show_completion(data: Dictionary) -> void:
 	_metric(metrics,"Coins","+%d" % int(data.get("reward",data.get("last_reward",0))),AMBER if good else MUTED)
 	_metric(metrics,"Experience","+%d XP" % int(data.get("xp_earned",0)),GREEN if good else MUTED)
 	_metric(metrics,"Distance",_km(float(data.get("distance",data.get("distance_m",0.0)))))
+	if int(data.get("extra",0)) > 0:
+		_extra_button = kit.button("%s\n+%d" % [Kit.t("Watch an ad"),int(data.extra)],_watch.bind("delivery"),false,Vector2(170,TOUCH))
+		metrics.add_child(_extra_button)
 	var rows := kit.scroll(stack,6)
 	_main_scroll = rows.get_parent()
 	var columns := kit.box(rows,false,10)

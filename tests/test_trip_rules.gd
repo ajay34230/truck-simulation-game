@@ -48,7 +48,7 @@ func _pay()->void:
 func _start()->void:
 	if main.delivery_phase!="menu": main._return_to_menu()
 	for i in 3: main.journeys.delete_slot(i)
-	main.economy.truck_damage=[0.0,0.0,0.0];main.economy.selected_truck=0;main.economy.selected_contract=0
+	main.economy.truck_damage.fill(0.0);main.economy.selected_truck=0;main.economy.selected_contract=0
 	main._start_contract();main.set_physics_process(false);Help.pick_up(main)
 func _help()->void:
 	check(Rules.help_needed(0.0,0.0,9.0)=="","a rolling truck needs no help yet")

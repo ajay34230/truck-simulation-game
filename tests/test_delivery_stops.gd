@@ -14,7 +14,7 @@ func _initialize()->void:call_deferred("_run")
 func all(c)->int:return c.good+c.partial+c.ruined+c.lost+c.handed_good+c.handed_partial+c.handed_ruined+c.pending
 func start(stops:Array)->void:
 	main._return_to_menu();for i in 3:main.journeys.delete_slot(i)
-	main.economy.owned=[true,true,true];main.economy.selected_truck=0;main.economy.selected_contract=0
+	main.economy.own(3);main.economy.selected_truck=0;main.economy.selected_contract=0
 	var job:Dictionary=main.economy.CONTRACTS[0].duplicate(true);job.stops=stops
 	main.created_job=job;main._start_contract({"index":0});main.created_job=job;main.truck.reset_at(0.0)
 func at(s:float)->void:

@@ -7,13 +7,13 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const Hindi = preload("res://scripts/hindi_text.gd")
 const Sounds = preload("res://scripts/game_audio.gd")
 const TAB_PATHS := {
-	"contracts":["Jobs"], "quick_drive":["Jobs","Free drive"], "map":["Jobs","Map"], "garage":["Garage"],
+	"contracts":["Jobs"], "quick_missions":["Jobs","Quick play"], "quick_drive":["Jobs","Free drive"], "map":["Jobs","Map"], "garage":["Garage"],
 	"career":["Profile"], "achievements":["Profile","Awards"], "profile":["Profile","Driver"]
 }
 const TRIP_PATHS := {"world_map":["Map"], "delivery_details":["Trip"], "truck_status":["Truck"]}
 ## Every action of the old menu. new_game is now reset_career in Settings, More.
 const OLD_ACTIONS := ["continue","reset_career","quick_start","map_region","start_contract","difficulty","select_truck","preview_truck","buy_truck","sell_truck","upgrade_component","color_truck","secure_cargo","repair_component","repair_truck","settings","resume","restart_delivery","save_journey","recover","abandon","main_menu","next_contract","garage","exit","navigate","load_journey","delete_journey","export_slot","import_slot","credits","apply","back"]
-const NEW_ACTIONS := ["set_graphics","select_contract","help","copy_code","paste_code"]
+const NEW_ACTIONS := ["set_graphics","select_contract","help","copy_code","paste_code","select_offer","new_offers","start_offer","buy_body","fit_body"]
 const LATIN_OK := ["BEYOND","ROADS","Beyond","Roads","Godot","Engine","MIT","RPM","XP","FPS","KB","Language","English","Ultra","Escape","Space","Start","min","Off","pad","Lite","kmh","mph"]
 var failures: int = 0
 var main
@@ -50,12 +50,16 @@ func note(action: String, payload: Dictionary) -> void:
 	if action == "repair_component": repairs[payload.component] = true
 	if payload.has("color"): colors[payload.color] = true
 func android_back() -> void: main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+## Leaves the random missions and picks the first job of the fixed list.
+func press_main_job() -> void:
+	for button in all_buttons(layer()):
+		if button.has_meta("job") and int(button.get_meta("job")) == main.economy.selected_contract: button.pressed.emit(); return
 func home() -> void:
 	if main.is_settings_open: main.settings_ui.hide_settings(); main.is_settings_open = false
 	main._return_to_menu("home")
 func rich() -> void:
 	main.economy.coins = 90000
-	main.economy.owned = [true,true,false]
+	main.economy.own(2)
 	main.economy.selected_truck = 0
 	for i in 2:
 		main.economy.record_condition(i,30.0)
@@ -119,7 +123,7 @@ func _run() -> void:
 	check(is_instance_valid(main.front._dialog),"back on home asks before exit")
 	android_back()
 	check(not is_instance_valid(main.front._dialog) and main.menu_page == "home","back closes the question")
-	follow(["Jobs","START"]); android_back()
+	press("Jobs"); press_main_job(); press("START"); android_back()
 	check(main.paused and main.menu_page == "pause","back while driving pauses")
 	for page: String in TRIP_PATHS:
 		check(follow(TRIP_PATHS[page]) and main.menu_page == page,"reach "+page+" while paused")
@@ -138,19 +142,21 @@ func _run() -> void:
 	main.front.request.connect(main._menu_request)
 	check(seen.has("exit"),"exit reachable from home")
 	for page: String in TAB_PATHS:
-		for i in (3 if page == "garage" else 1):
+		for i in (4 if page == "garage" else 1):
 			press_all(func():
 				home(); rich(); clear_slots()
 				follow(TAB_PATHS[page])
 				if page == "garage":
-					press(["Upgrade","Repair","Paint"][i]))
+					press(["Upgrade","Body","Repair","Paint"][i]))
 	for truck_index in [1,2]:
 		press_all(func():
 			home(); rich(); clear_slots(); press("Garage"); main.front._preview(truck_index))
+	# The second truck is owned and open, so other bodies can be bought and put on.
+	press_all(func(): home(); rich(); clear_slots(); main.economy.bodies[1] = ["box"]; press("Garage"); main.front._garage_tab = "body"; main.front._preview(1))
 	var start_trip := func():
-		home(); rich(); clear_slots(); follow(["Jobs","START"]); Help.pick_up(main)
+		home(); rich(); clear_slots(); press("Jobs"); press_main_job(); press("START"); Help.pick_up(main)
 	var load_plan := func():
-		home(); rich(); clear_slots(); follow(["Jobs","START"]); main.truck.reset_at(0.0); main._action()
+		home(); rich(); clear_slots(); press("Jobs"); press_main_job(); press("START"); main.truck.reset_at(0.0); main._action()
 	press_all(func(): load_plan.call())
 	for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]:
 		press_all(func(): start_trip.call(); main._toggle_pause(); follow(path))
@@ -219,8 +225,8 @@ func _run() -> void:
 		check(stops.size() >= 3 and float(stops[-1].distance) >= float(main.world.total_length)-20.0 and stops.any(func(s): return absf(float(s.distance)-float(main.world.bridges()[0].start)) < 0.1),"map stops of region %d come from the world" % id)
 	main._set_region(0)
 	start_trip.call(); main.truck.reset_at(1500.0); main._toggle_pause(); press("Map")
-	var maps: Array = main.front.find_children("*","Control",true,false).filter(func(c): return c is FrontMenu.RouteMap)
-	check(maps.size() == 1 and absf(maps[0].truck_progress-0.15) < 0.001,"trip map shows the truck where it is")
+	var maps: Array = main.front.find_children("*","Control",true,false).filter(func(c): return c is NetMap)
+	check(maps.size() == 1 and maps[0].truck.distance_to(Vector2(main.truck.position.x,main.truck.position.z)) < 0.1,"trip map shows the truck where it is")
 	main._save_journey(0,false)
 	main._settings_request("copy_code",{"slot":0})
 	var code: String = main.last_trip_code
@@ -268,8 +274,8 @@ func _run() -> void:
 
 	# Full slots: the game offers a way on instead of a dead end.
 	home(); clear_slots()
-	for i in 3: follow(["Jobs","START"]); main._menu_request("main_menu",{})
-	follow(["Jobs","START"])
+	for i in 3: press("Jobs"); press_main_job(); press("START"); main._menu_request("main_menu",{})
+	press("Jobs"); press_main_job(); press("START")
 	check(main.delivery_phase == "menu" and is_instance_valid(main.front._dialog) and press("Replace") and main.delivery_phase == "pickup","full trip slots can be replaced on the spot")
 
 	# Honest words, and complete Hindi.
@@ -277,7 +283,7 @@ func _run() -> void:
 	var visit := func(sink: Array[String]):
 		var open_pages: Array[Callable] = [func(): home()]
 		for page: String in TAB_PATHS: open_pages.append(func(): home(); follow(TAB_PATHS[page]))
-		for tab_name in ["Repair","Paint"]: open_pages.append(func(): home(); follow(["Garage",tab_name]))
+		for tab_name in ["Body","Repair","Paint"]: open_pages.append(func(): home(); follow(["Garage",tab_name]))
 		for i in 13: open_pages.append(func(): home(); press("Jobs"); main._select_contract(i))
 		for i in 10: open_pages.append(func(): home(); main._set_region(i); follow(["Jobs","Map"]))
 		for tab: Array in main.settings_ui.TABS: open_pages.append(func(): home(); follow(["Settings",tab[1],"Advanced"]))
@@ -287,17 +293,18 @@ func _run() -> void:
 		open_pages.append(func(): load_plan.call())
 		open_pages.append(func(): start_trip.call(); main._finish_delivery(false,"The truck broke down, the fuel ran out or the cargo was destroyed."))
 		for open in open_pages:
+			await process_frame # so many pages at once would fill the engine's message queue
 			open.call(); texts(layer(),sink)
 			for stepper in layer().find_children("*","HBoxContainer",true,false):
 				if stepper is Kit.Stepper: for item in stepper.items: sink.append(Kit.t(str(item)))
 	clear_slots()
-	visit.call(english)
+	await visit.call(english)
 	var pretend: Array = english.filter(func(t): return t.to_lower().contains("unavailable") or t.to_lower().contains("this trial") or t.contains("not available") or t.contains("%"+"s") or t.contains("%"+"d"))
 	check(pretend.is_empty() and english.size() > 400,"no page says a feature is missing (%d texts read): %s" % [english.size(),pretend])
 	main._settings_request("apply",{"values":{"language":1,"text_size":1}})
 	check(TranslationServer.get_locale() == "hi","Hindi is a real choice")
 	var hindi: Array[String] = []
-	visit.call(hindi)
+	await visit.call(hindi)
 	var word := RegEx.create_from_string("[A-Za-z]{3,}")
 	var untranslated: Dictionary = {}
 	for text in hindi:

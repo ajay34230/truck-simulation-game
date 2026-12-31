@@ -376,6 +376,13 @@ func _build_info() -> void:
 	var leave := kit.button("Exit game",func(): _show_confirm("Exit game?","Your progress stays saved on this phone.","Exit",func(): request.emit("exit",{})))
 	kit.grow(leave)
 	grid.add_child(leave)
+	if TestTools.on():
+		# The tester's build only: a public build has no such row and no such money.
+		var row := kit.box(_content,false,10)
+		var text := kit.label("Unlimited test money",17,INK,true)
+		kit.grow(text); row.add_child(text)
+		row.add_child(kit.toggle(TestTools.money_wanted(),func(on: bool): request.emit("test_money",{"on":on})))
+		_content.add_child(kit.label("A second career with all the coins you need. Your own career stays as it is.",14,MUTED,true))
 
 func _slot_data(slot: int) -> Dictionary:
 	var slots: Array = _context.get("slots",[])
