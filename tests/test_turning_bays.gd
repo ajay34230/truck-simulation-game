@@ -31,7 +31,7 @@ func _run() -> void:
 			for child:Node in w.get_children():
 				var body:StaticBody3D=child.get_node_or_null("CameraCollision")
 				check(body!=null and body.collision_layer==1024 and body.collision_mask==0,"chunk collider layer")
-				if body: check(body.get_child_count()==1 and body.get_child(0).shape is ConcavePolygonShape3D,"one shape per chunk")
+				if body: check(body.get_child_count() in [1,2] and body.get_children().all(func(n):return n.shape is ConcavePolygonShape3D),"one ground shape and at most one for scenery")
 			var p:Vector3=w.pose(float(bays[0].center)).position
 			var space:PhysicsDirectSpaceState3D=w.get_world_3d().direct_space_state
 			var hit:Dictionary=space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*5.0,p-Vector3.UP*3.0,1024))

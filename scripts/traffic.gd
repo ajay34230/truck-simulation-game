@@ -21,6 +21,9 @@ var status: String = ""
 var upcoming_bridge_status: String = ""
 var bridge_locks: Dictionary = {}
 var active_count: int = 0
+## Automatic graphics lowers this share. The chosen density and the pay stay as they are.
+var share: float = 1.0
+var _full: int = -1
 var car_body := BoxMesh.new()
 var cabin := BoxMesh.new()
 var wheels := BoxMesh.new()
@@ -83,6 +86,7 @@ func _lane_at(s: float, direction: int) -> float:
 
 func reset(s: float) -> void:
 	bridge_locks.clear()
+	_full=-1
 	status=""
 	upcoming_bridge_status=""
 	for i in range(actors.size()):
@@ -280,11 +284,37 @@ func _vehicle_contact(i: int, truck: Node) -> void:
 		cooldown[i]=0.55
 		status="Vehicle contact • slow down"
 
+## A chosen density counts at once. A lowered share lets vehicles go only when nobody can see
+## them, and brings them back only far ahead or behind.
+func _keep_count(tr_s: float) -> void:
+	var full: int=mini(actors.size(),COUNTS[clampi(density,0,3)])
+	var wanted: int=ceili(float(full)*share)
+	if full!=_full:
+		_full=full
+		if share>=1.0: active_count=full
+		else: active_count=maxi(wanted,mini(active_count,full))
+	for i in range(active_count-1,-1,-1):
+		if active_count<=wanted: break
+		if not _out_of_view(i,tr_s): continue
+		active_count-=1
+		_swap(i,active_count)
+		actors[active_count].visible=false
+	if active_count<wanted:
+		_spawn(active_count,tr_s+430.0 if directions[active_count]<0 else tr_s-120.0-float(active_count)*20.0)
+		active_count+=1
+
+func _swap(i: int, j: int) -> void:
+	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates]:
+		var kept: Variant=list[i]; list[i]=list[j]; list[j]=kept
+
+func _out_of_view(i: int, tr_s: float) -> bool:
+	return cooldown[i]<=0.0 and absf(positions[i]-tr_s)>60.0 and (not actors[i].visible or positions[i]<tr_s-90.0)
+
 func step(dt: float, truck: Node, quality: int) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(truck): return
 	var delta: float=clampf(dt,0.0,0.075)
-	active_count=mini(actors.size(),COUNTS[clampi(density,0,3)])
 	var tr_s: float=float(truck.distance_m)
+	_keep_count(tr_s)
 	var b_player: Dictionary=_bridge(tr_s)
 	var truck_on_branch: bool=bool(truck.is_on_detour())
 	_collect_bridge_locks(truck,active_count,truck_on_branch)

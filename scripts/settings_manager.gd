@@ -45,7 +45,7 @@ func pad_action_for(code: int, current: Dictionary) -> String:
 ## Shown first on each settings page. The rest waits under "Advanced".
 const COMMON := [
 	"steering_mode","reverse_mode","steering_sensitivity","left_handed","steering_assist",
-	"preset","battery_saver","brightness","fps_limit",
+	"preset","auto_optimize","battery_saver","brightness","fps_limit",
 	"master_volume","music_volume","mute",
 	"difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
 	"language","text_size","default_camera","minimap_visible","hud_hide"
@@ -61,7 +61,7 @@ func _build_schema() -> void:
 			_bool("battery_saver","Battery saver","Less drawing work, longer play time.",false,true),
 			_slider("brightness","Brightness","How bright the world looks.",1.0,0.65,1.45,0.05,"percent",true),
 			_choice("fps_limit","Frame rate limit","Higher is smoother and uses more battery.",30,[{"value":20,"label":"20 FPS"},{"value":30,"label":"30 FPS"},{"value":45,"label":"45 FPS"},{"value":60,"label":"60 FPS"}],true),
-			_bool("auto_optimize","Lower quality when slow","Drops one quality step if the game slows down.",true),
+			_bool("auto_optimize","Automatic","Draws less when the game slows down: shadows and plants, far view, then traffic. It comes back by itself, and the pay stays the same.",true),
 			_slider("render_scale","3D resolution","Lower is faster and less sharp.",0.85,0.5,1.0,0.05,"percent",true),
 			_slider("view_distance","View distance","How far you can see.",800,300,1500,100,"m",true),
 			_choice("vegetation_density","Trees and rocks","How many stand beside the road.",1,_choices(["Off","Sparse","Full"]),true),

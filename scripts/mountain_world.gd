@@ -448,12 +448,25 @@ func set_vegetation_density(index: int) -> void:
 	_density_override = clampi(index,0,2)
 	for chunk in _active_chunks.values(): _apply_chunk_quality(chunk)
 
+## Automatic graphics: 1 fewer small plants, 2 fewer trees and rocks as well. One chunk per frame.
+var _thinning: int = 0
+var _to_thin: Array = []
+func set_thinning(step: int) -> void:
+	if step == _thinning: return
+	_thinning = step
+	_to_thin = _active_chunks.values()
+
+func _thin_next() -> void:
+	if _to_thin.is_empty(): return
+	var chunk: Variant = _to_thin.pop_front()
+	if is_instance_valid(chunk) and not _building.has(chunk.get_instance_id()) and not chunk.is_queued_for_deletion(): _apply_chunk_quality(chunk)
+
 func _apply_chunk_quality(chunk: Node3D) -> void:
 	var density: float = [0.38,0.68,1.0,1.0][_quality_index]
 	if _density_override >= 0: density = float([0.0,0.45,1.0][_density_override])
 	for node in chunk.get_children():
 		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors","GrassTufts"]:
-			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density)
+			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density*([1.0,0.35,0.2][_thinning] if str(node.name)=="GrassTufts" else [1.0,1.0,0.55][_thinning]))
 	_update_chunk_camera_collider(chunk)
 
 ## Ray-only collision for the camera: one shape for terrain, road, barriers and boxes, one for
@@ -495,6 +508,7 @@ func _set_camera_shape(chunk: Node3D, name_value: String, faces: PackedVector3Ar
 		chunk.add_child(body)
 	var collision: CollisionShape3D=body.get_node_or_null(name_value)
 	if collision==null:
+		if faces.is_empty(): return
 		collision=CollisionShape3D.new(); collision.name=name_value; body.add_child(collision)
 	collision.disabled=faces.is_empty()
 	if faces.is_empty(): collision.shape=null; return
@@ -1160,6 +1174,7 @@ func knock_down(id: int, push: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_build_next_piece()
+	_thin_next()
 	for n in range(_falling.size()-1,-1,-1):
 		var f: Dictionary = _falling[n]
 		f.t = minf(1.0,float(f.t)+delta*1.7)

@@ -7,6 +7,7 @@ const TruckScript = preload("res://scripts/truck.gd")
 const UIScript = preload("res://scripts/game_ui.gd")
 const EconomyScript = preload("res://scripts/economy.gd")
 const TrafficScript = preload("res://scripts/traffic.gd")
+const Smooth = preload("res://scripts/smooth_play.gd")
 const FrontMenuScript = preload("res://scripts/front_menu.gd")
 const SettingsManagerScript = preload("res://scripts/settings_manager.gd")
 const SettingsUIScript = preload("res://scripts/settings_ui.gd")
@@ -19,8 +20,12 @@ var _service_timer: float = 0.0
 const SafeArea = preload("res://scripts/safe_area.gd")
 var _turn_timer: float = 0.0
 var _graphics_trial: float = 0.0 # seconds left before new graphics count as safe
-var _player_graphics: bool = false # chosen by hand on this trip
-var _graphics_lowered: bool = false
+var smooth := Smooth.new() # automatic graphics
+var _chosen: Dictionary = {"far":800.0,"scale":0.85,"shadows":false} # what the settings ask for
+var _view_m: float = 800.0
+var _picture: Array = []
+var _slow_seconds: float = 0.0
+var _last_frame_usec: int = 0
 var _slow_told: bool = false
 var cargo_manifest= CargoLedger.new()
 var weather=WeatherScript.new()
@@ -86,7 +91,6 @@ var camera_mode: int = 0
 var headlights: bool = false
 var paused: bool = false
 var quality: int = 1
-var quality_timer: float = 0.0
 var update_timer: float = 0.0
 var message: String = ""
 var message_timer: float = 0.0
@@ -303,7 +307,7 @@ func _menu_data() -> Dictionary:
 	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else _job().name,"cargo":"Free drive cargo" if delivery_phase=="quick" else _job().cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
 	data["continue_slot"] = _valid_slot()
 	if delivery_phase == "pickup": data["load_plan"] = _load_plan()
-	data["graphics"] = {"quality":quality,"shadows":sun.shadow_enabled,"battery_saver":bool(settings_values.get("battery_saver",false)),"lowered":_graphics_lowered}
+	data["graphics"] = {"quality":quality,"shadows":bool(settings_values.get("shadows",false)),"battery_saver":bool(settings_values.get("battery_saver",false)),"automatic":bool(settings_values.get("auto_optimize",true)),"lowered":smooth.level>0}
 	data["route_stops"] = _route_stops()
 	data["version"] = str(ProjectSettings.get_setting("application/config/version",""))
 	data["regions"] = Regions.REGIONS
@@ -353,7 +357,7 @@ func _preview_truck(index: int) -> void:
 	truck.damage = float(economy.truck_catalog()[index].get("damage",0.0))
 	truck.wear_state(economy.truck_catalog()[index].get("wear",{}))
 	world.update_stream(0.0)
-	truck.set_realtime_shadows(bool(settings_values.get("shadows",false)))
+	truck.set_realtime_shadows(sun.shadow_enabled)
 	if menu_page in ["garage","truck_garage"]: _garage_camera()
 	elif menu_page == "home": _home_camera()
 	else: _update_camera(1.0,true)
@@ -533,11 +537,11 @@ func _begin_drive(phase: String, start: float) -> void:
 	if not truck.wear_enabled:truck.wear_state({})
 	# A truck that sets off with worn parts says so once at the start.
 	_service_states.clear(); _service_timer = 6.0
-	_player_graphics = false; _slow_told = false
+	_slow_told = false; _slow_seconds = 0.0; smooth.pause(5.0)
 	truck.road_sim_enabled=bool(run_rules.get("road_condition_sim",true))
 	weather.reset(int(world.region_id),int(quick_config.get("weather",0)) if phase=="quick" else WeatherScript.career_weather(int(world.region_id),int(run_rules.get("difficulty",1))))
 	truck.weather_grip=1.0;truck.weather_wind=0.0
-	truck.set_realtime_shadows(bool(settings_values.get("shadows",false)))
+	truck.set_realtime_shadows(sun.shadow_enabled)
 	world.update_stream(start)
 	camera_mode = int(settings_values.get("default_camera",0))
 	camera_yaw=0.0; camera_pitch=0.0
@@ -796,14 +800,12 @@ func _save_and_apply(changes: Dictionary) -> bool:
 	if settings.risky_changed(settings.values,old):
 		settings.begin_trial(old)
 		_graphics_trial = 12.0
-		_player_graphics = true
 	settings.save_settings()
 	_apply_settings(settings.values)
 	return true
 
 func _set_graphics(key: String, value: Variant) -> void:
-	if key not in ["preset","shadows","battery_saver"]: return
-	_player_graphics = true
+	if key not in ["preset","shadows","battery_saver","auto_optimize"]: return
 	_save_and_apply(settings.preset_values(int(value)) if key == "preset" else {key:bool(value)})
 	_open_page("graphics")
 
@@ -1237,31 +1239,64 @@ func _set_quality(index: int) -> void:
 	if index<0 or index>3: return
 	settings.set_values(settings.preset_values(index)); settings.save_settings(); _apply_settings(settings.values)
 
-func _apply_quality(index: int) -> void:
-	quality = clampi(index,0,3)
-	camera.far = [560.0,800.0,1000.0,1500.0][quality]
-	get_viewport().scaling_3d_scale = [0.67,0.85,1.0,1.0][quality]
-	world.set_quality(quality)
-	world.set_vegetation_density(clampi(quality,0,2))
-	sun.shadow_enabled = quality>=3
-	truck.set_realtime_shadows(quality>=3)
-	weather._apply_visuals()
+## Draws what the player chose, less what automatic graphics leaves out right now.
+func _apply_smooth() -> void:
+	var at: int = smooth.level
+	var shadows: bool = bool(_chosen.shadows) and at < 1
+	if shadows != sun.shadow_enabled:
+		sun.shadow_enabled = shadows
+		if delivery_phase in ["pickup","drive","quick"]: weather._apply_visuals() # the sun is as bright either way
+	truck.set_realtime_shadows(sun.shadow_enabled)
+	world.set_thinning(mini(at,2))
+	get_viewport().scaling_3d_scale = maxf(0.5,float(_chosen.scale)*0.82) if at >= 2 else float(_chosen.scale)
+	traffic.share = Smooth.TRAFFIC[at]
+	if at < 3: camera.far = float(_chosen.far); _view_m = float(_chosen.far); weather.set_view_limit(0.0)
+
+## The far edge moves with the speed, a little at a time, and fog hides it.
+func _follow_view(delta: float) -> void:
+	if smooth.level < 3: return
+	var wanted: float = Smooth.view(smooth.level,float(truck.speed_mps),float(truck.weather_grip),float(_chosen.far))
+	_view_m = move_toward(_view_m,wanted,(60.0 if wanted > _view_m else 200.0)*delta)
+	camera.far = minf(float(_chosen.far),_view_m*WeatherScript.VIEW_EDGE)
+	weather.set_view_limit(_view_m)
+
+func watch_speed(ms: float) -> void:
+	if paused or delivery_phase not in ["drive","quick"]: smooth.pause(); return
+	if not bool(settings_values.get("auto_optimize",true)):
+		_tell_slow(ms)
+		return
+	if not smooth.frame(ms,float(Engine.max_fps)): return
+	_apply_smooth()
+	if smooth.level > 0 and not _slow_told:
+		_slow_told = true
+		_notify("Graphics lowered to keep the game smooth.")
+
+## Automatic is off: the picture stays, and the game says once how to change it.
+func _tell_slow(ms: float) -> void:
+	if _slow_told: return
+	_slow_seconds = maxf(0.0,_slow_seconds+(ms if ms > 1250.0/maxf(1.0,float(Engine.max_fps)) else -ms)/1000.0) if ms < 1000.0 else 0.0
+	if _slow_seconds < 6.0: return
+	_slow_told = true; _slow_seconds = 0.0
+	_notify("The game is slow. Lower graphics: Pause, then Graphics.",5.0)
 
 func _apply_settings(values: Dictionary) -> void:
 	settings_values = values.duplicate(true)
 	TranslationServer.set_locale("hi" if int(values.get("language",0)) == 1 else "en")
 	quality = clampi(int(values.get("preset",1)),0,3)
-	_graphics_lowered = false
 	var fps: int = int(values.get("fps_limit",30))
 	if bool(values.get("battery_saver",false)): fps = mini(fps,20)
 	Engine.max_fps = fps
-	camera.far = minf(650.0,float(values.get("view_distance",800))) if bool(values.get("battery_saver",false)) else float(values.get("view_distance",800))
+	var saver: bool = bool(values.get("battery_saver",false))
+	var chosen: Dictionary = {"far":float(values.get("view_distance",800)),"scale":float(values.get("render_scale",0.85)),"shadows":bool(values.get("shadows",false)) and not saver}
+	if saver: chosen.far = minf(650.0,chosen.far); chosen.scale = minf(0.70,chosen.scale)
+	# Only a new graphics choice starts again from the full picture; other settings leave it alone.
+	var picture: Array = [chosen,quality,fps,saver,values.get("vegetation_density",1),values.get("auto_optimize",true)]
+	if picture != _picture: smooth.reset(); _slow_told = false; _picture = picture
+	_chosen = chosen
 	camera.fov = float(values.get("fov",67.0))
-	get_viewport().scaling_3d_scale = minf(0.70,float(values.get("render_scale",0.85))) if bool(values.get("battery_saver",false)) else float(values.get("render_scale",0.85))
-	sun.shadow_enabled = bool(values.get("shadows",false)) and not bool(values.get("battery_saver",false))
+	_apply_smooth()
 	sun.light_energy = float(values.get("brightness",1.0))*(WeatherScript.SHADOW_LIGHT if sun.shadow_enabled else 1.0)
 	world.set_quality(quality); world.set_vegetation_density(mini(1,int(values.get("vegetation_density",1))) if bool(values.get("battery_saver",false)) else int(values.get("vegetation_density",1)))
-	truck.set_realtime_shadows(sun.shadow_enabled)
 	if delivery_phase in ["pickup","drive","quick"]:
 		weather._apply_visuals() # keeps the hour and weather right while paused
 		var assist: bool = bool(settings.get_value("steering_assist")) and int(run_rules.get("difficulty",1)) != 3
@@ -1423,22 +1458,11 @@ func _process(delta: float) -> void:
 	if update_timer >= 0.12:
 		update_timer = 0.0
 		if delivery_phase != "menu": _update_dashboard()
-	quality_timer += delta
-	if quality_timer >= 6.0:
-		quality_timer = 0.0
-		if bool(settings_values.get("auto_optimize",true)) and not headless and delivery_phase in ["drive","quick"] and not paused and active_time > 12.0 and Engine.get_frames_per_second() < float(mini(Engine.max_fps,30))*0.8 and quality > 0:
-			_slow_game()
-
-## A slow phone gets one step less, unless the player chose the graphics on this
-## trip: then the choice stays and the game only says once how to change it.
-func _slow_game() -> void:
-	if _player_graphics:
-		if not _slow_told: _notify("The game is slow. Lower graphics: Pause, then Graphics.",5.0)
-		_slow_told = true
-		return
-	_apply_quality(quality - 1)
-	_graphics_lowered = true
-	_notify("Graphics lowered to keep the game smooth.")
+	if not headless:
+		var now: int = Time.get_ticks_usec()
+		watch_speed(float(now-_last_frame_usec)/1000.0)
+		_last_frame_usec = now
+	_follow_view(delta)
 
 func _update_camera(delta: float, snap: bool) -> void:
 	var xform: Transform3D = truck.global_transform

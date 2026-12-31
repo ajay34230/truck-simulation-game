@@ -220,6 +220,25 @@ static func flash_light(amount: float, settings: Dictionary) -> float:
 ## brighter. This keeps the picture the same with shadows on and off.
 const SHADOW_LIGHT: float = 0.25
 
+## Automatic graphics closes the view behind a haze. Only the picture: sight_m, the warnings and the
+## grip stay those of the weather. 0 switches it off.
+const VIEW_EDGE: float = 1.35 # nothing is drawn beyond this share of the limit
+var view_limit_m: float = 0.0
+func set_view_limit(metres: float) -> void:
+	view_limit_m=metres
+	_apply_fog()
+
+func _apply_fog() -> void:
+	if not _env: return
+	if view_limit_m>0.0 and view_limit_m<sight_m:
+		# Clear near the truck, closed at the far edge.
+		_env.fog_enabled=true; _env.fog_mode=Environment.FOG_MODE_DEPTH; _env.fog_density=1.0
+		_env.fog_depth_begin=view_limit_m*0.45; _env.fog_depth_end=view_limit_m*VIEW_EDGE; _env.fog_depth_curve=1.0
+		return
+	_env.fog_mode=Environment.FOG_MODE_EXPONENTIAL
+	_env.fog_enabled=visibility_m<1450
+	_env.fog_density=clampf(2.1/maxf(sight_m,40),0.001,0.035)
+
 func _apply_visuals() -> void:
 	if not is_instance_valid(_game): return
 	var settings: Dictionary=_game.settings_values
@@ -236,9 +255,8 @@ func _apply_visuals() -> void:
 	if _sky and (_sky.sky_top_color!=sky_top or _sky.sky_horizon_color!=horizon):
 		_sky.sky_top_color=sky_top; _sky.sky_horizon_color=horizon
 	if _env:
-		_env.fog_enabled=visibility_m<1450
 		_env.fog_light_color=horizon
-		_env.fog_density=clampf(2.1/maxf(sight_m,40),0.001,0.035)
+		_apply_fog()
 		_env.ambient_light_energy=[0.8,0.66,0.58,0.21][time_of_day]-darkness*(0.12 if time_of_day==3 else 0.45)
 	if is_instance_valid(_world): _world.set_wetness(wetness)
 	if _sun:

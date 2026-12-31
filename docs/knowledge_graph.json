@@ -235,7 +235,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "c9fadaf04b4cd49b243c935f83721b450ac533dafc4b3f6da3cf5746275bb05d",
+      "sha256": "bb851bc8effc2026357749df5092c1f90f9a9b31bc75a623d636303b0d818551",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -430,7 +430,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "48cc09e4d6b453c4e32684fd252b743fc8f0bca503b8df8971c93695da196bcc",
+      "sha256": "fab209ae5196297f8e0ef7d03919a2df24a7480d2bcd74f3badd55ce34dc6dfe",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -467,7 +467,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "a4c10369a2a4d28b94f58559cc0c0e48a580ce8d301c0506c0ca222d76a656d0",
+      "sha256": "c26502134cc20df1b628ec94997cfbe948919710153bdbb667f95de15ae99552",
       "class": null,
       "functions": [
         "_ready",
@@ -557,7 +557,10 @@
         "_horn",
         "_set_controls",
         "_set_quality",
-        "_apply_quality",
+        "_apply_smooth",
+        "_follow_view",
+        "watch_speed",
+        "_tell_slow",
         "_apply_settings",
         "_set_journey_assist",
         "_apply_audio",
@@ -566,7 +569,6 @@
         "_read_controller",
         "_physics_process",
         "_process",
-        "_slow_game",
         "_update_camera",
         "_camera_clearance",
         "_update_dashboard"
@@ -580,6 +582,7 @@
         "scripts/game_ui.gd",
         "scripts/economy.gd",
         "scripts/traffic.gd",
+        "scripts/smooth_play.gd",
         "scripts/front_menu.gd",
         "scripts/settings_manager.gd",
         "scripts/settings_ui.gd",
@@ -598,6 +601,7 @@
         "scripts/cargo_visuals.gd"
       ],
       "public_state": [
+        "smooth",
         "cargo_manifest",
         "weather",
         "cargo_visuals",
@@ -649,7 +653,6 @@
         "headlights",
         "paused",
         "quality",
-        "quality_timer",
         "update_timer",
         "message",
         "message_timer",
@@ -692,7 +695,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "8ef43339578e6b71aef7c3ab1b8bc436d5e48920f764c036113abed1709835fa",
+      "sha256": "c2ad8e62db9786a4c72b1090fd7e0e82ce584b0c075bcaa2e36f09c09b8e8b11",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -730,6 +733,8 @@
         "_slice_used",
         "set_quality",
         "set_vegetation_density",
+        "set_thinning",
+        "_thin_next",
         "_apply_chunk_quality",
         "_update_chunk_camera_collider",
         "_add_ground_shape",
@@ -885,7 +890,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "65adcd69ec4a1ab0e5718f7cd18e6b1a369cfa45b150b329ad3c2dc78a56e48e",
+      "sha256": "1845d7494edcbf5d5b8460226ef852bf4a3d40eb0a2c5bc7beba3ae0f4d3b492",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -974,6 +979,20 @@
         "kit"
       ]
     },
+    "scripts/smooth_play.gd": {
+      "sha256": "5ed6792e7440408d68bacbb6c46e7e0cea3c908b7ab8044737ad356e1f5a76d9",
+      "class": null,
+      "functions": [
+        "reset",
+        "pause",
+        "frame"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "level"
+      ]
+    },
     "scripts/solid_contact.gd": {
       "sha256": "1386cd51b3065ef29bef6b3f09207e74e7866ed67e7cced15c15c9cb96e8769a",
       "class": "SolidContact",
@@ -983,7 +1002,7 @@
       "public_state": []
     },
     "scripts/traffic.gd": {
-      "sha256": "4ad9a2e5af2847cbd687b09bddb499619b56da5547d2a4145bce2e1ccc66e3cb",
+      "sha256": "3d240027a7b0e689375bdb0c3a2986cc670da830adc5ed58439e4e45f74d4ec8",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -998,6 +1017,9 @@
         "_actor_target",
         "_player_constraint",
         "_vehicle_contact",
+        "_keep_count",
+        "_swap",
+        "_out_of_view",
         "step"
       ],
       "signals": [],
@@ -1016,6 +1038,7 @@
         "upcoming_bridge_status",
         "bridge_locks",
         "active_count",
+        "share",
         "car_body",
         "cabin",
         "wheels",
@@ -1202,7 +1225,7 @@
       "public_state": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "8d10a26a1f81278d25335314a4890948008805ace9c7af039c9b513166b75c9d",
+      "sha256": "f07ea7fa2424a2617eb5eae18bc0f7cf5d699a43ed8e82511198a1bc6a5f8092",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -1212,6 +1235,8 @@
         "_drive_truck",
         "apply_rules",
         "warning",
+        "set_view_limit",
+        "_apply_fog",
         "_apply_visuals",
         "_process"
       ],
@@ -1232,7 +1257,8 @@
         "sight_m",
         "soaking",
         "time_s",
-        "time_of_day"
+        "time_of_day",
+        "view_limit_m"
       ]
     }
   },
