@@ -27,7 +27,30 @@ const MIX: Dictionary = {
 const CITY: Array[String] = ["highstreet","towers","oldtown","building","suburb"]
 const VILLAGE: Array[String] = ["village","huts","mudtown","skitown","fair","fields","mustard","cane","dairyland","orchard","banana","terraces","tea"]
 
+## What can be painted: "from" lists the model's own paint, "to" the colours it may get instead
+## (one per entry of "from"). The first set is the model as it came. Taxis and the garbage truck
+## keep their colours, and so should ambulance, fire truck, police and school bus if they come.
+const PAINT: Dictionary = {
+	"auto":{"from":["2f7d4a","f2b92c"],"to":[["2f7d4a","f2b92c"],["23282b","f2b92c"],["2f6fb0","f2b92c"],["2f7d4a","e9e4d2"]]},
+	"car_hatchback":{"from":["dd3c40"],"to":[["dd3c40"],["e8e6e0"],["2d5fa8"],["8d9499"],["7a1f2b"],["e2a32b"]]},
+	"car_sedan":{"from":["6185a4"],"to":[["6185a4"],["ece9e2"],["2b2f36"],["a8adb0"],["7b2430"],["c9b48a"]]},
+	"car_estate":{"from":["00ab5d"],"to":[["00ab5d"],["e9e6df"],["3a4b66"],["9a5b34"],["8f979b"]]},
+	"pickup_white":{"from":["ff7e1b"],"to":[["ff7e1b"],["2f73c4"],["c8322f"],["3f9b58"]]},
+	"mini_truck_orange":{"from":["e8641b"],"to":[["e8641b"],["b3262b"],["2f8a4e"],["1f8c93"],["d8d2c2"]]},
+	"mini_truck_yellow":{"from":["f5c51d"],"to":[["f5c51d"],["ef7fa0"],["63b3e8"],["8fc93f"]]},
+	"city_bus":{"from":["f4f1ea"],"to":[["f4f1ea"],["c9352f"],["2f7fc1"],["e58a1f"],["3d9a5b"]]},
+	"box_truck_small":{"from":["3f78bf","f2e2b6"],"to":[["3f78bf","f2e2b6"],["c8452f","ece7da"],["e0a92c","b9c6cf"],["3c8f57","efe3c4"],["7a4a2c","d9b46a"]]},
+	"water_tanker_small":{"from":["1f8fd0","f4f1ea"],"to":[["1f8fd0","f4f1ea"],["2f9e63","f0d24a"],["d0d5d8","d6512f"],["e59a2f","3b6fb3"]]},
+	"tractor_cane_trailer":{"from":["2f5f8f"],"to":[["2f5f8f"],["b5322a"],["2f8a45"]]}
+}
+## Room for a painting on both sides: [middle height, middle along (minus is the front), height, length].
+## A picture named like the vehicle, city_bus_1.png, in PAINTINGS is put there by itself.
+const PANEL: Dictionary = {"city_bus":[0.86,0.35,0.62,5.6],"box_truck_small":[1.78,0.95,1.35,3.7]}
+const PAINTINGS: String = "res://assets/paintings/"
+
 var _scenes: Dictionary = {}
+var _painted: Dictionary = {}
+var _pictures: Dictionary = {}
 var _whole: Dictionary = {}
 var _paint: StandardMaterial3D
 
@@ -58,8 +81,85 @@ func _parts(kind: String) -> Node3D:
 	node.scale = Vector3.ONE*float(TYPES[kind].get("scale",1.0))
 	return node
 
+static func colours(kind: String) -> int:
+	return (PAINT[kind].to as Array).size() if PAINT.has(kind) else 1
+
+## Everything that is read from the phone's storage, done while the trip loads.
+func warm() -> void:
+	for kind: String in TYPES: build(kind).free()
+
+static func _same_paint(c: Color, from: Color) -> bool:
+	if from.s<0.22: return absf(c.r-from.r)+absf(c.g-from.g)+absf(c.b-from.b)<0.10
+	var hue: float = absf(c.h-from.h)
+	return c.s>0.30 and minf(hue,1.0-hue)<0.055 and c.v>0.12
+
+static func _repaint(c: Color, from: Array[Color], to: Array[Color]) -> Color:
+	for k in from.size():
+		if not _same_paint(c,from[k]): continue
+		var light: float = clampf(c.v/maxf(0.05,from[k].v),0.45,1.25) # keeps the shading of the model
+		return Color(minf(1.0,to[k].r*light),minf(1.0,to[k].g*light),minf(1.0,to[k].b*light),c.a)
+	return c
+
+## The same shape in another colour. All vertex-coloured vehicles share one material; the two
+## mini trucks have a small picture, which is repainted once per colour.
+func _paint_mesh(kind: String, part: String, mesh: Mesh, colour: int) -> Mesh:
+	var key: String = "%s/%s/%d"%[kind,part,colour]
+	if _painted.has(key): return _painted[key]
+	var from: Array[Color] = []; var to: Array[Color] = []
+	if PAINT.has(kind) and colour>0:
+		for hex: String in PAINT[kind].from: from.append(Color(hex))
+		for hex: String in PAINT[kind].to[colour%(PAINT[kind].to as Array).size()]: to.append(Color(hex))
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var material: StandardMaterial3D = mesh.surface_get_material(0)
+	if arrays[Mesh.ARRAY_COLOR]==null or (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).is_empty():
+		var name_of: String = "%s*%d"%[kind,colour]
+		if not _pictures.has(name_of):
+			if not from.is_empty() and material.albedo_texture!=null:
+				var image: Image = material.albedo_texture.get_image()
+				if image.is_compressed(): image.decompress()
+				for y in image.get_height():
+					for x in image.get_width(): image.set_pixel(x,y,_repaint(image.get_pixel(x,y),from,to))
+				if image.has_mipmaps(): image.generate_mipmaps()
+				material = material.duplicate(); material.albedo_texture = ImageTexture.create_from_image(image)
+			_pictures[name_of] = material
+		material = _pictures[name_of]
+	else:
+		if _paint==null: _paint = material
+		material = _paint
+		if not from.is_empty():
+			var list: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			for n in list.size(): list[n] = _repaint(list[n],from,to)
+			arrays[Mesh.ARRAY_COLOR] = list
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	made.surface_set_material(0,material)
+	_painted[key] = made
+	return made
+
+## A painting for the sides, when there is a picture for this kind.
+func _add_painting(kind: String, root: Node3D) -> void:
+	if not PANEL.has(kind): return
+	if not _pictures.has(kind):
+		var list: Array = []
+		for n in range(1,9):
+			var path: String = "%s%s_%d.png"%[PAINTINGS,kind,n]
+			if not ResourceLoader.exists(path): break
+			var m := StandardMaterial3D.new(); m.albedo_texture = load(path); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.roughness = 0.8
+			list.append(m)
+		_pictures[kind] = list
+	var paintings: Array = _pictures[kind]
+	if paintings.is_empty(): return
+	var at: Array = PANEL[kind]
+	var picture: StandardMaterial3D = paintings[randi()%paintings.size()]
+	for side: float in [-1.0,1.0]:
+		var quad := QuadMesh.new(); quad.size = Vector2(at[3],at[2])
+		var m := MeshInstance3D.new(); m.name = "Painting"; m.mesh = quad; m.material_override = picture
+		m.position = Vector3(side*(float(TYPES[kind].width)*0.5+0.05),at[0],at[1]); m.rotation.y = side*PI*0.5
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = NEAR
+		root.add_child(m)
+
 ## A model ready for use. Its meta "wheels" lists [node, radius].
-func build(kind: String) -> Node3D:
+func build(kind: String, colour: int = 0) -> Node3D:
 	var root := Node3D.new(); root.name = kind
 	var near: Node3D = _parts(kind); root.add_child(near)
 	var wheels: Array = []; var pieces: Array[MeshInstance3D] = []
@@ -67,18 +167,21 @@ func build(kind: String) -> Node3D:
 		var m: MeshInstance3D = n; pieces.append(m)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visibility_range_end = NEAR
+		m.mesh = _paint_mesh(kind,str(m.name),m.mesh,colour)
 		if str(m.name).begins_with("wheel") or str(m.name).begins_with("axle"): wheels.append([m,maxf(0.1,m.get_aabb().size.y*0.5*near.scale.y)])
-	if not _whole.has(kind):
+	var key: String = kind+str(colour)
+	if not _whole.has(key):
 		var st := SurfaceTool.new()
 		for m: MeshInstance3D in pieces:
 			var at := Transform3D.IDENTITY; var up: Node = m
 			while up!=root: at = (up as Node3D).transform*at; up = up.get_parent()
 			st.append_from(m.mesh,0,at)
 		st.set_material(pieces[0].mesh.surface_get_material(0))
-		_whole[kind] = st.commit()
-	var far := MeshInstance3D.new(); far.name = "Far"; far.mesh = _whole[kind]
+		_whole[key] = st.commit()
+	var far := MeshInstance3D.new(); far.name = "Far"; far.mesh = _whole[key]
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; far.visibility_range_begin = NEAR
 	root.add_child(far)
+	_add_painting(kind,root)
 	root.set_meta("wheels",wheels); root.set_meta("kind",kind)
 	return root
 
@@ -86,7 +189,7 @@ func build(kind: String) -> Node3D:
 func _auto_rickshaw() -> Node3D:
 	var root := Node3D.new()
 	if not _scenes.has("auto"):
-		_paint = StandardMaterial3D.new(); _paint.vertex_color_use_as_albedo = true; _paint.roughness = 0.8
+		if _paint==null: build("car_sedan").free() # everybody uses the material of the first model
 		var green := Color("#2f7d4a"); var yellow := Color("#f2b92c"); var dark := Color("#23282b"); var glass := Color("#5f7f8c"); var light := Color("#fff1c9")
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_box(st,Vector3(1.34,0.52,1.35),Vector3(0,0.56,0.62),green)

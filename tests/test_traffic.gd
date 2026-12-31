@@ -29,6 +29,23 @@ func _fleet()->void:
 		n.free()
 	check(bad.is_empty(),"%d kinds stand on the road, have wheels and their real length %s"%[Fleet.TYPES.size(),str(bad)])
 	check(most<4500,"no heavy model (%d triangles at most)"%most)
+	# Colours: other paint, same shape, one material, and no twins on the road.
+	var one:={};var same_shape:=true;var changed:=0
+	for kind:String in Fleet.PAINT:
+		var first:Node3D=f.build(kind,0);var a:Array=first.get_node("Far").mesh.surface_get_arrays(0)
+		for k in range(1,Fleet.colours(kind)):
+			var n:Node3D=f.build(kind,k);var b:Array=n.get_node("Far").mesh.surface_get_arrays(0);var m:Material=n.get_node("Far").mesh.surface_get_material(0)
+			same_shape=same_shape and a[Mesh.ARRAY_VERTEX]==b[Mesh.ARRAY_VERTEX]
+			if m!=first.get_node("Far").mesh.surface_get_material(0) or a[Mesh.ARRAY_COLOR]!=b[Mesh.ARRAY_COLOR]: changed+=1
+			else: print("   not repainted: ",kind," ",k)
+			if not kind.begins_with("mini"): one[m]=true
+			n.free()
+		first.free()
+	var sets:=0
+	for kind:String in Fleet.PAINT: sets+=Fleet.colours(kind)-1
+	check(same_shape and changed==sets,"%d repainted versions, all really different"%changed)
+	check(one.size()==1,"one shared material for all of them (%d)"%one.size())
+	check(Fleet.colours("taxi")==1 and Fleet.colours("garbage_truck")==1,"taxis and the garbage truck keep their colour")
 	var seen:={}
 	for i in 400: seen[Fleet.pick("city",i/400.0)]=seen.get(Fleet.pick("city",i/400.0),0)+1
 	check(seen.has("auto") and seen.has("city_bus") and seen.auto>=seen.city_bus,"auto-rickshaws and buses in the city")
@@ -47,10 +64,12 @@ func _rules()->void:
 	check(both==0,"the two roads never have green together")
 func _sim(seconds:float,kmh:float)->Dictionary:
 	# The truck drives along in its own lane. Watches every vehicle.
-	var out:={"popped":0,"crash":0,"jump":0.0,"off":0,"turned":0,"still":0.0,"most":0,"usec":0}
+	var out:={"popped":0,"crash":0,"jump":0.0,"off":0,"turned":0,"still":0.0,"most":0,"twins":0,"usec":0}
 	var was:={};var road_was:={};var stand:={}
 	for n in int(seconds/DT):
-		t.speed_mps=kmh/3.6;t.distance_m+=t.speed_mps*DT;t.lateral_m=c._lane_at(t.distance_m,1);t.heading_error=0.0
+		var free:=true
+		for i in c.active_count: if c.waiting[i]<=0.0 and c.roads[i]==0 and c.positions[i]>t.distance_m and c.positions[i]<t.distance_m+15.0 and absf(c.lanes[i]-t.lateral_m)<2.4: free=false
+		t.speed_mps=kmh/3.6 if free else 0.0;t.distance_m+=t.speed_mps*DT;t.lateral_m=c._lane_at(t.distance_m,1);t.heading_error=0.0
 		if t.distance_m>w.total_length-400.0: t.distance_m=400.0;c.reset(400.0);was.clear()
 		t._place(t._pose(t.distance_m))
 		var at:=Time.get_ticks_usec();c.step(DT,t,1);out.usec+=Time.get_ticks_usec()-at
@@ -68,13 +87,19 @@ func _sim(seconds:float,kmh:float)->Dictionary:
 			for j in range(i+1,c.active_count):
 				if c.waiting[j]>0.0 or c.roads[j]!=c.roads[i] or c._blend[i]<1.0 or c._blend[j]<1.0: continue
 				if absf(c.positions[i]-c.positions[j])<(c.lengths[i]+c.lengths[j])*0.5-0.3 and absf(c.lanes[i]-c.lanes[j])<(c.widths[i]+c.widths[j])*0.5-0.15: out.crash+=1
+			for j in range(i+1,c.active_count):
+				if c.waiting[j]<=0.0 and c.actors[j].visible and c.kinds[i]==c.kinds[j] and c.colours[i]==c.colours[j]: out.twins+=1
 		out.most=maxi(out.most,shown)
 	out.usec=out.usec/int(seconds/DT)
 	return out
 func _flow()->void:
+	for seed in [3,4,5]:
+		_open(2);c._rng.seed=seed;t.reset_at(500.0);c.density=3;c.reset(500.0);var more:=_sim(100.0,34.0)
+		check(more.crash==0 and more.twins==0 and more.jump<0.45 and more.popped==0 and more.still<60.0,"city again, other vehicles %d: %s"%[seed,str(more)])
 	_open(2);t.reset_at(500.0);c.density=3;c.reset(500.0);var city:=_sim(150.0,30.0);print("   city ",city)
 	check(c._full==12 and city.most>=7,"busy in the city (%d in sight)"%city.most)
 	check(city.popped==0,"nobody appears out of nothing in the city (%d)"%city.popped)
+	check(city.twins==0,"never the same vehicle in the same colour twice (%d)"%city.twins)
 	check(city.crash==0,"city vehicles never drive into each other (%d)"%city.crash)
 	check(city.jump<0.45,"no vehicle jumps, corners included (%.2f m)"%city.jump)
 	check(city.turned>0,"some turn off or join at junctions (%d)"%city.turned)

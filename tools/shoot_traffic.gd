@@ -32,15 +32,22 @@ func _run() -> void:
 	main.traffic.clock -= 8.0
 	await _drive(float(m.s)-115.0,40.0,8.2); await _shot("city")
 	await _drive(1500.0,30.0,9.0); await _shot("street")
+	main.camera_mode = 1; await _drive(1500.0,30.0,14.0)
+	for i in 10: main.cockpit.update_view(true,main.truck,main.camera,false,2,30.0,"3",80.0,0.0); main._update_camera(0.1,true); await process_frame
+	await _shot("cabin"); main.camera_mode = 0; main.cockpit.set_active(false); main.set_process(false)
 	# One of each kind in a row, seen from the side.
 	var t = main.traffic; t.reset(2000.0); t.active_count = 12
-	var kinds := ["auto","taxi","city_bus","mini_truck_orange","tractor_cane_trailer","water_tanker_small","car_hatchback","mini_truck_yellow","box_truck_small","car_sedan","garbage_truck","pickup_white"]
-	main.truck.reset_at(1985.0); main.truck.lateral_m = 2.0; main.truck._place(main.truck._pose(1985.0)); var at := 1996.0
-	for i in 12:
-		t._hide(i,0.0); t._dress(i,kinds[i]); t.roads[i] = 0; t.directions[i] = 1; t.positions[i] = at+t.lengths[i]*0.5; at += t.lengths[i]+2.0; t.lanes[i] = t._lane_at(at,1,i); t.waiting[i] = 0.0; t._blend[i] = 1.0
-		t._place(i,main.world,420.0,main.truck,0.0)
+	# Two lanes of parked vehicles, the same kinds in other colours.
+	var row := ["auto","car_hatchback","mini_truck_orange","city_bus","mini_truck_yellow","box_truck_small"]
+	main.truck.reset_at(1960.0); main.truck._place(main.truck._pose(1960.0))
+	for lane in 2:
+		var at := 1996.0
+		for k in 6:
+			var i: int = lane*6+k; t._hide(i,0.0); t._dress(i,row[k],lane*2+1); t.roads[i] = 0; t.directions[i] = 1 if lane == 0 else -1
+			t.positions[i] = at+t.lengths[i]*0.5; at += t.lengths[i]+1.6; t.lanes[i] = -2.3 if lane == 0 else 2.0; t.waiting[i] = 0.0; t._blend[i] = 1.0
+			t._place(i,main.world,420.0,main.truck,0.0)
 	main.world.follow(0,2000.0,true); main.set_process(false); main.ui.visible = false
-	var p: Dictionary = main.world.pose(2018.0); main.camera.global_position = p.position+p.right*17.0+Vector3.UP*7.0-p.forward*16.0; main.camera.look_at(p.position+p.forward*4.0+Vector3.UP); await _shot("fleet")
+	var p: Dictionary = main.world.pose(2008.0); main.camera.global_position = p.position+p.right*15.0+Vector3.UP*8.0-p.forward*9.0; main.camera.look_at(p.position+p.forward*4.0+Vector3.UP*0.5); await _shot("fleet")
 	await _fresh(5,3); await _drive(1500.0,35.0,14.0); await _shot("village")
 	main.truck.fuel = 0.0; main.truck.speed_mps = 0.0; main.delivery_phase = "drive"; main._ask_for_help(); await _shot("help")
 	quit()

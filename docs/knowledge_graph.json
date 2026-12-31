@@ -735,7 +735,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "fcaed033093c283e1c914523afcfda2c63218632fafc3252099baccdbbf9c87c",
+      "sha256": "4c2a04e7f83e90ec96aacf8a65bcf5413e89997d71f410869c15073d453a9bee",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1172,7 +1172,7 @@
       "public_state": []
     },
     "scripts/traffic.gd": {
-      "sha256": "b31e6cf7cf660104c27ac4e86580c2bc721d96bf8d1b9cc124c4ed1c5e2a8670",
+      "sha256": "4874bc1459afa5418bdd14dae7b1e3e157cac261133b34f6076e427f37f23714",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -1188,6 +1188,7 @@
         "_end",
         "reset",
         "_dress",
+        "_dress_new",
         "_put",
         "_hide",
         "_bring",
@@ -1237,6 +1238,7 @@
         "lane_rates",
         "roads",
         "kinds",
+        "colours",
         "lengths",
         "widths",
         "masses",
@@ -1257,10 +1259,13 @@
       ]
     },
     "scripts/traffic_fleet.gd": {
-      "sha256": "b0948415b0ba06d4e671e0a26494bae7dcb4104e853346bdd5e94fc5b1460ab1",
+      "sha256": "7aa25e694eea406cf73dba92d78d114678c93bad74a22190d89a13787fe0a070",
       "class": null,
       "functions": [
         "_parts",
+        "warm",
+        "_paint_mesh",
+        "_add_painting",
         "build",
         "_auto_rickshaw",
         "_box"
