@@ -127,10 +127,11 @@ func wings(tail: bool, out: float) -> Array:
 	var i: int = _positions.size()-1-NECK if tail else NECK
 	var s: float = float(i)*SAMPLE_STEP
 	var a: Array[Vector3] = []
-	for k: int in [span.x,span.y]: a.append(on._point(float(k)*SAMPLE_STEP,float(at[2])*(on._widths[k]*0.5+out)))
+	# out below 0: the solid line itself, behind the footpath where there is one.
+	for k: int in [span.x,span.y]: a.append(on._point(float(k)*SAMPLE_STEP,float(at[2])*(on._widths[k]*0.5+(out if out>=0.0 else on.roadside.reach_at(k,float(at[2]))))))
 	var made: Array = []
 	for side: float in [-1.0,1.0]:
-		var b: Vector3 = _point(s,side*(_widths[i]*0.5+out))
+		var b: Vector3 = _point(s,side*(_widths[i]*0.5+(out if out>=0.0 else roadside.reach_at(i,side))))
 		var f: Vector3 = _forwards[i]*(1.0 if tail else -1.0)
 		var from: Vector3 = a[0] if (a[0]-_point(s,0.0)).dot(_point(s,side)-_point(s,0.0))>0.0 else a[1]
 		var corner: Vector3 = b+f*(Vector2(from.x-b.x,from.z-b.z).dot(Vector2(f.x,f.z).normalized())-0.6)
@@ -146,7 +147,7 @@ func own_mouth_lines(tail: bool) -> Array:
 	var key: String = "lines%d"%int(tail)
 	if _mouth_cache.has(key): return _mouth_cache[key]
 	var out: Array = []
-	for points: PackedVector3Array in wings(tail,Roadside.EDGE):
+	for points: PackedVector3Array in wings(tail,-1.0):
 		for k in points.size()-1: out.append([Vector2(points[k].x,points[k].z),Vector2(points[k+1].x,points[k+1].z),"edge"])
 	var at: Array = info.end if tail else info.start
 	var on: MountainWorld = road(int(at[0])); var c: int = int(float(at[1])/SAMPLE_STEP)
@@ -157,7 +158,7 @@ func own_mouth_lines(tail: bool) -> Array:
 	return out
 
 func _add_mouth(st: SurfaceTool, top: SurfaceTool, posts: Array[Transform3D], tail: bool) -> void:
-	var paved: Array = wings(tail,0.0); var edge: Array = wings(tail,Roadside.EDGE)
+	var paved: Array = wings(tail,0.0); var edge: Array = wings(tail,-1.0)
 	var at: Array = info.end if tail else info.start
 	var on: MountainWorld = road(int(at[0])); var span: Vector2i = on.mouth_span({"s":float(at[1])})
 	var ramp: Color = on._region.road; var own: Color = _region.road
@@ -173,11 +174,24 @@ func _add_mouth(st: SurfaceTool, top: SurfaceTool, posts: Array[Transform3D], ta
 		var k0: int = span.x if a[0].distance_squared_to(on._point(float(span.x)*SAMPLE_STEP,float(at[2])*on._widths[span.x]*0.5))<1.0 else span.y
 		var reach: Vector3 = on._point(float(k0)*SAMPLE_STEP,float(at[2])*(on._widths[k0]*0.5+LAYERS[2]))
 		var corner := Vector3(reach.x,b[3].y-0.22,reach.z)
+		if a[0].distance_to(b[0])>2.0 and a[6].distance_to(b[6])>2.0: # a footpath goes round the corner
+			_walk_corner(st,a,b); 
+			for k in a.size()-1: _triangle(st,b[k]+Vector3.DOWN*0.06,b[k+1]+Vector3.DOWN*0.06,corner,GroundLook.land(Color(_region.earth)))
+			_triangle(st,b[6]+Vector3.DOWN*0.06,Vector3(far.x,b[6].y-0.3,far.z),corner,GroundLook.land(Color(_region.earth))); continue
 		for k in a.size()-1:
 			_quad(st,a[k],b[k]+Vector3.DOWN*0.16,a[k+1],b[k+1]+Vector3.DOWN*0.16,GroundLook.land(Color(_region.shoulder)))
 			_triangle(st,b[k]+Vector3.DOWN*0.16,b[k+1]+Vector3.DOWN*0.16,corner,GroundLook.land(Color(_region.earth)))
 			_mouth_edge_piece(st,posts,b[k],b[k+1],side)
 		_triangle(st,b[6]+Vector3.DOWN*0.16,Vector3(far.x,b[6].y-0.3,far.z),corner,GroundLook.land(Color(_region.earth)))
+
+## The footpath round the corner of a junction, let down almost to the road. a = edge of the paving, b = the wall.
+func _walk_corner(st: SurfaceTool, a: PackedVector3Array, b: PackedVector3Array) -> void:
+	var up := Vector3.UP*Roadside.KERB_LOW
+	for k in a.size()-1:
+		var o0: Vector3 = (b[k]-a[k]).normalized(); var o1: Vector3 = (b[k+1]-a[k+1]).normalized(); var d: Vector2 = Roadside.KERB_D
+		_quad(st,a[k],a[k]+o0*d.x,a[k+1],a[k+1]+o1*d.x,Color("#8f8d88")); _quad(st,a[k]+o0*d.x,a[k]+o0*d.y+up,a[k+1]+o1*d.x,a[k+1]+o1*d.y+up,KERB_PAINT[k%2])
+		var tone: Color = Color("#b4aca0")*(0.96+0.05*float(k%2)); tone.a = 1.0
+		_quad(st,a[k]+o0*d.y+up,b[k]+up,a[k+1]+o1*d.y+up,b[k+1]+up,tone); _add_wall(st,b[k],b[k+1],b[k]-a[k],posmod(road_id*5+k/3,6))
 
 func _mouth_edge_piece(st: SurfaceTool, posts: Array[Transform3D], a: Vector3, b: Vector3, side: float) -> void:
 	# Same look as the straight edges: a low solid block or a rail on posts.

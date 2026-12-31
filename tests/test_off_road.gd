@@ -131,7 +131,7 @@ func _run()->void:
 	check(depth>0.1 and wet<6.5 and t.wet_brakes>0.9,"water %.2f m deep takes 9.0 m/s down to %.1f and wets the brakes"%[depth,wet])
 	# Things in the strips: rock stops, small tree stops a slow truck and falls to a fast heavy one.
 	var results:Dictionary={}
-	for id in [3,2,7]:
+	for id in [3,8,7]:
 		w.configure_region(id)
 		for x in strips("dry"):
 			for thing in x.things:

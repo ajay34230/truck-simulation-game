@@ -60,3 +60,7 @@ water, forks, ends), tests/test_off_road_trip.gd (save, load, recover, cars at t
 ## Cost on the build computer, old to new
 Road piece build median 26 to 28 ms, longest 49 to 43 ms. Truck step median 0.18 to 0.23 ms. Triangles per road piece
 3,190 to 4,370. No phone was measured.
+
+## City footpaths (31 December 2026)
+
+In the city region, and on city roads of other regions (`Roadside.WALK_ROADS`), the road has no barriers. Both sides have a footpath 2.6 m wide and 15 cm high with a yellow and black kerb. A truck can climb it; the compound wall behind it is the solid limit. At junctions the kerb is let down and the path goes round the corner (`side_road.gd` `_walk_corner`). A barrier stays on bridges and where the land drops more than 2.2 m (`STEEP`). Checks: `tests/test_footpaths.gd`, `test_roadside.gd`.

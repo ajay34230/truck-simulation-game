@@ -27,7 +27,7 @@ func corners_out(t)->float:
 		worst=maxf(worst,maxf(lat-free.y,free.x-lat))
 	return worst
 func strips(kind:String)->Array:
-	return w.roadside.strips.filter(func(x):return x.yard==(kind=="yard") and (kind!="water" or x.water) and (kind!="dry" or not x.water))
+	return w.roadside.strips.filter(func(x):return not x.walk and x.yard==(kind=="yard") and (kind!="water" or x.water) and (kind!="dry" or not x.water))
 func ray(from:Vector3,to:Vector3)->Dictionary:
 	var q:=PhysicsRayQueryParameters3D.create(from,to,1024);q.hit_back_faces=true
 	return w.get_world_3d().direct_space_state.intersect_ray(q)
@@ -37,6 +37,7 @@ func _drawn_is_solid(id:int)->void:
 	var spots:Array=[300.0]
 	for x in strips("dry"):spots.append(float(x.first+x.last)*2.5)
 	for x in strips("water"):spots.append(float(x.first+x.last)*2.5)
+	for x in w.roadside.strips.filter(func(q):return q.walk and q.last-q.first>30).slice(0,4):spots.append(float(x.first+x.last)*2.5)
 	spots.append(float(w.bridges()[0].start)-150.0)
 	for spot in spots.slice(0,7):
 		w.update_stream(spot);await physics_frame;await physics_frame
@@ -84,6 +85,6 @@ func _closed_line(id:int)->void:
 			if last!=null:gap=maxf(gap,Vector2(last).distance_to(found[0]))
 			last=found[1]
 			var x=w.roadside.strip_at(i,side)
-			if x!=null:
+			if x!=null and not x.walk: # behind a footpath stands a wall of its own, 1.05 m and more (test_footpaths.gd)
 				var row:PackedVector2Array=w._strip_row(i,side);face=minf(face,row[3].y-row[2].y)
 	check(gap<0.01 and face>=0.94,"region %d: both sides closed from start to end, lowest limit %.2f m high"%[id,face])

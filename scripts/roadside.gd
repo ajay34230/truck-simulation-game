@@ -14,6 +14,13 @@ const SHOULDER_DROP: float = 0.18
 const TAPER: float = 3.2 # m the limit may move sideways in one station
 const FACE_RUN: float = 0.20 # horizontal run of the solid face behind a strip
 const MIN_FACE: float = 0.95 # m, never lower than a bumper
+## City footpath: a raised strip along both sides. A truck can climb the kerb; the compound wall behind the path is the limit.
+const WALK: float = 2.9 # d of that wall
+const KERB: float = 0.15 # m high, let down to KERB_LOW at junctions
+const KERB_LOW: float = 0.02
+const KERB_D: Vector2 = Vector2(0.20,0.34) # d where the kerb starts and ends
+const WALK_ROADS: Array[String] = ["highstreet","towers","oldtown","building","suburb"] # sceneries with footpaths in other regions
+const STEEP: float = 2.2 # m of drop within 9.5 m: there the solid road edge stays
 const END_WALL: float = 4.0 # m past both road ends
 const YARD_DEPTH: float = 5.6 # d of the depot front
 
@@ -50,6 +57,7 @@ class Strip extends RefCounted:
 	var width: float
 	var water: bool
 	var yard: bool
+	var walk: bool
 	var slope: float
 	var things: Array[Dictionary] = []
 
@@ -134,6 +142,7 @@ func _place_strips() -> void:
 	# A yard in front of both depots, then short strips spread along the route.
 	for y: Array in world.yard_spans(): _try_strip(float(y[0]),int(y[1]),int(y[2]),float(y[3]) if y.size()>3 else YARD_DEPTH,true)
 	_place_halls()
+	if has_walks(): _place_walks(); return
 	var rng := RandomNumberGenerator.new(); rng.seed = 77003+int(world.region_id)*9173+int(world.road_id)*611953
 	var length: float = float(_count-1)*STEP
 	var wanted: float = length*float(style.share)
@@ -153,6 +162,50 @@ func _place_strips() -> void:
 				side = -side
 		if not made: i += 2
 	for n in strips.size(): _fill_strip(n,rng)
+
+func has_walks() -> bool:
+	return int(world.region_id)==2 or world.map!=null and int(world.road_id)<world.map.roads.size() and WALK_ROADS.has(str(world.map.roads[int(world.road_id)].scenery))
+
+## Footpaths everywhere but on bridges, in tunnels, beside yards and above steep drops.
+func _place_walks() -> void:
+	for side: float in [-1.0,1.0]:
+		var k: int = side_index(side); var from: int = -1
+		for i in range(1,_count):
+			var free: bool = i<_count-1 and _walk_here(i,side,k)
+			if free and from<0: from = i
+			var cut: bool = free and _mouth_of[k][i]==1 # the junction starts here
+			if from>=0 and (not free or cut):
+				var last: int = i if cut else i-1
+				if last-from>=2 or last>from and _mouth_of[k][from-1]==1: _add_walk(side,k,from,last)
+				from = -1
+
+func _walk_here(i: int, side: float, k: int) -> bool:
+	if _strip_of[k][i]>=0 or _mouth_of[k][i]==1 and _mouth_of[k][i-1]==1: return false
+	var s: float = float(i)*STEP
+	for near: int in [i-2,i,i+2]: if _bridge_of.has(near) or world._is_bridge(float(near)*STEP): return false
+	if world._is_tunnel(s-15.0) or world._is_tunnel(s+15.0): return false
+	return not is_steep(i,side) and _clear_of_other_roads(i,side,_half[i]+WALK+0.5)
+
+func is_steep(i: int, side: float) -> bool:
+	if world.land==null: return false
+	for d: float in [5.0,9.5]:
+		var at: Vector3 = world._point(float(i)*STEP,side*(_half[clampi(i,0,_count-1)]+d))
+		if at.y-world.land.height(at.x,at.z)>STEEP: return true
+	return false
+
+func _add_walk(side: float, k: int, first: int, last: int) -> void:
+	var strip := Strip.new(); strip.side = side; strip.first = first; strip.last = last; strip.width = WALK; strip.walk = true
+	for i in range(first,last+1):
+		# Beside a road edge the limit runs back to it; at a junction the path stays open and goes on round the corner.
+		_reach[k][i] = EDGE if i==first and _mouth_of[k][i-1]==0 or i==last and _mouth_of[k][i]==0 else WALK
+		_strip_of[k][i] = strips.size()
+	strips.append(strip)
+
+func kerb_height(i: int, side: float) -> float:
+	var k: int = side_index(side); return KERB_LOW if _mouth_of[k][clampi(i,0,_count-1)]==1 or _mouth_of[k][clampi(i-1,0,_count-1)]==1 else KERB
+
+## Colour number and height of the compound wall at a station, a new one every 30 m or so.
+func wall_kind(i: int, side: float) -> int: return posmod(hash([int(world.region_id),int(world.road_id),int(side),i/7]),6)
 
 ## Walls of the service centres, and their doors while these are shut.
 var halls: Array[Dictionary] = [] # {"s", "walls": lines, "doors": [line, line], "shut": [bool, bool]}
@@ -240,7 +293,7 @@ func is_open(i: int, side: float) -> bool:
 func open_share() -> Vector2:
 	var any: int = 0; var both: int = 0
 	for i in _count-1:
-		var l: bool = is_open(i,-1.0); var r: bool = is_open(i,1.0)
+		var l: bool = is_open(i,-1.0) and not strip_at(i,-1.0).walk; var r: bool = is_open(i,1.0) and not strip_at(i,1.0).walk
 		any += 1 if l or r else 0; both += (1 if l else 0)+(1 if r else 0)
 	return Vector2(float(any),float(both)*0.5)/float(maxi(1,_count-1))
 
@@ -273,6 +326,8 @@ func has_row(i: int, side: float) -> bool:
 func row(i: int, side: float, natural_near: float, natural_far: float) -> PackedVector2Array:
 	var strip: Strip = strip_at(i,side)
 	var w: float = reach_at(i,side)
+	if strip.walk:
+		var h: float = kerb_height(i,side); return PackedVector2Array([Vector2(KERB_D.x,0.0),Vector2(KERB_D.y,h),Vector2(w,h),Vector2(w+0.30,minf(h-0.05,natural_near)),Vector2(w+11.3,natural_near),Vector2(100.0,natural_far)])
 	var d0: float = minf(SHOULDER,w)
 	var face: float = _face_height(i,strip,w)
 	var run: float = 0.12 if str(style.face) in ["wall","stone"] or strip.yard else FACE_RUN
@@ -309,6 +364,7 @@ func ground(s: float, lat: float) -> Dictionary:
 	var side: float = 1.0 if lat>0.0 else -1.0
 	if is_joined(i,side): return NOTHING
 	var strip: Strip = strip_at(i,side)
+	if strip!=null and strip.walk and d>reach_at(i,side)+0.35: return {"h":kerb_height(i,side),"kind":"paving","depth":0.0}
 	if strip==null or not is_open(i,side):
 		return {"h":-SHOULDER_DROP*minf(1.0,d/SHOULDER),"kind":"gravel","depth":0.0}
 	var a: Array[Vector2] = _drive_row(i,strip); var b: Array[Vector2] = _drive_row(i+1,strip)
@@ -317,12 +373,14 @@ func ground(s: float, lat: float) -> Dictionary:
 		if d<=lerpf(a[j+1].x,b[j+1].x,u) or j==2:
 			h = _quad_height(a[j],a[j+1],b[j],b[j+1],u,d)
 			break
-	var kind: String = "paving" if strip.yard else ("gravel" if d<SHOULDER else str(style.ground))
+	var kind: String = "paving" if strip.yard or strip.walk else ("gravel" if d<SHOULDER else str(style.ground))
 	var depth: float = maxf(0.0,WATER_LEVEL-h) if strip.water else 0.0
 	return {"h":h,"kind":"water" if depth>0.05 else kind,"depth":depth}
 
 func _drive_row(i: int, strip: Strip) -> Array[Vector2]:
-	var w: float = reach_at(i,strip.side); var d0: float = minf(SHOULDER,w); var m: float = (d0+w)*0.5
+	var w: float = reach_at(i,strip.side)
+	if strip.walk: var h: float = kerb_height(i,strip.side); return [Vector2(0.0,0.0),Vector2(KERB_D.x,0.0),Vector2(KERB_D.y,h),Vector2(w,h)]
+	var d0: float = minf(SHOULDER,w); var m: float = (d0+w)*0.5
 	return [Vector2(0.0,0.0),Vector2(d0,_strip_height(i,strip,d0,w)),Vector2(m,_strip_height(i,strip,m,w)),Vector2(w,_strip_height(i,strip,w,w))]
 
 static func _quad_height(a: Vector2, b: Vector2, c: Vector2, e: Vector2, u: float, d: float) -> float:
@@ -359,7 +417,7 @@ func solids(i: int) -> Dictionary:
 			elif is_open(i,side):
 				lines.append([_flat(s0,side*(_half[i]+reach_at(i,side))),_flat(s1,side*(_half[i+1]+reach_at(i+1,side))),str(style.face)])
 			var strip: Strip = strip_at(i,side)
-			if strip!=null and (i==strip.first or i==strip.last):
+			if strip!=null and (i==strip.first or i==strip.last) and reach_at(i,side)<EDGE+0.3:
 				posts.append({"at":_flat(s0,side*(_half[i]+EDGE)),"r":0.17,"strength":-1.0,"kind":"edge end","id":-1})
 		if _bridge_of.has(i) and _bridge_of.has(i+1):
 			var b: Dictionary = _bridge_of[i]; var id: int = int(b.id); var out: float = float(b.detour_side)

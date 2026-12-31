@@ -10,6 +10,9 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 22:25 | City footpaths: raised path with yellow and black kerb and a low compound wall on both sides, let down and led round the corner at every junction, street lamps and trees; barriers only on bridges and above steep drops. 71 km of path in the city region, also on city roads of other regions |
+| 22:01 | Wish: "Add similar textures too above the truck too like beautiful painting and all": paintings also on the roof and on the cab, with a painted board over the windscreen |
+| 21:58 | He keeps the American highway truck: "A, keep it as it is" (stop P06.13 passed) |
 | 21:55 | All 63 test groups pass with the real truck bodies; windows of the Summit Hauler are glass again; pictures of every truck and of an Indian highway truck to choose from sent to him |
 | 21:45 | All eight smaller trucks have real bodies (first the starter pickup); traffic trucks too; his 29 new pictures are on trucks, buses and shops; hoarding lamps moved off the words, fuel prices in rupees, kilometre stones clear of the railing |
 | 21:42 | Wish: "Ensure to update repo foe all files" (push after every small step) |

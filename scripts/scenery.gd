@@ -76,6 +76,7 @@ static func beside(kit: SceneKit, w: Node, kind: String, s0: float, rng: RandomN
 			var tint: float = rng.randf_range(0.90,1.08); var pick: float = rng.randf()
 			if go>float(r[0]): continue
 			var size: float = REACH.get(r[3],3.0)
+			if str(r[3])=="lamp" and w.roadside!=null and w.roadside.has_walks(): continue # they stand on the footpath, mountain_world.gd _add_walk_things
 			var at: Vector3 = w._point(s,side*(w._half_at(s)+d+size))
 			if not free.call(s,at.x,at.z,size): continue
 			at.y = w.land.height(at.x,at.z)-0.15

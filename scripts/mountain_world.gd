@@ -1178,6 +1178,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 			else:
 				var e0: Vector3 = _terrain_point(s0,side,0); var e1: Vector3 = _terrain_point(s1,side,0)
 				if near_strip.yard: _yard_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,_strip_color(near_strip,0,mid),near_strip,i0)
+				elif near_strip.walk: _quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,Color("#8f8d88"))
 				else: _land_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,Color(_region.shoulder))
 			if not _is_bridge(mid):
 				for layer_index in range(5):
@@ -1189,13 +1190,16 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 					var terrain_color: Color = _terrain_color(mid,side,layer_index)
 					if near_strip!=null: terrain_color = _strip_color(near_strip,layer_index,mid)
 					if near_strip!=null and near_strip.yard and layer_index<2: _yard_quad(geometry,a,b,c,d,terrain_color*noise,near_strip,i0)
+					elif near_strip!=null and near_strip.walk and layer_index<2 and roadside.is_open(i0,side): pass # _add_walk draws it
+					elif near_strip!=null and near_strip.walk: _land_quad(geometry,a,b,c,d,_terrain_color(mid,side,layer_index)*noise)
 					elif near_strip!=null and layer_index==2: _bank_quad(geometry,a,b,c,d,GroundLook.land(terrain_color*noise))
 					else: _land_quad(geometry, a, b, c, d, terrain_color * noise)
 			else:
 				# Visible deck side / structure without collision overhead.
 				_quad(geometry, _point(s0, side * (w0 + 0.8), -0.18), _point(s0, side * (w0 + 0.8), -0.9), _point(s1, side * (w1 + 0.8), -0.18), _point(s1, side * (w1 + 0.8), -0.9), Color(0.5, 0.49, 0.44))
 			if roadside.has_edge(i0,side) and not _is_tunnel(mid):
-				_add_edge(edges,posts,s0,s1,side*(w0+Roadside.EDGE),side*(w1+Roadside.EDGE),side,0)
+				if roadside.has_walks() and not _is_bridge(mid) and not roadside.is_steep(i0,side): _add_wall(geometry,_point(s0,side*(w0+Roadside.EDGE)),_point(s1,side*(w1+Roadside.EDGE)),Vector3(p0.right)*side,roadside.wall_kind(i0,side))
+				else: _add_edge(edges,posts,s0,s1,side*(w0+Roadside.EDGE),side*(w1+Roadside.EDGE),side,0)
 			if near_strip!=null: _add_strip_details(geometry,ends,tufts,near_strip,i0,side,rng)
 		if _is_tunnel(mid):
 			_add_tunnel_section(geometry, s0, s1, w0, w1)
@@ -1486,6 +1490,7 @@ func _edge_post(posts: Array[Transform3D], s: float, lat: float, branch: int, th
 
 func _add_strip_details(st: SurfaceTool, ends: Array[Transform3D], tufts: Array[Transform3D], strip: Roadside.Strip, i: int, side: float, rng: RandomNumberGenerator) -> void:
 	var s0: float = float(i)*SAMPLE_STEP; var s1: float = s0+SAMPLE_STEP
+	if strip.walk: _add_walk(st,strip,i,side); return
 	if i==strip.first or i==strip.last:
 		# A solid end block where the road edge stops, easy to see from the cab.
 		var p: Dictionary = _main_pose(s0); var f: Vector3 = p.forward
@@ -1508,6 +1513,31 @@ func _add_strip_details(st: SurfaceTool, ends: Array[Transform3D], tufts: Array[
 			if d<1.0: continue
 			var lat: float = side*(lerpf(w0,w1,u)+d)
 			tufts.append(Transform3D(Basis(Vector3.UP,rng.randf_range(0.0,TAU)).scaled(Vector3.ONE*rng.randf_range(0.8,1.7)),_point(s,lat,float(roadside.ground(s,lat).h)-0.02)))
+
+const KERB_PAINT: Array[Color] = [Color("#e0b02c"),Color("#2b2b2c")]
+const WALLS_PAINT: Array[Color] = [Color("#d8cfb8"),Color("#a8664c"),Color("#c9d2cf"),Color("#d3b98a"),Color("#9fae94"),Color("#b9b4aa")]
+
+## One 5 m piece of a city footpath: painted kerb stones, slabs and the compound wall behind them.
+func _add_walk(st: SurfaceTool, _strip: Roadside.Strip, i: int, side: float) -> void:
+	if not roadside.is_open(i,side): return
+	var a: PackedVector2Array = _strip_row(i,side); var b: PackedVector2Array = _strip_row(i+1,side); var s0: float = float(i)*SAMPLE_STEP
+	var at: Callable = func(u: float, row: int, far: float) -> Vector3: # row 0 kerb foot, 1 kerb top, 2 wall
+		var p: Vector2 = a[row].lerp(b[row],u); var q: Vector2 = a[1].lerp(b[1],u); return _point(s0+u*SAMPLE_STEP,side*(lerpf(_widths[i],_widths[i+1],u)*0.5+lerpf(q.x,p.x,far)),p.y)
+	for k in 5: # kerb stones of a metre, yellow and black
+		_quad(st,at.call(float(k)*0.2,0,1.0),at.call(float(k)*0.2,1,1.0),at.call(float(k+1)*0.2,0,1.0),at.call(float(k+1)*0.2,1,1.0),KERB_PAINT[(i*5+k)%2])
+	for k in 2: # slabs, and a joint between them
+		var tone: Color = Color("#b4aca0")*(0.95+0.07*sin(float(i*2+k)*2.7)); tone.a = 1.0; var u0: float = float(k)*0.5; var u1: float = u0+0.5
+		_quad(st,at.call(u0,1,1.0),at.call(u0,2,1.0),at.call(u1,1,1.0),at.call(u1,2,1.0),tone)
+		_quad(st,at.call(u0,2,0.0)+Vector3.UP*0.004,at.call(u0,2,1.0)+Vector3.UP*0.004,at.call(u0+0.012,2,0.0)+Vector3.UP*0.004,at.call(u0+0.012,2,1.0)+Vector3.UP*0.004,Color("#77716a"))
+	_add_wall(st,at.call(0.0,2,1.0),at.call(1.0,2,1.0),Vector3(_main_pose(s0).right)*side,roadside.wall_kind(i,side))
+
+## A low compound wall with a coping, as behind most Indian footpaths. Its road side is the solid line.
+func _add_wall(st: SurfaceTool, a: Vector3, b: Vector3, away: Vector3, kind: int) -> void:
+	var out: Vector3 = (b-a).cross(Vector3.UP).normalized()
+	if out.dot(away)<0.0: out = -out
+	var tall: Vector3 = Vector3.UP*(1.05+0.12*float(kind%3)); var body: Color = WALLS_PAINT[kind]; var deep: Vector3 = out*0.22; var low: Vector3 = Vector3.DOWN*0.5
+	_quad(st,a,a+Vector3.UP*0.28,b,b+Vector3.UP*0.28,body.darkened(0.32)); _quad(st,a+Vector3.UP*0.28,a+tall,b+Vector3.UP*0.28,b+tall,body)
+	_quad(st,a+tall-out*0.05,a+tall+deep+out*0.05,b+tall-out*0.05,b+tall+deep+out*0.05,body.lightened(0.25)); _quad(st,a+tall+deep,a+deep+low,b+tall+deep,b+deep+low,body.darkened(0.15))
 
 ## Trees, rocks and crates that stand inside a strip. They are solid, so every graphics
 ## setting shows all of them; fallen ones stay down until the next drive.
@@ -1709,7 +1739,22 @@ func _add_pictures(chunk: Node3D, start: float, end: float) -> void:
 			kit.spot(at.at,at.away); kit.box(0,-0.8,0.15,8.4,3.1,0.24,Color("#b79f7c") if n%2==0 else Color("#c9b48f")); kit.box(0,2.3,0.15,8.6,0.10,0.36,Color("#8f7b5e"))
 			kit.picture(walls[posmod(n+shift,walls.size())],-1.3,1.12,0.02,4.3,2.15)
 			for q in 2: if not posters.is_empty(): kit.picture(posters[posmod(n+shift+q,posters.size())],1.95+1.25*float(q),1.15,0.02,0.95,1.42)
+	if roadside.has_walks(): _add_walk_things(kit,start,end)
 	kit.flush(chunk,"Own",340.0)
+
+## Street lamps on the footpath in turn left and right, and street trees that look over the compound walls.
+func _add_walk_things(kit: SceneKit, start: float, end: float) -> void:
+	for n in range(ceili(start/20.0),ceili(end/20.0)):
+		for side: float in [-1.0,1.0]:
+			var s: float = float(n)*20.0; var lamp: bool = posmod(n,4)==(1 if side>0.0 else 3)
+			if posmod(n,2)==1 and not lamp: continue
+			if not lamp: s += 6.0*sin(float(n)*2.3+side)
+			var i: int = int(s/SAMPLE_STEP); var strip: Roadside.Strip = roadside.strip_at(i,side)
+			if strip==null or not strip.walk or i-strip.first<2 or strip.last-i<3: continue
+			if not lamp and (_near_picture(s) or absf(roadside._half[i]*2.0-float(_region.width))>2.0): continue
+			kit.spot(_point(s,side*(_half_at(s)+(2.55 if lamp else 4.7)),Roadside.KERB if lamp else -0.2),Vector3(_main_pose(s).right)*side); kit.shade = 1.0
+			if lamp: kit.model("roadside/street_lamp",0,0,0,PI*0.5)
+			else: kit.model("nature/broadleaf_tree",0,0,0,float(n),0.75+0.2*absf(sin(float(n))))
 
 const HOARDING := Vector3(0.28,5.12,0.74) # middle, height and front of the free model's board
 

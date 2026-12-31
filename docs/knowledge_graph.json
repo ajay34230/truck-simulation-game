@@ -1185,7 +1185,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "442f5ab39c79414645033a16f2382bd2f461f8af57f29b8458cd37886ad655f9",
+      "sha256": "da585512191f5f2f9e9667342df1a6e6e6b1cb8b7bd7694a3f6a1cae8fb0a205",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1303,6 +1303,8 @@
         "_edge_band",
         "_edge_post",
         "_add_strip_details",
+        "_add_walk",
+        "_add_wall",
         "_add_strip_things",
         "_thing_parts",
         "knock_down",
@@ -1319,6 +1321,7 @@
         "_add_small_signs",
         "_small_sign",
         "_add_pictures",
+        "_add_walk_things",
         "_near_picture",
         "_picture_place",
         "_in_water",
@@ -1784,7 +1787,7 @@
       ]
     },
     "scripts/roadside.gd": {
-      "sha256": "7a966f7d16d739134b84fef8a0e71c75b875d89f4a9afa95c136118d46084cd7",
+      "sha256": "8b87b43f448f0674427e802448b9ede18edfc6a1dbbbbf4724ae189364fd4092",
       "class": "Roadside",
       "functions": [
         "_init",
@@ -1794,6 +1797,13 @@
         "_build_mouths",
         "is_mouth",
         "_place_strips",
+        "has_walks",
+        "_place_walks",
+        "_walk_here",
+        "is_steep",
+        "_add_walk",
+        "kerb_height",
+        "wall_kind",
         "_place_halls",
         "shut_door",
         "_try_strip",
@@ -1886,7 +1896,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "bca344b49bbb92afdb5f16e1ed4c6e4dc3ef759075a981e502e624b615192c96",
+      "sha256": "6a1b8986160ab615537cb36a04ac105515df0b88055695f618170ffadbc2dab6",
       "class": "Scenery",
       "functions": [],
       "signals": [],
@@ -2121,7 +2131,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "32c21322426bcabfbde4bedd5ca42adc360513afaa7fc551b137c3e32178333f",
+      "sha256": "17c8d7a99a6dddcf5496d61de9e752297d54510936cea8bf84b61ca9b783b79a",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -2144,6 +2154,7 @@
         "wings",
         "own_mouth_lines",
         "_add_mouth",
+        "_walk_corner",
         "_mouth_edge_piece",
         "_near_s",
         "_scatter",
