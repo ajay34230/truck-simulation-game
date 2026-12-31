@@ -42,6 +42,8 @@ const STOP_PAY: float = 45.0
 const QUICK_PAY: float = 0.80 # quick play is short and easy to repeat, so it pays a little less
 const CAREER_REACH := Vector2(2500.0,13000.0)
 const QUICK_REACH := Vector2(1300.0,5000.0)
+const TUNNEL_REACH := Vector2(3000.0,16000.0) # through a tunnel to a neighbour
+const QUICK_TUNNEL := Vector2(2500.0,7000.0)
 const LONG_REACH := Vector2(9000.0,30000.0)
 const HILL_GRADE: float = 0.055
 const FAST_SPARE: float = 1.18 # a fast job gives this much more than the plain driving time
@@ -51,21 +53,21 @@ static var _ways: Dictionary = {}
 
 # ---------------------------------------------------------------- ways and hills
 
-## The way between two spots, over a gate when they lie in neighbouring regions:
-## [{"region","way"}], or [] when there is none.
+## The way between two spots, through one or more tunnels when they lie in different regions:
+## [{"region","way"}, ...] in driving order, or [] when there is none.
 static func route(a: Dictionary, b: Dictionary) -> Array:
 	var ra: int = int(a.region); var rb: int = int(b.region)
 	var key: String = "%d:%d:%d>%d:%d:%d"%[ra,int(a.road),roundi(float(a.s)),rb,int(b.road),roundi(float(b.s))]
 	if _ways.has(key): return _ways[key]
-	var out: Array = []
-	if ra==rb:
-		var w: Dictionary = Map.of(ra).way(a,b)
-		if not w.is_empty(): out.append({"region":ra,"way":w})
-	else:
-		var there: Dictionary = Map.of(ra).gate_to(rb); var here: Dictionary = Map.of(rb).gate_to(ra)
-		if not there.is_empty() and not here.is_empty():
-			var first: Dictionary = Map.of(ra).way(a,there); var last: Dictionary = Map.of(rb).way(here,b)
-			if not first.is_empty() and not last.is_empty(): out = [{"region":ra,"way":first},{"region":rb,"way":last}]
+	var out: Array = []; var r: int = ra; var at: Dictionary = a; var turn: int = Map.direction(ra,rb)
+	while true:
+		var map: RoadMap = Map.of(r)
+		var to: Dictionary = b if r==rb else map.gate_to(posmod(r+turn,10))
+		var w: Dictionary = map.way(at,to)
+		if w.is_empty(): out = []; break
+		out.append({"region":r,"way":w})
+		if r==rb: break
+		var from: int = r; r = posmod(r+turn,10); at = Map.of(r).gate_to(from)
 	if _ways.size()>600: _ways.clear()
 	_ways[key] = out
 	return out
@@ -216,19 +218,21 @@ static func offers(ctx: Dictionary, rng: RandomNumberGenerator, count: int = 3, 
 	for i in range(9,0,-1):
 		var k: int = rng.randi_range(0,i); var hold: int = regions[i]; regions[i] = regions[k]; regions[k] = hold
 	var used: Array = (ctx.get("recent",[]) as Array).duplicate(); var types: Array = []
+	# One offer of three leads through a tunnel into the next region; for quick play every other time.
+	var over: int = rng.randi_range(0,count-1) if count>1 and (not quick or rng.randf()<0.5) else -1
 	for slot in count:
 		# One of three may ask for a truck, body or part the player does not have yet.
 		var open: bool = quick or slot<count-1 or rng.randf()<0.35
-		for attempt in 60:
+		for attempt in (60 if slot!=over else 140):
 			var r: int = region if region>=0 else int(regions[(slot*3+attempt)%10])
-			var job: Dictionary = make(r,ctx,rng,quick,open,used,types if attempt<40 else [])
+			var job: Dictionary = make(r,ctx,rng,quick,open,used,types if attempt<40 else [],slot==over)
 			if job.is_empty(): continue
 			out.append(job); used.append(pair_of(job)); types.append(str(job.type))
 			break
 	return out
 
-## One mission, checked, or {} when this try found none.
-static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick: bool, doable: bool, recent: Array = [], not_types: Array = []) -> Dictionary:
+## One mission, checked, or {} when this try found none. over = it must end in a neighbouring region.
+static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick: bool, doable: bool, recent: Array = [], not_types: Array = [], over: bool = false) -> Dictionary:
 	var type: String = _pick_type(ctx,rng,quick,doable,not_types,region)
 	if type=="": return {}
 	var rule: Dictionary = TYPES[type]; var map: RoadMap = Map.of(region)
@@ -240,16 +244,20 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 	if type=="fragile" and not fragile(cargo): return {}
 	var who: Dictionary = _carrier(ctx,rng,cargo,str(rule.get("body","")),doable or type in ["fast","hill"])
 	if who.is_empty(): return {}
-	var there: int = region
-	if type=="long":
-		there = posmod(region+(1 if rng.randf()<0.5 else -1),10)
-		if map.gate_to(there).is_empty(): return {}
-	var reach: Vector2 = LONG_REACH if type=="long" else (QUICK_REACH if quick else CAREER_REACH)
+	var there: int = region; over = over or type=="long"
+	if over:
+		if bool(rule.get("collect",false)): return {}
+		var side: int = 1 if rng.randf()<0.5 else -1
+		there = posmod(region+side,10)
+		# Now and then a long haul goes on through a second tunnel.
+		if type=="long" and int(ctx.get("level",1))>=4 and rng.randf()<0.2: there = posmod(there+side,10)
+		if map.gate_to(posmod(region+side,10)).is_empty(): return {}
+	var reach: Vector2 = LONG_REACH if type=="long" else ((QUICK_TUNNEL if over else QUICK_REACH) if quick else (TUNNEL_REACH if over else CAREER_REACH))
 	if quick:
 		# Like the missions already finished, only shorter.
 		var liked: Array = ctx.get("liked",[])
-		if not liked.is_empty(): reach.y = clampf(float(liked[rng.randi_range(0,liked.size()-1)].distance)*0.7,2600.0,QUICK_REACH.y)
-	elif type!="long": reach.y = minf(reach.y,6500.0+1500.0*float(ctx.get("level",1)))
+		if not liked.is_empty() and not over: reach.y = clampf(float(liked[rng.randi_range(0,liked.size()-1)].distance)*0.7,2600.0,QUICK_REACH.y)
+	elif not over: reach.y = minf(reach.y,6500.0+1500.0*float(ctx.get("level",1)))
 	var takers: Array = Map.of(there).places.filter(func(p: Dictionary) -> bool: return (rule.to.has(p.kind) if rule.has("to") else Places.KINDS[p.kind].takes.has(cargo)) and (there!=region or int(p.id)!=int(from.id)))
 	if takers.is_empty(): return {}
 	var many: Array = rule.get("count",[1,1]); var wanted: int = rng.randi_range(int(many[0]),mini(int(many[1]),3 if quick else 4))
@@ -257,7 +265,7 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 	if bool(rule.get("collect",false)):
 		stops = _collect_round(map,region,froms,takers,rng,wanted)
 		if not stops.is_empty(): start = stops[0].duplicate()
-	else: stops = _round(start,there,takers,rng,wanted,reach.y/float(wanted),recent)
+	else: stops = _round(start,there,takers,rng,wanted,(CAREER_REACH.y if over else reach.y)/float(wanted),recent)
 	if stops.size()<(wanted if not rule.has("count") else int(many[0]))+(1 if bool(rule.get("collect",false)) else 0): return {}
 	var kg: float = clampf(float(who.capacity)*rng.randf_range(0.55,0.95 if type!="hill" else 1.0),80.0,15000.0)
 	if type=="hill": kg = float(who.capacity)*rng.randf_range(0.85,1.0)
@@ -366,6 +374,9 @@ static func _round(start: Dictionary, region: int, takers: Array, rng: RandomNum
 			var to: Dictionary = spot(region,p); var parts: Array = route(at,to)
 			if parts.is_empty(): continue
 			var far: float = metres(parts)
+			if wanted>1 and int(at.region)!=region:
+				# The first stop behind a tunnel: whatever lies nearest to it, more or less.
+				near.append([far*rng.randf_range(0.8,1.5),to,p]); continue
 			if wanted==1:
 				if far<=step*1.2 or int(at.region)!=region: near.append([rng.randf(),to,p])
 			elif far>250.0 and far<=maxf(step*1.8,3500.0): near.append([far*rng.randf_range(0.6,1.4),to,p])

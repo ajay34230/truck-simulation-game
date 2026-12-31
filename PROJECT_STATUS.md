@@ -4,6 +4,8 @@ Brought up to date: 2026-12-31, branch `v0.7-before-realism`. New here? Read [HA
 
 **In one line:** the whole game before realism is finished and tested on a computer. A test app (v0.7.0) was built and given to the owner on 31 December 2026; his phone results are still open. The realism phase is divided into small steps and may start ("After this start with the realism part").
 
+**New on branch `v0.8-region-tunnels`:** the ten regions are joined by tunnels. Missions lead from one region to another, the region changes inside without a loading screen, and the old one leaves memory. Tested on a computer only.
+
 ## What is in the game
 
 | Part | State |

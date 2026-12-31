@@ -30,7 +30,7 @@ const KINDS: Dictionary = {
 	"site":{"name":"Building site","gives":[],"takes":["Bricks","Cement","Sand","Steel","Wood","Stone"]},
 	"snow_store":{"name":"Snow warehouse","gives":["Food supplies","Household goods"],"takes":["Food supplies","Firewood","Medical supplies"]},
 	"village_store":{"name":"Village warehouse","gives":["Grain","Fertiliser","Household goods","Seeds"],"takes":["Grain","Vegetables","Fertiliser","Household goods"]},
-	"gate":{"name":"Region gate","gives":[],"takes":[]}
+	"gate":{"name":"Region tunnel","gives":[],"takes":[]}
 }
 
 static func title(kind: String) -> String: return str(KINDS.get(kind,{"name":"Stop"}).name)

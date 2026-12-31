@@ -8,11 +8,12 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 
 ## 1. Which branch
 
-**Start from `v0.7-before-realism`.** Everything finished is on it.
+**Start from `v0.7-before-realism`.** Everything finished is on it, except the tunnels between regions, which wait on `v0.8-region-tunnels` to be joined into the realism work.
 
 | Branch | What it is |
 |---|---|
 | `v0.7-before-realism` | **The newest game. Start here.** Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
+| `v0.8-region-tunnels` | v0.7 plus **tunnels between the ten regions**: missions from one region to another, the region changes inside the tunnel, the old one leaves memory. Made from `v0.7-before-realism`, for `v0.8-realism` to join. It does not touch `weather_manager.gd`, `settings_manager.gd` or `settings_ui.gd`. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
 | `v0.6-driving-and-menu` | v0.6 and v0.6.1: new driving, simple menu. Draft pull request 1. Already contained in v0.7. |
 | `v0.7-off-road`, `v0.7-cargo`, `v0.7-routes-and-missions` | Finished parts, all joined (the last is draft pull request 5). Nothing left to take. |
@@ -49,6 +50,7 @@ bash tools/test_focus.sh all                # all 53 groups, 2 to 5 minutes on 4
 | Trip, camera, saves, everything joined together | `main.gd`, `journey_store.gd` | docs/MERGE_NOTES.md |
 | Truck: engine, gears, tyres, springs, wear, heat | `truck.gd`, `truck_powertrain.gd`, `truck_suspension.gd`, `vehicle_loads.gd`, `part_service.gd`, `part_heat.gd` | docs/PARTS_AND_UPGRADES.md, docs/ROADS_AND_HEAT.md, PHYSICS_SPEC.md |
 | Roads, junctions, land between them | `road_map.gd`, `mountain_world.gd`, `side_road.gd`, `region_land.gd`, `scripts/maps/` | docs/ROAD_NETWORK.md |
+| Tunnels, changing the region | `region_swap.gd`, `tunnel_shape.gd`, `tunnel_portal.gd`, `tunnel_tube.gd` | docs/ROAD_NETWORK.md, "Tunnels between regions" |
 | Beside the road, barriers, hits | `roadside.gd`, `solid_contact.gd` | docs/OFF_ROAD.md |
 | Missions, trucks, money, events, drivers | `missions.gd`, `fleet.gd`, `trip_guide.gd`, `dock.gd`, `road_events.gd`, `company.gd`, `economy.gd`, `trip_rules.gd` | docs/MISSIONS.md |
 | Goods | `cargo_manifest.gd`, `cargo_body.gd`, `cargo_visuals.gd` | docs/CARGO.md |
@@ -94,6 +96,7 @@ He writes short messages, often from a phone; the spelling is his. All are from 
 | Upgrades | (retold) An upgrade must really change the truck, and every part asks for service or replacement with time. | Tested at every level. |
 | Beside the road | "don't make it compulsory to drive on road only" and "Dp not give much area to freely move and in jungle put road side edges in most of the area same in other regions too" | Narrow strips, solid edges. |
 | Routes | "in every realm add 10 new routes and environment each that opens in different different missions... pay according to weight and distance or time" | Done. |
+| Regions | "when we cross tunnel and get outs from other end we should have hdr environment of other region and everything before entering the tunnel have in RAM should get out of RAM, only comes if we take U-Turn to move back" | Tunnels are in; the skies come with realism, through `main.tunnels.region_changed`. |
 | Coins | "ads and money are the faster way but user can reach to that point very slowly too" | Adverts and coin packs are pretend and hidden from players for now. |
 | Slow phones | "Make the traffic according to fps if low fps then traffic drops and fog comes use these type of tricks" | `smooth_play.gd`. |
 | Tilt | "best possible gyro controls too.. like tilting left right turns and tilting towards front speed, tilting towards player breaks ... should be very smooth with sentivity controll settings" | `tilt_drive.gd`; feel not tried on a phone. |

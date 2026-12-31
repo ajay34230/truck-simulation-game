@@ -529,6 +529,15 @@ func set_road(road: int) -> void:
 
 func road_world() -> Node: return _world
 
+## The same truck in the same spot of a tunnel, on the map of the region at its other end. turned:
+## that region counts the metres the other way. Speed, springs and wear go on as they are.
+func move_over(map: Node, road: int, s: float, turned: bool) -> void:
+	_map=map; branch_id=0; _go_on(road); distance_m=s
+	if turned: lateral_m=-lateral_m; heading_error=wrapf(heading_error+PI,-PI,PI)
+	_traffic_limit_mps=-1.0; _traffic_stop_s=-1.0
+	var p: Dictionary=_pose(distance_m); _previous_forward=Vector3(p.forward).normalized()
+	_place(p)
+
 func _follow_wheels(p: Dictionary) -> Dictionary:
 	# At a fork the truck is on whichever road it is driven onto.
 	if not _world.has_method("change_road"): return p

@@ -132,6 +132,46 @@ func configure_region(id: int) -> void:
 	_ensure_route()
 	_ensure_resources()
 
+## Sets the region up away from the game, on another core. Labels and camera shapes ask the
+## drawing server for answers, so they are left for take_late().
+func prepare(id: int, look: Array) -> void:
+	region_id = clampi(id,0,Catalog.REGIONS.size()-1); _region = Catalog.get_region(region_id)
+	total_length = float(_region.length); _chunk_count = ceili(total_length/CHUNK_LENGTH)
+	map = RoadMap.fresh(region_id); land = RegionLand.fresh(region_id,map)
+	_quality_index = look[0]; _density_override = look[1]; _thinning = look[2]
+	_apart = true
+	_ensure_route(); _ensure_resources()
+
+var _apart: bool = false
+var _late: Array[Callable] = []
+
+func _put_off(job: Callable) -> bool:
+	var top: MountainWorld = self if main_world==null else main_world
+	if top._apart: top._late.append(job)
+	return top._apart
+
+## The small jobs left over by prepare(): the caller does them one at a time.
+func take_late() -> Array[Callable]:
+	var jobs: Array[Callable] = _late; _late = []; _apart = false
+	return jobs
+
+## Takes the drawn land away, a few pieces a call. True when nothing is left; roads stay drivable.
+func fold_up(pieces: int) -> bool:
+	_stream_wanted.clear(); _stream_at = Vector3(1.0e9,0.0,0.0); _stream_center = -100; _to_thin.clear()
+	for w: MountainWorld in [self]+_others.values():
+		w._to_thin.clear()
+		for c: int in w._active_chunks.keys():
+			if pieces<=0: return false
+			w._drop_chunk(c); pieces -= 1
+	if not is_instance_valid(view): return true
+	view._wanted.clear()
+	for key: Vector2i in view.tiles.keys():
+		if pieces<=0: return false
+		view.tiles[key].node.queue_free(); view.tiles.erase(key); pieces -= 1
+	if pieces<=0: return false
+	view.queue_free(); view = null
+	return true
+
 func _make_bridge(id: int, start: float, end: float, speed: float, limit_kg: float, single: bool, side: float, offset_value: float, width_value: float) -> Dictionary:
 	return {"id":id,"start":start,"end":end,"speed_kmh":speed,"max_mass_kg":limit_kg,"single_lane":single,"width":width_value,"branch_id":id,"branch_start":start-220.0,"branch_end":end+220.0,"detour_side":side,"branch_speed_kmh":40.0,"branch_length":0.0,"branch_offset":offset_value}
 
@@ -208,7 +248,8 @@ func _ensure_route() -> void:
 	roadside.build()
 
 func _join_map() -> void:
-	map = RoadMap.of(region_id); land = RegionLand.of(region_id); mouths.clear()
+	if map==null: map = RoadMap.of(region_id); land = RegionLand.of(region_id)
+	mouths.clear()
 	for j: Dictionary in map.joins(road_id): mouths.append(j)
 
 ## Any road of this region. Road 0 is the main road; 1 to 10 are made on first use.
@@ -229,6 +270,9 @@ func network() -> RoadMap:
 ## The nearest speed breaker or pothole, or {}.
 func hazard_at(s: float) -> Dictionary:
 	return SurfaceProfile.hazard(s,region_id)
+
+## Metres up to which this road is drawn: a road into a tunnel ends at its mouth.
+func drawn_length() -> float: return total_length
 
 func has_start_wall() -> bool: return true
 func has_end_wall() -> bool: return true
@@ -549,12 +593,13 @@ func _slice_used() -> bool:
 func follow(id: int, s: float, all_now: bool = false) -> void:
 	_ensure_route()
 	var on: MountainWorld = road(id)
-	var at: Vector3 = on._point(clampf(s,0.0,on.total_length),0.0)
+	s = clampf(s,0.0,on.drawn_length())
+	var at: Vector3 = on._point(s,0.0)
 	if not is_instance_valid(view):
 		var lines: Array[PackedVector3Array] = [_positions]
 		for k in range(1,map.roads.size()): lines.append(map.line(k))
 		_ensure_resources()
-		view = LandView.new(); view.name = "Land"; add_child(view); view.setup(region_id,_region,map,lines,_geometry_material)
+		view = LandView.new(); view.name = "Land"; add_child(view); view.setup(land,_region,map,lines,_geometry_material)
 		_add_far_mountains(); all_now = true
 	# Opening a road takes time, so all of them open while the trip loads and none on the way.
 	if all_now:
@@ -562,9 +607,9 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 	if at.distance_squared_to(_stream_at)>225.0 or all_now:
 		_stream_at = at; _stream_wanted.clear()
 		var gaps: Dictionary = {}
-		var here: int = clampi(int(clampf(s,0.0,on.total_length)/CHUNK_LENGTH),0,on._chunk_count-1)
+		var here: int = clampi(int(s/CHUNK_LENGTH),0,on._chunk_count-1)
 		for r in map.roads.size():
-			var line: PackedVector3Array = view.lines[r]; var count: int = ceili(float(line.size()-1)/50.0)
+			var line: PackedVector3Array = view.lines[r]; var count: int = road(r)._chunk_count if r==0 or _others.has(r) else ceili(float(line.size()-1)/50.0)
 			for c in count:
 				var gap: float = 1.0e9
 				var along: bool = r==id and c>=here-STREAM_BEHIND+1 and c<=here+STREAM_AHEAD
@@ -683,8 +728,15 @@ func _apply_chunk_quality(chunk: Node3D) -> void:
 const CAMERA_BATCHES: Array[String]=["GuardPosts","Trees","TreeTrunks","RockInstances","RegionalStructures","StructureRoofs","StripRocks"]
 
 func _update_chunk_camera_collider(chunk: Node3D) -> void:
+	if (main_world._apart if main_world!=null else _apart):
+		_put_off(_late_shape.bind(chunk,true)); _put_off(_late_shape.bind(chunk,false)); return
 	if chunk.get_node_or_null("CameraCollision/GroundShape")==null: _add_ground_shape(chunk)
 	_add_scenery_shape(chunk)
+
+func _late_shape(chunk: Variant, ground: bool) -> void:
+	if not is_instance_valid(chunk) or chunk.is_queued_for_deletion(): return
+	if ground: _add_ground_shape(chunk)
+	else: _add_scenery_shape(chunk)
 
 func _add_ground_shape(chunk: Node3D) -> void:
 	var faces := PackedVector3Array()
@@ -1002,7 +1054,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	var ticket: int = chunk.get_instance_id()
 	var start: float = float(chunk_index) * CHUNK_LENGTH
-	var end: float = minf(start + CHUNK_LENGTH, total_length)
+	var end: float = minf(start + CHUNK_LENGTH, drawn_length())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED_VALUE + chunk_index * 1931 + region_id * 105563
 	var geometry := SurfaceTool.new()
@@ -1109,7 +1161,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	if chunk_index==0:
 		if has_start_wall(): _add_end_yard(geometry,road_top,0.0,-1.0)
 		else: _add_mouth(geometry,road_top,posts,false)
-	if chunk_index==_chunk_count-1:
+	if chunk_index==_chunk_count-1 and drawn_length()==total_length:
 		if has_end_wall(): _add_end_yard(geometry,road_top,total_length,1.0)
 		else: _add_mouth(geometry,road_top,posts,true)
 	for g: Dictionary in roadside._gores:
@@ -1214,18 +1266,21 @@ func _add_place(chunk: Node3D, place: Dictionary) -> void:
 	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
 	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
 
-## The border of the region: an arch over the road that names what lies behind it.
-func _add_gate(chunk: Node3D, s: float) -> void:
-	var p: Dictionary = pose(s+20.0); var kit := SceneKit.new(); kit.spot(p.position,p.forward)
-	var w: float = float(p.width)*0.5+1.2
-	for q: float in [-w,w]:
-		kit.box(q,-1.0,0,1.8,9.0,1.8,Color("#c98a4a")); kit.box(q,8.0,0,2.4,0.7,2.4,Color("#8a4a32")); kit.cone(q,8.7,0,2.4,2.2,Color("#d9b04a"))
-	kit.box(0,6.4,0,w*2.0,1.9,1.0,Color("#8a4a32")); kit.box(0,6.7,-0.55,w*1.8,1.3,0.1,Color("#f0e2c0"))
-	kit.flush(chunk,"Gate",600.0)
-	_add_label(chunk,_point(s+19.3,0.0,7.35),str(Catalog.REGIONS[int(map.roads[road_id].gate)].name),Color("#5a2c1c"),0.0,-Vector3(p.forward),0.028)
+## The board over the mouth of a tunnel, with the region that lies behind it, and one on the way there.
+func _add_gate(chunk: Node3D, _s: float) -> void:
+	var mouth: float = drawn_length(); var p: Dictionary = pose(mouth)
+	var name_value: String = str(Catalog.REGIONS[int(map.roads[road_id].gate)].name)
+	_add_label(chunk,_point(mouth-0.75,0.0,TunnelPortal.SIGN_Y),name_value,Color("#f4f1e4"),0.0,-Vector3(p.forward),0.030)
+	var kit := SceneKit.new(); var s: float = mouth-150.0; var q: Dictionary = pose(s); var side: float = -(float(q.width)*0.5+2.6)
+	kit.spot(_point(s,side),Vector3(q.forward))
+	for x: float in [-1.9,1.9]: kit.pole(x,-0.6,0,0.16,3.2,Color("#8d9497"))
+	kit.box(0,2.1,0,5.2,1.9,0.12,Color("#1f5fa8")); kit.flush(chunk,"Gate",400.0)
+	_add_label(chunk,_point(s-0.12,side,3.3),name_value,Color("#f4f1e4"),0.0,-Vector3(q.forward),0.0125)
+	_add_label(chunk,_point(s-0.12,side,2.6),"150 m",Color("#f4f1e4"),0.0,-Vector3(q.forward),0.0125)
 
 ## facing: direction the text is read from; zero turns it to the camera.
 func _add_label(parent: Node3D, at: Vector3, text: String, color: Color, size: float, facing: Vector3 = Vector3.ZERO, fit: float = 0.0) -> void:
+	if _put_off(_add_label.bind(parent,at,text,color,size,facing,fit)): return
 	var label := Label3D.new(); label.text = text
 	label.font_size = 40; label.pixel_size = size; label.outline_size = 10; label.modulate = color
 	# A place name helps from afar; beside the yard it would only cover the view.
@@ -1482,6 +1537,7 @@ func _add_box(parent: Node3D, size: Vector3, origin: Vector3, material: Material
 	parent.add_child(instance)
 
 func _add_checkpoint(parent: Node3D, s: float) -> void:
+	if _put_off(_add_checkpoint.bind(parent,s)): return
 	var p: Dictionary = pose(s)
 	var f: Vector3 = p["forward"]
 	var yaw: float = atan2(-f.x, -f.z)
@@ -1499,6 +1555,7 @@ func _add_checkpoint(parent: Node3D, s: float) -> void:
 	parent.add_child(label)
 
 func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
+	if _put_off(_add_bridge_sign.bind(parent,s,bridge)): return
 	var p: Dictionary=pose(s)
 	var f: Vector3=p.forward
 	var yaw: float=atan2(-f.x,-f.z)
@@ -1513,6 +1570,7 @@ func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
 	label.position=_point(s,side,2.5)+f*-0.11; parent.add_child(label)
 
 func _add_turning_bay_sign(parent: Node3D,s: float,bay: Dictionary) -> void:
+	if _put_off(_add_turning_bay_sign.bind(parent,s,bay)): return
 	var p: Dictionary=pose(s)
 	var f: Vector3=p.forward
 	var side: float=float(p.width)*0.5+2.8
@@ -1527,6 +1585,7 @@ func _add_turning_bay_sign(parent: Node3D,s: float,bay: Dictionary) -> void:
 	parent.add_child(label)
 
 func _add_depot(parent: Node3D, s: float, destination: bool) -> void:
+	if _put_off(_add_depot.bind(parent,s,destination)): return
 	var p: Dictionary = pose(s)
 	var f: Vector3 = p["forward"]
 	var yaw: float = atan2(-f.x, -f.z)
