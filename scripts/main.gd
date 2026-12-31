@@ -426,7 +426,7 @@ func _preview_truck(index: int) -> void:
 
 func _select_truck(index: int) -> void:
 	if delivery_phase != "menu" or index < 0 or index >= economy.owned.size() or not economy.owned[index]: return
-	if not economy.drivers[index].is_empty(): _feedback("%s drives this truck now." % str(economy.drivers[index].name)); return
+	if not economy.drivers[index].is_empty(): _feedback(Kit.t("%s drives this truck now.") % str(economy.drivers[index].name)); return
 	economy.selected_truck = index
 	economy.save_progress()
 	_preview_truck(index)
@@ -804,7 +804,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 			var no: String = Company.refuse(economy,index,int(payload.get("skill",0)))
 			if no.is_empty() and journeys.slot_info().any(func(s: Dictionary) -> bool: return bool(s.valid) and int(s.truck_id) == index): no = "This truck is on a saved trip. Finish that trip first."
 			if not no.is_empty(): _feedback(no)
-			elif delivery_phase == "menu" and Company.hire(economy,index,int(payload.get("skill",0)),_driver_rng): _feedback("%s starts work." % str(economy.drivers[index].name)); _open_page(menu_page)
+			elif delivery_phase == "menu" and Company.hire(economy,index,int(payload.get("skill",0)),_driver_rng): _feedback(Kit.t("%s starts work.") % str(economy.drivers[index].name)); _open_page(menu_page)
 		"dismiss_driver":
 			if delivery_phase == "menu" and Company.dismiss(economy,index): _open_page(menu_page)
 		"extra":

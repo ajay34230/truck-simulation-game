@@ -11,4 +11,15 @@ Rules live in `scripts/trip_rules.gd` and `scripts/economy.gd`. These main.gd li
 
 For created jobs: a fast job carries `"fast": true` and, if wanted, `"time_limit_s"`. Pass the job as the
 last argument of `economy.reward_breakdown()` so the late rule sees it. `TripRules.time_text(job, elapsed)`
-gives the clock for the driving screen ("" when the job has no limit). Nothing shows it yet.
+gives the clock for the driving screen ("" when the job has no limit). The driving screen shows it.
+
+## State of v0.7-routes-and-missions
+
+v0.7-before-realism at 5341d7d is joined into this branch, so the final join is a fast-forward.
+
+- Run `tools/get_private_models.sh` before a build, or animals are missing (docs/ASSET_LICENSES.md).
+- `traffic.still` holds things that stand on a road (broken-down truck, barrier); traffic drives round
+  or stops. `truck.barriers` holds the same things as solid lines. `RoadEvents.step()` sets both.
+- `truck.knock` and `truck.rubbing` feed the hit and scrape sounds; main.gd sets `knock` back.
+- `economy.garage()` leaves out trucks that a hired driver uses; `garage(true)` lists all.
+- Test arrays with one entry per truck: use `economy.own(n)`, there are eight trucks now.

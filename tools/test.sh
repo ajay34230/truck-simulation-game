@@ -44,3 +44,8 @@ for suite in gearbox_driving v06_matrix upgrades_service suspension ride_impact_
 	mkdir -p "$TEMP_DATA/$suite"
 	XDG_DATA_HOME="$TEMP_DATA/$suite" "$GODOT_BIN" --headless --path . --script "res://tests/test_$suite.gd"
 done
+
+for name in company extra_coins gates junctions missions road_events road_life truck_extras; do
+	mkdir -p "$TEMP_DATA/$name"
+	XDG_DATA_HOME="$TEMP_DATA/$name" "$GODOT_BIN" --headless --path . --script "res://tests/test_$name.gd"
+done

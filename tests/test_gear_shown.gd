@@ -15,7 +15,7 @@ func _run()->void:
 	main.set_physics_process(false)
 	for i in 3: main.journeys.delete_slot(i)
 	for model in 3:
-		main.economy.owned=[true,true,true]
+		main.economy.own(3)
 		main._start_quick({"truck":model,"region":2,"start":1500.0,"traffic":0,"cargo_kg":300});main.set_physics_process(false);main.truck.steering_assist=true
 		var log:=[]
 		for n in 300:

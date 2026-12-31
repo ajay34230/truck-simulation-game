@@ -698,7 +698,7 @@ func _show_garage(data: Dictionary) -> void:
 	var health := clampf(float(specs.get("condition",_at("truck_condition",selected,100.0))),0.0,100.0)
 
 	var bottom := kit.panel(_screen,Color("#1a2328f0"),12)
-	kit.place(bottom,0,1,1,1,16,-172,-386,-12)
+	kit.place(bottom,0,1,1,1,16,-172,-408,-12)
 	var stack := kit.box(bottom,true,8)
 	var picker := kit.box(stack,false,8)
 	var previous := kit.button("",_preview.bind(posmod(selected-1,count)),false,Vector2(TOUCH,TOUCH),"left")
@@ -730,13 +730,13 @@ func _show_garage(data: Dictionary) -> void:
 	actions.add_child(sell)
 
 	var side := kit.panel(_screen,Color("#1a2328f5"),12)
-	kit.place(side,1,0,1,1,-374,86,-16,-12)
+	kit.place(side,1,0,1,1,-396,86,-16,-12)
 	var work := kit.box(side,true,8)
 	var strip := kit.tabs(work,GARAGE_TABS,_garage_tab,func(id: String):
 		_garage_tab = id
 		_show_garage(_data))
 	for tab: Button in strip.get_children():
-		tab.custom_minimum_size = Vector2(0,TOUCH); tab.add_theme_font_size_override("font_size",kit.scaled(14))
+		tab.custom_minimum_size = Vector2(66,TOUCH); tab.add_theme_font_size_override("font_size",kit.scaled(14))
 		kit.grow(tab)
 	if not owned: work.add_child(kit.label("Buy this truck to work on it.",15,AMBER,true))
 	var rows := kit.scroll(work,8)
@@ -922,7 +922,7 @@ func _company(body: BoxContainer) -> void:
 		var info := kit.box(line,true,0); kit.grow(info)
 		info.add_child(kit.label(str(r.name),17,INK,true))
 		if r.has("driver"):
-			info.add_child(kit.label("%s · %s · %s" % [str(r.driver),Kit.t(str(r.skill)),Kit.t("%d trips" % int(r.trips))],14,MUTED,true))
+			info.add_child(kit.label("%s · %s · %s" % [str(r.driver),Kit.t(str(r.skill)),Kit.t("Trips: %d" % int(r.trips))],14,MUTED,true))
 			info.add_child(kit.label("The truck waits for a repair." if bool(r.worn) else ("%s · %d%%" % [Kit.t(str(r.job)),roundi(float(r.share)*100.0)] if not str(r.job).is_empty() else "Ready for the next job."),14,RED if bool(r.worn) else GREEN,true))
 			line.add_child(kit.label("+%d" % int(r.earned),18,AMBER))
 			line.add_child(kit.button("Let go",func(): _confirm("Let this driver go?","The truck is yours again. The hiring money does not come back.",_send.bind("dismiss_driver",{"index":int(r.truck)}),"Let go"),false,Vector2(120,TOUCH)))

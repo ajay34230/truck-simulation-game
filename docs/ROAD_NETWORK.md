@@ -1,7 +1,8 @@
 # Road network
 
 Every region is one map: the old main road (road 0, unchanged, so old saves and jobs still
-fit) plus ten new roads that start and end at junctions on each other. Read this before you
+fit), ten new roads that start and end at junctions on each other, and two link roads (11 and
+12) that end at a gate to the next and the last region (`roads[].gate`, -1 on all others). Read this before you
 touch roads, junctions, traffic on side roads, stops or saves.
 
 ## Files
@@ -47,6 +48,26 @@ Until cars have a road of their own, `traffic.gd` keeps them on the road the tru
 - The truck may stand on the paving on that side or in the yard: `DeliveryDock.blocked()` gets
   the allowed lateral range from the stop.
 - A save holds `road_id`; a save without it is on road 0.
+
+## Size of the maps (tools/measure_crossing.gd, usual speeds, truck without upgrades)
+
+| Region | Across | All roads |
+| --- | --- | --- |
+| Himalayan Mountains | 17.8 km, 24 min | 49 km, 75 min |
+| Desert | 16.6 km, 27 min | 40 km, 70 min |
+| Metropolitan City | 16.5 km, 23 min | 38 km, 52 min |
+| Dense Forest | 18.9 km, 36 min | 45 km, 89 min |
+| Snow-covered Mountains | 16.6 km, 34 min | 40 km, 81 min |
+| Rural Villages | 17.1 km, 26 min | 36 km, 57 min |
+| Coastal Region | 18.1 km, 25 min | 42 km, 59 min |
+| Rocky Canyon | 18.0 km, 26 min | 44 km, 76 min |
+| Industrial Region | 17.3 km, 24 min | 39 km, 53 min |
+| Tropical Hills | 16.9 km, 27 min | 40 km, 67 min |
+
+"Across" is the shortest way between the two road ends that lie furthest apart.
+
+Building one 250 m chunk took 15 to 21 ms (median by region, slowest 30 ms) on the build computer;
+split over frames the longest single frame was 5.5 to 10.5 ms. Not measured on a phone.
 
 ## Limits
 

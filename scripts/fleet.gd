@@ -12,7 +12,7 @@ const TRUCKS: Array[Dictionary] = [
 	{"name":"Fuel Tanker","description":"Fuel tank • from the fuel company to the pumps","price":28000,"capacity_kg":3200,"color":"#d7d8d0","frame":1,"body":"fuel_tank","model":"fuel_tanker_small"},
 	{"name":"Dairy Truck","description":"Cool milk tank • collects from dairies","price":25000,"capacity_kg":3000,"color":"#6b79aa","frame":1,"body":"milk_tank","model":"milk_tanker_small"},
 	{"name":"Animal Food Truck","description":"Closed box • keeps feed and goods dry","price":22000,"capacity_kg":3000,"color":"#587b63","frame":1,"body":"box","model":"box_truck_small"},
-	{"name":"Mini Truck","description":"Small • high sides • the first step up","price":12000,"capacity_kg":1200,"color":"#e8b430","frame":0,"body":"open","model":"mini_truck_yellow"},
+	{"name":"Mini Truck","description":"Small • high sides • the first step up","price":14000,"capacity_kg":1200,"color":"#e8b430","frame":0,"body":"open","model":"mini_truck_yellow"},
 	{"name":"Water Truck","description":"Drinking water tank • camps, schools and villages","price":24000,"capacity_kg":3100,"color":"#5aa0d8","frame":1,"body":"water_tank","model":"water_tanker_small"}
 ]
 
