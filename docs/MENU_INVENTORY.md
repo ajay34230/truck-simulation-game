@@ -128,3 +128,24 @@ First level: 11 side buttons (Home, Career, Contracts, World map, Garage, Achiev
 | Hindi and other languages | Language page | Placeholder: page had no option |
 | More assistive features | Accessibility note | Placeholder |
 | Realistic graphics | Graphics note, old quality list, credits | Waits for the owner's approval (not built on purpose) |
+
+## B. Plan for the simple menu (M02)
+
+Research used: one big start button over the vehicle, few side choices, tabs inside hubs, a D / N / R selector, wheel low left, pedals low right, map upper left (docs/MENU_RESEARCH.md).
+Touch size: the 540-pixel-high canvas is about 411 dp high on a common phone, so 48 dp is about 63 canvas pixels. Menu buttons are 64 pixels high.
+
+1. First level has 5 choices: **DRIVE**, Jobs, Garage, Profile, Settings. The live truck stands behind them; coins and level are on top.
+2. DRIVE continues the newest saved trip. With no saved trip it opens Jobs.
+3. Taps from launch to driving: 1 with a saved trip, 2 for a new job (DRIVE, START).
+4. Jobs hub, three tabs: Jobs (list, details, difficulty, START), Free drive (was Quick drive), Map.
+5. Garage: truck picker over the live truck; tabs Upgrade, Repair, Paint; buy, use and sell under the truck.
+6. Profile hub, three tabs: Career (totals, history), Awards (was Achievements), Driver (was Profile).
+7. Settings, six tabs: Controls, Graphics, Sound, Game, Screen, More. Each shows a few common options, then "Advanced".
+8. Screen joins the old HUD, Camera, Accessibility and Language groups. More joins saves, Help, Credits, Privacy, New game and Exit.
+9. Setting ids, defaults and the save file stay the same; only new ids are added.
+10. A change saves at once. Graphics changes that can hurt speed still ask "keep or undo" with a timer.
+11. Pause: one big RESUME, then Map, Trip, Truck, Settings, then Save, Recover, Restart, Abandon, Main menu.
+12. Android back: closes a dialog, then goes one level up; on Home it asks before exit; while driving it pauses.
+13. Driving: gauge with real speed, gear and RPM; D / N / R selector; icon buttons for pause, camera, lights, horn, recover.
+14. Placeholders to build: map stops and truck position, tilt steering, controller with remapping, music, wind and rain sound, Hindi, high contrast, save code that can leave the phone, real version text.
+15. Not built: Realistic graphics, which waits for the owner.
