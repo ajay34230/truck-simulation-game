@@ -37,4 +37,21 @@ func _run()->void:
 		for i in 5: await process_frame
 		check(w.pieces_waiting()==0,"region %d: changing the region stops the work"%region)
 		w.update_stream(300.0);w.free();await process_frame
+	# The network: main.gd follows the truck on any road.
+	var w:=World.new();root.add_child(w);w.configure_region(0);w.build_in_pieces=true
+	w.follow(0,300.0,true);check(w.pieces_waiting()==0,"network: a new place is complete at once")
+	check(w.active_chunk_count()<=12,"network: only the road near the truck is drawn (%d chunks)"%w.active_chunk_count())
+	var most:=0;var built:=0
+	for i in 400:
+		w.follow(0,300.0+float(i)*1.5)
+		var now:=0
+		for k in range(0,w.map.roads.size()):
+			if k==0 or w.get("_others").has(k): now+=w.road(k).pieces_waiting()
+		most=maxi(most,now);built+=int(now>0);await process_frame
+	check(built>20,"network: chunks are built in pieces while driving (%d frames)"%built)
+	check(most==1,"network: one at a time (%d)"%most)
+	var here:Node3D=w.get("_active_chunks").get(3)
+	check(w.active_chunk_count()<=14,"network: and what is behind is freed (%d chunks)"%w.active_chunk_count())
+	check(here!=null and here.get_node_or_null("CameraCollision")!=null,"network: the chunk under the truck is finished")
+	w.free()
 	print("chunk_pieces failures=%d"%failures);quit(1 if failures else 0)

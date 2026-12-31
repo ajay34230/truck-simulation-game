@@ -2,6 +2,8 @@ extends Node3D
 class_name MountainWorld
 ## Deterministic, asset-free mountain corridor. Physics uses pose() rather than
 ## costly collision meshes: the road visual and vehicle model share this path.
+## This object is the region's old main road (road 0) and owns the whole map: road(id)
+## gives any other road, with the same functions, metres and sides. See docs/ROAD_NETWORK.md.
 
 const Catalog = preload("res://scripts/region_catalog.gd")
 const SurfaceProfile = preload("res://scripts/road_surface.gd")
@@ -36,7 +38,21 @@ const HEADING_KEYS: Array[Vector2] = [
 	Vector2(9060, 30), Vector2(9400, 14), Vector2(9750, 0), Vector2(10000, 0)
 ]
 
+const NECK: int = 5 # stations at a joined road end that belong to the junction mouth
+const MOUTH_HALF: float = 16.0 # m of the other road's edge that opens on each side of the middle
+const NEAR_ROAD: float = 230.0 # other roads are drawn in detail inside this distance
+
 var region_id: int = 0
+var road_id: int = 0
+var main_world: MountainWorld = null # null on road 0 itself
+var map: RoadMap = null
+var land: RegionLand = null
+var view: LandView = null
+var mouths: Array[Dictionary] = [] # {"s","side","other","tail"}: roads that join this one here
+var _others: Dictionary = {} # road id -> SideRoad, made when first needed
+var _mouth_cache: Dictionary = {}
+var _stream_at := Vector3(1.0e9,0.0,0.0)
+var _stream_wanted: Array[Vector2i] = []
 var total_length: float = TOTAL_LENGTH
 var _region: Dictionary = Catalog.get_region(0)
 var _headings: Array[Vector2] = []
@@ -54,6 +70,7 @@ var roadside: Roadside = null # road edges, open strips and everything solid
 var _falling: Array[Dictionary] = []
 var _frames: Dictionary = {} # bypass position and right vector by (s, id)
 var _rows: Dictionary = {} # drawn cross-sections of the strips by (station, side)
+var _hills: Dictionary = {}
 var _crate_mesh: BoxMesh
 var _tuft_mesh: ArrayMesh
 var _active_chunks: Dictionary = {}
@@ -75,7 +92,6 @@ var _trunk_mesh: CylinderMesh
 var _rock_mesh: SphereMesh
 var _post_mesh: BoxMesh
 var _peak_mesh: ArrayMesh
-var _horizon_peak_mesh: ArrayMesh
 var _wood_material: StandardMaterial3D
 var _leaf_material: StandardMaterial3D
 var _rock_material: StandardMaterial3D
@@ -99,6 +115,10 @@ func configure_region(id: int) -> void:
 	region_id = clampi(id,0,Catalog.REGIONS.size()-1)
 	_region = Catalog.get_region(region_id)
 	total_length = float(_region.length)
+	for other: Node in _others.values(): other.queue_free()
+	_others.clear(); _mouth_cache.clear(); mouths.clear(); map = null; land = null
+	if is_instance_valid(view): view.queue_free()
+	view = null; _stream_at = Vector3(1.0e9,0.0,0.0); _stream_wanted.clear()
 	_chunk_count = ceili(total_length / CHUNK_LENGTH)
 	for chunk in _active_chunks.values():
 		remove_child(chunk)
@@ -106,7 +126,7 @@ func configure_region(id: int) -> void:
 	_active_chunks.clear(); _building.clear()
 	_stream_center = -100
 	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear(); _curves.clear()
-	roadside = null; _falling.clear(); _frames.clear(); _rows.clear()
+	roadside = null; _falling.clear(); _frames.clear(); _rows.clear(); _hills.clear()
 	_headings.clear(); _bridges.clear(); _checkpoints.clear(); _turning_bays.clear()
 	_geometry_material = null
 	_ensure_route()
@@ -156,6 +176,7 @@ func _ensure_route() -> void:
 	if not _positions.is_empty(): return
 	_prepare_region()
 	_prepare_turning_bays()
+	_join_map()
 	var count: int = int(total_length / SAMPLE_STEP) + 1
 	var position_value := Vector3(0.0, float(_region.base_y), 0.0)
 	for i in range(count):
@@ -185,6 +206,38 @@ func _ensure_route() -> void:
 		bridge.branch_length = length_m
 	roadside = RoadsideScript.new(self)
 	roadside.build()
+
+func _join_map() -> void:
+	map = RoadMap.of(region_id); land = RegionLand.of(region_id); mouths.clear()
+	for j: Dictionary in map.joins(road_id): mouths.append(j)
+
+## Any road of this region. Road 0 is the main road; 1 to 10 are made on first use.
+func road(id: int) -> MountainWorld:
+	if main_world!=null: return main_world.road(id)
+	if id<=0: return self
+	if not _others.has(id):
+		_ensure_route()
+		var made: MountainWorld = load("res://scripts/side_road.gd").new()
+		made.open(self,id); _others[id] = made
+		made._thinning = _thinning
+	return _others[id]
+
+func network() -> RoadMap:
+	_ensure_route()
+	return map
+
+## The nearest speed breaker or pothole, or {}.
+func hazard_at(s: float) -> Dictionary:
+	return SurfaceProfile.hazard(s,region_id)
+
+func has_start_wall() -> bool: return true
+func has_end_wall() -> bool: return true
+
+## Yards beside the road: [side, first station, last station].
+func yard_spans() -> Array:
+	var out: Array = [[1.0,3,12],[1.0,_positions.size()-1-15,_positions.size()-1-6]]
+	for p: Dictionary in map.place_on(road_id): out.append([float(p.side),int(float(p.s)/SAMPLE_STEP)-4,int(float(p.s)/SAMPLE_STEP)+5])
+	return out
 
 func _base_heading(s: float) -> float:
 	var value: float = 0.0
@@ -247,6 +300,24 @@ func _turning_bay_at(s: float) -> Dictionary:
 
 func _bay_blend(s: float,bay: Dictionary) -> float:
 	return smoothstep(float(bay.start),float(bay.flat_start),s)*(1.0-smoothstep(float(bay.flat_end),float(bay.end),s))
+
+## First and last station of the opening in this road's edge at a mouth.
+func mouth_span(m: Dictionary) -> Vector2i:
+	return Vector2i(floori((float(m.s)-MOUTH_HALF)/SAMPLE_STEP),ceili((float(m.s)+MOUTH_HALF)/SAMPLE_STEP))
+
+func mouth_near(s: float, reach: float) -> Dictionary:
+	for m: Dictionary in mouths:
+		if absf(float(m.s)-s)<reach: return m
+	return {}
+
+## True where the driver may turn off, so steering is free and the road edge is open.
+func in_junction(s: float) -> bool:
+	return not mouth_near(s,26.0).is_empty()
+
+## Solid edges round the junction near s, flat (x,z), whichever of its roads the truck is on.
+func mouth_lines(s: float) -> Array:
+	var m: Dictionary = mouth_near(s,45.0)
+	return [] if m.is_empty() else road(int(m.other)).own_mouth_lines(bool(m.tail))
 
 func turning_bays() -> Array[Dictionary]:
 	_ensure_route()
@@ -362,8 +433,15 @@ func pose(s: float, branch_id: int = 0) -> Dictionary:
 		p.friction = minf(float(_region.friction),0.90)
 	return p
 
+## How far the land beside the road rises (1) or falls away (-1).
 func _hill(s: float, side: float) -> float:
-	return -side*sin((s+445.0)/730.0)*(1.0 if float(_region.roughness)>0.4 else 0.0)
+	if land==null: return 0.0
+	var key := Vector2(snappedf(s,SAMPLE_STEP),side)
+	if not _hills.has(key):
+		if _hills.size()>400: _hills.clear()
+		var at: Vector3 = _point(s,side*24.0)
+		_hills[key] = clampf((land.height(at.x,at.z)-at.y)/9.0,-1.0,1.0)
+	return _hills[key]
 
 ## Limits of the road and its strips for a vehicle centre, before its own width.
 func edge_limits(s: float) -> Vector2:
@@ -374,7 +452,7 @@ func edge_limits(s: float) -> Vector2:
 ## Returns {} when nothing changes, else the same place on the other road.
 func change_road(s: float, lat: float, branch_id: int, margin: float) -> Dictionary:
 	var b: Dictionary = _branch_at(s)
-	if b.is_empty(): return {}
+	if b.is_empty(): return _turn_off(s,lat)
 	var off: float = absf(_branch_offset(s,b))
 	if off<0.4 or off>24.0: return {}
 	var here: Dictionary = pose(s,branch_id)
@@ -394,6 +472,28 @@ func change_road(s: float, lat: float, branch_id: int, margin: float) -> Diction
 	if absf(lat2)>=absf(lat) or absf(lat2)>float(q.width)*0.5: return {}
 	var f0: Vector3 = here.forward; var f1: Vector3 = q.forward
 	return {"branch_id":other,"s":s2,"lateral":lat2,"turn":Vector2(f0.x,f0.z).angle_to(Vector2(f1.x,f1.z))}
+
+## Driving through a mouth: the same place and heading on the road that joins here.
+func _turn_off(s: float, lat: float) -> Dictionary:
+	for m: Dictionary in mouths:
+		if absf(float(m.s)-s)>24.0 or lat*float(m.side)<=_mouth_edge(float(m.s)): continue
+		var other: MountainWorld = road(int(m.other))
+		return _cross(s,lat,other,other.total_length-absf(lat) if m.tail else absf(lat))
+	return {}
+
+func _mouth_edge(s: float) -> float: return _widths[clampi(roundi(s/SAMPLE_STEP),0,_widths.size()-1)]*0.5
+
+func _cross(s: float, lat: float, other: MountainWorld, guess: float) -> Dictionary:
+	var here: Dictionary = pose(s)
+	var at: Vector3 = Vector3(here.position)+Vector3(here.right)*lat
+	var s2: float = guess; var q: Dictionary = {}
+	for k in 4:
+		q = other.pose(s2)
+		s2 += Vector2(at.x-q.position.x,at.z-q.position.z).dot(Vector2(q.forward.x,q.forward.z).normalized())
+	q = other.pose(s2)
+	var r: Vector3 = q.right
+	return {"road":other.road_id,"branch_id":0,"s":s2,"lateral":Vector2(at.x-q.position.x,at.z-q.position.z).dot(Vector2(r.x,r.z).normalized()),
+		"turn":Vector2(here.forward.x,here.forward.z).angle_to(Vector2(q.forward.x,q.forward.z))}
 
 func active_chunk_count() -> int:
 	return _active_chunks.size()
@@ -439,13 +539,104 @@ func _build_next_piece() -> void:
 func _slice_used() -> bool:
 	return Time.get_ticks_usec()-_slice_start >= SLICE_USEC
 
+## Draws the map round a truck on any road: the road it is on as update_stream() does, other
+## roads that come near, and the land between them. One new chunk a call, unless it is close.
+func follow(id: int, s: float, all_now: bool = false) -> void:
+	_ensure_route()
+	var on: MountainWorld = road(id)
+	var at: Vector3 = on._point(clampf(s,0.0,on.total_length),0.0)
+	if not is_instance_valid(view):
+		var lines: Array[PackedVector3Array] = [_positions]
+		for k in range(1,map.roads.size()): lines.append(map.line(k))
+		_ensure_resources()
+		view = LandView.new(); view.name = "Land"; add_child(view); view.setup(region_id,_region,map,lines,_geometry_material)
+		_add_far_mountains()
+	if at.distance_squared_to(_stream_at)>225.0 or all_now:
+		_stream_at = at; _stream_wanted.clear()
+		var gaps: Dictionary = {}
+		var here: int = clampi(int(clampf(s,0.0,on.total_length)/CHUNK_LENGTH),0,on._chunk_count-1)
+		for r in map.roads.size():
+			var line: PackedVector3Array = view.lines[r]; var count: int = ceili(float(line.size()-1)/50.0)
+			for c in count:
+				var gap: float = 1.0e9
+				var along: bool = r==id and c>=here-STREAM_BEHIND+1 and c<=here+STREAM_AHEAD
+				if along: gap = absf(float(c-here))*CHUNK_LENGTH*0.7
+				for i: int in [c*50,c*50+12,c*50+25,c*50+38,mini(c*50+50,line.size()-1)]: gap = minf(gap,at.distance_to(line[mini(i,line.size()-1)])-30.0)
+				if gap<NEAR_ROAD or along: gaps[Vector2i(r,c)] = gap
+		for r in map.roads.size():
+			if r>0 and not _others.has(r): continue
+			var w: MountainWorld = road(r)
+			for c: int in w._active_chunks.keys():
+				if not gaps.has(Vector2i(r,c)) and w._chunk_gap(c,at)>NEAR_ROAD+70.0: w._drop_chunk(c)
+		for key: Vector2i in gaps:
+			if key.x>0 and not _others.has(key.x) or not road(key.x)._active_chunks.has(key.y): _stream_wanted.append(key)
+		_stream_wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return float(gaps[a])<float(gaps[b]))
+	var made: int = 0
+	var pieces: bool = build_in_pieces and not all_now
+	while not _stream_wanted.is_empty() and (all_now or made<1):
+		# In pieces only one chunk is under way at a time, unless the truck is already close to it.
+		var key: Vector2i = _stream_wanted.front()
+		var close: bool = view.lines[key.x][mini(key.y*50+25,view.lines[key.x].size()-1)].distance_to(at)<190.0
+		if pieces and not close and _anything_waiting(): break
+		_stream_wanted.pop_front()
+		road(key.x)._load_chunk(key.y,pieces and not close); made += 1
+	var loaded: Dictionary = {}
+	for r in map.roads.size():
+		if r==0 or _others.has(r):
+			for c: int in road(r)._active_chunks: loaded[Vector2i(r,c)] = true
+	view.follow(at,loaded,all_now)
+
+func _chunk_gap(c: int, at: Vector3) -> float:
+	var gap: float = 1.0e9
+	for i: int in [c*50,c*50+12,c*50+25,c*50+38,c*50+50]: gap = minf(gap,at.distance_to(_positions[mini(i,_positions.size()-1)])-30.0)
+	return gap
+
+func _anything_waiting() -> bool:
+	if not _building.is_empty(): return true
+	for other: MountainWorld in _others.values():
+		if not other._building.is_empty(): return true
+	return false
+
+func _load_chunk(c: int, spread: bool = false) -> void:
+	_ensure_route(); _ensure_resources()
+	if _active_chunks.has(c) or c<0 or c>=_chunk_count: return
+	var chunk: Node3D = _new_chunk(c)
+	_active_chunks[c] = chunk; add_child(chunk)
+	spread = spread and is_inside_tree()
+	if spread: _building[chunk.get_instance_id()] = true; _slice_start = Time.get_ticks_usec()-SLICE_USEC
+	_fill_chunk(c,chunk,spread)
+	if not spread: _apply_chunk_quality(chunk)
+
+func _drop_chunk(c: int) -> void:
+	var old: Node3D = _active_chunks.get(c)
+	if old==null: return
+	_active_chunks.erase(c); _building.erase(old.get_instance_id()); remove_child(old); old.queue_free()
+
+func _add_far_mountains() -> void:
+	# A ring of outer hills past the edge of the map hides where the land ends.
+	if region_id in [2,8]: return
+	var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE+region_id*77
+	var list: Array[Transform3D] = []
+	var c := Vector2(land.x0+land.w*10.0,land.z0+land.h*10.0); var span := Vector2(land.w*10.0,land.h*10.0)
+	var n: int = 34
+	for k in n:
+		var a: float = TAU*(float(k)+rng.randf()*0.6)/float(n)
+		if region_id==6 and cos(a)>0.2: continue
+		var q: Vector2 = c+Vector2(cos(a),sin(a))*1.42*span+Vector2(cos(a),sin(a))*rng.randf_range(60.0,260.0)
+		q = Vector2(clampf(q.x,c.x-span.x-330.0,c.x+span.x+330.0),clampf(q.y,c.y-span.y-330.0,c.y+span.y+330.0))
+		var size := Vector3(rng.randf_range(260,420),rng.randf_range(120,300)*maxf(0.18,float(_region.roughness)),rng.randf_range(260,420))
+		list.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(size),Vector3(q.x,land.height(q.x,q.y)-25.0,q.y)))
+	_add_multimesh(view,"OuterMountains",_peak_mesh,list)
+
 func set_quality(index: int) -> void:
+	for other: MountainWorld in _others.values(): other.set_quality(index)
 	_quality_index = clampi(index,0,3)
 	for chunk in _active_chunks.values():
 		_apply_chunk_quality(chunk)
 
 func set_vegetation_density(index: int) -> void:
 	_density_override = clampi(index,0,2)
+	for other: MountainWorld in _others.values(): other.set_vegetation_density(index)
 	for chunk in _active_chunks.values(): _apply_chunk_quality(chunk)
 
 ## Automatic graphics: 1 fewer small plants, 2 fewer trees and rocks as well. One chunk per frame.
@@ -454,6 +645,7 @@ var _to_thin: Array = []
 func set_thinning(step: int) -> void:
 	if step == _thinning: return
 	_thinning = step
+	for other: MountainWorld in _others.values(): other.set_thinning(step)
 	_to_thin = _active_chunks.values()
 
 func _thin_next() -> void:
@@ -564,7 +756,6 @@ func _ensure_resources() -> void:
 	_post_mesh.size = Vector3(0.11, 0.91, 0.12)
 	_post_mesh.material = _post_material
 	_peak_mesh = _make_peak_mesh()
-	if region_id==0: _horizon_peak_mesh=_make_peak_mesh(Color("8299a5"))
 	_prop_mesh = BoxMesh.new(); _prop_mesh.size=Vector3.ONE; _prop_mesh.material=_building_material
 	_roof_mesh = BoxMesh.new(); _roof_mesh.size=Vector3.ONE; _roof_mesh.material=_roof_material
 	_water_material = _material(Color("#387b8d"))
@@ -582,6 +773,7 @@ func _make_tuft_mesh() -> ArrayMesh:
 	return st.commit()
 
 func set_wetness(wet: float) -> void:
+	for other: MountainWorld in _others.values(): other.set_wetness(wet)
 	if not is_instance_valid(_road_material): return
 	var value:float=clampf(wet,0.0,1.0)
 	_road_material.roughness=lerpf(1.0,0.48,value)
@@ -675,29 +867,22 @@ func _strip_row(station: int, side: float) -> PackedVector2Array:
 	_rows[key] = roadside.row(station,side,_natural_point(p,s,side,3).y-y,_natural_point(p,s,side,5).y-y)
 	return _rows[key]
 
+## Rows of land beside the road, metres beyond the paved edge. The last two run under the land tiles.
+const LAYERS: Array[float] = [0.8,3.2,9.5,20.0,30.0,42.0]
+
 func _natural_point(p: Dictionary, s: float, side: float, distance_index: int) -> Vector3:
-	var width: float = float(p.width)*0.5
-	var layers: Array[float] = [0.8,3.2,9.5,20.0,37.0,100.0]
-	var distances: Array[float] = [0.0,0.5,1.1,1.6,1.8,3.0]
-	var distance: float = layers[distance_index]
-	var uphill: float = -side*sin((s+445.0)/730.0)
-	var roughness: float = float(_region.roughness)
-	var steepness: float = 1.0+0.8*sin(s/318.0+side*2.0)
-	var height_value: float = uphill*distance*steepness*0.68*roughness
-	var noise_value: float = (sin(s/18.6+side*2.5)*distances[distance_index]+sin(s/47.0+side*4.2)*distances[distance_index]*1.5)*roughness
-	if region_id==1: height_value=sin(s/111.0+side*2.0+distance/17.0)*distance*0.16
-	if distance_index==0: height_value=-0.18; noise_value=0.0
-	elif distance_index==1: height_value*=0.52
-	elif distance_index==5: height_value=(-48.0+10.0*sin(s/220.0+side))*roughness-3.0
-	if region_id==6 and side>0.0 and distance_index>1:
-		height_value = -minf(float(Vector3(p.position).y)-5.0,distance*0.8)
-	if _is_bridge(s): height_value=-14.0-distance*0.20; noise_value=0.0
+	var distance: float = LAYERS[distance_index]
+	var at: Vector3 = Vector3(p.position)+Vector3(p.right)*side*(float(p.width)*0.5+distance)
+	var level: float = Vector3(p.position).y
+	if distance_index==0: at.y = level-0.18; return at
+	var y: float = land.height(at.x,at.z)-[0.0,0.0,0.0,0.15,0.7,2.2][distance_index]
+	at.y = lerpf(level-0.18,y+0.10*sin(s/18.6+side*2.5+distance),smoothstep(0.8,13.0,distance))
+	if _is_bridge(s): at.y = level-14.0-distance*0.20
 	# Keep the hillside underneath the alternate road corridor rather than
 	# letting the main terrain cross through its rendered road surface.
 	var branch: Dictionary = _branch_at(s)
-	if not branch.is_empty() and side==float(branch.detour_side) and absf(_branch_offset(s,branch))>7.0:
-		height_value=minf(height_value,-0.45); noise_value=minf(noise_value,0.0)
-	return Vector3(p.position)+Vector3(p.right)*side*(width+distance)+Vector3.UP*(height_value+noise_value)
+	if not branch.is_empty() and side==float(branch.detour_side) and absf(_branch_offset(s,branch))>7.0: at.y = minf(at.y,level-0.45)
+	return at
 
 func _strip_color(strip: Roadside.Strip, layer: int, mid: float) -> Color:
 	# Layers: 0 and 1 the ground a truck drives on, 2 the solid face, 3 and 4 the land behind.
@@ -737,8 +922,7 @@ func _terrain_color(s: float, side: float, layer: int) -> Color:
 		return Color("#b2a65e") if (int(s/35.0)+layer)%3==0 else Color("#76974c")
 	if region_id in [2,8]: return Color(_region.earth).darkened(0.04 if layer==1 else 0.0)
 	if region_id==6 and side>0 and layer>=3: return Color("#818878")
-	var hill: float=-side*sin((s+445.0)/730.0)
-	if absf(hill)>0.65 and layer>1: return Color(_region.rock)
+	if absf(_hill(s,side))>0.65 and layer>1: return Color(_region.rock)
 	return Color(_region.earth)
 
 func _add_bypass_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) -> void:
@@ -769,11 +953,6 @@ func _add_river_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) 
 	_quad(st,_point(s0,a,water_y),_point(s0,b,water_y),_point(s1,a,water_y),_point(s1,b,water_y),Color("#467e94"))
 	_quad(st,_point(s0,a,water_y),_point(s0,a*1.2,-5.0),_point(s1,a,water_y),_point(s1,a*1.2,-5.0),Color(_region.rock))
 	_quad(st,_point(s0,b,water_y),_point(s0,b+side*16.0,-5.0),_point(s1,b,water_y),_point(s1,b+side*16.0,-5.0),Color(_region.rock))
-
-func _add_coast_section(st: SurfaceTool,s0: float,s1: float) -> void:
-	var p0: Dictionary=_main_pose(s0); var p1: Dictionary=_main_pose(s1)
-	var y0: float=5.0-float(Vector3(p0.position).y); var y1: float=5.0-float(Vector3(p1.position).y)
-	_quad(st,_point(s0,37.0,y0),_point(s0,240.0,y0),_point(s1,37.0,y1),_point(s1,240.0,y1),Color("#3e8da4"))
 
 func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color_value: Color) -> void:
 	var safe_color := color_value
@@ -818,10 +997,9 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	var trees: Array[Transform3D] = []
 	var trunks: Array[Transform3D] = []
 	var rocks: Array[Transform3D] = []
-	var peaks: Array[Transform3D] = []
-	var horizon_peaks: Array[Transform3D] = []
 	var structures: Array[Transform3D] = []
 	var roofs: Array[Transform3D] = []
+	var near_batches: Dictionary = {"trees":trees,"trunks":trunks,"rocks":rocks,"structures":structures,"roofs":roofs}
 	var ends: Array[Transform3D] = []
 	var tufts: Array[Transform3D] = []
 	var sections: int = int(round((end - start) / SAMPLE_STEP))
@@ -838,7 +1016,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		var w0: float = float(p0["width"]) * 0.5
 		var w1: float = float(p1["width"]) * 0.5
 		_quad(road_top, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), _road_color(mid))
-		var hazard:Dictionary=SurfaceProfile.hazard(mid,region_id)
+		var hazard:Dictionary=hazard_at(mid)
 		if not hazard.is_empty() and float(hazard.center)>=s0 and float(hazard.center)<s1 and not _is_bridge(float(hazard.center)):
 			var hs:float=float(hazard.center)
 			var half:float=float(hazard.width)*0.5
@@ -860,6 +1038,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 			_offset_range_quad(geometry, s0 + 0.6, s1 - 1.0, -0.07, 0.07, 0.023, Color(0.91, 0.80, 0.40))
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
+			if roadside.is_mouth(i0,side): continue
 			var edge0: float = side * (w0 - 0.13)
 			var edge1: float = side * (w1 - 0.13)
 			_quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
@@ -900,10 +1079,9 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 				if roadside.bypass_edge(i0,side):
 					var id: int=int(branch.id)
 					_add_edge(geometry,posts,s0,s1,side*(float(pose(s0,id).width)*0.5+Roadside.EDGE),side*(float(pose(s1,id).width)*0.5+Roadside.EDGE),side,id)
-		if region_id==6: _add_coast_section(geometry,s0,s1)
 		# Urban lane mouths and crosswalks provide visual context without extra
 		# physics nodes. Main route and true bypasses remain the driveable graph.
-		if region_id in [2,8] and int(s0)%400==0 and branch.is_empty() and turning_bay.is_empty():
+		if road_id==0 and region_id in [2,8] and int(s0)%400==0 and branch.is_empty() and turning_bay.is_empty():
 			for k in range(5):
 				var stripe: float=-w0+0.4+float(k)*w0*0.4
 				_quad(geometry,_point(s0,stripe,0.04),_point(s0,stripe+0.45,0.04),_point(s1,stripe,0.04),_point(s1,stripe+0.45,0.04),Color("#cbcfcb"))
@@ -911,39 +1089,13 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 				var side: float=float(side_value)
 				if roadside.strip_at(i0,side)!=null or roadside.strip_at(i0+1,side)!=null: continue
 				_quad(geometry,_point(s0,side*w0,-0.01),_point(s0,side*(w0+27.0),-0.14),_point(s1+4.0,side*w1,-0.01),_point(s1+4.0,side*(w1+27.0),-0.14),Color(_region.road))
-		# Sparse deterministic scenery instance batches; no individual scene nodes.
-		if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
-			for side_value in [-1.0, 1.0]:
-				var side: float = float(side_value)
-				var layer: int = rng.randi_range(1, 3)
-				var strip_here: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
-				var tpos: Vector3 = _terrain_point(mid, side, layer)
-				if strip_here!=null:
-					if strip_here.yard: continue
-					tpos = _terrain_point(s0,side,3).lerp(_terrain_point(s0,side,4),0.12+0.25*float(layer-1))
-				if not branch.is_empty() and side==float(branch.detour_side): continue
-				if region_id==6 and side>0.0: continue
-				if region_id in [2,8,5] and i%(4 if region_id!=5 else 8)==0:
-					var building_pos: Vector3=_natural_point(_main_pose(mid),mid,side,3)
-					var dims: Vector3=Vector3(rng.randf_range(8,15),rng.randf_range(14,32) if region_id==2 else rng.randf_range(5,10),rng.randf_range(8,19))
-					if region_id==5: dims=Vector3(5.5,3.7,6.5)
-					if region_id==8: dims=Vector3(13.0,5.5,19.0)
-					var angle: float=atan2(-Vector3(p0.forward).x,-Vector3(p0.forward).z)
-					structures.append(Transform3D(Basis(Vector3.UP,angle).scaled(dims),building_pos+Vector3.UP*dims.y*0.48))
-					roofs.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(dims.x*1.08,0.4,dims.z*1.08)),building_pos+Vector3.UP*dims.y))
-					continue
-				if rng.randf() < float(_region.tree_density) and absf(tpos.y - Vector3(p0["position"]).y) < 13.0:
-					var scale_value: float = rng.randf_range(0.75, 1.65)
-					var angle: float = rng.randf_range(0.0, TAU)
-					var tree_basis := Basis(Vector3.UP, angle).scaled(Vector3.ONE * scale_value)
-					trees.append(Transform3D(tree_basis, tpos + Vector3.UP * 2.45 * scale_value))
-					trunks.append(Transform3D(tree_basis, tpos + Vector3.UP * 0.78 * scale_value))
-				else:
-					var rock_scale := Vector3(rng.randf_range(0.55, 1.5), rng.randf_range(0.35, 0.95), rng.randf_range(0.45, 1.7))
-					if region_id in [1,7]: rock_scale*=1.8
-					rocks.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(rock_scale), tpos + Vector3.UP * 0.31))
-	if chunk_index==0: _add_end_yard(geometry,road_top,0.0,-1.0)
-	if chunk_index==_chunk_count-1: _add_end_yard(geometry,road_top,total_length,1.0)
+		_scatter(i,s0,mid,near_batches,rng)
+	if chunk_index==0:
+		if has_start_wall(): _add_end_yard(geometry,road_top,0.0,-1.0)
+		else: _add_mouth(geometry,road_top,posts,false)
+	if chunk_index==_chunk_count-1:
+		if has_end_wall(): _add_end_yard(geometry,road_top,total_length,1.0)
+		else: _add_mouth(geometry,road_top,posts,true)
 	for g: Dictionary in roadside._gores:
 		var gs: float = float(g.station)*SAMPLE_STEP
 		if gs>=start and gs<end: _add_gore(geometry,g,gs)
@@ -970,51 +1122,6 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	if spread and _slice_used():
 		await _slice
 		if not _building.has(ticket): return
-	# Distant low-poly peaks are shared geometry, not heavy terrain meshes.
-	for i in range(0 if region_id in [2,8] else (2 if region_id in [5,6] else 4)):
-		var s: float = rng.randf_range(start, end)
-		var side: float = -1.0 if i % 2 == 0 or region_id==6 else 1.0
-		var distance: float = rng.randf_range(190.0, 310.0)
-		var location: Vector3 = _point(s, side * distance, rng.randf_range(-65.0, -28.0))
-		var sc := Vector3(rng.randf_range(70.0, 120.0), rng.randf_range(55.0, 145.0), rng.randf_range(75.0, 120.0))
-		if region_id in [1,5,6]: sc.y*=0.32
-		elif region_id==3: sc.y*=0.58
-		elif region_id==7: sc.y*=1.15
-		# Avoid drawing across a neighbouring hairpin. Sample the entire route
-		# sparsely (already cached) before placing the decorative peak.
-		var clear: bool = true
-		for j in range(0, _positions.size(), 8):
-			var near: Vector3 = _positions[j]
-			if Vector2(location.x - near.x, location.z - near.z).length_squared() < pow(maxf(sc.x, sc.z) * 1.2 + 20.0, 2.0):
-				clear = false
-				break
-		if clear:
-			for fork: Dictionary in _bridges:
-				for j in range(int(fork.branch_start),int(fork.branch_end)+1,30):
-					var near: Vector3=_branch_position(float(j),fork)
-					if Vector2(location.x-near.x,location.z-near.z).length_squared()<pow(maxf(sc.x,sc.z)*1.2+18.0,2.0): clear=false; break
-				if not clear: break
-		if clear:
-			peaks.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(sc), location))
-	if spread and _slice_used():
-		await _slice
-		if not _building.has(ticket): return
-	if region_id==0:
-		for side in [-1.0,1.0]:
-			var hs:float=(start+end)*0.5
-			var far_loc:Vector3=_point(hs,side*510.0,-72.0)
-			var radius:float=170.0
-			var clear_horizon:bool=true
-			for j in range(0,_positions.size(),20):
-				var near:Vector3=_positions[j]
-				if Vector2(far_loc.x-near.x,far_loc.z-near.z).length_squared()<pow(radius+100.0,2.0):
-					clear_horizon=false;break
-			if clear_horizon:
-				horizon_peaks.append(Transform3D(Basis(Vector3.UP,float(chunk_index)*0.37).scaled(Vector3(radius,210.0,radius)),far_loc))
-		_add_multimesh(chunk,"HorizonRidges",_horizon_peak_mesh,horizon_peaks)
-	if spread and _slice_used():
-		await _slice
-		if not _building.has(ticket): return
 	_add_multimesh(chunk, "GuardPosts", _post_mesh, posts)
 	_add_multimesh(chunk, "Trees", _foliage_mesh, trees)
 	_add_multimesh(chunk, "TreeTrunks", _trunk_mesh, trunks)
@@ -1038,10 +1145,6 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		await _slice
 		if not _building.has(ticket): return
 	_add_strip_things(chunk,int(start/SAMPLE_STEP),int(end/SAMPLE_STEP))
-	if spread and _slice_used():
-		await _slice
-		if not _building.has(ticket): return
-	_add_multimesh(chunk, "MountainSilhouettes", _peak_mesh, peaks)
 	_add_multimesh(chunk,"RegionalStructures",_prop_mesh,structures)
 	_add_multimesh(chunk,"StructureRoofs",_roof_mesh,roofs)
 	for bridge: Dictionary in _bridges:
@@ -1053,10 +1156,16 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	for checkpoint: float in _checkpoints:
 		if checkpoint >= start and checkpoint < end:
 			_add_checkpoint(chunk, checkpoint)
-	if chunk_index == 0:
+	if road_id==0 and chunk_index == 0:
 		_add_depot(chunk, 38.0, false)
-	if chunk_index == _chunk_count - 1:
+	if road_id==0 and chunk_index == _chunk_count - 1:
 		_add_depot(chunk, total_length-55.0, true)
+	for place: Dictionary in map.place_on(road_id):
+		if float(place.s)>=start and float(place.s)<end: _add_place(chunk,place)
+	for m: Dictionary in mouths:
+		for way: float in [-1.0,1.0]:
+			var mark: float = float(m.s)+way*62.0
+			if mark>=start and mark<end: _add_junction_sign(chunk,mark,m,-way)
 	if spread:
 		# These two are the heaviest single pieces, so each gets a frame of its own.
 		await _slice
@@ -1066,6 +1175,50 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		if not _building.has(ticket): return
 		_apply_chunk_quality(chunk)
 		_building.erase(ticket)
+
+func _add_mouth(_st: SurfaceTool, _top: SurfaceTool, _posts: Array[Transform3D], _tail: bool) -> void: pass
+
+func _add_place(_chunk: Node3D, _place: Dictionary) -> void: pass
+
+func _add_junction_sign(_chunk: Node3D, _s: float, _mouth: Dictionary, _way: float) -> void: pass
+
+## Trees, rocks and houses beside one 5 m piece of road.
+func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberGenerator) -> void:
+	var trees: Array[Transform3D] = out.trees; var trunks: Array[Transform3D] = out.trunks; var rocks: Array[Transform3D] = out.rocks
+	var structures: Array[Transform3D] = out.structures; var roofs: Array[Transform3D] = out.roofs
+	var i0: int = roundi(s0/SAMPLE_STEP); var p0: Dictionary = pose(s0)
+	var turning_bay: Dictionary = _turning_bay_at(mid); var branch: Dictionary = _branch_at(mid)
+	# Sparse deterministic scenery instance batches; no individual scene nodes.
+	if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
+		for side_value in [-1.0, 1.0]:
+			var side: float = float(side_value)
+			var layer: int = rng.randi_range(1, 3)
+			var strip_here: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
+			var tpos: Vector3 = _terrain_point(mid, side, layer)
+			if strip_here!=null:
+				if strip_here.yard: continue
+				tpos = _terrain_point(s0,side,3).lerp(_terrain_point(s0,side,4),0.12+0.25*float(layer-1))
+			if not branch.is_empty() and side==float(branch.detour_side): continue
+			if region_id==6 and side>0.0: continue
+			if region_id in [2,8,5] and i%(4 if region_id!=5 else 8)==0:
+				var building_pos: Vector3=_natural_point(_main_pose(mid),mid,side,3)
+				var dims: Vector3=Vector3(rng.randf_range(8,15),rng.randf_range(14,32) if region_id==2 else rng.randf_range(5,10),rng.randf_range(8,19))
+				if region_id==5: dims=Vector3(5.5,3.7,6.5)
+				if region_id==8: dims=Vector3(13.0,5.5,19.0)
+				var angle: float=atan2(-Vector3(p0.forward).x,-Vector3(p0.forward).z)
+				structures.append(Transform3D(Basis(Vector3.UP,angle).scaled(dims),building_pos+Vector3.UP*dims.y*0.48))
+				roofs.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(dims.x*1.08,0.4,dims.z*1.08)),building_pos+Vector3.UP*dims.y))
+				continue
+			if rng.randf() < float(_region.tree_density) and absf(tpos.y - Vector3(p0["position"]).y) < 13.0:
+				var scale_value: float = rng.randf_range(0.75, 1.65)
+				var angle: float = rng.randf_range(0.0, TAU)
+				var tree_basis := Basis(Vector3.UP, angle).scaled(Vector3.ONE * scale_value)
+				trees.append(Transform3D(tree_basis, tpos + Vector3.UP * 2.45 * scale_value))
+				trunks.append(Transform3D(tree_basis, tpos + Vector3.UP * 0.78 * scale_value))
+			else:
+				var rock_scale := Vector3(rng.randf_range(0.55, 1.5), rng.randf_range(0.35, 0.95), rng.randf_range(0.45, 1.7))
+				if region_id in [1,7]: rock_scale*=1.8
+				rocks.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(rock_scale), tpos + Vector3.UP * 0.31))
 
 ## One 5 m piece of road edge. Its road side stands exactly on the solid line of roadside.gd.
 func _add_edge(st: SurfaceTool, posts: Array[Transform3D], s0: float, s1: float, lat0: float, lat1: float, side: float, branch: int) -> void:

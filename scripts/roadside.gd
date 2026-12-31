@@ -65,6 +65,7 @@ var _forks: Dictionary = {} # station -> bridge, where the road to the bypass is
 var _gores: Array[Dictionary] = [] # first divided stations
 var _bridge_of: Dictionary = {} # station -> bridge while a bypass exists
 var _solids: Dictionary = {}
+var _mouth_of: Array[PackedByteArray] = [PackedByteArray(),PackedByteArray()]
 
 func _init(owner_world: Node) -> void:
 	world = owner_world
@@ -85,6 +86,7 @@ func build() -> void:
 		var d: float = TUNNEL_EDGE if world._is_tunnel(float(i)*STEP) else EDGE
 		_reach[0][i] = d; _reach[1][i] = d
 	_build_forks()
+	_build_mouths()
 	_place_strips()
 
 # ---------------------------------------------------------------- bypass forks
@@ -108,13 +110,30 @@ func _build_forks() -> void:
 func is_fork(i: int, side: float) -> bool:
 	return _forks.has(i) and side==float(_forks[i].detour_side)
 
+# ---------------------------------------------------------------- junctions
+
+func _build_mouths() -> void:
+	for k in 2:
+		_mouth_of[k] = PackedByteArray(); _mouth_of[k].resize(_count)
+	for m: Dictionary in world.mouths:
+		var span: Vector2i = world.mouth_span(m)
+		for i in range(span.x,span.y): _mouth_of[side_index(float(m.side))][i] = 1
+	for k in 2:
+		if not world.has_start_wall():
+			for i in world.NECK: _mouth_of[k][i] = 1
+		if not world.has_end_wall():
+			for i in world.NECK+1: _mouth_of[k][_count-1-i] = 1
+
+## True where the interval i to i+1 belongs to a junction: paved, without an edge of its own.
+func is_mouth(i: int, side: float) -> bool:
+	return i>=0 and i<_count and _mouth_of[side_index(side)][i]==1
+
 # ---------------------------------------------------------------- open strips
 
 func _place_strips() -> void:
 	# A yard in front of both depots, then short strips spread along the route.
-	_try_strip(1.0,3,12,YARD_DEPTH,true)
-	_try_strip(1.0,_count-1-15,_count-1-6,YARD_DEPTH,true)
-	var rng := RandomNumberGenerator.new(); rng.seed = 77003+int(world.region_id)*9173
+	for y: Array in world.yard_spans(): _try_strip(float(y[0]),int(y[1]),int(y[2]),YARD_DEPTH,true)
+	var rng := RandomNumberGenerator.new(); rng.seed = 77003+int(world.region_id)*9173+int(world.road_id)*611953
 	var length: float = float(_count-1)*STEP
 	var wanted: float = length*float(style.share)
 	var sofar: float = 0.0
@@ -138,7 +157,7 @@ func _try_strip(side: float, first: int, last: int, width: float, yard: bool) ->
 	var k: int = side_index(side)
 	for i in range(first-2,last+3):
 		if i<1 or i>=_count-1: return false
-		if _strip_of[k][i]>=0: return false
+		if _strip_of[k][i]>=0 or _mouth_of[k][i]==1: return false
 		if yard: continue
 		var s: float = float(i)*STEP
 		if _bridge_of.has(i) or _bridge_of.has(i-8) or _bridge_of.has(i+8): return false
@@ -197,7 +216,7 @@ func has_edge(i: int, side: float) -> bool:
 
 ## True where main road and bypass are still one wide road, so nothing stands between them.
 func is_joined(i: int, side: float) -> bool:
-	return _bridge_of.has(i) and _bridge_of.has(i+1) and (is_fork(i,side) or is_fork(i+1,side))
+	return is_mouth(i,side) or (_bridge_of.has(i) and _bridge_of.has(i+1) and (is_fork(i,side) or is_fork(i+1,side)))
 
 func is_open(i: int, side: float) -> bool:
 	var k: int = side_index(side)
@@ -226,6 +245,7 @@ func limits(s: float) -> Vector2:
 	return out
 
 func _outer(i: int, side: float) -> float:
+	if is_mouth(i,side) or is_mouth(i-1,side): return 60.0
 	if is_fork(i,side):
 		var b: Dictionary = _forks[i]
 		return maxf(_half[i],absf(world._branch_offset(float(i)*STEP,b))+float(world.pose(float(i)*STEP,int(b.id)).width)*0.5)+EDGE
@@ -313,7 +333,7 @@ func solids(i: int) -> Dictionary:
 	if _solids.size()>160: _solids.clear()
 	var lines: Array = []; var posts: Array = []
 	var s0: float = float(i)*STEP; var s1: float = s0+STEP
-	if i==-1 or i==_count-1:
+	if (i==-1 and world.has_start_wall()) or (i==_count-1 and world.has_end_wall()):
 		# A wall across the yard at both ends of the road.
 		var s: float = -END_WALL if i==-1 else float(_count-1)*STEP+END_WALL
 		var half: float = _half[0 if i==-1 else _count-1]+EDGE

@@ -123,7 +123,7 @@ func _ready() -> void:
 	world.name = "MountainWorld"
 	add_child(world)
 	world.build_in_pieces=true
-	world.update_stream(0.0)
+	world.follow(0,0.0,true)
 	_refresh_route_map()
 	traffic = TrafficScript.new()
 	add_child(traffic)
@@ -229,7 +229,7 @@ func _set_region(id: int) -> void:
 	if is_instance_valid(truck) and delivery_phase == "menu":
 		truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
 		truck.reset_at(0.0)
-	world.update_stream(0.0)
+	world.follow(0,0.0,true)
 
 func _build_environment() -> void:
 	var env := Environment.new()
@@ -357,7 +357,7 @@ func _preview_truck(index: int) -> void:
 	truck.reset_at(0.0)
 	truck.damage = float(economy.truck_catalog()[index].get("damage",0.0))
 	truck.wear_state(economy.truck_catalog()[index].get("wear",{}))
-	world.update_stream(0.0)
+	world.follow(0,0.0,true)
 	truck.set_realtime_shadows(sun.shadow_enabled)
 	if menu_page in ["garage","truck_garage"]: _garage_camera()
 	elif menu_page == "home": _home_camera()
@@ -543,7 +543,7 @@ func _begin_drive(phase: String, start: float) -> void:
 	weather.reset(int(world.region_id),int(quick_config.get("weather",0)) if phase=="quick" else WeatherScript.career_weather(int(world.region_id),int(run_rules.get("difficulty",1))))
 	truck.weather_grip=1.0;truck.weather_wind=0.0
 	truck.set_realtime_shadows(sun.shadow_enabled)
-	world.update_stream(start)
+	world.follow(int(truck.road_id),start,true)
 	camera_mode = int(settings_values.get("default_camera",0))
 	camera_yaw=0.0; camera_pitch=0.0
 	headlights = false
@@ -1173,7 +1173,7 @@ func _return_to_menu(page: String = "home") -> void:
 	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
 	truck.reset_at(0.0)
 	traffic.reset(0.0)
-	world.update_stream(0.0)
+	world.follow(0,0.0,true)
 	camera_mode = 0
 	_show_menu(page)
 
@@ -1233,7 +1233,7 @@ func _recover() -> void:
 	cargo_work.clear()
 	if dock.busy(): dock.cancel(); truck.set_cargo(_owned_cargo_kg()); _show_dock_goods(0.0 if delivery_phase == "pickup" else 1.0)
 	truck.fuel = clampf(minf(float(truck.fuel),fuel),0.0,100.0)
-	world.update_stream(truck.distance_m)
+	world.follow(int(truck.road_id),float(truck.distance_m))
 	_update_camera(1.0,true)
 	_notify("Back on the road. The cargo got a little damage.")
 
@@ -1429,7 +1429,7 @@ func _physics_process(delta: float) -> void:
 	if delivery_phase in ["drive","quick"]: elapsed += delta
 	_ask_for_service(delta)
 	active_time += delta
-	world.update_stream(truck.distance_m)
+	world.follow(int(truck.road_id),float(truck.distance_m))
 	if truck.rolled_over and message_timer <= 0.0:
 		_notify("The truck rolled over! Press Recover.", 4.0)
 	if delivery_phase == "drive" and (truck.fuel<=0.0 or truck.damage>=100.0 or truck.cargo_condition<=0.0 and cargo_manifest.original==0):
