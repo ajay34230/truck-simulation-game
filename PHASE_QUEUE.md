@@ -73,6 +73,19 @@ Owner's rules of the same day that bind these groups:
 - More before realism (Ajay, 2026-12-31): the research report's features, ten new routes with their own surroundings in every region, random missions, warehouses inside the regions, pay by weight and distance or time. Built on branch v0.7-routes-and-missions, which owns job creation, pay, fuel and routes. main.gd reads a job only through `_job()`. Group E junctions must work on any route from the route data. Vehicles move over for the horn (E04).
 - No Rust now. G06 records the time to build one 250 m chunk and one physics step on a computer; only a proven slow part may move later.
 
+## O — off the road (owner's request 2026-12-31, branch v0.7-off-road)
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| O01 | DONE | Decide rigid body or wider road solver: docs/OFF_ROAD.md. |
+| O02 | DONE | Drivable strips with height, slope, grip, drag, soft ground and water. |
+| O03 | DONE | Solid edges along 85 to 90 % of all road edges in all ten regions; drawn = solid, measured with rays. |
+| O04 | DONE | Limits per region, no hole from start to end, end walls, bypass forks. |
+| O05 | DONE | Hits by speed, weight and angle; trees and crates fall, rocks stand; parts, cargo and tipping react. |
+| O06 | DONE | Save, load, recover, cars at the edge, assisted steering, Hindi warnings. |
+| O07 | PENDING | Phone test: feel of hits, frame rate, touch gas in soft ground. |
+| O08 | PENDING | Crash and scrape sounds. Overweight and give-way stops at bridges are still a brake plus a message, not a drawn gate. |
+| O09 | BLOCKED | Realistic look of edges, ground and rocks: group I, after START FINAL REALISM PHASE. |
+
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
 |---|---|---|
@@ -253,3 +266,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - D01, D02, D05, D06, D07, D08 DONE: scripts/dock.gd and 45 checks in tests/test_delivery.gd. Plan card before loading (items, weight, bridges too weak), 4 to 14 s of loading item by item, TIE DOWN before leaving, inspection, unloading, one payment. Driving off stops the work and nothing is lost, paid or doubled; a save during the work keeps the finished state only. Perfect, 4 damaged, 5 missing of 14 pay 464, 366, 303 coins on the first job. Boxes stand in for people and forklifts (D03, D04, D09 in realism).
 - G01, G02, G03 DONE: every rule switch acts on a real system and lowers the pay as before; new Lightning flashes and Tie down by itself; warnings on and off, tie-down on and off and saved weather tested in tests/test_delivery.gd (51 checks). No separate switch for heat: it follows Part wear, to keep the settings short.
 - Several stops in one trip DONE (Ajay's fuel, feed and milk trucks, rules only): 26 checks in tests/test_delivery_stops.gd. The trucks, their jobs, the road network, junctions, side roads and the loading and unloading animations (D03, D04, E01 to E03, E08 to E17) moved to branch v0.7-routes-and-missions, before realism. E04 to E07 and E18 stay here and wait for its road network.
+- O01 to O06 DONE (branch v0.7-off-road from ebd1998): 29 of 29 suites, 774 PASS lines, 0 failures. A mechanical-engineer review found 5 faults (open edge at bypass ends, repeat hit after a car touch, digging ignored the pedal, assisted steering on the way back, saving behind the start line); all fixed and covered by tests. No APK was built, as the owner asked.

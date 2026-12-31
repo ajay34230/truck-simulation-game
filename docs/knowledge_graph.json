@@ -690,7 +690,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "3fe813dcad47d9e57f050976584becf54d4cd9325048a3250d2859ce66384dcb",
+      "sha256": "afda35bcff74d5a3cc42b60ae625ca5672a1144b55b6d4a638a5478237d9541e",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -737,6 +737,7 @@
         "_is_bridge",
         "_is_tunnel",
         "_point",
+        "_branch_frame",
         "_terrain_point",
         "_strip_row",
         "_natural_point",
