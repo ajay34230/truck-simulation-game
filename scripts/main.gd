@@ -175,6 +175,7 @@ func _ready() -> void:
 	ui.name = "Interface"
 	add_child(ui)
 	ui.camera_requested.connect(_switch_camera)
+	ui.centre_requested.connect(func(): _notify("Hold the phone as you like. This is the middle now.",2.5))
 	ui.headlights_requested.connect(_toggle_headlights)
 	ui.pause_requested.connect(_toggle_pause)
 	ui.recover_requested.connect(_recover)
@@ -657,7 +658,7 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	menu_page = "driving"
 	front.hide_menu(); settings_ui.hide_settings(); is_settings_open = false
 	ui.visible = true
-	ui.set_drive_mode("D"); brake_hold_time = 0.0
+	ui.set_drive_mode("D"); brake_hold_time = 0.0; ui.tilt.centre()
 	ui.configure_settings(settings_values); ui.show_hud()
 	_update_camera(1.0,true)
 	engine_audio.stream_paused = false
@@ -1425,7 +1426,7 @@ func _resume() -> void:
 	paused = false; is_settings_open = false; menu_page = "driving"
 	front.hide_menu(); settings_ui.hide_settings()
 	ui.visible = true
-	ui.configure_settings(settings_values); ui.show_hud()
+	ui.configure_settings(settings_values); ui.show_hud(); ui.tilt.centre()
 	engine_audio.stream_paused = false
 	_update_dashboard()
 
@@ -1455,10 +1456,21 @@ func _can_turn_round() -> bool:
 	if dock.busy() or not cargo_work.is_empty() or filling >= 0.0 or _dock_block() == "": return false
 	_way_left(); return guide.behind(float(truck.heading_error))
 
+var _turn_wait: float = 0.0 # seconds the truck still waits for a gap to turn in
+
+func _step_turn(delta: float) -> void:
+	if _turn_wait <= 0.0: return
+	_turn_wait -= delta
+	if not _can_turn_round(): _turn_wait = 0.0
+	elif _turn_wait > 0.0: _turn_round()
+
 func _turn_round() -> void:
 	var s: float = float(truck.distance_m); var dir: int = -1 if cos(float(truck.heading_error)) > 0.0 else 1
 	var pose: Dictionary = _road().pose(s); var lane: float = -float(dir)*minf(float(pose.width)*0.25,2.2)
-	if not traffic.room_to_turn(int(truck.road_id),s,dir,lane): _notify("Wait until the road is clear, then turn round."); return
+	if not traffic.room_to_turn(int(truck.road_id),s,dir,lane):
+		if _turn_wait <= 0.0: _notify("The others let you turn. Stay stopped.",3.0)
+		_turn_wait = maxf(_turn_wait,12.0); return
+	_turn_wait = 0.0
 	truck.speed_mps = 0.0; truck.heading_error = 0.0 if dir > 0 else PI
 	truck.lateral_m = lane
 	truck.settle(pose); _update_camera(1.0,true)
@@ -1670,15 +1682,25 @@ func _read_controller() -> void:
 	var look := Vector2(Input.get_joy_axis(id,JOY_AXIS_RIGHT_X),Input.get_joy_axis(id,JOY_AXIS_RIGHT_Y))
 	if look.length() > 0.2: ui.add_camera_drag(look*7.0)
 
+## What the phone feels: the pull of the earth and how fast it is turned. Tests put their own here.
+var tilt_source: Callable = func() -> Array:
+	var pull: Vector3 = Input.get_gravity()
+	return [pull if pull.length() > 1.0 else Input.get_accelerometer(),Input.get_gyroscope()]
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(truck) or paused or delivery_phase == "menu" or delivery_phase == "complete": return
 	_read_controller()
-	if int(settings_values.get("steering_mode",1)) == 2: ui.apply_tilt(Input.get_accelerometer(),delta)
-	var throttle := maxf(maxf(float(ui.throttle),float(ui.pad.gas)),1.0 if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP) else 0.0)
-	var brake := maxf(maxf(float(ui.brake),float(ui.pad.brake)),1.0 if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) else 0.0)
+	if ui.tilting():
+		var felt: Array = tilt_source.call()
+		ui.apply_tilt(felt[0],delta,felt[1])
+	var throttle := maxf(maxf(float(ui.gas_wanted()),float(ui.pad.gas)),1.0 if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP) else 0.0)
+	var brake := maxf(maxf(float(ui.brake_wanted()),float(ui.pad.brake)),1.0 if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) else 0.0)
 	var steer := clampf(float(ui.steering) + float(ui.pad.steer) + (-1.0 if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT) else 0.0) + (1.0 if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT) else 0.0),-1.0,1.0)
 	var hb := bool(ui.handbrake) or bool(ui.pad.handbrake) or Input.is_physical_key_pressed(KEY_SPACE)
 	steer = clampf(steer * float(settings_values.get("steering_sensitivity",1.0)) * (-1.0 if settings_values.get("invert_steering",false) else 1.0),-1.0,1.0)
+	# Leaning back holds a standing truck. Only a thumb on the pedal makes it go back.
+	if ui.tilting() and float(ui.brake) <= 0.0 and float(ui.brake_wanted()) > 0.0 and int(settings_values.get("reverse_mode",0)) == 1 and float(truck.speed_mps) < 0.3:
+		brake = maxf(float(ui.pad.brake),0.0); hb = true
 	throttle = clampf(throttle*float(settings_values.get("accelerator_sensitivity",1.0)),0.0,1.0)
 	brake = clampf(brake*float(settings_values.get("brake_sensitivity",1.0)),0.0,1.0)
 	if int(settings_values.get("reverse_mode",0)) == 0:
@@ -1709,6 +1731,7 @@ func _physics_process(delta: float) -> void:
 	if not bool(run_rules.get("cargo_damage",true)): truck.cargo_condition=100.0
 	_step_dock(delta)
 	_step_pump(delta)
+	_step_turn(delta)
 	if delivery_phase == "complete": return
 	if cargo_manifest.original>0 and not dock.busy():
 		var before_count: int=cargo_manifest.remaining()
@@ -1804,9 +1827,9 @@ func _process(delta: float) -> void:
 		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < 3 and not is_settings_open
 		if not headless: cockpit.update_view(camera_mode==1,truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 		if is_instance_valid(engine_audio):
-			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.throttle) * 0.24,0.7,2.0)
+			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.gas_wanted()) * 0.24,0.7,2.0)
 			var master: float = float(settings_values.get("master_volume",1.0)) if not bool(settings_values.get("mute",false)) else 0.0
-			engine_audio.volume_db = -26.0 + float(ui.throttle)*6.0 + linear_to_db(maxf(0.00001,master*float(settings_values.get("engine_volume",1.0))))
+			engine_audio.volume_db = -26.0 + float(ui.gas_wanted())*6.0 + linear_to_db(maxf(0.00001,master*float(settings_values.get("engine_volume",1.0))))
 	if delivery_phase in ["pickup","drive","quick"] and not paused:
 		autosave_timer += delta
 		if bool(settings_values.get("autosave",true)) and autosave_timer >= float(settings_values.get("autosave_interval",60)): _save_journey(journey_slot,false)

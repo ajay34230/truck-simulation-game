@@ -64,9 +64,9 @@ func _run() -> void:
 	# The same hand movement seen by a sensor whose axes did not follow the flip.
 	check(steer(Vector3(-4,8,-3)) > 0.3,"right side down still steers right after a flip")
 	check(steer(Vector3(4,8,-3)) < -0.3,"left side down still steers left after a flip")
-	var held: bool = main.ui._sensor_flipped
+	var held: bool = main.ui.tilt._flipped
 	main.ui.apply_tilt(Vector3(0.2,0.5,-9.7),0.1); main.ui.apply_tilt(Vector3(0.2,-0.5,-9.7),0.1)
-	check(main.ui._sensor_flipped == held,"a phone lying flat does not flicker between the two")
+	check(main.ui.tilt._flipped == held,"a phone lying flat does not flicker between the two")
 	steer(Vector3(0,-9,-3)); check(absf(main.ui.steering) < 0.05,"level phone drives straight")
 
 	# Graphics in the middle of a trip.

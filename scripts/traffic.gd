@@ -42,6 +42,7 @@ var active_count: int = 0
 var events: Array[Dictionary] = [] # {"kind","fine","text"}: main.gd shows them and takes the coins
 ## Automatic graphics lowers this share. The chosen density and the pay stay as they are.
 var share: float = 1.0
+var turn_asked: Dictionary = {} # the player wants to turn round: road, s, dir, lane, for (seconds)
 var still: Array = [] # things standing on a road: road, s, lane, length, width, wall, dir
 var clock: float = 0.0
 var _full: int = -1
@@ -331,12 +332,15 @@ func _clear(road: int, s: float, direction: int, reach: float, skip: int, truck:
 			if gap>-12.0 and gap<reach and (absf(float(truck.speed_mps))>0.6 or absf(gap)<14.0): return false
 	return true
 
-## Room for the truck to swing into the lane of this direction at s.
+## Room for the truck to swing into the lane of this direction at s. Whoever comes and can still
+## stop does so for a few seconds after the truck asked.
 func room_to_turn(road: int, s: float, direction: int, lane: float) -> bool:
+	if float(turn_asked.get("for",0.0))<=1.0: turn_asked={"road":road,"s":s,"dir":direction,"lane":lane,"for":6.0}
 	for j in range(active_count):
 		if waiting[j]>0.0 or roads[j]!=road or not _overlap(j,lane,2.4,0.0): continue
 		var gap: float=(s-positions[j])*float(directions[j]); var close: float=8.0+lengths[j]*0.5
-		if absf(gap)<close or gap>0.0 and gap<close+speeds[j]*speeds[j]/4.0+speeds[j]: return false
+		if absf(gap)<close or gap>0.0 and gap<close+speeds[j]*speeds[j]/7.0+speeds[j]*0.5: return false
+	turn_asked={}
 	return true
 
 func _overlap(i: int, lane: float, wide: float, spare: float) -> bool:
@@ -354,6 +358,10 @@ func _leader(i: int, truck: Node, truck_here: bool) -> Dictionary:
 		if int(thing.road)!=roads[i]: continue
 		var gap: float=(float(thing.s)-positions[i])*float(directions[i])-(lengths[i]+float(thing.length))*0.5
 		if gap>-0.8 and gap<near and _overlap(i,float(thing.lane),float(thing.width),0.25): near=gap; best={"gap":gap,"speed":0.0,"lane":thing.lane,"length":thing.length,"width":thing.width,"thing":true,"wall":thing.wall}
+	if float(turn_asked.get("for",0.0))>0.0 and int(turn_asked.road)==roads[i] and int(turn_asked.dir)==directions[i] and _overlap(i,float(turn_asked.lane),2.4,0.0):
+		# The first one that can still stop lets the truck turn, the rest wait behind it.
+		var gap: float=(float(turn_asked.s)-positions[i])*float(directions[i])-lengths[i]*0.5-9.0
+		if gap>speeds[i]*speeds[i]/7.0 and gap<near or gap>-0.8 and speeds[i]<0.6: near=minf(near,gap); best={"gap":gap,"speed":0.0,"lane":turn_asked.lane,"length":9.0,"width":2.4,"thing":true,"wall":true}
 	if truck_here:
 		var tr_s: float=float(truck.distance_m)
 		var gap: float=(tr_s-positions[i])*float(directions[i])-(lengths[i]+float(truck.get_vehicle_length()))*0.5
@@ -688,6 +696,7 @@ func step(dt: float, truck: Node, quality: int) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(truck): return
 	var delta: float=clampf(dt,0.0,0.075)
 	clock+=delta
+	if float(turn_asked.get("for",0.0))>0.0: turn_asked.for-=delta
 	var tr_s: float=float(truck.distance_m)
 	var road: int=int(truck.get("road_id") if "road_id" in truck else 0)
 	var way: int=int(truck.travel_direction())

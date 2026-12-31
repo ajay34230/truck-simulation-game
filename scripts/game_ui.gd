@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Lightweight landscape UI layer. All artwork is Godot primitives/theme styles.
 
 signal camera_requested
+signal centre_requested
 signal headlights_requested
 signal pause_requested
 signal recover_requested
@@ -144,6 +145,11 @@ class DriveButton extends Button:
 			if held != value:
 				held = value
 				queue_redraw()
+	var level: float = 0.0: # how far a tilted phone presses this pedal
+		set(value):
+			if absf(level-value) > 0.02 or value == 0.0 and level != 0.0:
+				level = value
+				queue_redraw()
 	var status_on: bool = false:
 		set(value):
 			if status_on != value:
@@ -223,6 +229,9 @@ class DriveButton extends Button:
 				draw_colored_polygon(PackedVector2Array([c+Vector2(-s*0.42,-s*0.15),c+Vector2(-s*0.13,-s*0.15),c+Vector2(s*0.16,-s*0.36),c+Vector2(s*0.16,s*0.36),c+Vector2(-s*0.13,s*0.15),c+Vector2(-s*0.42,s*0.15)]),tint)
 				draw_arc(c+Vector2(s*0.12,0),s*0.30,-PI*0.35,PI*0.35,12,tint,w,true)
 				draw_arc(c+Vector2(s*0.12,0),s*0.46,-PI*0.35,PI*0.35,12,tint,w,true)
+			"centre":
+				draw_arc(c,s*0.12,0,TAU,14,tint,w,true)
+				for way: Vector2 in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]: draw_line(c+way*s*0.24,c+way*s*0.44,tint,w,true)
 			"recover":
 				draw_arc(c,s*0.32,0.10,TAU*0.82,22,tint,w*1.1,true)
 				draw_colored_polygon(PackedVector2Array([c+Vector2(s*0.17,-s*0.41),c+Vector2(s*0.41,-s*0.19),c+Vector2(s*0.13,-s*0.10)]),tint)
@@ -264,6 +273,8 @@ class DriveButton extends Button:
 				var y := r.position.y+r.size.y*(float(i+1)/4.0)
 				draw_line(Vector2(r.position.x+7,y),Vector2(r.end.x-7,y),tread,4.2,true)
 				draw_line(Vector2(r.position.x+7,y+2),Vector2(r.end.x-7,y+2),shine,0.8,true)
+		if level > 0.0: # filled from below, as far as the phone is leaned
+			draw_rect(Rect2(r.position+Vector2(4,4+(r.size.y-8)*(1.0-level)),Vector2(r.size.x-8,(r.size.y-8)*level)),Color(_accent,0.55))
 		var c := r.get_center()
 		draw_circle(c,minf(r.size.x,r.size.y)*0.28,Color("#19231ee5"))
 		_line_icon(c,minf(r.size.x,r.size.y)*0.54,_accent)
@@ -306,18 +317,19 @@ class Gauge extends Control:
 
 	func _draw() -> void:
 		var center := size*0.5
-		var radius := minf(size.x,size.y)*0.5-7.0
+		var radius := minf(size.x,size.y)*0.5-4.0
+		var thick := radius*0.13
 		var full := redline*1.15
 		var red_from := FROM+SWEEP*redline/full
-		draw_arc(center,radius,FROM,FROM+SWEEP,48,Color("#3b474c"),8.0,true)
-		draw_arc(center,radius,red_from,FROM+SWEEP,12,Color("#d8553f"),8.0,true)
+		draw_arc(center,radius,FROM,FROM+SWEEP,48,Color("#3b474c"),thick,true)
+		draw_arc(center,radius,red_from,FROM+SWEEP,12,Color("#d8553f"),thick,true)
 		var now := FROM+SWEEP*clampf(rpm/full,0.0,1.0)
-		draw_arc(center,radius,FROM,now,40,Color("#f2b544") if rpm < redline else Color("#ff7a5c"),8.0,true)
+		draw_arc(center,radius,FROM,now,40,Color("#f2b544") if rpm < redline else Color("#ff7a5c"),thick,true)
 		for mark: int in range(0,int(full/500.0)+1):
 			var way := Vector2.from_angle(FROM+SWEEP*float(mark)*500.0/full)
-			draw_line(center+way*(radius-7.0),center+way*(radius-(13.0 if mark%2==0 else 10.0)),Color("#b3c0c2"),1.5,true)
+			draw_line(center+way*radius*0.87,center+way*radius*(0.76 if mark%2==0 else 0.81),Color("#b3c0c2"),1.5,true)
 		var tip := Vector2.from_angle(now)
-		draw_line(center+tip*(radius-15.0),center+tip*(radius+4.0),Color("#f1f5f2"),3.0,true)
+		draw_line(center+tip*radius*0.72,center+tip*(radius+2.0),Color("#f1f5f2"),2.4,true)
 
 # The navigation strip uses a real route-progress value. Actual route points
 # can be added later without changing the HUD data contract.
@@ -510,6 +522,7 @@ func configure_settings(options: Dictionary) -> void:
 	control_size_index = clampi(int(options.get("button_size",1)),0,2)
 	control_opacity_index = clampi(int(options.get("button_opacity",2)),0,2)
 	_wheel_mode = int(options.get("steering_mode",0)) >= 1
+	tilt.setup(options)
 	font_scale = float([0.9,1.0,1.13][clampi(int(options.get("text_size",1)),0,2)])
 
 func hide_hud() -> void:
@@ -793,7 +806,7 @@ func _meter(parent: Node, key: String, caption: String, color: Color) -> void:
 	bar.max_value = 100.0
 	bar.value = 100.0
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(65, 9)
+	bar.custom_minimum_size = Vector2(60, 7)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_theme_stylebox_override("fill", _style(color, Color(0,0,0,0), 4, 0, 0))
@@ -878,7 +891,7 @@ func _build_hud() -> void:
 
 	var nav := _panel(_screen)
 	nav.add_theme_stylebox_override("panel",glass)
-	_place(nav,0.5,0,0.5,0,-230,10,230,12)
+	_place(nav,0.5,0,0.5,0,-306,10,56,12)
 	_hud["nav_panel"] = nav
 	_ui_blockers.append(nav)
 	var nav_v := _box(nav,true,2)
@@ -905,21 +918,20 @@ func _build_hud() -> void:
 	_tap_button(top,"View","camera","camera",64,func(): camera_requested.emit())
 	_tap_button(top,"Pause","pause","pause",64,func(): pause_requested.emit())
 
-	# Bottom centre: the gauge, with the action button above it when it can be used.
+	# Beside the task: a small gauge. The lower middle stays free for the truck and the road.
 	var dash := _panel(_screen)
-	dash.add_theme_stylebox_override("panel",glass)
-	_place(dash,0.5,1,0.5,1,-146,-146,146,-10)
+	dash.add_theme_stylebox_override("panel",_style(Color("#000000") if contrast else Color("#141d22d9"),Color("#f1f5f2") if contrast else Color("#53636a"),12,2 if contrast else 1,5))
+	_place(dash,0.5,0,0.5,0,64,10,314,90)
 	_hud["dash_panel"] = dash
 	_ui_blockers.append(dash)
-	var dash_row := _box(dash,false,10)
+	var dash_row := _box(dash,false,8)
 	var gauge := Gauge.new()
-	gauge.custom_minimum_size = Vector2(120,118)
+	gauge.custom_minimum_size = Vector2(76,70)
 	dash_row.add_child(gauge)
 	_hud["gauge"] = gauge
-	var speed := _label("0",32,INK)
-	var speed_unit := _label("km/h",12,MUTED)
-	var rpm := _label("0 RPM",12,MUTED)
-	for item: Array in [[speed,-0.36,0.06],[speed_unit,0.02,0.2],[rpm,0.32,0.5]]:
+	var speed := _label("0",24,INK)
+	var speed_unit := _label("km/h",10,MUTED)
+	for item: Array in [[speed,-0.34,0.14],[speed_unit,0.14,0.36]]:
 		var node: Label = item[0]
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -928,29 +940,31 @@ func _build_hud() -> void:
 	speed.add_theme_font_override("font",Kit.new().bold())
 	_hud["speed"] = speed
 	_hud["speed_unit"] = speed_unit
-	_hud["rpm"] = rpm
-	var bars := _box(dash_row,true,3)
+	var bars := _box(dash_row,true,0)
 	_expand(bars)
 	bars.alignment = BoxContainer.ALIGNMENT_CENTER
 	var gear_row := _box(bars,false,6)
-	gear_row.add_child(_label("Gear",13,MUTED))
-	var gear := _label("N",24,ACCENT)
+	gear_row.add_child(_label("Gear",11,MUTED))
+	var gear := _label("N",16,ACCENT)
 	gear.add_theme_font_override("font",Kit.new().bold())
-	_expand(gear)
-	gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gear_row.add_child(gear)
 	_hud["gear"] = gear
+	var rpm := _label("0 RPM",11,MUTED)
+	_expand(rpm)
+	rpm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gear_row.add_child(rpm)
+	_hud["rpm"] = rpm
 	_meter(bars,"fuel","Fuel",ACCENT)
 	_meter(bars,"cargo_condition","Cargo",Color("#86cf9c"))
 	_meter(bars,"damage","Truck",Color("#9dc2d6"))
 	var action := _drive_button("COLLECT / DELIVER","action",Vector2(292,64),func(): action_requested.emit())
 	_screen.add_child(action)
-	_place(action,0.5,1,0.5,1,-146,-220,146,-156)
+	_place(action,0.5,1,0.5,1,-146,-76,146,-12)
 	_tap_controls["action"] = action
 	_ui_blockers.append(action)
 	_hud["action"] = action
 
-	# Two small columns between the gauge and the thumbs.
+	# Two small columns between the middle and the thumbs.
 	var stop_column := _box(_screen,true,10)
 	var signal_column := _box(_screen,true,10)
 	for item: Array in [[stop_column,left_handed],[signal_column,not left_handed]]:
@@ -960,6 +974,15 @@ func _build_hud() -> void:
 		else: _place(item[0],0.5,1,0.5,1,-220,-150,-156,-12)
 	_tap_button(stop_column,"Recover","recover","recover",64,func(): recover_requested.emit())
 	_hold_button(stop_column,"Handbrake","handbrake",Vector2(64,64))
+	_tap_controls.erase("centre")
+	if tilting():
+		# Sets the way the phone is held now as straight ahead, no gas, no brake.
+		var middle := _box(_screen,true,0)
+		middle.modulate.a = maxf(alpha,0.6)
+		_ui_blockers.append(middle)
+		if left_handed: _place(middle,0.5,1,0.5,1,156,-224,220,-160)
+		else: _place(middle,0.5,1,0.5,1,-220,-224,-156,-160)
+		_tap_button(middle,"Centre","centre","centre",64,func(): tilt.centre(); centre_requested.emit())
 	var light := _tap_button(signal_column,"Lights","lights","lights",64,func(): headlights_requested.emit())
 	_hud["light_button"] = light
 	_tap_button(signal_column,"Horn","horn","horn",64,func(): horn_requested.emit())
@@ -1101,7 +1124,7 @@ func consume_camera_drag() -> Vector2:
 func add_camera_drag(amount: Vector2) -> void:
 	_camera_drag += amount
 
-var _sensor_flipped: bool = false
+var tilt := TiltDrive.new()
 
 func _reset_holds() -> void:
 	_mouse_holds.clear()
@@ -1155,36 +1178,30 @@ func _free_look_area(point: Vector2) -> bool:
 			return false
 	return true
 
-## Turning a phone from one sideways position to the other does not always reach
-## the engine's sensor code, so the readings can arrive upside down. "Down" must
-## point to the bottom of the picture: when it clearly points up, turn both axes.
-## Between the two marks the last answer stays, so a phone lying flat is steady.
-func _upright(gravity: Vector3) -> Vector3:
-	var down: float = -gravity.y/gravity.length()
-	var was: bool = _sensor_flipped
-	if down < -0.35: _sensor_flipped = true
-	elif down > 0.35: _sensor_flipped = false
-	if was != _sensor_flipped: screen_turned()
-	return Vector3(-gravity.x,-gravity.y,gravity.z) if _sensor_flipped else gravity
-
 ## The picture turned under the player's thumbs: let go of every control.
 func screen_turned() -> void:
 	_reset_holds()
 	steering = 0.0
 
-## Steering from tilting the phone. Right side down steers right. The wheel on
-## the screen shows the result, and a finger on it takes over. Returns false
-## when the device has no sensor, so the wheel keeps working by hand.
-func apply_tilt(gravity: Vector3, delta: float) -> bool:
-	if gravity.length() < 1.0: return false
-	gravity = _upright(gravity)
-	if not input_enabled or _wheel_mouse or _touch_holds.values().has("wheel"): return true
-	var angle: float = asin(clampf(gravity.x/gravity.length(),-1.0,1.0))
-	var usable: float = signf(angle)*maxf(0.0,absf(angle)-deg_to_rad(2.0))
-	var goal: float = clampf(usable/deg_to_rad(30.0)*float(settings_options.get("tilt_sensitivity",1.0)),-1.0,1.0)
-	steering = lerpf(steering,goal,1.0-exp(-12.0*delta))
+## Tilting the phone: right side down steers right, forward is gas, towards the driver is the
+## brake. The wheel and the pedals on the screen show the result, and a finger on one of them
+## counts more. Returns false when the device has no sensor, so everything keeps working by hand.
+func apply_tilt(pull: Vector3, delta: float, spin: Vector3 = Vector3.ZERO) -> bool:
+	if not input_enabled: tilt.let_go(); return pull.length() >= 1.0
+	if not tilt.step(pull,spin,delta): return false
+	if tilt.turned_over: screen_turned()
+	for key: String in ["throttle","brake"]:
+		if _hold_controls.has(key) and is_instance_valid(_hold_controls[key]): _hold_controls[key].level = tilt.gas if key == "throttle" else tilt.brake
+	if _wheel_mouse or _touch_holds.values().has("wheel"): return true
+	steering = tilt.steer
 	if is_instance_valid(_wheel): _wheel.turn = steering
 	return true
+
+func tilting() -> bool: return int(settings_options.get("steering_mode",1)) == 2
+
+## What the thumbs or the tilted phone ask for. A thumb on either pedal switches the tilt off.
+func gas_wanted() -> float: return throttle if throttle > 0.0 or brake > 0.0 or not tilting() else tilt.gas
+func brake_wanted() -> float: return brake if throttle > 0.0 or brake > 0.0 or not tilting() else tilt.brake
 
 ## Stick, triggers and held buttons of a connected controller.
 func apply_pad(steer: float, gas: float, stop: float, hold: bool) -> void:

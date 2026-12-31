@@ -182,7 +182,8 @@ func _run() -> void:
 	check(main.unhandled_actions.is_empty(),"no action falls through: "+str(main.unhandled_actions))
 
 	# Every setting has a control, and the control changes the saved value.
-	main._settings_request("apply",{"values":main.settings.default_values()})
+	# The tilt settings show only while tilting is chosen, so it is.
+	main._settings_request("apply",{"values":main.settings.default_values().merged({"steering_mode":2},true)})
 	home(); press("Settings")
 	var found: Dictionary = {}
 	var dead: Array = []
@@ -194,7 +195,7 @@ func _run() -> void:
 			stack.append_array(node.get_children())
 			if node.has_meta("setting"): found[node.get_meta("setting")] = node
 		for key: String in found.keys():
-			if not is_instance_valid(found[key]) or key == "language": continue
+			if not is_instance_valid(found[key]) or key in ["language","steering_mode"]: continue
 			var control: Control = found[key]
 			var spec: Dictionary = main.settings.get_spec(key)
 			var before: Variant = main.settings.values[key]
@@ -214,6 +215,8 @@ func _run() -> void:
 				if node.has_meta("setting") and found.get(node.get_meta("setting"),node) != null: found[node.get_meta("setting")] = node
 	var hidden: Array = main.settings.values.keys().filter(func(k): return not found.has(k))
 	check(hidden.is_empty(),"all %d settings are on a page; hidden: %s" % [main.settings.values.size(),hidden])
+	press("Controls"); main.settings_ui._changed("steering_mode",1); await process_frame; await process_frame
+	check(int(main.settings.values.steering_mode)==1 and main.settings_ui._content.find_children("*","",true,false).all(func(n: Node) -> bool: return not str(n.get_meta("setting","")).begins_with("tilt_")),"with the wheel chosen the tilt settings are away")
 	check(dead.is_empty(),"every setting control saves its value; dead: "+str(dead))
 	main._settings_request("apply",{"values":main.settings.default_values()})
 

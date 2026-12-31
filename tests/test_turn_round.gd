@@ -32,8 +32,16 @@ func _run() -> void:
 	main._action()
 	check(signf(cos(t.heading_error))==dir and t.lateral_m*dir<0.0 and absf(t.lateral_m)<3.0 and t.distance_m==s,"with one waiting behind it the truck turns and stands the right way in its own lane (%.1f, %.1f m)"%[t.heading_error,t.lateral_m])
 	check(t.damage==damage and t.cargo_condition==cargo and t.fuel==fuel and main.economy.coins==coins,"and it costs nothing")
-	tr.active_count = 0
 	check(not main._can_turn_round(),"once is enough")
+	# A long row of cars comes along the lane the truck wants: they stop for it after one press.
+	t.heading_error = PI if dir>0.0 else 0.0; t.lateral_m = dir*1.5; t.settle(t._pose(s)); tr.active_count = 10; tr._full = 10; tr.share = 3.0
+	for i in 10: tr._dress(i,"car_sedan"); tr.roads[i] = 0; tr.directions[i] = int(dir); tr.positions[i] = s-dir*(16.0+27.0*i); tr.waiting[i] = 0.0; tr.cruise[i] = 12.0; tr.speeds[i] = 12.0; tr.lanes[i] = tr._lane_at(tr.positions[i],int(dir),i); tr.turning[i] = {}; tr.passing[i] = false; tr.give_way[i] = 0.0; tr._blend[i] = 1.0; tr.asked[i] = -1.0
+	main._action(); var turned: float = -1.0
+	for n in 450:
+		main._physics_process(1.0/30.0)
+		if turned<0.0 and signf(cos(t.heading_error))==dir: turned = n/30.0
+	check(turned>0.0 and turned<12.0 and t.damage==damage,"in a row of traffic the others let it turn after %.1f s, damage %.1f"%[turned,t.damage-damage])
+	tr.active_count = 0; tr._full = 0; t.reset_at(s); t.speed_mps = 0.0
 	# Recover points the truck along the way too.
 	t.heading_error = PI if dir>0.0 else 0.0; t.settle(t._pose(s)); main._recover()
 	check(signf(cos(t.heading_error))==dir,"Recover puts the truck back facing the next stop")

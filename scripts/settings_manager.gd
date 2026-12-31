@@ -44,7 +44,7 @@ func pad_action_for(code: int, current: Dictionary) -> String:
 
 ## Shown first on each settings page. The rest waits under "Advanced".
 const COMMON := [
-	"steering_mode","reverse_mode","steering_sensitivity","left_handed","steering_assist",
+	"steering_mode","tilt_pedals","tilt_sensitivity","tilt_pedal_sensitivity","tilt_smooth","tilt_still","reverse_mode","steering_sensitivity","left_handed","steering_assist",
 	"preset","auto_optimize","battery_saver","brightness","fps_limit",
 	"master_volume","music_source","music_volume","mute",
 	"driving_style","difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
@@ -72,13 +72,17 @@ func _build_schema() -> void:
 		]},
 		{"id":"controls","title":"Controls","description":"Steering, pedals and buttons.","note":"","options":[
 			_choice("steering_mode","Steering","How you turn the truck.",1,_choices(["Buttons","Steering wheel","Tilt phone"])),
+			_bool("tilt_pedals","Gas and brake by tilting","Lean the phone forward to go, towards you to brake. The pedals work too.",true),
+			_slider("tilt_sensitivity","Tilt strength: steering","Higher needs less tilting.",1.0,0.5,2.0,0.05,"percent"),
+			_slider("tilt_pedal_sensitivity","Tilt strength: gas and brake","Higher needs less leaning.",1.0,0.5,2.0,0.05,"percent"),
+			_slider("tilt_smooth","Tilt smoothness","Higher is calmer, lower is quicker.",0.4,0.0,1.0,0.05,"percent"),
+			_slider("tilt_still","Still zone","How far the phone can move before anything happens.",2.5,1.0,8.0,0.5,"°"),
 			_choice("reverse_mode","Going back","D / N / R buttons, or hold the brake pedal.",0,_choices(["D / N / R","Hold brake"])),
 			_slider("steering_sensitivity","Steering strength","Higher turns faster.",1.0,0.5,1.5,0.05,"percent"),
 			_bool("left_handed","Left-handed layout","Pedals on the left, steering on the right.",false),
 			_bool("steering_assist","Auto-steer","The truck follows the road by itself. Hard jobs pay less with it.",false),
 			_slider("brake_sensitivity","Brake strength","How hard the brake pedal works.",1.0,0.5,1.5,0.05,"percent"),
 			_slider("accelerator_sensitivity","Gas strength","How hard the gas pedal works.",1.0,0.5,1.5,0.05,"percent"),
-			_slider("tilt_sensitivity","Tilt strength","Higher needs less tilting.",1.0,0.5,2.0,0.05,"percent"),
 			_bool("invert_steering","Reverse left and right","Swaps the steering direction.",false),
 			_choice("button_size","Button size","Size of the driving controls.",1,_choices(["Small","Normal","Large"])),
 			_choice("button_opacity","Button visibility","How solid the driving controls look.",1,_choices(["45%","70%","100%"])),

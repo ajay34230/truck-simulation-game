@@ -28,6 +28,8 @@ anti_aliasing/quality/msaa_3d=0
 
 [input_devices]
 sensors/enable_accelerometer=true
+sensors/enable_gravity=true
+sensors/enable_gyroscope=true
 
 [physics]
 common/physics_ticks_per_second=30
