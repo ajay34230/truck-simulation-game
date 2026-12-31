@@ -2,6 +2,36 @@
 
 **No number here comes from a phone.** Target: 30 pictures a second on a phone with 4 GB. All values were measured on a build computer with 4 cores.
 
+## Realism phase: the plain game before it (P01.3) and the limits (P01.4), 2026-12-31
+
+`tools/look_check.gd`: six fixed places and one 3 minute drive (2.9 km) from the cabin per region, no traffic, clear, midday. Run twice, the pictures are the same to the last dot. "Drive" includes the driving screen, which alone costs about 150 draw calls.
+
+| Region | Draw calls in the drive, middle / most | Thousand triangles, middle / most | Picture memory, MB | All video memory, MB |
+|---|---|---|---|---|
+| 0 Himalaya | 273 / 334 | 54 / 70 | 39 | 54 |
+| 1 Desert | 267 / 322 | 51 / 71 | 44 | 61 |
+| 2 City | 256 / 336 | 44 / 89 | 47 | 65 |
+| 3 Forest | 290 / 336 | 73 / 154 | 39 | 55 |
+| 4 Snow | 281 / 361 | 56 / 87 | 41 | 58 |
+| 5 Villages | 260 / 348 | 45 / 119 | 47 | 65 |
+| 6 Coast | 259 / 318 | 49 / 77 | 42 | 58 |
+| 7 Canyon | 271 / 327 | 53 / 71 | 41 | 58 |
+| 8 Industry | 268 / 334 | 46 / 72 | 39 | 52 |
+| 9 Tropical | 264 / 321 | 57 / 78 | 39 | 53 |
+
+Level Low, 1280 x 640. One game step 0.36 ms in the middle, 5 ms at 99 %, 89 ms at most (a new road piece; four regions were measured side by side, so times are on the high side). A region opens in 0.4 to 0.9 s. Program memory 126 to 135 MB. Six places without the driving screen: Ultra Lite 67 to 95 draw calls, Low 97 to 118, High 115 to 135; at most 38, 47 and 66 thousand triangles. Frame time is not listed: this computer draws without a graphics card.
+
+**Limits for every later step** (driving, with the driving screen, traffic at the level's own number). These are our own choice for a phone with 4 GB, held against the table above; the phone numbers of P01.6 correct them.
+
+| Level | Draw calls | Thousand triangles | Picture memory | All video memory | Whole program |
+|---|---|---|---|---|---|
+| Ultra Lite | 300 | 90 | 90 MB | 130 MB | 450 MB |
+| Low | 380 | 180 | 140 MB | 190 MB | 550 MB |
+| Medium | 450 | 280 | 200 MB | 270 MB | 700 MB |
+| High | 550 | 420 | 280 MB | 370 MB | 900 MB |
+
+Of that, the cabin may take 25 draw calls, 25 thousand triangles and 30 MB, the player's truck with trailer 30, 45 thousand and 25 MB, one sky 12 MB.
+
 ## v0.7 before realism, 2026-12-31
 
 | What | Measured | Tool |
