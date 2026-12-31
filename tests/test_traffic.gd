@@ -18,7 +18,7 @@ func _open(region:int)->void:
 	t=Truck.new();root.add_child(t);t.setup(w,0,{},300.0)
 	c=Traffic.new();root.add_child(c);c.setup(w)
 func _run()->void:
-	_fleet();_rules();_flow();_bridge();_passing();_horn();_lights()
+	_fleet();_rules();_flow();_bridge();_meet();_passing();_horn();_lights()
 	print("traffic failures=%d"%failures);quit(1 if failures else 0)
 func _fleet()->void:
 	var f:=Fleet.new();var bad:=[];var most:=0
@@ -29,23 +29,36 @@ func _fleet()->void:
 		n.free()
 	check(bad.is_empty(),"%d kinds stand on the road, have wheels and their real length %s"%[Fleet.TYPES.size(),str(bad)])
 	check(most<4500,"no heavy model (%d triangles at most)"%most)
-	# Colours: other paint, same shape, one material, and no twins on the road.
-	var one:={};var same_shape:=true;var changed:=0
-	for kind:String in Fleet.PAINT:
-		var first:Node3D=f.build(kind,0);var a:Array=first.get_node("Far").mesh.surface_get_arrays(0)
-		for k in range(1,Fleet.colours(kind)):
-			var n:Node3D=f.build(kind,k);var b:Array=n.get_node("Far").mesh.surface_get_arrays(0);var m:Material=n.get_node("Far").mesh.surface_get_material(0)
-			same_shape=same_shape and a[Mesh.ARRAY_VERTEX]==b[Mesh.ARRAY_VERTEX]
-			if m!=first.get_node("Far").mesh.surface_get_material(0) or a[Mesh.ARRAY_COLOR]!=b[Mesh.ARRAY_COLOR]: changed+=1
-			else: print("   not repainted: ",kind," ",k)
-			if not kind.begins_with("mini"): one[m]=true
+	# Colours: only the body paint, set per vehicle, so all colours share one shape and one material.
+	var shapes:={};var looks:={};var materials:={};var sets:=0
+	for kind:String in Fleet.TYPES:
+		for k in Fleet.colours(kind):
+			var n:Node3D=f.build(kind,k);var far:MeshInstance3D=n.get_node("Far");sets+=1
+			shapes[far.mesh]=true;materials[far.material_override]=true
+			looks["%s %s %s"%[kind,far.get_instance_shader_parameter("paint_1"),far.get_instance_shader_parameter("paint_2")]]=true
+			var body:MeshInstance3D=n.find_child("body",true,false)
+			if body.get_instance_shader_parameter("paint_1")!=far.get_instance_shader_parameter("paint_1"): bad.append(kind)
 			n.free()
-		first.free()
-	var sets:=0
-	for kind:String in Fleet.PAINT: sets+=Fleet.colours(kind)-1
-	check(same_shape and changed==sets,"%d repainted versions, all really different"%changed)
-	check(one.size()==1,"one shared material for all of them (%d)"%one.size())
-	check(Fleet.colours("taxi")==1 and Fleet.colours("garbage_truck")==1,"taxis and the garbage truck keep their colour")
+	check(looks.size()==sets and sets>150,"%d colour versions, all different"%sets)
+	check(shapes.size()==Fleet.TYPES.size(),"one shape per kind for every colour (%d)"%shapes.size())
+	check(materials.size()<=3 and bad.is_empty(),"at most three materials for all of them (%d)"%materials.size())
+	var marks:=true
+	for kind:String in Fleet.TYPES:
+		var n:Node3D=f.build(kind);var arrays:Array=n.get_node("Far").mesh.surface_get_arrays(0)
+		if arrays[Mesh.ARRAY_COLOR]!=null and Fleet.colours(kind)>1:
+			var body:=0;var kept:=0
+			for col:Color in arrays[Mesh.ARRAY_COLOR]:
+				if col.a>0.95: kept+=1
+				else: body+=1
+			if body==0 or kept==0: marks=false;print("   no paint area: ",kind)
+		n.free()
+	check(marks,"glass, tyres and lamps are never painted, also far away")
+	# A painting from Ajay: one more material, shared by the vehicles that carry it.
+	var sheet:=ImageTexture.create_from_image(Image.create(8,8,true,Image.FORMAT_RGBA8));f.paintings["city_bus"]=[sheet]
+	var carried:={}
+	for i in 30:
+		var n:Node3D=f.build("city_bus",i);carried[(n.get_node("Far").material_override as ShaderMaterial).get_shader_parameter("painting")]=true;n.free()
+	check(carried.has(sheet) and carried.size()==2,"some buses carry a painting, others only paint")
 	var seen:={}
 	for i in 400: seen[Fleet.pick("city",i/400.0)]=seen.get(Fleet.pick("city",i/400.0),0)+1
 	check(seen.has("auto") and seen.has("city_bus") and seen.auto>=seen.city_bus,"auto-rickshaws and buses in the city")
@@ -62,6 +75,8 @@ func _rules()->void:
 	var both:=0
 	for i in 2800: if TrafficRules.light(i*0.01,0.0,false)!="red" and TrafficRules.light(i*0.01,0.0,true)!="red":both+=1
 	check(both==0,"the two roads never have green together")
+## Far away or behind the truck, where a vehicle may be used again.
+func _unseen(at:Vector3)->bool:return at.distance_to(t.position)>170.0 or (at-t.position).dot(-t.global_basis.z)<-60.0
 func _sim(seconds:float,kmh:float)->Dictionary:
 	# The truck drives along in its own lane. Watches every vehicle.
 	var out:={"popped":0,"crash":0,"jump":0.0,"off":0,"turned":0,"still":0.0,"most":0,"twins":0,"usec":0}
@@ -77,7 +92,7 @@ func _sim(seconds:float,kmh:float)->Dictionary:
 		for i in c.active_count:
 			var car:Node3D=c.actors[i];if not car.visible: was.erase(car);continue
 			shown+=1
-			if was.has(car) and car.position.distance_to(was[car])>60.0: was.erase(car) # used again somewhere else
+			if was.has(car) and car.position.distance_to(was[car])>20.0 and _unseen(car.position) and _unseen(was[car]): was.erase(car) # used again out of sight
 			if was.has(car): out.jump=maxf(out.jump,car.position.distance_to(was[car])-c.speeds[i]*DT)
 			elif n>3 and (car.position-t.position).dot(-t.global_basis.z)>0.0 and car.position.distance_to(t.position)<300.0 and c._blend[i]>=1.0: out.popped+=1
 			was[car]=car.position
@@ -93,8 +108,11 @@ func _sim(seconds:float,kmh:float)->Dictionary:
 	out.usec=out.usec/int(seconds/DT)
 	return out
 func _flow()->void:
+	var turned:=0
+	_open(0);c._rng.seed=39*77+1;t.reset_at(500.0);c.density=3;c.reset(500.0);var pass_over:=_sim(100.0,30.0)
+	check(pass_over.crash==0,"overtaking is finished when it is too late to go back (%d)"%pass_over.crash)
 	for seed in [3,4,5]:
-		_open(2);c._rng.seed=seed;t.reset_at(500.0);c.density=3;c.reset(500.0);var more:=_sim(100.0,34.0)
+		_open(2);c._rng.seed=seed;t.reset_at(500.0);c.density=3;c.reset(500.0);var more:=_sim(100.0,34.0);turned+=more.turned
 		check(more.crash==0 and more.twins==0 and more.jump<0.45 and more.popped==0 and more.still<60.0,"city again, other vehicles %d: %s"%[seed,str(more)])
 	_open(2);t.reset_at(500.0);c.density=3;c.reset(500.0);var city:=_sim(150.0,30.0);print("   city ",city)
 	check(c._full==12 and city.most>=7,"busy in the city (%d in sight)"%city.most)
@@ -102,7 +120,7 @@ func _flow()->void:
 	check(city.twins==0,"never the same vehicle in the same colour twice (%d)"%city.twins)
 	check(city.crash==0,"city vehicles never drive into each other (%d)"%city.crash)
 	check(city.jump<0.45,"no vehicle jumps, corners included (%.2f m)"%city.jump)
-	check(city.turned>0,"some turn off or join at junctions (%d)"%city.turned)
+	turned+=city.turned;check(turned>0,"some turn off or join at junctions (%d)"%turned)
 	check(city.still<45.0,"nobody waits for ever (%.0f s)"%city.still)
 	_open(0);t.reset_at(500.0);c.density=3;c.reset(500.0);var open:=_sim(120.0,45.0);print("   mountain ",open)
 	check(c._full==4 and open.most<=4,"light traffic elsewhere (%d in sight)"%open.most)
@@ -127,6 +145,37 @@ func _bridge()->void:
 	check(met==0,"nobody meets on the narrow bridge")
 	check(through>0.0 and order<6,"the other side gets its turn (after %.0f s, %d of 6 had gone)"%[through,order])
 	check(last,"and then the rest goes on")
+## The truck waits in front of a narrow bridge while each kind of vehicle comes over it, then drives on.
+func _meet()->void:
+	var stuck:=[]
+	_open(0);var b:Dictionary={}
+	for x:Dictionary in w.bridges(): if bool(x.get("single_lane",true)) and b.is_empty(): b=x
+	for model in 3:
+		t.setup(w,model,{},300.0);t.steering_assist=true
+		if t.get_gross_mass_kg()>float(b.get("max_mass_kg",1.0e9)): continue # takes the other way
+		for kind:String in Fleet.TYPES:
+			if Fleet.TYPES[kind].mass>float(b.get("max_mass_kg",1.0e9)): continue
+			t.reset_at(float(b.start)-45.0);_alone([{"kind":kind,"dir":-1,"s":float(b.end)-4.0,"v":Fleet.TYPES[kind].speed}]);c.lanes[0]=0.0;t.damage=0.0
+			var done:=false
+			for n in 2400:
+				if t.distance_m<float(b.start)-12.0: t.lateral_m=minf(t.lateral_m,-0.95) # the player keeps left
+				t.step(DT,1.0,0.0,0.0,false);c.step(DT,t,1)
+				if t.distance_m>float(b.end)+3.0: done=true;break
+			if not done or t.damage>0.1: stuck.append([model,kind,snappedf(t.distance_m-float(b.start),0.1),snappedf(c.positions[0]-float(b.start),0.1),t.damage])
+	check(stuck.is_empty(),"every vehicle gets past the waiting truck at a narrow bridge %s"%str(stuck))
+	stuck=[]
+	for kind:String in Fleet.TYPES:
+		if Fleet.TYPES[kind].mass>float(b.get("max_mass_kg",1.0e9)): continue
+		for other:String in ["city_bus","mini_truck_orange","car_sedan"]:
+			if Fleet.TYPES[other].mass>float(b.get("max_mass_kg",1.0e9)): continue
+			t.reset_at(float(b.start)-250.0);t.speed_mps=0.0
+			_alone([{"kind":kind,"dir":-1,"s":float(b.end)-4.0,"v":Fleet.TYPES[kind].speed},{"kind":other,"dir":1,"s":float(b.start)-60.0,"v":Fleet.TYPES[other].speed}]);c.lanes[0]=0.0
+			var over:=false
+			for n in 2400:
+				c.step(DT,t,1)
+				if c.positions[1]>float(b.end)+3.0: over=true;break
+			if not over: stuck.append([kind,other,snappedf(c.positions[0]-float(b.start),0.1),snappedf(c.positions[1]-float(b.start),0.1)])
+	check(stuck.is_empty(),"and past each other %s"%str(stuck))
 func _passing()->void:
 	var straight:=-1.0
 	_open(1);t.reset_at(100.0)
@@ -166,6 +215,12 @@ func _lights()->void:
 	for n in 420: c.step(DT,t,1);c.asked[0]=s
 	check(c.positions[0]>s+20.0,"and goes on at green")
 	check(c._signals.size()==3,"three signal posts stand at a city junction")
+	var lit:=[]
+	for post:Node3D in c._signals:
+		var on:=post.find_children("lit_*","Node3D",true,false).filter(func(l:Node):return l.visible)
+		lit.append(str(on[0].name) if on.size()==1 else "%d lamps"%on.size())
+	check(lit[0]==lit[1] and lit[0].begins_with("lit_") and lit[2].begins_with("lit_") and not (lit[0]=="lit_green" and lit[2]=="lit_green"),"one lamp is lit on each post, never green for both roads %s"%str(lit))
+	check(c._signals.all(func(post:Node3D)->bool:return post.find_child("Model",true,false)!=null),"the posts are the downloaded models")
 	for light in ["red","green"]:
 		_alone([]);t.reset_at(line-12.0);t.speed_mps=9.0;c.events.clear();c.rules.reset();_until(light,s)
 		for n in 60: t.distance_m+=0.3;c.step(DT,t,1)

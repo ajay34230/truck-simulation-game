@@ -11,6 +11,7 @@ func _shot(name: String) -> void:
 	root.get_texture().get_image().save_png("%s/%s.png" % [folder,name]); print("SHOT ",name)
 func _place(s: float, v: float) -> void:
 	main.truck.reset_at(s); main.truck.speed_mps = v; main.world.update_stream(s); main.traffic.reset(s)
+	for i in 30: main.truck.speed_mps = v; main.truck.step(1.0/30.0,0.4,0.0,0.0,false)
 	for i in 3: main.traffic.step(0.03,main.truck,main.quality)
 	main._update_camera(1.0,true)
 func _run() -> void:

@@ -51,6 +51,9 @@ var _most_kg: float = 1.0e9
 var _rng := RandomNumberGenerator.new()
 var _bridge_wait: Dictionary = {}
 var _bridge_hold: Dictionary = {}
+const SIGNAL_ARM: PackedScene=preload("res://assets/roadside/traffic_light_arm.glb")
+const SIGNAL_POST: PackedScene=preload("res://assets/roadside/traffic_light.glb")
+const BRIDGE_ROOM: float = 22.0 # m kept free in front of a narrow bridge, so that whoever comes over can move into its lane
 var _signals: Array[Node3D] = []
 var _signal_at: Vector2 = Vector2(-1,-1)
 var _was_s: float = 0.0
@@ -170,23 +173,25 @@ func _put(i: int, road: int, candidate: float) -> void:
 	roads[i]=road
 	var length: float=_length(road)
 	var s: float=clampf(candidate,0.0,length)
-	var b: Dictionary=_bridge(s,road)
-	if _inside_bridge(s,b,12.0):
-		s=clampf(float(b.end)+16.0 if directions[i]<0 else float(b.start)-16.0,0.0,length)
-	positions[i]=s
-	lanes[i]=_lane_at(s,directions[i],i)
+	positions[i]=_off_bridge(s,road,directions[i])
+	lanes[i]=_lane_at(positions[i],directions[i],i)
 	lane_rates[i]=0.0
 	cruise[i]=float(Fleet.TYPES[kinds[i]].speed)*_rng.randf_range(0.92,1.08)*(0.78 if _area=="city" else 1.0)
 	speeds[i]=cruise[i]
 	cooldown[i]=0.0; give_way[i]=0.0; passing[i]=false; turning[i]={}; asked[i]=-1.0; waiting[i]=0.0; _blend[i]=1.0
 	actors[i].visible=false
 
+## Nobody starts on a narrow bridge, but in front of it.
+func _off_bridge(s: float, road: int, dir: int) -> float:
+	var b: Dictionary=_bridge(s,road)
+	return clampf(float(b.end)+16.0 if dir<0 else float(b.start)-16.0,0.0,_length(road)) if _inside_bridge(s,b,12.0) else s
+
 func _hide(i: int, seconds: float) -> void:
 	actors[i].visible=false; waiting[i]=seconds; speeds[i]=0.0
 
 ## A place out of sight on the truck's road: most vehicles come the other way or stand far
 ## ahead, some come up from behind.
-func _bring(i: int, road: int, tr_s: float, way: int) -> void:
+func _bring(i: int, road: int, tr_s: float, way: int, truck: Node) -> void:
 	var toward: bool=i%2==0
 	directions[i]=-way if toward else way
 	var behind: bool=not toward and i%4==1
@@ -195,9 +200,19 @@ func _bring(i: int, road: int, tr_s: float, way: int) -> void:
 	if at<25.0 or at>length-25.0: _hide(i,1.0+_rng.randf()*2.0); return
 	# The road may bend back: 435 m along it can be close by.
 	if not behind and Vector3(_road(road).pose(at).position).distance_to(Vector3(_road(road).pose(tr_s).position))<330.0: _hide(i,0.7); return
+	at=_off_bridge(at,road,directions[i])
+	if behind and not _far_or_behind(Vector3(_road(road).pose(at).position)-Vector3(truck.global_position),truck): _hide(i,0.7); return
 	for j in range(active_count):
 		if j!=i and waiting[j]<=0.0 and roads[j]==road and directions[j]==directions[i] and absf(positions[j]-at)<28.0: _hide(i,0.8); return
 	_put(i,road,at)
+
+## Far away or behind the truck. On a hairpin a vehicle that has gone by can still be in view.
+func _unseen(car: Node3D, truck: Node) -> bool:
+	var to: Vector3=car.global_position-Vector3(truck.global_position)
+	return not car.visible or _far_or_behind(to,truck)
+
+func _far_or_behind(to: Vector3, truck: Node) -> bool:
+	return to.length()>190.0 or to.dot(-truck.global_basis.z)<-70.0
 
 func _out_of_sight(i: int, truck: Node, road: int, tr_s: float) -> bool:
 	if waiting[i]>0.0 or not actors[i].visible: return cooldown[i]<=0.0
@@ -205,7 +220,7 @@ func _out_of_sight(i: int, truck: Node, road: int, tr_s: float) -> bool:
 		if bool(thing.wall) and int(thing.road)==roads[i] and speeds[i]<0.5 and actors[i].global_position.distance_to(truck.global_position)>220.0: return true
 	if cooldown[i]>0.0: return false
 	if roads[i]!=road: return actors[i].global_position.distance_to(truck.global_position)>170.0
-	return (positions[i]-tr_s)*float(int(truck.travel_direction()))<-90.0
+	return (positions[i]-tr_s)*float(int(truck.travel_direction()))<-90.0 and _unseen(actors[i],truck)
 
 ## A chosen density counts at once at the start. Later vehicles go only when nobody can see
 ## them, and come only from out of sight.
@@ -259,7 +274,10 @@ func _collect_bridge_locks(truck: Node, count: int, truck_on_branch: bool, dt: f
 		var queue: Dictionary={1:false,-1:false}
 		for i in range(count):
 			if waiting[i]>0.0 or roads[i]!=0: continue
-			if _inside_bridge(positions[i],b,9.0) and owner==0: owner=directions[i]; crossing=true
+			# A wide vehicle keeps the bridge until it has moved over into its lane.
+			var past: float=(positions[i]-z) if directions[i]>0 else (a-positions[i])
+			var over: bool=past>0.0 and past<BRIDGE_ROOM+lengths[i] and absf(lanes[i]-_lane_at(positions[i],directions[i],i))>0.25
+			if (over or _inside_bridge(positions[i],b,9.0)) and owner==0: owner=directions[i]; crossing=true
 			var gap: float=(a-positions[i]) if directions[i]>0 else (positions[i]-z)
 			if gap>9.0 and gap<40.0: queue[directions[i]]=true
 		var player_waits: bool=truck_here and not truck_on_branch and float(truck.get_gross_mass_kg())<=float(b.max_mass_kg)+0.1
@@ -367,7 +385,9 @@ func _step_passing(i: int, lead: Dictionary, truck: Node, truck_here: bool) -> v
 	for j in range(active_count):
 		if j==i or waiting[j]>0.0 or roads[j]!=roads[i] or directions[j]!=directions[i]: continue
 		var gap: float=(positions[j]-positions[i])*float(directions[i]); var bodies: float=(lengths[i]+lengths[j])*0.5
-		if gap>-bodies-6.0 and gap<bodies+1.0: alongside=true
+		# Too close to brake and go back behind it: then overtaking is finished, not given up.
+		var closing: float=maxf(0.0,speeds[i]-speeds[j])
+		if gap>-bodies-6.0 and gap<bodies+1.0+closing*0.6+closing*closing/7.0: alongside=true
 		elif gap>0.0 and gap<bodies+24.0: ahead=true
 	if truck_here and int(truck.travel_direction())==directions[i]:
 		var gap: float=(float(truck.distance_m)-positions[i])*float(directions[i]); var bodies: float=(lengths[i]+float(truck.get_vehicle_length()))*0.5
@@ -455,9 +475,9 @@ func _actor_target(i: int, truck: Node, truck_road: int, truck_on_branch: bool) 
 			target.speed=minf(float(target.speed),sqrt(allowed*allowed+2.0*2.0*remain))
 			# Blend toward a shared centerline before reaching the deck.
 			target.lane=float(target.lane)*clampf(gap_to_entry/13.0,0.0,1.0) if not crossing else 0.0
-			var closing: bool=int(_bridge_hold.get(int(b.id),0))==dir and speeds[i]*speeds[i]/7.0>gap_to_entry-14.0 # too late to stop
+			var closing: bool=int(_bridge_hold.get(int(b.id),0))==dir and speeds[i]*speeds[i]/7.0>gap_to_entry-BRIDGE_ROOM-lengths[i]*0.5 # too late to stop
 			if not crossing and gap_to_entry>=0.0 and bool(b.get("single_lane",true)) and not _may_enter(int(b.id),dir) and not (closing and int(bridge_locks.get(int(b.id),0))==dir):
-				target.stop=a-14.0 if dir>0 else z+14.0
+				target.stop=a-BRIDGE_ROOM-lengths[i]*0.5 if dir>0 else z+BRIDGE_ROOM+lengths[i]*0.5
 				target.lane=_lane_at(s,dir,i)
 	else:
 		var hold: float=_junction_stop(i,truck,target)
@@ -515,10 +535,10 @@ func _player_constraint(truck: Node, road: int, on_branch: bool) -> void:
 			var a: float=float(b.start)
 			var free: bool=_may_enter(int(b.id),direction)
 			if tr_s<a and not free and direction>0:
-				hard_stop=a-float(truck.get_vehicle_length())*0.5-13.0
+				hard_stop=a-float(truck.get_vehicle_length())*0.5-BRIDGE_ROOM
 				limit=_speed_to_stop(hard_stop-tr_s,2.3)
 			elif tr_s>float(b.end) and not free and direction<0:
-				hard_stop=float(b.end)+float(truck.get_vehicle_length())*0.5+13.0
+				hard_stop=float(b.end)+float(truck.get_vehicle_length())*0.5+BRIDGE_ROOM
 				limit=_speed_to_stop(tr_s-hard_stop,2.3)
 			if hard_stop>=0.0:
 				upcoming_bridge_status="Yield • oncoming traffic crossing the bridge"
@@ -664,14 +684,14 @@ func step(dt: float, truck: Node, quality: int) -> void:
 		if i>=active_count: car.visible=false; continue
 		if waiting[i]>0.0:
 			waiting[i]-=delta
-			if waiting[i]<=0.0: _bring(i,road,tr_s,way)
+			if waiting[i]<=0.0: _bring(i,road,tr_s,way,truck)
 			if waiting[i]>0.0: car.visible=false; continue
 		# Reused only where nobody looks.
 		if roads[i]!=road:
-			if car.global_position.distance_to(truck.global_position)>190.0: _bring(i,road,tr_s,way)
+			if car.global_position.distance_to(truck.global_position)>190.0: _bring(i,road,tr_s,way,truck)
 		else:
 			var rel: float=(positions[i]-tr_s)*float(way)
-			if directions[i]!=way and rel<-110.0 or rel<-280.0 or rel>VISIBLE+380.0: _bring(i,road,tr_s,way)
+			if (directions[i]!=way and rel<-110.0 or rel<-280.0 or rel>VISIBLE+380.0) and _unseen(car,truck): _bring(i,road,tr_s,way,truck)
 		if waiting[i]>0.0: car.visible=false; continue
 		cooldown[i]=maxf(0.0,cooldown[i]-delta); give_way[i]=maxf(0.0,give_way[i]-delta)
 		var target: Dictionary=_actor_target(i,truck,road,on_branch)
@@ -738,7 +758,7 @@ func _show_signals(truck: Node, road: int, tr_s: float) -> void:
 		for post: Node3D in _signals: post.visible=false
 		return
 	if _signals.is_empty():
-		for k in 3: _signals.append(_make_post())
+		for k in 3: _signals.append(_make_post(k<2))
 	var key:=Vector2(float(best.road),float(best.s))
 	if key!=_signal_at:
 		_signal_at=key
@@ -753,19 +773,33 @@ func _show_signals(truck: Node, road: int, tr_s: float) -> void:
 	for k in 3:
 		_signals[k].visible=true
 		var lamp: String=TrafficRules.light(clock,float(best.s),k==2)
-		for n in 3: (_signals[k].get_child(n+2) as MeshInstance3D).visible=["red","amber","green"][n]==lamp
+		for colour: String in ["red","amber","green"]: (_signals[k].get_node("lit_"+colour) as Node3D).visible=colour==lamp
 
-func _make_post() -> Node3D:
+## Free models: an arm over the road for the main road, a small post for the side road.
+func _make_post(arm: bool) -> Node3D:
 	var post:=Node3D.new(); post.name="Signal"; add_child(post)
-	var dark:=StandardMaterial3D.new(); dark.albedo_color=Color("#2a3033")
-	for part: Array in [[Vector3(0.14,3.6,0.14),Vector3(0,1.8,0)],[Vector3(0.46,1.25,0.30),Vector3(0,3.9,0)]]:
-		var m:=MeshInstance3D.new(); var box:=BoxMesh.new(); box.size=part[0]; m.mesh=box; m.position=part[1]; m.material_override=dark
-		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; post.add_child(m)
-	for lamp: Array in [[Color("#ff3b2e"),4.28],[Color("#ffb52e"),3.90],[Color("#3fe07a"),3.52]]:
-		var m:=MeshInstance3D.new(); var ball:=SphereMesh.new(); ball.radius=0.15; ball.height=0.30; ball.radial_segments=10; ball.rings=5; m.mesh=ball
-		var glow:=StandardMaterial3D.new(); glow.albedo_color=lamp[0]; glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.material_override=glow; m.position=Vector3(0,lamp[1],0.14); m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; post.add_child(m)
+	var model: Node3D=(SIGNAL_ARM if arm else SIGNAL_POST).instantiate(); model.name="Model"; post.add_child(model)
+	if arm: model.scale=Vector3(-1,1,1) # we keep left, so the arm reaches to the right
+	for m: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		m.mesh=_dark_lamps(m.mesh); m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The heads: middle of the amber lamp, distance between lamps, size.
+	var heads: Array=[[Vector3(0,2.60,0.47),0.36,0.15],[Vector3(3.0,4.40,0.47),0.36,0.15]] if arm else [[Vector3(0,3.20,0.15),0.27,0.10]]
+	for lamp: Array in [["red",Color("#ff3b2e"),1.0],["amber",Color("#ffb52e"),0.0],["green",Color("#3fe07a"),-1.0]]:
+		var lit:=Node3D.new(); lit.name="lit_"+str(lamp[0]); lit.visible=false; post.add_child(lit)
+		var glow:=StandardMaterial3D.new(); glow.albedo_color=lamp[1]; glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		for head: Array in heads:
+			var m:=MeshInstance3D.new(); var ball:=SphereMesh.new(); ball.radius=head[2]; ball.height=float(head[2])*0.8; ball.radial_segments=10; ball.rings=4; m.mesh=ball
+			m.material_override=glow; m.rotation.x=PI*0.5; m.position=Vector3(head[0])+Vector3(0,float(lamp[2])*float(head[1]),0); m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lit.add_child(m)
 	# The line to stop at, painted across our half of the road.
 	var line:=MeshInstance3D.new(); var stripe:=BoxMesh.new(); stripe.size=Vector3(3.4,0.02,0.40); line.mesh=stripe; line.position=Vector3(2.9,0.045,0)
 	var white:=StandardMaterial3D.new(); white.albedo_color=Color("#e8e6dc"); line.material_override=white; line.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; post.add_child(line)
 	return post
+
+## The lamps of the models always shine; here they are dark glass, and only the lit one glows.
+func _dark_lamps(mesh: Mesh) -> Mesh:
+	var arrays: Array=mesh.surface_get_arrays(0); var list: PackedColorArray=arrays[Mesh.ARRAY_COLOR]
+	for n in list.size():
+		if list[n].s>0.5 and list[n].v>0.4: list[n]=Color(list[n].r*0.3,list[n].g*0.3,list[n].b*0.3)
+	arrays[Mesh.ARRAY_COLOR]=list
+	var made:=ArrayMesh.new(); made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays); made.surface_set_material(0,mesh.surface_get_material(0))
+	return made

@@ -1,0 +1,50 @@
+class_name VehiclePaint
+extends RefCounted
+## Colours and PNG paintings for the vehicle models. Vehicles that share a painting share one material,
+## and the two colours are set per vehicle, so many different ones stay cheap to draw.
+const SHADER: Shader = preload("vehicle_paint.gdshader")
+const CAR: Array[String] = ["#f1f1ee", "#c9ccd0", "#6f757c", "#25282c", "#a3201f", "#1f4f8f", "#7a2530", "#c9b48a", "#2f6b4f", "#d9822b"]
+const TRUCK: Array[String] = ["#d9582b", "#e2a72e", "#1f5fa8", "#2f7d4a", "#b3262a", "#f0ede4", "#5b3a86", "#1b8a8f"]
+const BOX: Array[String] = ["#f0ede4", "#e8c766", "#b9c4cc", "#8fb8d8", "#c96a4a", "#7fa88a"]
+const BUS: Array[String] = ["#f1f1ee", "#c43a2f", "#2f7d4a", "#e2a72e", "#2a6fb5", "#d8d2bf"]
+const FARM: Array[String] = ["#2b5fa3", "#b3262a", "#2f7d4a", "#d9582b", "#e2b13a"]
+## [colours for area 1, colours for area 2]. Ambulances, police cars and fire trucks are left out on purpose.
+const PALETTE: Dictionary = {
+	"box_truck_small": [TRUCK, BOX], "garbage_truck": [["#f1f1ee", "#e2a72e", "#d9582b"], ["#54b448", "#2f7d4a", "#e2a72e", "#6f757c"]],
+	"water_tanker_small": [TRUCK, ["#1884cc", "#2f7d4a", "#f0ede4"]], "milk_tanker_small": [TRUCK, ["#f2f4f2", "#e6ebee"]], "fuel_tanker_small": [TRUCK, ["#d9dde0", "#f0ede4", "#e2a72e"]],
+	"tanker_semi_truck": [TRUCK, ["#c9ccd0", "#f0ede4"]], "cattle_truck": [TRUCK, []],
+	"cane_road_train": [TRUCK, ["#78843c", "#a3201f", "#1f5fa8"]], "grain_road_train": [TRUCK, ["#9ca8a8", "#d8b060", "#8fa8c0"]], "tow_truck": [TRUCK, []], "timber_forwarder": [["#d9582b", "#e2a72e", "#2f7d4a"], []],
+	"mini_truck_yellow": [TRUCK, TRUCK], "mini_truck_orange": [TRUCK, []], "mini_truck_blue": [TRUCK, []],
+	"city_bus": [BUS, ["#2f7d4a", "#c43a2f", "#2a6fb5", "#e2a72e"]], "bus_long": [BUS, []], "school_bus": [["#e4b43c"], []], "motorhome": [BUS, []], "small_box_trailer": [BOX, []],
+	"tractor_grain_cart": [FARM, FARM], "tractor_feed_mixer": [FARM, FARM], "tractor_round_baler": [FARM, []], "tractor_cane_trailer": [FARM, ["#78843c", "#a3201f", "#d9582b", "#2b5fa3"]], "combine_harvester": [["#d8d4c4", "#2f7d4a", "#e2b13a"], ["#b3262a"]],
+	"taxi": [["#e8b63a", "#f1f1ee", "#25282c"], []], "motorbike": [CAR, []], "pickup_yellow": [[], []], "bicycle": [CAR, []], "cargo_bicycle": [CAR, []], "ice_cream_van": [["#fc4890", "#7fc8d8", "#f1d98a"], []]
+}
+static var _materials: Dictionary = {}
+
+## Random but steady colours: the same roll gives the same vehicle.
+static func random_colours(kind: String, roll: int) -> Array[Color]:
+	var lists: Array = PALETTE.get(kind, [CAR, []])
+	var out: Array[Color] = []
+	for i: int in 2:
+		var list: Array = lists[i]
+		out.append(Color(0, 0, 0, 0) if list.is_empty() else Color(str(list[absi(hash([kind, roll, i])) % list.size()])))
+	return out
+
+## Paints every part under node. A colour with alpha 0 keeps the model's own. painting may be null.
+static func apply(node: Node, paint_1: Color, paint_2: Color = Color(0, 0, 0, 0), painting: Texture2D = null) -> void:
+	for n: Node in node.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = n
+		m.material_override = _material(m.mesh, painting)
+		m.set_instance_shader_parameter("paint_1", paint_1)
+		m.set_instance_shader_parameter("paint_2", paint_2)
+
+static func _material(mesh: Mesh, painting: Texture2D) -> ShaderMaterial:
+	var own := mesh.surface_get_material(0) as BaseMaterial3D
+	var picture: Texture2D = own.albedo_texture if own else null
+	var key: Array = [picture, painting]
+	if not _materials.has(key):
+		var mat := ShaderMaterial.new(); mat.shader = SHADER
+		mat.set_shader_parameter("has_picture", picture != null); mat.set_shader_parameter("model_picture", picture)
+		mat.set_shader_parameter("has_painting", painting != null); mat.set_shader_parameter("painting", painting)
+		_materials[key] = mat
+	return _materials[key]
