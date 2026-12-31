@@ -1,5 +1,7 @@
 # Varieties, 31 December 2026
 
+**State:** light phone versions of 114 models are ready (`../approved/LIGHT_MODELS.md`). Trees, bushes and rocks, 129 to 146, are next.
+
 Ajay, 31 Dec, 15:58 his time: "add varieties for now". **Approved: all 132, by Ajay, 31 December 2026, 16:14 his time ("All 132"). Nothing here is in the game or on GitHub yet.** Pictures: `shortlist/v1` to `v7` (the numbers go on after the 38 of ASSET_SHORTLIST.md).
 
 - All are CC0: free in a paid game, no name needed. No sign-in, so we download them ourselves.

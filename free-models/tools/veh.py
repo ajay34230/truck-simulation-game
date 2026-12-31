@@ -10,33 +10,50 @@ def paint(B,us,pt,k,res):
     q=(c[ok]*12).astype(int); u,n=np.unique(q,axis=0,return_counts=True); s=n*(1+2.0*np.ptp(u,1)/12); b=c[ok][(q==u[s.argmax()]).all(1)].mean(0)
     h=lambda v:v/(v.sum(-1,keepdims=True)+1e-3); d=np.linalg.norm(h(c)-h(b),axis=1)*2.2+np.maximum(0,np.abs(y-b.mean())-.12)*.9; a=np.clip((.34-d)/.12,0,1); M=np.zeros((res,res),'u1'); M[m]=(a*255); M=fill(M[...,None],tri)[...,0]
     Image.fromarray(M).resize((512,512),Image.LANCZOS).save(OUT+k.replace('-','_')+'_paint.png'); print('  paint',k,b.round(2),'share',round(float((a>.5).mean()),2))
+BADGE={'pakistani-decorated-truck':(.25,1.03,1.33,.6,36,(22,20,17))}
+def unbadge(B,p,u,base,x,y0,y1,dz,thr,col):
+    '''covers the maker's badge on the grille with the plain grille colour'''
+    B=np.array(B); V=(p[0]-base)*TURN; tri,w=raster(np.asarray(u,'f8').reshape(-1,3,2),B.shape[0]); q=np.argwhere(tri>=0); T=tri[q[:,0],q[:,1]]; X=np.einsum('ni,nij->nj',w[q[:,0],q[:,1]],V[p[1][T]]); c=B[q[:,0],q[:,1]].mean(1); ok=(np.abs(X[:,0])<x)&(X[:,1]>y0)&(X[:,1]<y1)&(X[:,2]<V[:,2].min()+dz)&(c>thr); q=q[ok]
+    for a in(-1,0,1):
+        for b in(-1,0,1): B[np.clip(q[:,0]+a,0,len(B)-1),np.clip(q[:,1]+b,0,len(B)-1)]=col
+    print('  badge covered',len(q)); return Image.fromarray(B.astype('u1'))
 OUT='/root/w/lv/'; os.makedirs(OUT,exist_ok=True)
 FIX=json.load(open('/root/w/wfix.json')) if os.path.exists('/root/w/wfix.json') else {}
 def run(k):
-    t0=time.time(); L,Wd,H,nt,res,*two=V_[k]; P,N,U,I,T=load(f'dv/{k}/{k}.glb'); e=np.ptp(P,0); g=P[:,1].min(); S=np.array([Wd/e[0],H/e[1],L/e[2]])
+    t0=time.time(); L,Wd,H,nt,res,*two=V_[k]; P,N,U,I,T=load(f'dv/{k}/{k}.glb')
+    if k in('white-box-truck','semi-box-trailer'): P=P*[-1,1,-1]; N=N*[-1,1,-1]
+    e=np.ptp(P,0); g=P[:,1].min(); S=np.array([Wd/e[0],H/e[1],L/e[2]])
     fd=[q for q in find(P,I,two=bool(two))[0] if q[3]>=.86]
-    if k in FIX: ws=[(z,g+r,r) for z,r in FIX[k]]
+    if k in FIX: ws=[(z,g+y,r) for z,y,r in FIX[k]]
     else: r=float(np.median([q[2] for q in fd])) if fd else 0; ws=[(float(q[0]),g+r,r) for q in fd]
     F=I.reshape(-1,3); X=P[F]; lab=np.zeros(len(F),int); xo=np.abs(P[:,0]).max(); names=['body']; info=[]
     ws.sort(reverse=True)
     for i,(z,y,r) in enumerate(ws):
-        d=np.hypot(X[...,2]-z,X[...,1]-y).max(1); near=d<=r*1.09
-        for sd in ((0,) if two else (1,-1)):
-            if sd==0: ok=near&(np.abs(X[...,0]).max(1)<(.16 if 'cycle' in k or 'scooter' in k else .2)*1.0)
+        d=np.hypot(X[...,2]-z,X[...,1]-y).max(1); low=(X[...,1].max(1)<y-.3*r)&(d<=r*1.1); near=(d<=r*1.03)|low
+        for sd in ((0,) if two or(i==0 and 'rickshaw' in k) else (1,-1)):
+            if sd==0:
+                q=near&(d>r*.86)&(X[...,1].max(1)<y-.25*r)&(np.abs(X[...,0]).max(1)<.25); xa=np.abs(X[q][...,0]).max(1); tw=float(np.percentile(xa,97)) if len(xa) else .1; ok=near&(np.abs(X[...,0]).max(1)<=tw*1.04)&((X[...,1].max(1)<y+.3*r)|(d<=r*1.005))|low&(np.abs(X[...,0]).max(1)<.25)
             else: ok=near&((X[...,0]*sd).min(1)>.42*xo)
-            nm='wheel_front' if two and i==0 else 'axle_%d'%(i+1) if i or 'trailer' in k or 'wagon' in k else 'wheel_front_left' if sd>0 else 'wheel_front_right'
+            nm='wheel_front' if sd==0 and i==0 else 'axle_%d'%(i+1) if i or 'trailer' in k or 'wagon' in k or 'bullock' in k else 'wheel_front_left' if sd>0 else 'wheel_front_right'
             if ok.sum()<20: continue
             if nm not in names: names.append(nm)
             lab[ok]=names.index(nm); info.append((nm,z,y,r))
+    # loose shards of tyre that stayed on the body
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as CC
+    b=np.where(lab==0)[0]; _,wv=np.unique((P*2e4).round(),axis=0,return_inverse=True); wv=wv.reshape(-1); fb=wv[F[b]]; m=wv.max()+1; _,cc=CC(coo_matrix((np.ones(len(b)*2),(np.r_[fb[:,0],fb[:,1]],np.r_[fb[:,1],fb[:,2]])),shape=(m,m)),False); cf=cc[fb[:,0]]; ct=np.bincount(cf); bad=np.zeros(len(b),bool)
+    for z,y,r in ws: bad|=(np.hypot(X[b][...,2]-z,X[b][...,1]-y).max(1)<r*1.3)
+    allin=np.bincount(cf,weights=~bad)==0; lab[b[(ct[cf]<60)&allin[cf]]]=-1
     sw=S[1]; parts=[]; src=source(P,N,U,I,T); org=[]; share=np.array([(lab==i).sum() for i in range(len(names))]); 
     for i,nm in enumerate(names):
         J=F[lab==i].reshape(-1); q=np.unique(J); nw=(nt if i==0 else (700 if two else 520 if nm.startswith('axle') else 280)); V,Q=cut(P,J,min(nw,len(J)//3)); parts.append((V,Q,None))
-        c=np.zeros(3) if i==0 else np.array([0 if (two or nm.startswith('axle')) else np.sign(P[J,0].mean())*(np.abs(P[J,0]).min()+np.abs(P[J,0]).max())/2,*[(y,z) for a,z,y,r in info if a==nm][0]]); org.append(c)
+        c=np.zeros(3) if i==0 else np.array([0 if (two or nm=='wheel_front' or nm.startswith('axle')) else np.sign(P[J,0].mean())*(np.abs(P[J,0]).min()+np.abs(P[J,0]).max())/2,*[(y,z) for a,z,y,r in info if a==nm][0]]); org.append(c)
     # scale: body per axis, wheels round (same factor all ways)
     pt=[]; pu=[]
     for (V,Q,_),c,nm in zip(parts,org,names):
         A=V*S if nm=='body' else (V-c)*np.array([sw,sw,sw]); pt.append((A,Q,corner_normals(A,Q))); pu.append((V,Q,corner_normals(V,Q)))
-    us,ut=atlas(pt,res); B,O,M,d=bake(pu,us,src,res); w=W(); o=head(w,dict(base=B,orm=O,nor=M,mat=T['mat']),k,res)
+    us,ut=atlas(pt,res); B,O,M,d=bake(pu,us,src,res)
+    if k in BADGE: B=unbadge(B,pt[0],us[0],np.array([0,g*S[1],(P[:,2].min()+P[:,2].max())/2*S[2]]),*BADGE[k])
+    w=W(); o=head(w,dict(base=B,orm=O,nor=M,mat=T['mat']),k,res)
     zz=(P[:,2].min()+P[:,2].max())/2*S[2]; base=np.array([0,g*S[1],zz]); nodes=[{'name':k.replace('-','_'),'children':[]}]; ms=[]
     for (A,Q,n),u,c,nm in zip(pt,us,org,names):
         if nm=='body': A=(A-base)*TURN; tr=None

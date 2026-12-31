@@ -15,7 +15,7 @@ def load(f):
     j,acc,im=read(f); p=j['meshes'][0]['primitives'][0]; A=p['attributes']; P=acc(A['POSITION']).astype('f8'); N=acc(A['NORMAL']).astype('f8'); U=acc(A['TEXCOORD_0']).astype('f8'); I=acc(p['indices']).reshape(-1).astype('u4')
     for n in j['nodes']:
         if n.get('mesh')==0 and any(k in n for k in('matrix','rotation','scale','translation')): print('NODE XFORM',f,n)
-    m=j['materials'][p['material']]; tx=lambda t:None if not t else im(j['textures'][t['index']]['source'])
+    m=j['materials'][p['material']]; tx=lambda t:None if not t else im((lambda q:q['source'] if 'source' in q else next(iter(q['extensions'].values()))['source'])(j['textures'][t['index']]))
     r=m.get('pbrMetallicRoughness',{}); return P,N,U,I,dict(base=tx(r.get('baseColorTexture')),orm=tx(r.get('metallicRoughnessTexture')),nor=tx(m.get('normalTexture')),mat=m)
 class W:
     def __init__(s): s.b=b'';s.v=[];s.a=[]
