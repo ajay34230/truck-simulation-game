@@ -1,0 +1,25 @@
+171 Highway truck|lv/semi_truck_tractor.glb@-145
+172 Closed cabin|lc/cabin_shell.glb@200
+173 Steering wheel|lc/steering_wheel.glb@-25
+174 Driver seat|lc/driver_seat.glb@150
+175 Gear lever|lc/gear_lever.glb@-30
+176 Indian painted truck|dv/indian-decorated-truck/indian-decorated-truck.glb
+177 White highway truck|dv/day-cab-semi-truck/day-cab-semi-truck.glb
+178 Electric truck|dv/electric-semi-truck/electric-semi-truck.glb
+179 Flatbed truck|dv/flatbed-truck/flatbed-truck.glb
+180 Fuel tanker|dv/fuel-tanker-truck/fuel-tanker-truck.glb
+181 Dump truck|dv/orange-dump-truck/orange-dump-truck.glb
+182 Indian bus|dv/indian-state-transport-bus/indian-state-transport-bus.glb
+183 Auto rickshaw|dv/indian-auto-rickshaw/indian-auto-rickshaw.glb
+184 Blue tractor|dv/indian-farm-tractor/indian-farm-tractor.glb
+185 Indian city house|dv/indian-house/indian-house.glb
+186 Tiled village house|dv/indian-village-house/indian-village-house.glb
+187 Kirana shop|dv/indian-kirana-grocery-shop/indian-kirana-grocery-shop.glb
+188 Tea stall|dv/indian-tea-stall/indian-tea-stall.glb
+189 Truck stop|dv/highway-truck-stop/highway-truck-stop.glb
+190 Bus stand|dv/indian-bus-stand/indian-bus-stand.glb
+191 Coconut palm|dv/coconut-palm-tree/coconut-palm-tree.glb
+192 Date palm|dv/date-palm-tree/date-palm-tree.glb
+193 Guard rail|dv/steel-highway-guardrail/steel-highway-guardrail.glb
+194 Flyover|dv/flyover-bridge/flyover-bridge.glb
+195 Wooden crate|dv/wooden-crate/wooden-crate.glb

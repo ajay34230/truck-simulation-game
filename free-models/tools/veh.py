@@ -1,7 +1,7 @@
 import sys; sys.path.insert(0,'/root/w'); from wheels import *; import os,json,time
 TURN=np.array([-1,1,-1.])
 # name: (length, width, height in metres, triangles, picture size, two wheels in line)
-V_={'semi-box-trailer':(12.2,2.55,3.95,4200,1024),'military-cargo-truck':(6.9,2.5,3.1,6000,1024),
+V_={'semi-truck-tractor':(7.9,2.55,4.15,11000,2048),'semi-box-trailer':(12.2,2.55,3.95,4200,1024),'military-cargo-truck':(6.9,2.5,3.1,6000,1024),
 'cargo-lorry':(7.8,2.5,3.1,6000,1024),'red-cargo-truck':(7.4,2.5,3.2,6000,1024),'pakistani-decorated-truck':(7.8,2.6,3.9,7000,1024),'water-tanker-truck':(7.8,2.5,3.1,6000,1024),'refrigerated-truck':(7.0,2.4,3.3,5000,1024),'white-box-truck':(7.2,2.4,3.3,5000,1024),'mini-cargo-truck':(4.2,1.65,1.95,4500,1024),'concrete-mixer-truck':(8.4,2.5,3.7,6500,1024),'logging-truck':(11.5,2.55,3.8,6500,1024),'beverage-delivery-truck':(7.2,2.4,3.2,5500,1024),'container-truck':(13.0,2.55,3.95,6500,1024),'army-cargo-truck':(6.9,2.45,3.0,6500,1024),'tanker-semi-trailer':(11.0,2.5,3.5,4500,1024),'refrigerated-semi-trailer':(12.2,2.55,3.95,4200,1024),'car-hauler-trailer':(5.2,2.2,1.9,3500,1024),'farm-tipping-trailer':(5.6,2.4,2.9,4000,1024),'tractor-with-trolley':(7.2,2.0,2.3,6000,1024),'hay-wagon-trailer':(5.2,2.1,2.7,3500,1024),
 'classic-indian-sedan-car':(4.3,1.68,1.58,4000,1024),'blue-hatchback-car':(3.8,1.7,1.5,4000,1024),'1990s-family-sedan':(4.4,1.7,1.42,4000,1024),'compact-suv':(4.2,1.8,1.62,4000,1024),'brown-suv':(4.6,1.88,1.98,4500,1024),'retro-microvan':(3.5,1.48,1.8,3500,1024),'single-cab-pickup-truck':(4.7,1.75,1.7,4000,1024),'farm-pickup-truck':(4.9,1.95,1.95,4500,1024),'indian-tourist-bus':(11.0,2.55,3.6,5000,1024),'luxury-sleeper-bus':(12.0,2.55,3.8,5000,1024),'passenger-minibus':(7.0,2.2,2.8,4500,1024),'city-transit-bus':(11.0,2.5,3.2,5000,1024),'cargo-auto-rickshaw':(3.2,1.45,1.85,4000,1024),'electric-rickshaw':(2.8,1.05,1.8,4500,1024),'red-commuter-motorcycle':(2.0,.75,1.12,3500,512,1),'delivery-motorcycle-with-box':(2.05,.78,1.3,3500,512,1),'modern-commuter-scooter':(1.85,.7,1.15,3000,512,1),'classic-roadster-bicycle':(1.85,.6,1.08,3000,512,1),'red-farm-tractor':(3.6,1.9,2.6,5000,1024),'bullock-cart-with-oxen':(5.4,1.75,1.75,5500,1024),'box-ambulance-truck':(6.2,2.2,2.7,5500,1024)}
 def paint(B,us,pt,k,res):
@@ -10,7 +10,7 @@ def paint(B,us,pt,k,res):
     q=(c[ok]*12).astype(int); u,n=np.unique(q,axis=0,return_counts=True); s=n*(1+2.0*np.ptp(u,1)/12); b=c[ok][(q==u[s.argmax()]).all(1)].mean(0)
     h=lambda v:v/(v.sum(-1,keepdims=True)+1e-3); d=np.linalg.norm(h(c)-h(b),axis=1)*2.2+np.maximum(0,np.abs(y-b.mean())-.12)*.9; a=np.clip((.34-d)/.12,0,1); M=np.zeros((res,res),'u1'); M[m]=(a*255); M=fill(M[...,None],tri)[...,0]
     Image.fromarray(M).resize((512,512),Image.LANCZOS).save(OUT+k.replace('-','_')+'_paint.png'); print('  paint',k,b.round(2),'share',round(float((a>.5).mean()),2))
-BADGE={'pakistani-decorated-truck':(.25,1.03,1.33,.6,36,(22,20,17))}
+BADGE={'semi-truck-tractor':(.12,1.73,1.86,.3,-1,(176,180,186)),'pakistani-decorated-truck':(.25,1.03,1.33,.6,36,(22,20,17))}
 def unbadge(B,p,u,base,x,y0,y1,dz,thr,col):
     '''covers the maker's badge on the grille with the plain grille colour'''
     B=np.array(B); V=(p[0]-base)*TURN; tri,w=raster(np.asarray(u,'f8').reshape(-1,3,2),B.shape[0]); q=np.argwhere(tri>=0); T=tri[q[:,0],q[:,1]]; X=np.einsum('ni,nij->nj',w[q[:,0],q[:,1]],V[p[1][T]]); c=B[q[:,0],q[:,1]].mean(1); ok=(np.abs(X[:,0])<x)&(X[:,1]>y0)&(X[:,1]<y1)&(X[:,2]<V[:,2].min()+dz)&(c>thr); q=q[ok]

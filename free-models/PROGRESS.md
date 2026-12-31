@@ -1,0 +1,17 @@
+# Progress of the free models work
+
+Newest first. A line is added after every step, pick or answer (Ajay, 31 December 2026: "Also update files of progress too after every events"). Times are his (UTC+5:30).
+
+## 31 December 2026
+- 17:50 25 new models found, 171 to 195: highway truck, closed cabin, steering wheel, seat, gear lever and 20 more. Tried together in Godot 4.8 on a computer. They wait for his yes (`WAITING_FOR_YES.md`, pictures w1, x1, x2, x3); the model files come here after it.
+- 17:35 Ajay: "Download whatever you require". So the Sketchfab files (sign-in needed) are replaced from free sites without sign-in.
+- 17:27 All 132 varieties are light and saved here, with a test street in Godot.
+- 16:57 Clouds, box trailer, off-road truck and hands saved here (draft pull request 10).
+- 16:51 Ajay: "Keep updating the files in github with progress and all as 130 dollars left only".
+- 16:49 Ajay approved the hands with the new grip: "Use these hands".
+- 16:14 Ajay approved models 39 to 170: "All 132".
+- 15:51 Ajay approved models 1 to 38: "All 38".
+
+## Next
+1. His answer on 171 to 195; then make 176 to 195 light and save all of them here.
+2. Bones for walking people and animals, if the realism work needs them.
