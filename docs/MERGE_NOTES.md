@@ -15,7 +15,7 @@ gives the clock for the driving screen ("" when the job has no limit). The drivi
 
 ## State of v0.7-routes-and-missions
 
-v0.7-before-realism at 5341d7d is joined into this branch, so the final join is a fast-forward.
+v0.7-before-realism at 3743048 is joined into this branch, so the final join is a fast-forward.
 
 - Run `tools/get_private_models.sh` before a build, or animals are missing (docs/ASSET_LICENSES.md).
 - `traffic.still` holds things that stand on a road (broken-down truck, barrier); traffic drives round

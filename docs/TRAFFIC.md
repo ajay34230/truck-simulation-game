@@ -16,10 +16,12 @@
 - **Player:** `events` carries warnings and fines. Speed 30, red light 40, driving into somebody 50
   coins, each at most once in 25 s, only on a paid trip. Limits: 50 city and village, 80 elsewhere,
   60 on rough roads, with 8 km/h to spare and 4 s after the warning. `economy.pay_fine()`.
+- **Heavy models** (more than 1500 triangles) have a light version in `assets/vehicles/far/`, and the people on
+  scooters and auto-rickshaws are in `riders/`; both come from `tools/make_vehicle_parts.gd`.
 - **Drawing:** beyond 65 m a vehicle is one piece; near it, 4 or 5 parts with turning wheels.
 - **Automatic graphics** lowers `share`; the setting and the pay stay.
 - **Colours:** the body paint is marked inside each model (`scripts/vehicle_paint.gd` and its shader), so glass,
   tyres and lamps never change. `VehiclePaint.PALETTE` lists the colours. All colours of a kind share one shape,
-  and all vehicles together use three materials; the colour is set per vehicle. No twins on the road.
+  and all vehicles together use one material per picture; the colour is set per vehicle. No twins on the road.
 - **Paintings:** `assets/paintings/README.md`.
 - **Signals:** free models in `assets/roadside/`, an arm over the main road and a small post on the side road.

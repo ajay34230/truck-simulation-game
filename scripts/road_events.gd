@@ -73,7 +73,7 @@ static func plan(world: Node, job: Dictionary, number: int, force: String = "") 
 			var turn: Dictionary = _parting(part[2],other)
 			if turn.is_empty() or map.distance(part[0],turn)<350.0: continue
 			out.extra = extra; out.turn = turn
-		elif kind=="breakdown": out.vehicle = ["box_truck_small","mini_truck_orange","mini_truck_yellow","water_tanker_small"][rng.randi_range(0,3)]; out.colour = rng.randi_range(0,3)
+		elif kind=="breakdown": out.vehicle = ["box_truck_small","indian_truck","mini_truck_yellow","tipper_truck"][rng.randi_range(0,3)]; out.colour = rng.randi_range(0,3)
 		return out
 	return {}
 
