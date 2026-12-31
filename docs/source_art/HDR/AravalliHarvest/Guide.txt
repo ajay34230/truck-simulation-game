@@ -1,0 +1,11 @@
+BEYOND ROADS  /  RURAL VILLAGES  /  ARAVALLI HARVEST
+
+Region ID 5. A Rajasthan-inspired village, wheat fields and low hills in clear late-afternoon light. Use for harvest pickups and rural delivery missions. Keep the same sky on retries.
+
+Choose Harvest.hdr and Harvest.tres for 1774 × 887, or Mobile.hdr and Mobile.tres for 1024 × 512. Both are the same scene. Copy one pair into res://AravalliHarvest/ and assign the .tres to a WorldEnvironment in a Godot 4 test scene. Check for a camera override.
+
+Rotate Sky Rotation Y so the village is visible from the approach. The sun lies 71% across and 46.3% down, roughly 6.6 degrees above the horizon. Point a warm DirectionalLight3D down from the visible sun. Check that the truck casts a long shadow away from it. Avoid a second solar disc.
+
+The village and fields are static. Use real 3D terrain and buildings for the delivery stop. Place wheat strips along field margins to add parallax. Keep foliage clear of the road and junction sight lines.
+
+Generated SDR panorama with synthetic solar radiance in linear RGB, stored as Radiance RGBE. Artistic brightness. Both Godot 4.8 headless imports passed the edge pixel comparison. Android performance has not been tested.

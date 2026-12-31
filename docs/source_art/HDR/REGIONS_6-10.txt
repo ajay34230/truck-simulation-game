@@ -1,0 +1,13 @@
+BEYOND ROADS • Addendum to ENVIRONMENTS.txt
+These five packs extend coverage to all ten regions. Numbers below are zero-based game IDs.
+
+5  AravalliHarvest  Rural village at golden hour
+6  KonkanCove       Coast on a clear morning
+7  AmberCanyon      Canyon in late afternoon
+8  HarbourLights    Industrial waterfront at blue hour
+9  MonsoonGhats     Tropical hills in overcast morning light
+
+Mission prompt
+After realism approval, randomly choose among compatible mission and sky pairs across all ten regions. Respect time, weather and player choices. Avoid immediate repeats when possible. Save the sky ID for restarts. Use the existing sky for incompatible conditions. Load only one resolution and test Android frame time. Keep editing masters outside the game export.
+
+Each Guide.txt lists the exact preset paths. Original PNGs and linear EXR masters are included for IDs 6–9. The earlier rural pack uses its original Harvest and Mobile file names. All skies use simulated HDR.

@@ -1,0 +1,7 @@
+TROPICAL HILLS • REGION ID 9
+
+Overcast monsoon morning. Aim the waterfall toward a valley opening. Use diffuse daylight and gentle distance fog. The mist and waterfall are fixed. Keep real trees along the near slopes.
+
+Choose Full.hdr and Full.tres for 1774 × 887 or Mobile.hdr and Mobile.tres for 1024 × 512. Copy one pair into res://MonsoonGhats/ and assign its preset to WorldEnvironment. Rotate Sky Rotation Y to frame the scene. Check for camera overrides. Keep the unused pair and editing sources outside the runtime export.
+
+Source.png is the original generated SDR artwork. Linear.exr is the 16-bit floating-point linear editing master with simulated light intensity and edge blending. This is artistic lighting without measured exposure data. The HDR presets use Radiance RGBE. Profile on the target Android device.

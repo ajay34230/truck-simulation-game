@@ -1,0 +1,7 @@
+COAST • REGION ID 6
+
+Clear coastal morning. Turn the bay toward the outside of a cliff road. The sun sits around 79% across and 23% down. Match directional lighting to it. The painted surf stays fixed. Use animated water and real rocks near the truck.
+
+Choose Full.hdr and Full.tres for 1774 × 887 or Mobile.hdr and Mobile.tres for 1024 × 512. Copy one pair into res://KonkanCove/ and assign its preset to WorldEnvironment. Rotate Sky Rotation Y to frame the scene. Check for camera overrides. Keep the unused pair and editing sources outside the runtime export.
+
+Source.png is the original generated SDR artwork. Linear.exr is the 16-bit floating-point linear editing master with simulated light intensity and edge blending. This is artistic lighting without measured exposure data. The HDR presets use Radiance RGBE. Profile on the target Android device.

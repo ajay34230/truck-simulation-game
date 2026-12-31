@@ -1,0 +1,16 @@
+[gd_resource type="Environment" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://HarbourLights/Mobile.hdr" id="1_sky"]
+
+[sub_resource type="PanoramaSkyMaterial" id="Panorama"]
+panorama = ExtResource("1_sky")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("Panorama")
+radiance_size = 2
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky")
+tonemap_mode = 2
+tonemap_exposure = 1

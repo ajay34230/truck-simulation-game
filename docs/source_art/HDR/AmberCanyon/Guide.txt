@@ -1,0 +1,7 @@
+ROCKY CANYON • REGION ID 7
+
+Late afternoon with low sun about 14% across and 46% down. Align the river with an overlook. Use close rock geometry to hide the lower ledge. Check glare and visibility before downhill bends.
+
+Choose Full.hdr and Full.tres for 1774 × 887 or Mobile.hdr and Mobile.tres for 1024 × 512. Copy one pair into res://AmberCanyon/ and assign its preset to WorldEnvironment. Rotate Sky Rotation Y to frame the scene. Check for camera overrides. Keep the unused pair and editing sources outside the runtime export.
+
+Source.png is the original generated SDR artwork. Linear.exr is the 16-bit floating-point linear editing master with simulated light intensity and edge blending. This is artistic lighting without measured exposure data. The HDR presets use Radiance RGBE. Profile on the target Android device.
