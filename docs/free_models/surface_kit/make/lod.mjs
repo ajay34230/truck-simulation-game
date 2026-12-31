@@ -31,4 +31,4 @@ function make(out,target,err){
   if(off%4){parts.push(Buffer.alloc(4-off%4));off+=4-off%4} K.buffers=[{byteLength:off}];
   let s=Buffer.from(JSON.stringify(K));s=Buffer.concat([s,Buffer.alloc((4-s.length%4)%4,32)]);const h=Buffer.alloc(20);h.writeUInt32LE(0x46546C67,0);h.writeUInt32LE(2,4);h.writeUInt32LE(28+s.length+off,8);h.writeUInt32LE(s.length,12);h.writeUInt32LE(0x4E4F534A,16);const h2=Buffer.alloc(8);h2.writeUInt32LE(off,0);h2.writeUInt32LE(0x4E4942,4);
   fs.writeFileSync(out,Buffer.concat([h,s,h2,...parts]));return tri}
-const a=make(near,+nt,.004),b=make(far,+ft,.05);console.log(JSON.stringify([total,a,b]));
+const a=make(near,+nt,+(process.argv[7]||.004)),b=make(far,+ft,+(process.argv[8]||.05));console.log(JSON.stringify([total,a,b]));

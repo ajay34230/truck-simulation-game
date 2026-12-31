@@ -37,9 +37,9 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 | 16 | mobile-home | 39,117 | static, 2.6 MB | https://grab3d.com/models/buildings/mobile-home/ | surface kit | yes, 31 Dec 2026 | 9,640 / 1,998 |
 | 17 | modern-house | 20,376 | static, 1.5 MB | https://grab3d.com/models/buildings/modern-house/ | surface kit | yes, 31 Dec 2026 | 7,733 / 1,196 |
 | 18 | mountain-hut | 37,766 | static, 2.8 MB | https://grab3d.com/models/buildings/mountain-hut/ | surface kit | yes, 31 Dec 2026 | 15,949 / 1,942 |
-| 19 | mudbrick-courtyard-wall | 3,436 | static, 0.5 MB | https://grab3d.com/models/buildings/mudbrick-courtyard-wall/ | surface kit | yes, 31 Dec 2026 | 1,546 / 244 |
+| 19 | mudbrick-courtyard-wall | 3,436 | static, 0.5 MB | https://grab3d.com/models/buildings/mudbrick-courtyard-wall/ | surface kit | yes, 31 Dec 2026 | 1,500 / 244 |
 | 20 | mudbrick-granary | 28,520 | static, 2.0 MB | https://grab3d.com/models/buildings/mudbrick-granary/ | surface kit | yes, 31 Dec 2026 | 7,167 / 1,632 |
-| 21 | mudbrick-house | 29,658 | static, 2.2 MB | https://grab3d.com/models/buildings/mudbrick-house/ | surface kit | yes, 31 Dec 2026 | 9,346 / 1,776 |
+| 21 | mudbrick-house | 29,658 | static, 2.2 MB | https://grab3d.com/models/buildings/mudbrick-house/ | surface kit | yes, 31 Dec 2026 | 5,798 / 754 |
 | 22 | ranch-house | 39,308 | static, 2.8 MB | https://grab3d.com/models/buildings/ranch-house/ | surface kit | yes, 31 Dec 2026 | 13,067 / 1,996 |
 | 23 | row-houses | 38,928 | static, 2.5 MB | https://grab3d.com/models/buildings/row-houses/ | surface kit | yes, 31 Dec 2026 | 11,967 / 1,908 |
 | 24 | stilt-house | 37,418 | static, 2.3 MB | https://grab3d.com/models/buildings/stilt-house/ | surface kit | yes, 31 Dec 2026 | 11,218 / 1,991 |
@@ -58,7 +58,7 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 | 37 | luxury-beach-house | 26,132 | static, 1.6 MB | https://grab3d.com/models/buildings/luxury-beach-house/ | surface kit | yes, 31 Dec 2026 | 9,812 / 1,581 |
 | 38 | overgrown-abandoned-house | 39,925 | static, 2.7 MB | https://grab3d.com/models/buildings/overgrown-abandoned-house/ | surface kit | yes, 31 Dec 2026 | 9,277 / 1,979 |
 | 39 | fishing-hut | 26,624 | static, 2.3 MB | https://grab3d.com/models/buildings/fishing-hut/ | surface kit | yes, 31 Dec 2026 | 8,272 / 1,586 |
-| 40 | desert-nomad-tent | 26,876 | static, 1.6 MB | https://grab3d.com/models/buildings/desert-nomad-tent/ | surface kit | yes, 31 Dec 2026 | 6,719 / 1,606 |
+| 40 | desert-nomad-tent | 26,876 | static, 1.6 MB | https://grab3d.com/models/buildings/desert-nomad-tent/ | surface kit | yes, 31 Dec 2026 | 5,799 / 780 |
 
 ## City buildings, shops and stalls
 
@@ -81,14 +81,14 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 | 55 | convenience-store | 28,558 | static, 1.9 MB | https://grab3d.com/models/buildings/convenience-store/ | surface kit | yes, 31 Dec 2026 | 8,778 / 2,138 |
 | 56 | fire-station-building | 39,492 | static, 2.3 MB | https://grab3d.com/models/buildings/fire-station-building/ | surface kit | yes, 31 Dec 2026 | 12,676 / 2,534 |
 | 57 | fire-station | 23,604 | static, 1.7 MB | https://grab3d.com/models/buildings/fire-station/ | surface kit | yes, 31 Dec 2026 | 7,420 / 1,394 |
-| 58 | general-store | 37,266 | static, 3.1 MB | https://grab3d.com/models/buildings/general-store/ | surface kit | yes, 31 Dec 2026 | 15,417 / 2,134 |
+| 58 | general-store | 37,266 | static, 3.1 MB | https://grab3d.com/models/buildings/general-store/ | surface kit | yes, 31 Dec 2026 | 8,361 / 829 |
 | 59 | hospital | 27,114 | static, 1.8 MB | https://grab3d.com/models/buildings/hospital/ | surface kit | yes, 31 Dec 2026 | 9,354 / 1,769 |
 | 60 | hotel | 36,632 | static, 2.9 MB | https://grab3d.com/models/buildings/hotel/ | surface kit | yes, 31 Dec 2026 | 19,738 / 1,830 |
 | 61 | library | 19,892 | static, 1.4 MB | https://grab3d.com/models/buildings/library/ | surface kit | yes, 31 Dec 2026 | 6,494 / 1,270 |
 | 62 | market-hall | 39,166 | static, 2.1 MB | https://grab3d.com/models/buildings/market-hall/ | surface kit | yes, 31 Dec 2026 | 12,392 / 2,075 |
-| 63 | market-stall | 28,580 | static, 1.7 MB | https://grab3d.com/models/buildings/market-stall/ | surface kit | yes, 31 Dec 2026 | 8,332 / 1,754 |
+| 63 | market-stall | 28,580 | static, 1.7 MB | https://grab3d.com/models/buildings/market-stall/ | surface kit | yes, 31 Dec 2026 | 5,768 / 750 |
 | 64 | fish-market-stall | 35,704 | static, 2.0 MB | https://grab3d.com/models/buildings/fish-market-stall/ | surface kit | yes, 31 Dec 2026 | 8,000 / 1,983 |
-| 65 | farm-stand | 33,568 | static, 2.2 MB | https://grab3d.com/models/buildings/farm-stand/ | surface kit | yes, 31 Dec 2026 | 9,178 / 1,994 |
+| 65 | farm-stand | 33,568 | static, 2.2 MB | https://grab3d.com/models/buildings/farm-stand/ | surface kit | yes, 31 Dec 2026 | 5,760 / 762 |
 | 66 | museum | 25,838 | static, 1.9 MB | https://grab3d.com/models/buildings/museum/ | surface kit | yes, 31 Dec 2026 | 9,922 / 2,273 |
 | 67 | pharmacy | 32,574 | static, 2.0 MB | https://grab3d.com/models/buildings/pharmacy/ | surface kit | yes, 31 Dec 2026 | 9,332 / 2,400 |
 | 68 | pizzeria | 32,002 | static, 2.1 MB | https://grab3d.com/models/buildings/pizzeria/ | surface kit | yes, 31 Dec 2026 | 11,401 / 2,438 |
@@ -120,8 +120,8 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 | No. | Model | Triangles | File | Page | Surfaces | Approved | Phone triangles, near / far |
 |---|---|---|---|---|---|---|---|
 | 91 | gas-station-building | 31,776 | static, 1.8 MB | https://grab3d.com/models/buildings/gas-station-building/ | surface kit | yes, 31 Dec 2026 | 11,652 / 2,600 |
-| 92 | gas-station-canopy | 39,016 | static, 2.4 MB | https://grab3d.com/models/buildings/gas-station-canopy/ | surface kit | yes, 31 Dec 2026 | 7,996 / 1,983 |
-| 93 | gas-station | 28,684 | static, 1.5 MB | https://grab3d.com/models/buildings/gas-station/ | surface kit | yes, 31 Dec 2026 | 7,152 / 1,718 |
+| 92 | gas-station-canopy | 39,016 | static, 2.4 MB | https://grab3d.com/models/buildings/gas-station-canopy/ | surface kit | yes, 31 Dec 2026 | 5,775 / 774 |
+| 93 | gas-station | 28,684 | static, 1.5 MB | https://grab3d.com/models/buildings/gas-station/ | surface kit | yes, 31 Dec 2026 | 5,684 / 758 |
 | 94 | fuel-pump | 9,848 | static, 0.8 MB | https://grab3d.com/models/city/fuel-pump/ | surface kit | yes, 31 Dec 2026 | 2,461 / 588 |
 | 95 | gas-pump | 8,930 | static, 1.0 MB | https://grab3d.com/models/city/gas-pump/ | surface kit | yes, 31 Dec 2026 | 2,248 / 548 |
 | 96 | air-pump-station | 9,980 | static, 0.9 MB | https://grab3d.com/models/city/air-pump-station/ | surface kit | yes, 31 Dec 2026 | 2,541 / 603 |
@@ -134,7 +134,7 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 | 103 | garage | 18,798 | static, 1.5 MB | https://grab3d.com/models/buildings/garage/ | surface kit | yes, 31 Dec 2026 | 5,993 / 1,118 |
 | 104 | pit-garage | 19,412 | static, 1.7 MB | https://grab3d.com/models/buildings/pit-garage/ | surface kit | yes, 31 Dec 2026 | 5,648 / 1,132 |
 | 105 | loading-dock | 16,456 | static, 1.9 MB | https://grab3d.com/models/buildings/loading-dock/ | surface kit | yes, 31 Dec 2026 | 4,102 / 972 |
-| 106 | warehouse | 32,456 | static, 2.8 MB | https://grab3d.com/models/buildings/warehouse/ | surface kit | yes, 31 Dec 2026 | 8,008 / 1,963 |
+| 106 | warehouse | 32,456 | static, 2.8 MB | https://grab3d.com/models/buildings/warehouse/ | surface kit | yes, 31 Dec 2026 | 5,755 / 824 |
 | 107 | warehouse-interior | 37,992 | static, 2.7 MB | https://grab3d.com/models/buildings/warehouse-interior/ | surface kit | yes, 31 Dec 2026 | 12,235 / 1,997 |
 | 108 | harbor-warehouse | 29,312 | static, 2.8 MB | https://grab3d.com/models/buildings/harbor-warehouse/ | surface kit | yes, 31 Dec 2026 | 8,632 / 1,706 |
 | 109 | hangar | 19,608 | static, 1.4 MB | https://grab3d.com/models/buildings/hangar/ | surface kit | yes, 31 Dec 2026 | 5,805 / 1,162 |
@@ -225,9 +225,9 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 | 184 | radio-tower | 29,336 | static, 2.5 MB | https://grab3d.com/models/buildings/radio-tower/ | surface kit | yes, 31 Dec 2026 | 7,636 / 1,744 |
 | 185 | rusty-water-tower | 33,792 | static, 2.1 MB | https://grab3d.com/models/buildings/rusty-water-tower/ | surface kit | yes, 31 Dec 2026 | 8,000 / 1,999 |
 | 186 | water-tower | 15,288 | static, 1.7 MB | https://grab3d.com/models/buildings/water-tower/ | surface kit | yes, 31 Dec 2026 | 5,034 / 1,016 |
-| 187 | wind-turbine | 17,706 | static, 1.1 MB | https://grab3d.com/models/buildings/wind-turbine/ | surface kit | yes, 31 Dec 2026 | 4,424 / 1,052 |
+| 187 | wind-turbine | 17,706 | static, 1.1 MB | https://grab3d.com/models/buildings/wind-turbine/ | surface kit | yes, 31 Dec 2026 | 5,798 / 774 |
 | 188 | electrical-transformer | 21,388 | static, 1.6 MB | https://grab3d.com/models/city/electrical-transformer/ | surface kit | yes, 31 Dec 2026 | 5,346 / 1,282 |
-| 189 | power-line-tower | 25,360 | static, 1.6 MB | https://grab3d.com/models/city/power-line-tower/ | surface kit | yes, 31 Dec 2026 | 6,326 / 1,516 |
+| 189 | power-line-tower | 25,360 | static, 1.6 MB | https://grab3d.com/models/city/power-line-tower/ | surface kit | yes, 31 Dec 2026 | 5,800 / 780 |
 
 ## Trucks and truck bodies
 
@@ -531,6 +531,6 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 | 450 | small-rock-set | 6,656 | static, 0.7 MB | https://grab3d.com/models/nature/small-rock-set/ | surface kit | yes, 31 Dec 2026 | 1,664 / 398 |
 | 451 | tumbleweed | 14,798 | static, 1.2 MB | https://grab3d.com/models/nature/tumbleweed/ | surface kit | yes, 31 Dec 2026 | 10,102 / 866 |
 | 452 | bamboo-grove-cluster | 17,306 | static, 1.3 MB | https://grab3d.com/models/nature/bamboo-grove-cluster/ | surface kit | yes, 31 Dec 2026 | 6,667 / 1,037 |
-| 453 | date-palm-tree | 19,728 | static, 1.7 MB | https://grab3d.com/models/nature/date-palm-tree/ | surface kit | yes, 31 Dec 2026 | 4,932 / 1,158 |
+| 453 | date-palm-tree | 19,728 | static, 1.7 MB | https://grab3d.com/models/nature/date-palm-tree/ | surface kit | yes, 31 Dec 2026 | 5,800 / 774 |
 | 454 | cliff-face | 18,004 | static, 1.0 MB | https://grab3d.com/models/nature/cliff-face/ | surface kit | yes, 31 Dec 2026 | 4,501 / 1,079 |
 | 455 | desert-rock-arch | 44,232 | static, 1.9 MB | https://grab3d.com/models/nature/desert-rock-arch/ | surface kit | yes, 31 Dec 2026 | 8,000 / 1,975 |
