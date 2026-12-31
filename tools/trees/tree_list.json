@@ -1,0 +1,8 @@
+{
+	"coconut": {"folder": "Coconut", "height": 13.0, "stems": 2, "pieces": 1, "stout": 2.2},
+	"ginkgo": {"folder": "Ginkgo", "height": 11.5, "pieces": 10},
+	"gulmohar": {"folder": "Gulmohar", "height": 9.0, "pieces": 9},
+	"maple": {"folder": "JapaneseMaple", "height": 5.6, "pieces": 9},
+	"sakura": {"folder": "Sakura", "height": 6.8, "pieces": 9},
+	"spruce": {"folder": "SnowSpruce", "height": 14.5, "pieces": 9}
+}
