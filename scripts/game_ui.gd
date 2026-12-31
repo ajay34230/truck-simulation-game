@@ -1066,6 +1066,8 @@ func consume_camera_drag() -> Vector2:
 func add_camera_drag(amount: Vector2) -> void:
 	_camera_drag += amount
 
+var _sensor_flipped: bool = false
+
 func _reset_holds() -> void:
 	_mouse_holds.clear()
 	_touch_holds.clear()
@@ -1118,11 +1120,29 @@ func _free_look_area(point: Vector2) -> bool:
 			return false
 	return true
 
+## Turning a phone from one sideways position to the other does not always reach
+## the engine's sensor code, so the readings can arrive upside down. "Down" must
+## point to the bottom of the picture: when it clearly points up, turn both axes.
+## Between the two marks the last answer stays, so a phone lying flat is steady.
+func _upright(gravity: Vector3) -> Vector3:
+	var down: float = -gravity.y/gravity.length()
+	var was: bool = _sensor_flipped
+	if down < -0.35: _sensor_flipped = true
+	elif down > 0.35: _sensor_flipped = false
+	if was != _sensor_flipped: screen_turned()
+	return Vector3(-gravity.x,-gravity.y,gravity.z) if _sensor_flipped else gravity
+
+## The picture turned under the player's thumbs: let go of every control.
+func screen_turned() -> void:
+	_reset_holds()
+	steering = 0.0
+
 ## Steering from tilting the phone. Right side down steers right. The wheel on
 ## the screen shows the result, and a finger on it takes over. Returns false
 ## when the device has no sensor, so the wheel keeps working by hand.
 func apply_tilt(gravity: Vector3, delta: float) -> bool:
 	if gravity.length() < 1.0: return false
+	gravity = _upright(gravity)
 	if not input_enabled or _wheel_mouse or _touch_holds.values().has("wheel"): return true
 	var angle: float = asin(clampf(gravity.x/gravity.length(),-1.0,1.0))
 	var usable: float = signf(angle)*maxf(0.0,absf(angle)-deg_to_rad(2.0))

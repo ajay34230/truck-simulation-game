@@ -49,6 +49,8 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 | M05 | DONE | Wheel left, pedals right, R/N/D, gauge with the truck's own gear, RPM and speed. |
 | M06 | DONE | Placeholders built: map, controller, Hindi, music and weather sound, contrast, trip codes. Remaining: Realistic graphics (I01), further languages (need full text and a speaker's review). |
 | M07 | DONE | Turn on the tilt sensor in project.godot; Hindi entries for new truck warnings; fix the hard vertical cloud edge in the sky. |
+| M08 | DONE | Owner's request 2026-12-31: the screen turns when the phone is flipped, sideways both ways; tilt, camera hole side and held controls follow. |
+| M09 | DONE | Owner's request 2026-12-31: change graphics in the middle of a trip from Pause > Graphics, shown at once, trip untouched. |
 
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
@@ -219,3 +221,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - A15 DONE: 15 checks in tests/test_v06_matrix.gd plus ten region traversals in tests/test_region_driving.gd.
 - A16 benchmark (desktop, 4 cores): truck step median 213 us, p99 589 us (v0.5: 134 and 466); 6 chunks peak, 0 physics bodies; memory flat over 60 km.
 - A16 DONE: GitHub run 52894336480 on commit 0034c27 passed tools/test.sh, export, signature and package checks; test APK version 0.6.0, code 6, com.beyondroads.trucksimulation.trial06. Not published, not tried on a phone. NEXT: phone test H01 to H03; suggested next group C (cargo).
+- M08, M09 DONE (v0.6.1): 38 checks in tests/test_turn_and_graphics.gd. Full run: 26 of 26 suites, 684 PASS lines, 0 failures. Found and fixed on the way: a graphics change during a paused night trip lit the road like day, and shadows made the picture brighter.

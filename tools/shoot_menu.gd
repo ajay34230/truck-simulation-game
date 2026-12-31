@@ -38,7 +38,7 @@ func _run() -> void:
 		if take.call("settings_"+tab):
 			main.settings_ui._select_category(tab); await _shot("settings_"+tab)
 	main.settings_ui.go_back()
-	if take.call("driving") or take.call("cabin") or take.call("pause") or take.call("trip") or take.call("done"):
+	if take.call("graphics") or take.call("driving") or take.call("cabin") or take.call("pause") or take.call("trip") or take.call("done"):
 		main._menu_request("start_contract",{"index":0})
 		main.truck.reset_at(0.0); main._action()
 		main.set_physics_process(true)
@@ -49,6 +49,10 @@ func _run() -> void:
 			main.camera_mode = 1; await _shot("cabin")
 		main._toggle_pause()
 		if take.call("pause"): await _shot("pause")
+		if take.call("graphics"):
+			main._menu_request("navigate",{"page":"graphics"}); await _shot("graphics")
+			main._menu_request("set_graphics",{"key":"preset","value":3}); await _shot("graphics_high")
+			main._menu_request("set_graphics",{"key":"preset","value":0}); await _shot("graphics_lite")
 		if take.call("trip"):
 			main._menu_request("navigate",{"page":"delivery_details"}); await _shot("trip")
 		main._resume(); main.set_physics_process(false)

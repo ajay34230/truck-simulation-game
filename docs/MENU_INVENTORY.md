@@ -143,12 +143,13 @@ Touch size: the 540-pixel-high canvas is about 411 dp high on a common phone, so
 7. Settings, six tabs: Controls, Graphics, Sound, Game, Screen, More. Each shows a few common options, then "Advanced".
 8. Screen joins the old HUD, Camera, Accessibility and Language groups. More joins saves, Help, Credits, Privacy, New game and Exit.
 9. Setting ids, defaults and the save file stay the same; only new ids are added.
-10. A change saves at once. Graphics changes that can hurt speed still ask "keep or undo" with a timer.
-11. Pause: one big RESUME, then Map, Trip, Truck, Settings, then Save, Recover, Restart, Abandon, Main menu.
-12. Android back: closes a dialog, then goes one level up; on Home it asks before exit; while driving it pauses.
-13. Driving: gauge with real speed, gear and RPM; D / N / R selector; icon buttons for pause, camera, lights, horn, recover.
-14. Placeholders to build: map stops and truck position, tilt steering, controller with remapping, music, wind and rain sound, Hindi, high contrast, save code that can leave the phone, real version text.
-15. Not built: Realistic graphics, which waits for the owner.
+10. A change saves and shows at once, also in the middle of a trip. After a heavy graphics change an Undo button stays on the settings page, and if the app dies within 12 seconds the next start goes back to the old graphics.
+11. Pause > Graphics: four levels, Shadows and Battery saver in a low bar with the road visible above it. The trip is not touched.
+12. Pause: one big RESUME, then Map, Trip, Truck, Graphics, Settings, then Save, Recover, Restart, Abandon, Main menu.
+13. Android back: closes a dialog, then goes one level up; on Home it asks before exit; while driving it pauses.
+14. Driving: gauge with real speed, gear and RPM; D / N / R selector; icon buttons for pause, camera, lights, horn, recover.
+15. Placeholders to build: map stops and truck position, tilt steering, controller with remapping, music, wind and rain sound, Hindi, high contrast, save code that can leave the phone, real version text.
+16. Not built: Realistic graphics, which waits for the owner.
 
 ## C. After the change (M03 to M06)
 

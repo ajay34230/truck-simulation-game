@@ -11,8 +11,8 @@ const TAB_PATHS := {
 }
 const TRIP_PATHS := {"world_map":["Map"], "delivery_details":["Trip"], "truck_status":["Truck"]}
 ## Every action of the old menu. new_game is now reset_career in Settings, More.
-const OLD_ACTIONS := ["continue","reset_career","quick_start","map_region","start_contract","difficulty","select_truck","preview_truck","buy_truck","sell_truck","upgrade_component","color_truck","secure_cargo","repair_component","repair_truck","settings","resume","restart_delivery","save_journey","recover","abandon","main_menu","next_contract","garage","exit","navigate","load_journey","delete_journey","export_slot","import_slot","credits","apply","back","preview","rollback"]
-const NEW_ACTIONS := ["select_contract","help","copy_code","paste_code"]
+const OLD_ACTIONS := ["continue","reset_career","quick_start","map_region","start_contract","difficulty","select_truck","preview_truck","buy_truck","sell_truck","upgrade_component","color_truck","secure_cargo","repair_component","repair_truck","settings","resume","restart_delivery","save_journey","recover","abandon","main_menu","next_contract","garage","exit","navigate","load_journey","delete_journey","export_slot","import_slot","credits","apply","back"]
+const NEW_ACTIONS := ["set_graphics","select_contract","help","copy_code","paste_code"]
 const LATIN_OK := ["BEYOND","ROADS","Beyond","Roads","Godot","Engine","MIT","RPM","XP","FPS","KB","Language","English","Ultra","Escape","Space","Start","min","Off","pad","Lite","kmh","mph"]
 var failures: int = 0
 var main
@@ -148,7 +148,7 @@ func _run() -> void:
 			home(); rich(); clear_slots(); press("Garage"); main.front._preview(truck_index))
 	var start_trip := func():
 		home(); rich(); clear_slots(); follow(["Jobs","START"]); main.truck.reset_at(0.0); main._action()
-	for path: Array in [[],["Map"],["Trip"],["Truck"]]:
+	for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]:
 		press_all(func(): start_trip.call(); main._toggle_pause(); follow(path))
 	press_all(func():
 		start_trip.call(); main.truck.reset_at(main.destination); main._action())
@@ -160,10 +160,9 @@ func _run() -> void:
 			else: home()
 			press("Settings"); press(str(tab[1])); press("Advanced")
 		for in_trip in ([false,true] if tab[0] == "more" else [false]): press_all(open_tab.bind(in_trip),["Exit game"])
-	home(); press("Settings"); main.settings_ui.set_draft_value("fps_limit",45); main.settings_ui.apply_draft()
-	main.settings_ui.confirm_preview()
-	home(); press("Settings"); main.settings_ui.set_draft_value("fps_limit",30)
-	check(press("Try it") and main.settings_ui.is_preview_pending() and press("Undo") and main.settings.values.fps_limit == 45,"graphics trial can be undone by button")
+	home(); press("Settings"); press("Graphics"); main.settings_ui._changed("fps_limit",45)
+	home(); press("Settings"); press("Graphics"); main.settings_ui._changed("fps_limit",30)
+	check(main.settings.values.fps_limit == 30 and press("Undo") and main.settings.values.fps_limit == 45,"a graphics change can be undone by button")
 	seen.erase("exit"); main.settings_ui.request.disconnect(main._settings_request)
 	follow(["More","Exit game","Exit"])
 	main.settings_ui.request.connect(main._settings_request)
@@ -194,8 +193,6 @@ func _run() -> void:
 			else:
 				var slider: HSlider = control.get_child(0)
 				slider.value = slider.min_value if slider.value > (slider.min_value+slider.max_value)*0.5 else slider.max_value
-			if spec.risky:
-				main.settings_ui.apply_draft(); main.settings_ui.confirm_preview()
 			if main.settings.values[key] == before: dead.append(key)
 			main.settings_ui._rebuild_now()
 			found[key] = null
@@ -329,7 +326,7 @@ func _run() -> void:
 		main._settings_request("apply",{"values":{"text_size":2,"language":language}})
 		var screens: Array[Callable] = []
 		for path: Array in [[]]+TAB_PATHS.values()+[["Garage","Repair"],["Garage","Paint"],["Settings"],["Settings","More"]]: screens.append(func(): home(); follow(path))
-		for path: Array in [[],["Map"],["Trip"],["Truck"]]: screens.append(func(): start_trip.call(); main._toggle_pause(); follow(path))
+		for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]: screens.append(func(): start_trip.call(); main._toggle_pause(); follow(path))
 		screens.append(func(): start_trip.call(); main.truck.reset_at(main.destination); main._action())
 		for i in screens.size():
 			screens[i].call(); await process_frame; await process_frame

@@ -27,6 +27,7 @@ const PROFILE_TABS := [["career","Career"],["achievements","Awards"],["profile",
 const TRIP_TABS := [["delivery_details","Trip"],["world_map","Map"],["truck_status","Truck"]]
 const GARAGE_TABS := [["upgrade","Upgrade"],["repair","Repair"],["paint","Paint"]]
 const PAGE_ALIASES := {"quick":"quick_drive","truck_garage":"garage","privacy":"credits"}
+const QUALITY_NAMES := ["Ultra Lite","Low","Medium","High"]
 const COMPONENTS := [
 	["engine", "Engine"], ["brakes", "Brakes"], ["suspension", "Suspension"],
 	["tyres", "Tyres"], ["fuel", "Fuel tank"], ["durability", "Durability"],
@@ -459,6 +460,9 @@ func show_page(page: String, data: Dictionary) -> void:
 			return
 		"pause":
 			show_pause(data)
+			return
+		"graphics":
+			_quick_graphics(data)
 			return
 	var pages := {
 		"career":[_career,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
@@ -967,7 +971,7 @@ func show_pause(data: Dictionary) -> void:
 	stack.add_child(resume)
 	_primary = resume
 	var look := kit.box(stack,false,10)
-	for item: Array in [["world_map","Map"],["delivery_details","Trip"],["truck_status","Truck"],["settings","Settings"]]:
+	for item: Array in [["world_map","Map"],["delivery_details","Trip"],["truck_status","Truck"],["graphics","Graphics"],["settings","Settings"]]:
 		var tile := kit.button(str(item[1]),_go.bind(str(item[0])),false,Vector2(0,76))
 		kit.grow(tile)
 		look.add_child(tile)
@@ -984,6 +988,35 @@ func show_pause(data: Dictionary) -> void:
 		kit.grow(node)
 		item[0].add_child(node)
 	_feedback_bar(stack)
+
+## Graphics during a trip: a low bar, so the road above shows every change at once.
+func _quick_graphics(data: Dictionary) -> void:
+	_clear(data,"graphics",true)
+	var now: Dictionary = data.get("graphics",{})
+	var card := kit.panel(_screen,Color("#1a2328f2"),12)
+	kit.place(card,0,1,1,1,16,-190,-16,-12)
+	var stack := kit.box(card,true,8)
+	var levels := kit.box(stack,false,8)
+	for i: int in QUALITY_NAMES.size():
+		var node := kit.button(QUALITY_NAMES[i],_send.bind("set_graphics",{"key":"preset","value":i}),i == int(now.get("quality",1)),Vector2(0,72))
+		node.set_meta("quality",i)
+		kit.grow(node)
+		levels.add_child(node)
+	var extras := kit.box(stack,false,8)
+	for item: Array in [["Shadows","shadows"],["Battery saver","battery_saver"]]:
+		var key: String = item[1]
+		var on: bool = bool(now.get(key,false))
+		var node := kit.button(Kit.t(str(item[0]))+" · "+Kit.t("ON" if on else "OFF"),_send.bind("set_graphics",{"key":key,"value":not on}),false,Vector2(0,72))
+		node.set_meta("graphics",key)
+		kit.grow(node)
+		extras.add_child(node)
+	extras.add_child(kit.button("Back",_send.bind("back",{}),false,Vector2(150,72)))
+	var resume := kit.start_button("RESUME",_send.bind("resume",{}),20)
+	resume.custom_minimum_size.y = 72
+	extras.add_child(resume)
+	_primary = resume
+	_feedback_bar(stack)
+	if bool(now.get("lowered",false)): show_feedback("The game lowered this to stay smooth. Your choice here wins.")
 
 func show_completion(data: Dictionary) -> void:
 	_clear(data,"completion",true)

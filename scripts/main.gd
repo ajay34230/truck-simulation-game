@@ -16,6 +16,12 @@ const WeatherScript=preload("res://scripts/weather_manager.gd")
 const PartCare = preload("res://scripts/part_service.gd")
 var _service_states: Dictionary = {}
 var _service_timer: float = 0.0
+const SafeArea = preload("res://scripts/safe_area.gd")
+var _turn_timer: float = 0.0
+var _graphics_trial: float = 0.0 # seconds left before new graphics count as safe
+var _player_graphics: bool = false # chosen by hand on this trip
+var _graphics_lowered: bool = false
+var _slow_told: bool = false
 var cargo_manifest= CargoLedger.new()
 var weather=WeatherScript.new()
 var cargo_visuals: Node3D
@@ -94,6 +100,7 @@ func _ready() -> void:
 	headless = DisplayServer.get_name() == "headless"
 	economy.load_progress()
 	settings.load_settings()
+	var graphics_restored: bool = settings.recover_trial()
 	settings_values = settings.values.duplicate(true)
 	_build_environment()
 	world = WorldScript.new()
@@ -152,8 +159,11 @@ func _ready() -> void:
 	_apply_settings(settings_values)
 	_update_camera(1.0, true)
 	_show_menu()
+	if graphics_restored: front.show_feedback("The game closed after a graphics change, so the old graphics are back.")
 
 func _notification(what: int) -> void:
+	# Leaving on purpose is not a crash: the new graphics stay.
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST] and settings != null: settings.end_trial()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: _go_back()
 	elif what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(front) and delivery_phase in ["pickup","drive","quick"] and not paused:
 		# A phone call or the home button: pause and keep the trip.
@@ -280,6 +290,7 @@ func _menu_data() -> Dictionary:
 	data.merge({"cargo_manifest":cargo_manifest.receipt(),"component_wear":truck.component_wear.duplicate(),"can_secure":_can_secure()},true)
 	data.merge({"coins":economy.coins,"level":economy.level(),"xp":economy.xp,"selected_truck":int(truck.model_id) if delivery_phase in ["pickup","drive","quick"] else economy.selected_truck,"selected_contract":economy.selected_contract,"owned":economy.owned,"trucks":economy.truck_catalog(),"contracts":EconomyScript.CONTRACTS,"upgrades":economy.upgrades,"completed":economy.completed,"best_distance":economy.best_distance,"has_journey":_valid_slot() >= 0,"route_points":route_full,"in_game":delivery_phase != "menu" and delivery_phase != "complete","phase":delivery_phase,"contract_name":"Quick Drive" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].name,"cargo":"Free drive cargo" if delivery_phase=="quick" else EconomyScript.CONTRACTS[economy.selected_contract].cargo,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"destination":destination,"elapsed":elapsed,"fuel":float(truck.fuel),"damage":float(truck.damage),"cargo_condition":float(truck.cargo_condition),"cargo_kg":float(truck.cargo_kg),"difficulty":int(settings_values.get("difficulty",1)),"slot_info":journeys.slot_info(),"settings":settings_values,"current_slot":journey_slot,"truck_condition":economy.truck_catalog().map(func(t): return 100.0-float(t.get("damage",0))),"colors":economy.truck_catalog().map(func(t): return t.get("color","#d8ad60")),"component_levels":economy.truck_catalog().map(func(t): return t.get("component_levels",{}))},true)
 	data["continue_slot"] = _valid_slot()
+	data["graphics"] = {"quality":quality,"shadows":sun.shadow_enabled,"battery_saver":bool(settings_values.get("battery_saver",false)),"lowered":_graphics_lowered}
 	data["route_stops"] = _route_stops()
 	data["version"] = str(ProjectSettings.get_setting("application/config/version",""))
 	data["regions"] = Regions.REGIONS
@@ -483,6 +494,7 @@ func _begin_drive(phase: String, start: float) -> void:
 	if not truck.wear_enabled:truck.wear_state({})
 	# A truck that sets off with worn parts says so once at the start.
 	_service_states.clear(); _service_timer = 6.0
+	_player_graphics = false; _slow_told = false
 	truck.road_sim_enabled=bool(run_rules.get("road_condition_sim",true))
 	weather.reset(int(world.region_id),int(quick_config.get("weather",0)) if phase=="quick" else WeatherScript.career_weather(int(world.region_id),int(run_rules.get("difficulty",1))))
 	truck.weather_grip=1.0;truck.weather_wind=0.0
@@ -604,6 +616,7 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 	var index := int(payload.get("index",economy.selected_truck))
 	match action:
 		"back": _go_back()
+		"set_graphics": _set_graphics(str(payload.get("key","")),payload.get("value",0))
 		"navigate": _open_page(str(payload.get("page","home")))
 		"continue": _load_journey(int(payload.get("slot",-1)))
 		"new_game":
@@ -722,14 +735,29 @@ func _storage_bytes() -> int:
 				if f: total += f.get_length()
 	return total
 
+## Saves valid settings and uses them at once, also in the middle of a trip.
+func _save_and_apply(changes: Dictionary) -> bool:
+	var old: Dictionary = settings.values.duplicate(true)
+	if not settings.set_values(changes): return false
+	if settings.risky_changed(settings.values,old):
+		settings.begin_trial(old)
+		_graphics_trial = 12.0
+		_player_graphics = true
+	settings.save_settings()
+	_apply_settings(settings.values)
+	return true
+
+func _set_graphics(key: String, value: Variant) -> void:
+	if key not in ["preset","shadows","battery_saver"]: return
+	_player_graphics = true
+	_save_and_apply(settings.preset_values(int(value)) if key == "preset" else {key:bool(value)})
+	_open_page("graphics")
+
 func _settings_request(action: String,payload: Dictionary) -> void:
 	var slot: int = clampi(int(payload.get("slot",journey_slot)),0,2)
 	match action:
-		"preview","rollback": _apply_settings(payload.get("values",settings.values))
 		"apply":
-			if settings.set_values(payload.get("values",{})):
-				settings.save_settings(); _apply_settings(settings.values)
-			else: _feedback("Could not save")
+			if not _save_and_apply(payload.get("values",{})): _feedback("Could not save")
 		"back":
 			settings_ui.hide_settings(); is_settings_open = false
 			_apply_settings(settings.values)
@@ -978,11 +1006,13 @@ func _apply_quality(index: int) -> void:
 	world.set_vegetation_density(clampi(quality,0,2))
 	sun.shadow_enabled = quality>=3
 	truck.set_realtime_shadows(quality>=3)
+	weather._apply_visuals()
 
 func _apply_settings(values: Dictionary) -> void:
 	settings_values = values.duplicate(true)
 	TranslationServer.set_locale("hi" if int(values.get("language",0)) == 1 else "en")
 	quality = clampi(int(values.get("preset",1)),0,3)
+	_graphics_lowered = false
 	var fps: int = int(values.get("fps_limit",30))
 	if bool(values.get("battery_saver",false)): fps = mini(fps,20)
 	Engine.max_fps = fps
@@ -990,10 +1020,11 @@ func _apply_settings(values: Dictionary) -> void:
 	camera.fov = float(values.get("fov",67.0))
 	get_viewport().scaling_3d_scale = minf(0.70,float(values.get("render_scale",0.85))) if bool(values.get("battery_saver",false)) else float(values.get("render_scale",0.85))
 	sun.shadow_enabled = bool(values.get("shadows",false)) and not bool(values.get("battery_saver",false))
-	sun.light_energy = float(values.get("brightness",1.0))
+	sun.light_energy = float(values.get("brightness",1.0))*(WeatherScript.SHADOW_LIGHT if sun.shadow_enabled else 1.0)
 	world.set_quality(quality); world.set_vegetation_density(mini(1,int(values.get("vegetation_density",1))) if bool(values.get("battery_saver",false)) else int(values.get("vegetation_density",1)))
 	truck.set_realtime_shadows(sun.shadow_enabled)
 	if delivery_phase in ["pickup","drive","quick"]:
+		weather._apply_visuals() # keeps the hour and weather right while paused
 		var assist: bool = bool(settings.get_value("steering_assist")) and int(run_rules.get("difficulty",1)) != 3
 		_set_journey_assist(assist)
 		truck.steering_assist = assist
@@ -1120,6 +1151,13 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera): return
+	if _graphics_trial > 0.0:
+		_graphics_trial -= delta
+		if _graphics_trial <= 0.0: settings.end_trial()
+	_turn_timer -= delta
+	if _turn_timer <= 0.0:
+		_turn_timer = 0.4
+		if SafeArea.refresh(get_tree()): ui.screen_turned()
 	sounds.update(delta,settings_values,not paused and delivery_phase in ["pickup","drive","quick"],float(truck.speed_mps),int(weather.target))
 	if not paused and delivery_phase not in ["menu","complete"]:
 		var drag: Vector2 = ui.consume_camera_drag()
@@ -1144,9 +1182,19 @@ func _process(delta: float) -> void:
 	quality_timer += delta
 	if quality_timer >= 6.0:
 		quality_timer = 0.0
-		if bool(settings_values.get("auto_optimize",true)) and not headless and delivery_phase in ["drive","quick"] and not paused and active_time > 12.0 and Engine.get_frames_per_second() < float(Engine.max_fps)*0.8 and quality > 0:
-			_apply_quality(quality - 1)
-			_notify("Graphics lowered to keep the game smooth.")
+		if bool(settings_values.get("auto_optimize",true)) and not headless and delivery_phase in ["drive","quick"] and not paused and active_time > 12.0 and Engine.get_frames_per_second() < float(mini(Engine.max_fps,30))*0.8 and quality > 0:
+			_slow_game()
+
+## A slow phone gets one step less, unless the player chose the graphics on this
+## trip: then the choice stays and the game only says once how to change it.
+func _slow_game() -> void:
+	if _player_graphics:
+		if not _slow_told: _notify("The game is slow. Lower graphics: Pause, then Graphics.",5.0)
+		_slow_told = true
+		return
+	_apply_quality(quality - 1)
+	_graphics_lowered = true
+	_notify("Graphics lowered to keep the game smooth.")
 
 func _update_camera(delta: float, snap: bool) -> void:
 	var xform: Transform3D = truck.global_transform

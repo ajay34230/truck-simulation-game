@@ -209,6 +209,31 @@ func risky_changed(candidate: Dictionary, baseline: Dictionary) -> bool:
 		if bool(_specs[key].get("risky",false)) and candidate.get(key) != baseline.get(key): return true
 	return false
 
+## Graphics apply at once. The old picture is kept in a small file for the first
+## seconds; if the game dies in that time, the next start brings it back.
+const TRIAL_PATH: String = "user://graphics_trial.cfg"
+
+func begin_trial(old: Dictionary) -> void:
+	if FileAccess.file_exists(TRIAL_PATH): return # still protecting an earlier picture
+	var file := ConfigFile.new()
+	for key: String in _specs:
+		if bool(_specs[key].get("risky",false)) and old.has(key): file.set_value("graphics",key,old[key])
+	file.save(TRIAL_PATH)
+
+func end_trial() -> void:
+	if FileAccess.file_exists(TRIAL_PATH): DirAccess.remove_absolute(ProjectSettings.globalize_path(TRIAL_PATH))
+
+func recover_trial() -> bool:
+	var file := ConfigFile.new()
+	if not FileAccess.file_exists(TRIAL_PATH): return false
+	var readable: bool = file.load(TRIAL_PATH) == OK and file.has_section("graphics")
+	end_trial()
+	if not readable: return false
+	var old: Dictionary = {}
+	for key: String in file.get_section_keys("graphics"):
+		if is_valid(key,file.get_value("graphics",key)): old[key] = file.get_value("graphics",key)
+	return set_values(old) and save_settings()
+
 func load_settings() -> bool:
 	values = default_values()
 	var file := ConfigFile.new()

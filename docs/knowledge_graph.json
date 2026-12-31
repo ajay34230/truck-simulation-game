@@ -168,7 +168,7 @@
       ]
     },
     "scripts/front_menu.gd": {
-      "sha256": "616760964832567956d7ae1c2cc0bbc30570d8f186f5472a1022c6db5444030a",
+      "sha256": "727d64cd6de7d87451d982b5b481f54fa9f78f3487d9031a8a7618f37cfc44f8",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -232,6 +232,7 @@
         "_truck_status",
         "_overlay_card",
         "show_pause",
+        "_quick_graphics",
         "show_completion"
       ],
       "signals": [
@@ -269,7 +270,7 @@
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "692710b4564acca62b5fe93db47b7551a12b2d938bfd796496a1af53afc4f504",
+      "sha256": "1486d7ba298efa06775da24f8b6ef45a119ef064495f4f76baff8d28f0220c5a",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -313,6 +314,8 @@
         "_tap_at",
         "_action_at",
         "_free_look_area",
+        "_upright",
+        "screen_turned",
         "apply_tilt",
         "apply_pad",
         "_start_wheel",
@@ -357,7 +360,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "5cce0c25816771d927e469668a911b6c2e5377fb993d3a4a49bc5259ec395900",
+      "sha256": "8b934b914439c63d8f3ce89c2e80225ddcf583d8c518f5ffe2b7bbda47f4f26d",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -393,7 +396,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "7a080799a07313c38d9a5f4f488b67bbc7f08c15b5bbbf930c46967edb1523c7",
+      "sha256": "afdd47f36d1c4857d7e933f1427a176a0cb3a9cb763d470e28d11660a9c3be69",
       "class": null,
       "functions": [
         "_ready",
@@ -440,6 +443,8 @@
         "_show_settings_screen",
         "_refresh_storage",
         "_storage_bytes",
+        "_save_and_apply",
+        "_set_graphics",
         "_settings_request",
         "_set_checkpoint",
         "_checkpoint_box",
@@ -466,6 +471,7 @@
         "_read_controller",
         "_physics_process",
         "_process",
+        "_slow_game",
         "_update_camera",
         "_camera_clearance",
         "_update_dashboard"
@@ -486,6 +492,7 @@
         "scripts/cargo_manifest.gd",
         "scripts/weather_manager.gd",
         "scripts/part_service.gd",
+        "scripts/safe_area.gd",
         "assets/audio/engine.wav",
         "scripts/drive_input.gd",
         "scripts/game_audio.gd",
@@ -682,7 +689,7 @@
       "public_state": []
     },
     "scripts/safe_area.gd": {
-      "sha256": "d3aefe25784c2b6024bfc6a869e3dc38d3b3a6a9a6b93cf1e976dcf08bf9e9e7",
+      "sha256": "efb7fa5615e19f6aa63c1ee5d5fa44c21a49adde636288937b7aacdc7976bc66",
       "class": "MobileSafeArea",
       "functions": [],
       "signals": [],
@@ -690,7 +697,7 @@
       "public_state": []
     },
     "scripts/settings_manager.gd": {
-      "sha256": "95ff0d2dcabebd26ad2336e028ce82042410c9243559b413e94a85fddeed7f8f",
+      "sha256": "22facf40d21f050c0d0c49d11cbc451917ac83473c6f0d860b037c920706cd74",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -711,6 +718,9 @@
         "validated",
         "set_values",
         "risky_changed",
+        "begin_trial",
+        "end_trial",
+        "recover_trial",
         "load_settings",
         "save_settings"
       ],
@@ -722,7 +732,7 @@
       ]
     },
     "scripts/settings_ui.gd": {
-      "sha256": "bec755dfcbe36e4b18a0e5c26f1ddfb9cb3c7b6c2d88936e160a2f04f2e8ff3f",
+      "sha256": "fcd4229c2cfa69512e5ab02463894257a2579ac051df187222d9120ef3b0a2b0",
       "class": "SettingsUI",
       "functions": [
         "_ready",
@@ -731,7 +741,6 @@
         "update_context",
         "is_open",
         "draft_values",
-        "is_preview_pending",
         "set_draft_value",
         "_changed",
         "_swap_pad_button",
@@ -739,11 +748,8 @@
         "_rebuild_now",
         "_rebuild",
         "reset_category",
-        "apply_draft",
-        "confirm_preview",
-        "rollback_preview",
-        "_undo_draft",
-        "_process",
+        "can_undo_graphics",
+        "undo_graphics",
         "go_back",
         "_go_back",
         "_tab",
@@ -767,8 +773,7 @@
         "_ask",
         "show_feedback",
         "_remove_modal",
-        "_show_confirm",
-        "_show_risk_modal"
+        "_show_confirm"
       ],
       "signals": [
         "request"
@@ -968,7 +973,7 @@
       "public_state": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "04bc681047b31f4f5b0b59f8cf32a66ce65aa23b7a1cbd20bdfb4140bacf84a2",
+      "sha256": "8c9786aa44689a3816854a9f00708305f36745cf59c2d4b712b61cb1a92aceb5",
       "class": "WeatherManager",
       "functions": [
         "setup",

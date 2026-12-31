@@ -11,7 +11,6 @@ const MUTED := Kit.MUTED
 const ACCENT := Kit.AMBER
 const RED := Kit.RED
 const TOUCH := Kit.TOUCH
-const PREVIEW_SECONDS: float = 12.0
 ## [tab id, title, setting categories shown on that tab]
 const TABS := [
 	["controls","Controls",["controls"]],
@@ -36,24 +35,21 @@ var _scroll: ScrollContainer
 var _status: Label
 var _apply_bar: Control
 var _modal: Control
-var _countdown_label: Label
-var _risk_remaining: float = 0.0
-var _risk_pending: bool = false
+var _undo_values: Dictionary = {} # graphics from before the first change on this visit
 var _feedback: String = ""
 var _preview_inputs: Dictionary = {"steer":0.0,"accelerator":0.0,"brake":0.0}
 var _preview_label: Label
-var _risk_hidden: Array[Control] = []
 
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_process(false)
 
 func show_settings(manager, context: Dictionary = {}) -> void:
 	hide_settings()
 	_manager = manager
 	_context = context.duplicate(true)
 	_baseline = _manager.validated(_manager.values)
+	_undo_values.clear()
 	_draft = _baseline.duplicate(true)
 	_category = "controls"
 	_advanced.clear()
@@ -62,7 +58,6 @@ func show_settings(manager, context: Dictionary = {}) -> void:
 	_build_shell()
 
 func hide_settings() -> void:
-	if _risk_pending: rollback_preview()
 	_remove_modal()
 	if is_instance_valid(_root):
 		remove_child(_root)
@@ -73,7 +68,6 @@ func hide_settings() -> void:
 	_status = null
 	_apply_bar = null
 	_preview_label = null
-	set_process(false)
 
 func update_context(context: Dictionary) -> void:
 	_context = context.duplicate(true)
@@ -85,11 +79,8 @@ func is_open() -> bool:
 func draft_values() -> Dictionary:
 	return _draft.duplicate(true)
 
-func is_preview_pending() -> bool:
-	return _risk_pending
-
 func set_draft_value(key: String, value: Variant) -> bool:
-	if _manager == null or _risk_pending or not _manager.is_valid(key,value): return false
+	if _manager == null or not _manager.is_valid(key,value): return false
 	# Convert slider input to schema type and canonical precision.
 	if typeof(_manager.get_spec(key).default) == TYPE_FLOAT: value = snappedf(float(value),0.00001)
 	if key == "preset": _draft.merge(_manager.preset_values(int(value)),true)
@@ -99,18 +90,12 @@ func set_draft_value(key: String, value: Variant) -> bool:
 	_update_control_preview()
 	return true
 
-## A control on the page changed. Safe settings are saved now; risky graphics
-## settings wait for the "Try it" bar.
+## A control on the page changed: use it and save it at once, also during a trip.
 func _changed(key: String, value: Variant) -> void:
 	var before: Variant = _draft.get(key)
 	if not set_draft_value(key,value): return
 	if key.begins_with("pad_"): _swap_pad_button(key,before)
-	if not _manager.get_spec(key).get("risky",false):
-		var saved: Dictionary = _baseline.duplicate(true)
-		saved[key] = _draft[key]
-		if key.begins_with("pad_"):
-			for other: String in _manager.PAD_ACTIONS: saved[other] = _draft[other]
-		_save(saved)
+	_save(_draft.duplicate(true))
 	if key in ["preset","text_size","language","high_contrast","steering_mode"] or key.begins_with("pad_"): _rebuild.call_deferred()
 
 ## One controller button does one thing: the action that had it gets the old one.
@@ -120,6 +105,8 @@ func _swap_pad_button(key: String, before: Variant) -> void:
 		if other != key and _draft[other] == _draft[key]: _draft[other] = before
 
 func _save(values: Dictionary) -> void:
+	# The picture from before the first graphics change stays one tap away.
+	if _undo_values.is_empty() and _manager.risky_changed(values,_baseline): _undo_values = _baseline.duplicate(true)
 	request.emit("apply",{"values":values.duplicate(true)})
 	_baseline = values
 	_feedback = "Saved"
@@ -136,64 +123,30 @@ func _rebuild() -> void:
 	if is_instance_valid(_scroll): _scroll.scroll_vertical = offset
 
 func reset_category() -> void:
-	if _manager == null or _risk_pending: return
+	if _manager == null: return
 	for id: String in _groups():
 		for key: String in _manager.defaults_for(id): _draft[key] = _manager.defaults_for(id)[key]
-	if _manager.risky_changed(_draft,_baseline): _feedback = "Press Try it to use these."
-	elif _draft != _baseline: _save(_draft.duplicate(true))
+	if _draft != _baseline: _save(_draft.duplicate(true))
 	_rebuild.call_deferred()
 
-func apply_draft() -> bool:
-	if _manager == null or _risk_pending or _draft == _baseline: return false
-	if _manager.risky_changed(_draft,_baseline):
-		_risk_pending = true
-		_risk_remaining = PREVIEW_SECONDS
-		request.emit("preview",{"values":_draft.duplicate(true)})
-		_show_risk_modal()
-		set_process(true)
-		return true
+func can_undo_graphics() -> bool:
+	return not _undo_values.is_empty() and _manager.risky_changed(_undo_values,_baseline)
+
+func undo_graphics() -> void:
+	if not can_undo_graphics(): return
+	for key: String in _undo_values:
+		if bool(_manager.get_spec(key).get("risky",false)): _draft[key] = _undo_values[key]
 	_save(_draft.duplicate(true))
-	return true
-
-func confirm_preview() -> void:
-	if not _risk_pending: return
-	_risk_pending = false
-	set_process(false)
-	_remove_modal()
-	_save(_draft.duplicate(true))
-
-func rollback_preview() -> void:
-	if not _risk_pending: return
-	_risk_pending = false
-	set_process(false)
-	_remove_modal()
-	request.emit("rollback",{"values":_baseline.duplicate(true)})
-	_draft = _baseline.duplicate(true)
-	_feedback = "Undone"
-	if is_instance_valid(_root): _build_shell()
-
-func _undo_draft() -> void:
-	_draft = _baseline.duplicate(true)
+	_undo_values.clear()
 	_feedback = "Undone"
 	_rebuild()
 
-func _process(delta: float) -> void:
-	if not _risk_pending:
-		set_process(false)
-		return
-	_risk_remaining -= delta
-	if is_instance_valid(_countdown_label):
-		_countdown_label.text = Kit.t("Goes back in %d seconds" % maxi(0,int(ceil(_risk_remaining))))
-	if _risk_remaining <= 0.0: rollback_preview()
-
 ## Closes an open question first, then the settings screen.
 func go_back() -> void:
-	if _risk_pending: rollback_preview()
-	elif is_instance_valid(_modal): _remove_modal()
+	if is_instance_valid(_modal): _remove_modal()
 	else: _go_back()
 
 func _go_back() -> void:
-	if _risk_pending: rollback_preview()
 	_draft = _baseline.duplicate(true)
 	hide_settings()
 	request.emit("back",{})
@@ -247,12 +200,11 @@ func _build_shell() -> void:
 	_content = kit.scroll(stack,8)
 	_scroll = _content.get_parent()
 	_apply_bar = kit.box(stack,false,10)
-	var hint := kit.label("New graphics are ready to try.",16,ACCENT,true)
+	var hint := kit.label("Graphics changed.",16,ACCENT,true)
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	kit.grow(hint)
 	_apply_bar.add_child(hint)
-	_apply_bar.add_child(kit.button("Undo",_undo_draft,false,Vector2(130,TOUCH)))
-	_apply_bar.add_child(kit.button("Try it",apply_draft,true,Vector2(170,TOUCH)))
+	_apply_bar.add_child(kit.button("Undo",undo_graphics,false,Vector2(130,TOUCH)))
 	_build_page()
 	_refresh_footer()
 
@@ -261,7 +213,7 @@ func _select_tab(id: String) -> void:
 		if tab[0] == id: _select_category(tab[2][0])
 
 func _select_category(id: String) -> void:
-	if _risk_pending or not is_instance_valid(_root): return
+	if not is_instance_valid(_root): return
 	_category = id
 	_feedback = ""
 	_build_shell()
@@ -407,7 +359,7 @@ func _update_control_preview() -> void:
 func _refresh_footer() -> void:
 	if not is_instance_valid(_status): return
 	_status.text = Kit.t(_feedback)
-	_apply_bar.visible = _draft != _baseline and not _risk_pending
+	_apply_bar.visible = can_undo_graphics()
 
 # --- Help, saves, new game, exit ---------------------------------------------
 
@@ -483,39 +435,13 @@ func show_feedback(text: String) -> void:
 # --- Questions ---------------------------------------------------------------
 
 func _remove_modal() -> void:
-	for hidden in _risk_hidden:
-		if is_instance_valid(hidden): hidden.show()
-	_risk_hidden.clear()
 	if is_instance_valid(_modal):
 		_modal.hide()
 		_modal.queue_free()
 	_modal = null
-	_countdown_label = null
 
 func _show_confirm(title: String, detail: String, accept_text: String, callback: Callable) -> void:
 	if not is_instance_valid(_root): return
 	_remove_modal()
 	_modal = kit.dialog(_root,title,detail,accept_text,callback,_remove_modal)
 
-func _show_risk_modal() -> void:
-	if not is_instance_valid(_root): return
-	_remove_modal()
-	# Hide the page so the live 3D view shows the new picture.
-	for sibling: Node in _root.get_children():
-		if sibling is Control and sibling.visible:
-			_risk_hidden.append(sibling); sibling.hide()
-	_modal = Control.new()
-	_modal.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(_modal)
-	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var card := kit.panel(_modal,Color("#1a2328f2"),16)
-	kit.place(card,0.5,1,0.5,1,-330,-176,330,-16)
-	var stack := kit.box(card,true,10)
-	stack.add_child(kit.label("Keep this picture?",24,INK))
-	_countdown_label = kit.label("Goes back in %d seconds" % int(PREVIEW_SECONDS),16,ACCENT)
-	stack.add_child(_countdown_label)
-	var row := kit.box(stack,false,12)
-	for item: Array in [["Undo",rollback_preview,false],["Keep",confirm_preview,true]]:
-		var node := kit.button(str(item[0]),item[1],item[2])
-		kit.grow(node)
-		row.add_child(node)
