@@ -1516,6 +1516,7 @@ func _recover() -> void:
 	_notify("Back on the road. The cargo got a little damage.")
 
 func _horn() -> void:
+	cockpit.horn_s = 0.55
 	sounds.blow(int(truck.model_id),economy.extra(truck.model_id,"horn"),settings_values)
 	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck); life.horn(truck); sounds.road.answer(truck,traffic,life)
 
@@ -1864,6 +1865,7 @@ func _process(delta: float) -> void:
 		if not service.look(camera): _update_camera(delta,false)
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
 		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < Smooth.FOG and not is_settings_open and not service.holds()
+		cockpit.wheel_side = 1.0 if int(settings_values.get("wheel_side",0))==0 else -1.0; truck.wheel_side = cockpit.wheel_side; cockpit.show_hands = bool(settings_values.get("driver_hands",true)) and smooth.level < Smooth.DETAIL
 		if not headless: cockpit.update_view(camera_mode==1 and not service.holds(),truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 	if delivery_phase in ["pickup","drive","quick"] and not paused:
 		autosave_timer += delta

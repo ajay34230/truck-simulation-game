@@ -16,6 +16,16 @@ var _view_cameras: Array[Camera3D] = []
 var _interior: Node3D
 var _steering_wheel: Node3D
 var _attached_truck: Node3D
+## Where the driver sits: 0.42 m from the middle, on the right (1) or the left (-1). The eye is truck.gd's.
+const SEAT_X: float = 0.42
+const WHEEL := Vector3(0,-0.385,-0.655)
+var wheel_side: float = 1.0
+var show_hands: bool = true
+var horn_s: float = 0.0 # the horn hand stays down this long
+var _built_side: float = 0.0
+var _hands: CabinHands
+var _lever: Node3D
+var _last_ms: int = 0
 var _active: bool = false
 var _reversing: bool = false
 var _initialized: bool = false
@@ -180,8 +190,9 @@ func _build_interior(truck: Node3D) -> void:
 	# the driver's eye. The mesh layer never appears in auxiliary camera views.
 	_piece(_interior,"Dashboard",Vector3(0,-0.67,-0.99),Vector3(2.02,0.30,0.66),dash)
 	_piece(_interior,"DashboardTop",Vector3(0,-0.48,-1.05),Vector3(1.96,0.11,0.58),trim)
-	_piece(_interior,"InstrumentHood",Vector3(-0.43,-0.40,-0.91),Vector3(0.62,0.10,0.27),rubber)
-	_piece(_interior,"Console",Vector3(0.12,-0.68,-0.72),Vector3(0.40,0.39,0.26),rubber)
+	_built_side = wheel_side; var seat: float = SEAT_X*wheel_side; _hands = null
+	_piece(_interior,"InstrumentHood",Vector3(seat,-0.40,-0.91),Vector3(0.62,0.10,0.27),rubber)
+	_piece(_interior,"Console",Vector3(-0.12*wheel_side,-0.68,-0.72),Vector3(0.40,0.39,0.26),rubber)
 	_piece(_interior,"RoofRim",Vector3(0,0.68,-1.04),Vector3(2.06,0.14,0.33),trim)
 	_piece(_interior,"OverheadLiner",Vector3(0,0.78,-0.09),Vector3(2.04,0.10,1.82),dash)
 	for side: float in [-1.0,1.0]:
@@ -191,17 +202,22 @@ func _build_interior(truck: Node3D) -> void:
 		_piece(_interior,"DoorPanel",Vector3(side*0.99,-0.87,0.01),Vector3(0.16,0.53,1.58),dash)
 		_piece(_interior,"RearPillar",Vector3(side*1.0,0.06,0.68),Vector3(0.15,1.41,0.16),trim)
 	for i: int in range(3):
-		_piece(_interior,"CenterVent",Vector3(0.13+float(i)*0.115,-0.43,-0.84),Vector3(0.075,0.075,0.08),rubber)
+		_piece(_interior,"CenterVent",Vector3(-(0.13+float(i)*0.115)*wheel_side,-0.43,-0.84),Vector3(0.075,0.075,0.08),rubber)
 	_steering_wheel = Node3D.new()
 	_steering_wheel.name = "CockpitSteeringWheel"
-	_steering_wheel.position = Vector3(-0.40,-0.50,-0.61)
-	_interior.add_child(_steering_wheel)
+	var hub := Node3D.new(); hub.name = "SteeringColumn"; hub.position = WHEEL+Vector3(seat,0,0); hub.rotation.x = -CabinHands.TILT; _interior.add_child(hub)
+	hub.add_child(_steering_wheel)
+	_lever = Node3D.new(); _lever.name = "GearLever"; _lever.position = Vector3(seat-0.37*wheel_side,-0.99,-0.42); _interior.add_child(_lever)
+	_piece(_lever,"Rod",Vector3(0,0.17,0),Vector3(0.018,0.36,0.018),metal)
+	var knob := MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.027; ball.height = 0.056; ball.radial_segments = 16; ball.rings = 8; knob.mesh = ball; knob.material_override = rubber; knob.position.y = 0.37; knob.layers = CABIN_MASK; knob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _lever.add_child(knob)
+	if CabinHands.there():
+		_hands = CabinHands.new(); _interior.add_child(_hands); _hands.setup(hub.position,_lever.position+Vector3(0,0.398,0),wheel_side,CABIN_MASK)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.20
-	torus.outer_radius = 0.25
-	torus.rings = 12
-	torus.ring_segments = 8
+	torus.inner_radius = CabinHands.RIM-0.015
+	torus.outer_radius = CabinHands.RIM+0.015
+	torus.rings = 48
+	torus.ring_segments = 12
 	ring.mesh = torus
 	ring.material_override = rubber
 	ring.rotation.x = PI*0.5
@@ -224,7 +240,7 @@ func _put_on_dash(id: String) -> void:
 	var most: float = 0.1
 	for m: Node in toy.find_children("*","MeshInstance3D",true,false):
 		most = maxf(most,(m as MeshInstance3D).get_aabb().get_longest_axis_size()); (m as MeshInstance3D).layers = CABIN_MASK; (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	toy.scale = Vector3.ONE*((0.24 if id in ["taxi","city_bus"] else 0.13)/most); toy.position = Vector3(0.42,-0.425,-1.0); toy.rotation.y = PI*0.72
+	toy.scale = Vector3.ONE*((0.24 if id in ["taxi","city_bus"] else 0.13)/most); toy.position = Vector3(-0.42*wheel_side,-0.425,-1.0); toy.rotation.y = PI*0.72
 
 func _set_quality(quality: int) -> void:
 	if quality == _quality:
@@ -289,13 +305,17 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 		return
 	_show_outside(false,truck,camera,quality)
 	_ensure_views(camera)
-	if not is_instance_valid(_interior) or _attached_truck != truck:
+	if not is_instance_valid(_interior) or _attached_truck != truck or _built_side != wheel_side:
 		_build_interior(truck)
 	camera.set_cull_mask_value(CABIN_LAYER,true)
 	var offset: Vector3 = truck.call("get_cab_camera_offset") if truck.has_method("get_cab_camera_offset") else Vector3(0,2.4,-2.0)
-	_interior.position = offset
+	_interior.position = Vector3(0,offset.y,offset.z)
 	_interior.visible = true
 	_steering_wheel.rotation.z = -clampf(steering,-1.0,1.0)*1.8
+	var ms: int = Time.get_ticks_msec(); var step: float = clampf((ms-_last_ms)/1000.0,0.0,0.1); _last_ms = ms; horn_s = maxf(0.0,horn_s-step)
+	if _hands!=null:
+		_hands.visible = show_hands
+		if show_hands: _hands.update(step,_steering_wheel.rotation.z,gear,horn_s>0.0); _lever.rotation.x = 0.12*_hands.lever
 	set_active(true)
 	_set_quality(quality)
 	if reversing != _reversing:

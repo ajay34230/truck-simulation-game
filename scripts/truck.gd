@@ -233,9 +233,11 @@ func animate_cargo_loading() -> void:
 func get_capacity() -> float:
 	return float(_spec["capacity"]) * float(upgrades.get("body_room",1.0)) * (1.0 + Parts.CARGO_ROOM * _level("cargo_capacity", "capacity"))
 
+## 1: the driver sits on the right, as in India; -1: on the left.
+var wheel_side: float = 1.0
 func get_cab_camera_offset() -> Vector3:
 	# Ahead of the colored body/windscreen for the lightweight cabin placeholder.
-	return Vector3(0.0, 2.15 + float(frame) * 0.36, -float(_spec["length"]) * 0.5 - 0.06)
+	return Vector3(0.42*wheel_side, 2.15 + float(frame) * 0.36, -float(_spec["length"]) * 0.5 - 0.06)
 
 func get_max_speed() -> float:
 	return float(_spec["max_speed"]) * (1.0 + Parts.ENGINE_SPEED * _level("engine", "engine_power"))

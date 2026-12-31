@@ -1,7 +1,7 @@
 extends SceneTree
 ## Realism look check (P01.2, P01.3): the same six pictures of every region, one 3 minute drive, and the numbers.
 ##   xvfb-run -a -s "-screen 0 1280x640x24" godot --path . --rendering-driver opengl3 --resolution 1280x640 \
-##     --script res://tools/look_check.gd -- <folder> regions=0,1 preset=1 weather=0 time=0 truck=1 drive=1 shots=1 id=look places=cabin,chase
+##     --script res://tools/look_check.gd -- <folder> regions=0,1 preset=1 weather=0 time=0 truck=1 drive=1 shots=1 id=look places=cabin,chase steer=-0.4 shift=1
 ## Places: cabin, cabin_side, chase, roadside, bridge, stop. Same input, same pictures: no traffic, animals or clock.
 ## Writes <folder>/look_<preset>.jsonl, one line per region. Frame time on a computer without a graphics
 ## card says nothing about a phone; draw calls, triangles and picture memory do.
@@ -115,7 +115,7 @@ func _run() -> void:
 				for i in 8:
 					if main.has_method("_follow_view"): main._follow_view(0.05)
 					main.cockpit._next_mirror_ms = 0
-					main.cockpit.update_view(cab,main.truck,main.camera,false,preset); await process_frame
+					main.cockpit.update_view(cab,main.truck,main.camera,false,preset,40.0,"2" if arg.has("shift") and i>2 else "1",80.0,float(arg.get("steer","0"))); await process_frame
 				await RenderingServer.frame_post_draw
 				row.places[name] = [int(_num(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),int(_num(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))]
 				root.get_texture().get_image().save_png("%s/r%s_%s_p%d_t%s.png"%[folder,r,name,preset,arg.get("time","0")])

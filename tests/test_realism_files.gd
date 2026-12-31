@@ -35,7 +35,8 @@ func _run() -> void:
 		for f: String in DirAccess.get_files_at(FOLDER+folder):
 			if f.ends_with(".import") or f.ends_with(".uid"): continue
 			var path: String = folder+"/"+f; var size: int = FileAccess.get_file_as_bytes(FOLDER+path).size(); total += size
-			if not listed.has(path): stray.append(path)
+			# Godot unpacks the pictures of a listed model beside it, under its name.
+			if not listed.has(path) and not listed.keys().any(func(l: String) -> bool: return l.ends_with(".glb") and path.begins_with(l.trim_suffix(".glb")+"_")): stray.append(path)
 			if size>int(MOST.get(folder,0)): heavy.append([path,size])
 			if right.search(f)==null: names.append(path)
 			if f.ends_with(".webp") and folder!="ground":

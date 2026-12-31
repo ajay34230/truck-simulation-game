@@ -13,6 +13,9 @@ surfaces/concrete,surface,1024,free:surfaces/concrete_pavement_02,Charlotte Bagl
 surfaces/road_cracks,surface,1024,free:surfaces/AsphaltDamageSet001,ambientCG,https://ambientcg.com/view?id=AsphaltDamageSet001,CC0
 ground/desert,ground,1024,tools/make_ground_set.py: the seven desert surfaces above in one picture,"Poly Haven: Dario Barresi, Charlotte Baglioni, Dimitrios Savva, Amal Kumar, Rob Tuytel, Rico Cilliers",https://polyhaven.com/textures,CC0
 surfaces/smudges,surface,512,free:surfaces/SurfaceImperfections015,Lennart Demes (ambientCG),https://ambientcg.com/view?id=SurfaceImperfections015,CC0
+cabin/driver_arm_r.glb,model,1024,approved:04-driver-arms/arm_r_driving.glb,"DigitalN8m4r3 (Godot XR Tools); cloth colormass, Rico Cilliers (Poly Haven)",https://github.com/GodotVR/godot-xr-tools,CC0
+cabin/driver_arm_l.glb,model,1024,approved:04-driver-arms/arm_l_driving.glb through tools/strip_pictures.py,"DigitalN8m4r3 (Godot XR Tools); cloth colormass, Rico Cilliers (Poly Haven)",https://github.com/GodotVR/godot-xr-tools,CC0
+cabin/driver_arm_places.json,model,0,approved:04-driver-arms/wrist_places.json,made for this game,-,his own
 far/canyon_1,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon.png,"Ajay, owner of this game",-,his own
 far/canyon_2,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon_02.png,"Ajay, owner of this game",-,his own
 far/canyon_3,far_view,1536,art:04_far_rocky_canyon/far_rocky_canyon_03.png,"Ajay, owner of this game",-,his own

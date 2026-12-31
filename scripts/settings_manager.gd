@@ -145,6 +145,8 @@ func _build_schema() -> void:
 		]},
 		{"id":"camera","title":"Camera","description":"Your view of the truck.","note":"","options":[
 			_choice("default_camera","First view","Camera at the start of a trip.",0,_choices(["Behind","Cabin","Bumper","Wide"])),
+			_choice("wheel_side","Steering wheel side","Where you sit in the cabin.",0,_choices(["Right","Left"])),
+			_bool("driver_hands","Driver's hands","Hands on the wheel and the gear lever in the cabin.",true),
 			_slider("fov","View angle","Wider shows more.",67.0,50.0,85.0,1.0,"deg"),
 			_slider("distance","Camera distance","For the behind and wide views.",1.0,0.7,1.5,0.05,"percent"),
 			_slider("height","Camera height","For the behind and wide views.",1.0,0.75,1.4,0.05,"percent"),
@@ -180,7 +182,7 @@ func get_value(key: String) -> Variant:
 
 func preset_values(index: int) -> Dictionary:
 	var i: int = clampi(index,0,3)
-	return {"preset":i,"render_scale":[0.65,0.85,1.0,1.0][i],"view_distance":[500,800,1000,1500][i],"vegetation_density":[0,1,2,2][i],"shadows":i >= 2,"sky_quality":[1,1,2,2][i],"surface_detail":[0,1,2,2][i],"reflections":[0,1,1,2][i],"smooth_edges":[0,0,1,1][i]}
+	return {"preset":i,"render_scale":[0.65,0.85,1.0,1.0][i],"view_distance":[500,800,1000,1500][i],"vegetation_density":[0,1,2,2][i],"shadows":i >= 2,"sky_quality":[1,1,2,2][i],"surface_detail":[0,1,2,2][i],"driver_hands":i >= 1,"reflections":[0,1,1,2][i],"smooth_edges":[0,0,1,1][i]}
 
 func is_valid(key: String, value: Variant) -> bool:
 	if not _specs.has(key): return false

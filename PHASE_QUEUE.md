@@ -203,7 +203,7 @@ Owner's rules of the same day that bind these groups:
 | P02 | Picture pipeline and library | 8 | ACTIVE | P02.1 to P02.6, P02.8 | P02.7 with the first approved model |
 | P03 | Light, sky and quality levels | 10 | DONE on the computer | P03.1 to P03.10 | cabin lamp and street lamps come with P05 and P15 |
 | P04 | A different look for every mission, kept in the save | 5 | ACTIVE | P04.1 | P04.2 |
-| P05 | The cabin | 19 | OWNER | P05.1, P05.2 | truck 1 with its closed cabin is approved and waits for his download; then he sees its inside |
+| P05 | The cabin | 19 | ACTIVE | P05.1 to P05.4, P05.8 to P05.8d | truck 1 with its closed cabin is approved and waits for his download; then he sees its inside |
 | P06 | The highway truck with trailer | 13 | WAITS | - | - |
 | P07 | Desert, the pattern region | 17 | ACTIVE | P07.1 to P07.7, P07.10, P07.13 | P07.8, P07.11, P07.12 with the light models |
 | P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
@@ -337,6 +337,7 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P07.1 to P07.3 DONE 2026-12-31: scripts/work_sites.gd (empty lists, marks are checked), a grip table (road_surface.gd) and a look table (ground_look.gd ROADS) side by side, every stop under its own node `Place_<id>` with `rebuild_place(id)`; tests/test_room_for_later.gd.
 - P07.4 to P07.7 DONE 2026-12-31: scripts/ground_look.gd, one shader for land and roads with seven stacked surfaces (tools/make_ground_set.py). Sand gathers at the edges, crossings are joined without a seam, worn asphalt lies where the grip table makes it worn, slopes get red rock, dunes are smooth. Setting "Land and road": plain, bumps, bumps and shine.
 - P07.10 DONE 2026-12-31: scripts/far_ring.gd and tools/make_far_ring.py, the owner's seven canyon pictures as one strip round the horizon, coloured by the haze of the hour, hidden by thick weather.
+- P05.3, P05.4, P05.8, P05.8a to P05.8d DONE for the simple cabin, 2026-12-31: scripts/cabin_hands.gd, the hands the owner approved ("Use these hands"): two-hand grip that follows the wheel, open palm of the door side on big turns, inner hand to the lever when the gear changes and back, horn hand; arms reach to fixed shoulders. The driver now sits in front of the wheel, on the right as in India or on the left (settings "Steering wheel side", "Driver's hands", in Hindi too). tests/test_cabin_hands.gd, tools/shoot_hands.gd. The real closed cabin comes with truck 1, which waits for his download.
 - P07.13 DONE 2026-12-31: scripts/wheel_dust.gd, the owner's dust and smoke pictures behind the rear wheels (by ground, speed and wet), at the exhaust and in a storm; a dust storm colours sky, haze and land. Water in every region mirrors the sky (scripts/water_look.gd); yards are trodden gravel. Heat shimmer left out: it needs a second picture of the whole screen, too dear for the 4 GB phone.
 - Clouds DONE 2026-12-31: the approved five (no. 7) in one strip that turns slowly round the sky (tools/make_cloud_ring.py, weather_manager.gd), one draw call; switched off first when the frame rate drops.
 - P05.2 DONE 2026-12-31: he approved all 38 of docs/realism/ASSET_SHORTLIST.md. Not in the game yet.

@@ -2,6 +2,31 @@
   "schema": 1,
   "update": "Rehash scripts; parse symbols only when hash changes.",
   "files": {
+    "scripts/cabin_hands.gd": {
+      "sha256": "94da2e70bb1b3dd3da16b07476cf2ec3ba0d5012e1c21f924e3d04dae4d2b9de",
+      "class": "CabinHands",
+      "functions": [
+        "setup",
+        "_place",
+        "_fingers",
+        "outer",
+        "inner",
+        "_hub",
+        "_share_materials",
+        "station",
+        "update",
+        "_show"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "side",
+        "wheel_at",
+        "knob_at",
+        "lever"
+      ],
+      "uses": []
+    },
     "scripts/cargo_body.gd": {
       "sha256": "ef62c5109b4529d1906c38b3902d6313f552f03af3b9a48dd31413cb799e4eb4",
       "class": "CargoBody",
@@ -110,7 +135,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "82a1702275b32ae13cf8413d11723944a488e1b98cb645b9bc0d098e264edcd4",
+      "sha256": "5a0c580eac9c501c2c8462b0a8e0b3237f0831c3e93af1455bbb9c5549a40694",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -138,10 +163,14 @@
         "scripts/safe_area.gd"
       ],
       "public_state": [
+        "wheel_side",
+        "show_hands",
+        "horn_s",
         "show_dash_text",
         "outside"
       ],
       "uses": [
+        "CabinHands",
         "MobileSafeArea"
       ]
     },
@@ -654,7 +683,7 @@
       "uses": []
     },
     "scripts/hindi_text.gd": {
-      "sha256": "8941a55ba94ef23fab311475d32a65b7bd3e87f6891ece25e822f62ae0db6a5b",
+      "sha256": "3c5bf4555e38ac60136c37642667e178bad021c5299039f5d98909587f05ebc9",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -756,7 +785,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "116d2ff435c65f6780f8b4e150fda2e8d6cc5d4f1cc4a56f6430755c55676a10",
+      "sha256": "51970232767eab89cde6ed2a4d4310a63d3e24ce5d50abfa6d16dc31126e63c6",
       "class": null,
       "functions": [
         "_ready",
@@ -1874,7 +1903,7 @@
       ]
     },
     "scripts/settings_manager.gd": {
-      "sha256": "72860fbb59b06cf5665a8b251b7ee4d0443da2b83d1c36ac23d92736e7ad3cfa",
+      "sha256": "6468de0fae7e0e9b85879397d252de0513666ac1e41f52fa6b7c21251dc509c1",
       "class": "SettingsManager",
       "functions": [
         "_init",
@@ -2268,7 +2297,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "e1a69ebc97ac788c7b17ba73976a2b5d3f9f3d329e02c23e655c8475cab976f7",
+      "sha256": "21cdf5cc825b2a19857ff18b18d16fbef3ea5197f5d0e501b034f37422030493",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2433,7 +2462,8 @@
         "knock",
         "rubbing",
         "last_hit",
-        "hits"
+        "hits",
+        "wheel_side"
       ],
       "uses": [
         "CargoBody",
