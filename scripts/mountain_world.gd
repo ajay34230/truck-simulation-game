@@ -551,6 +551,9 @@ func follow(id: int, s: float, all_now: bool = false) -> void:
 		_ensure_resources()
 		view = LandView.new(); view.name = "Land"; add_child(view); view.setup(region_id,_region,map,lines,_geometry_material)
 		_add_far_mountains()
+	# Opening a road takes time, so all of them open while the trip loads and none on the way.
+	if all_now:
+		for r in range(1,map.roads.size()): road(r)
 	if at.distance_squared_to(_stream_at)>225.0 or all_now:
 		_stream_at = at; _stream_wanted.clear()
 		var gaps: Dictionary = {}

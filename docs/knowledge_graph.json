@@ -735,7 +735,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "fcaed033093c283e1c914523afcfda2c63218632fafc3252099baccdbbf9c87c",
+      "sha256": "4c2a04e7f83e90ec96aacf8a65bcf5413e89997d71f410869c15073d453a9bee",
       "class": "MountainWorld",
       "functions": [
         "_ready",

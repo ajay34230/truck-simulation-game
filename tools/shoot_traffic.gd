@@ -32,6 +32,9 @@ func _run() -> void:
 	main.traffic.clock -= 8.0
 	await _drive(float(m.s)-115.0,40.0,8.2); await _shot("city")
 	await _drive(1500.0,30.0,9.0); await _shot("street")
+	main.camera_mode = 1; main.cockpit.set_active(true); await _drive(1500.0,30.0,14.0)
+	for i in 10: main.cockpit.update_view(true,main.truck,main.camera,false,2,30.0,"3",80.0,0.0); main._update_camera(0.1,true); await process_frame
+	await _shot("cabin"); main.camera_mode = 0; main.cockpit.set_active(false)
 	# One of each kind in a row, seen from the side.
 	var t = main.traffic; t.reset(2000.0); t.active_count = 12
 	var kinds := ["auto","taxi","city_bus","mini_truck_orange","tractor_cane_trailer","water_tanker_small","car_hatchback","mini_truck_yellow","box_truck_small","car_sedan","garbage_truck","pickup_white"]

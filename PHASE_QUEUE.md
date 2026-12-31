@@ -144,7 +144,7 @@ Owner's rules of the same day that bind these groups:
 | E15 | PENDING | Rocky canyon tight passages and detours; geometry/traversal test. |
 | E16 | PENDING | Industrial warehouses/construction network; geometry/traversal test. |
 | E17 | PENDING | Tropical winding wet slopes; geometry/traversal test. |
-| E18 | PENDING | Bounded traffic/chunk stress and all-route simulation; preserve offline mode. Milestone regression. |
+| E18 | DONE | Bounded traffic/chunk stress and all-route simulation; preserve offline mode. Milestone regression. |
 
 ## F — environment and weather foundation (still low-poly)
 | ID | State | Task / acceptance gate |
@@ -173,7 +173,7 @@ Owner's rules of the same day that bind these groups:
 | G06 | DONE | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
 | G07 | REALISM | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
 | G08 | DONE | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
-| G09 | PENDING | Full headless end-to-end stress suite; no unverified performance claims. |
+| G09 | DONE | Full headless end-to-end stress suite; no unverified performance claims. |
 
 ## H — physical Android acceptance
 | ID | State | Task / acceptance gate |
@@ -274,3 +274,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - G08 DONE: tests/test_money_and_saves.gd (26 checks). Closed: selling a worn truck and buying it again was cheaper than repairing it; deleting or replacing a saved trip removed the damage; jobs and garage could change a running trip.
 - Form answers DONE: scripts/trip_rules.gd, tests/test_trip_rules.gd (29 checks): time limit only on fast jobs, roadside help for coins, random hour, easy or real driving.
 - E04 to E07 and the horn DONE: docs/TRAFFIC.md, tests/test_traffic.gd (34 checks). Traffic step on a desktop: about 0.42 ms with 12 vehicles, 0.12 ms with 4.
+- G06 second half, G09 and E18 DONE: tests/test_stress.gd drives 20 trips through all ten regions with the most traffic, twice round. Desktop: the game's data at most 105 MB, 4 MB more in the second round, no node left behind, game step 0.76 ms on average and 5.1 ms at most (61.8 ms before side roads were opened while loading). Drawing: about 230 draw calls and 45,000 triangles at Low, 260 and 56,000 at High, 37 MB video memory (tools/measure_drawing.gd). Phone speed is not measured.
