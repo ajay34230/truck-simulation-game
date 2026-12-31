@@ -429,7 +429,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "2c7565466eeb9050814b681b983483061bf3b331318b5414b8ecba13a34cef20",
+      "sha256": "cecffe55302883b38bb17d2228396ce292afe41a2eb73a760818893bb6ec8dcc",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -465,7 +465,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "25eabb9dc47c1b1feb9bc053d802eccc856bb7ce953f02d0058e0580796bb04c",
+      "sha256": "aa4fa460cb3706a3627957bdaa8b894510c75175c7d04c68bc885ed64dfd27e5",
       "class": null,
       "functions": [
         "_ready",
@@ -690,7 +690,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "de597d15ffa5e03bb1de1f2547e267b5e433365edc7ce3e90603bc49214299ea",
+      "sha256": "3fe813dcad47d9e57f050976584becf54d4cd9325048a3250d2859ce66384dcb",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -718,6 +718,9 @@
         "_branch_offset",
         "_branch_position",
         "pose",
+        "_hill",
+        "edge_limits",
+        "change_road",
         "active_chunk_count",
         "update_stream",
         "set_quality",
@@ -727,6 +730,7 @@
         "_update_chunk_camera_collider",
         "_material",
         "_ensure_resources",
+        "_make_tuft_mesh",
         "set_wetness",
         "_make_pine_impostor",
         "_make_peak_mesh",
@@ -734,6 +738,9 @@
         "_is_tunnel",
         "_point",
         "_terrain_point",
+        "_strip_row",
+        "_natural_point",
+        "_strip_color",
         "_road_color",
         "_terrain_color",
         "_add_bypass_section",
@@ -743,6 +750,18 @@
         "_quad",
         "_offset_range_quad",
         "_build_chunk",
+        "_add_edge",
+        "_edge_band",
+        "_edge_post",
+        "_add_strip_details",
+        "_add_strip_things",
+        "_thing_parts",
+        "knock_down",
+        "_process",
+        "_show_fall",
+        "stand_up_all",
+        "_add_end_yard",
+        "_add_gore",
         "_add_tunnel_section",
         "_add_multimesh",
         "_add_box",
@@ -756,11 +775,13 @@
         "scripts/region_catalog.gd",
         "scripts/road_surface.gd",
         "scripts/truck_suspension.gd",
+        "scripts/roadside.gd",
         "assets/environment/pine_cutout.png"
       ],
       "public_state": [
         "region_id",
-        "total_length"
+        "total_length",
+        "roadside"
       ]
     },
     "scripts/part_heat.gd": {
@@ -796,6 +817,50 @@
         "scripts/truck_suspension.gd"
       ],
       "public_state": []
+    },
+    "scripts/roadside.gd": {
+      "sha256": "ba77066915250b43540331819ae444d1258a761a63bf898d89083b220b0cc272",
+      "class": "Roadside",
+      "functions": [
+        "_init",
+        "build",
+        "_build_forks",
+        "is_fork",
+        "_place_strips",
+        "_try_strip",
+        "_clear_of_other_roads",
+        "_fill_strip",
+        "strip_at",
+        "reach_at",
+        "has_edge",
+        "is_joined",
+        "is_open",
+        "open_share",
+        "limits",
+        "_outer",
+        "has_row",
+        "row",
+        "_face_height",
+        "_strip_height",
+        "ground",
+        "_drive_row",
+        "solids",
+        "_flat",
+        "bypass_edge",
+        "gore_point",
+        "thing_position",
+        "_post",
+        "knock_down",
+        "stand_up_all"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "world",
+        "style",
+        "strips",
+        "broken"
+      ]
     },
     "scripts/safe_area.gd": {
       "sha256": "efb7fa5615e19f6aa63c1ee5d5fa44c21a49adde636288937b7aacdc7976bc66",
@@ -895,8 +960,16 @@
         "kit"
       ]
     },
+    "scripts/solid_contact.gd": {
+      "sha256": "1386cd51b3065ef29bef6b3f09207e74e7866ed67e7cced15c15c9cb96e8769a",
+      "class": "SolidContact",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/traffic.gd": {
-      "sha256": "91b180796e974b81b2ea68959cb4b9f5837a7c7d4c24f7edad7e124c3e21efc4",
+      "sha256": "4ad9a2e5af2847cbd687b09bddb499619b56da5547d2a4145bce2e1ccc66e3cb",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -938,7 +1011,7 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "01be3128b5288902c1a25c80c39da28426b82e4da424cac1ca1ab0646a6c4895",
+      "sha256": "588bd50fc2395d6cbc7236d987aaa60fd84c2e02074f6fbc25b244d56a553c68",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -979,6 +1052,15 @@
         "apply_collision_impulse",
         "_impact_severity",
         "_take_impact",
+        "_roadside",
+        "_end_room",
+        "_strip_ground",
+        "_dig",
+        "_follow_wheels",
+        "_touch_solids",
+        "_ride_ground",
+        "settle",
+        "_slam",
         "step",
         "set_body_color",
         "set_realtime_shadows",
@@ -1005,7 +1087,9 @@
         "scripts/truck_powertrain.gd",
         "scripts/truck_suspension.gd",
         "scripts/part_service.gd",
-        "scripts/cargo_body.gd"
+        "scripts/cargo_body.gd",
+        "scripts/solid_contact.gd",
+        "scripts/roadside.gd"
       ],
       "public_state": [
         "model_id",
@@ -1057,7 +1141,17 @@
         "load_push",
         "lateral_slip_mps",
         "lateral_acceleration",
-        "longitudinal_acceleration"
+        "longitudinal_acceleration",
+        "off_road",
+        "lift",
+        "ground_pitch",
+        "ground_roll",
+        "airborne",
+        "sink",
+        "water_depth",
+        "wet_brakes",
+        "last_hit",
+        "hits"
       ]
     },
     "scripts/truck_powertrain.gd": {
