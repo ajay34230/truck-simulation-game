@@ -1,8 +1,8 @@
 # Varieties, 31 December 2026
 
-**State:** light phone versions of all 132 are ready (`../approved/LIGHT_MODELS.md`), pictures `l1` to `l9`. Bones for walking people and animals come later.
+**State:** light phone versions of all 132 are ready (`free-assets/approved/LIGHT_MODELS.md`), pictures `l1` to `l9`. Bones for walking people and animals come later.
 
-Ajay, 31 Dec, 15:58 his time: "add varieties for now". **Approved: all 132, by Ajay, 31 December 2026, 16:14 his time ("All 132"). Light copies are on GitHub (branch v0.8-free-models); nothing is in the game yet.** Pictures: `shortlist/v1` to `v7` (the numbers go on after the 38 of ASSET_SHORTLIST.md).
+Ajay, 31 Dec, 15:58 his time: "add varieties for now". **Approved: all 132, by Ajay, 31 December 2026, 16:14 his time ("All 132"). Light copies are on GitHub (branch v0.8-free-models); nothing is in the game yet.** Pictures: `pictures/v1` to `v7` (the numbers go on after the 38 of ASSET_SHORTLIST.md).
 
 - All are CC0: free in a paid game, no name needed. No sign-in, so we download them ourselves.
 - Mint models are made with its AI modeler: about 19,000 triangles, one mesh, about 2 MB. Before the game: reduce to about 2,000 to 6,000, pictures to 1024 or 512, split the wheels, take off anything that looks like a real badge.
@@ -147,3 +147,34 @@ Ajay, 31 Dec, 15:58 his time: "add varieties for now". **Approved: all 132, by A
 | 170 | Phone tower | More goods and roadside things | Mint | 19,352 | https://mint.gg/free-3d-models/cell-phone-tower |  |
 
 Left out: trees and bushes from Mint (toy look), cars and scooters that copy a real make too closely (silver and beige cars, retro scooter, police jeep), Mint road signs and traffic lights (shapes too simple).
+
+## 171 to 195, approved 31 December 2026, 17:49 ("All 25")
+Found because Sketchfab needs a sign-in and Ajay wrote "Download whatever you require" (17:35). All from Mint, CC0. Picture: `pictures/w1-new-models-171-195.jpg`; tests: x1 to x4.
+
+| No. | Name | Page |
+|---|---|---|
+| 171 | Highway truck | https://mint.gg/free-3d-models/semi-truck-tractor |
+| 172 | Closed cabin | https://mint.gg/free-3d-models/refrigerated-truck |
+| 173 | Steering wheel | https://mint.gg/free-3d-models/car-steering-wheel |
+| 174 | Driver seat | https://mint.gg/free-3d-models/car-front-seat |
+| 175 | Gear lever | https://mint.gg/free-3d-models/manual-gear-shifter |
+| 176 | Indian painted truck | https://mint.gg/free-3d-models/indian-decorated-truck |
+| 177 | White highway truck | https://mint.gg/free-3d-models/day-cab-semi-truck |
+| 178 | Electric truck | https://mint.gg/free-3d-models/electric-semi-truck |
+| 179 | Flatbed truck | https://mint.gg/free-3d-models/flatbed-truck |
+| 180 | Fuel tanker | https://mint.gg/free-3d-models/fuel-tanker-truck |
+| 181 | Dump truck | https://mint.gg/free-3d-models/orange-dump-truck |
+| 182 | Indian bus | https://mint.gg/free-3d-models/indian-state-transport-bus |
+| 183 | Auto rickshaw | https://mint.gg/free-3d-models/indian-auto-rickshaw |
+| 184 | Blue tractor | https://mint.gg/free-3d-models/indian-farm-tractor |
+| 185 | Indian city house | https://mint.gg/free-3d-models/indian-house |
+| 186 | Tiled village house | https://mint.gg/free-3d-models/indian-village-house |
+| 187 | Kirana shop | https://mint.gg/free-3d-models/indian-kirana-grocery-shop |
+| 188 | Tea stall | https://mint.gg/free-3d-models/indian-tea-stall |
+| 189 | Truck stop | https://mint.gg/free-3d-models/highway-truck-stop |
+| 190 | Bus stand | https://mint.gg/free-3d-models/indian-bus-stand |
+| 191 | Coconut palm | https://mint.gg/free-3d-models/coconut-palm-tree |
+| 192 | Date palm | https://mint.gg/free-3d-models/date-palm-tree |
+| 193 | Guard rail | https://mint.gg/free-3d-models/steel-highway-guardrail |
+| 194 | Flyover | https://mint.gg/free-3d-models/flyover-bridge |
+| 195 | Wooden crate | https://mint.gg/free-3d-models/wooden-crate |

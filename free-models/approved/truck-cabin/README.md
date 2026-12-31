@@ -5,7 +5,7 @@ Approved by Ajay on 31 December 2026: "All 25" (17:49), dashboard and mirror wit
 - `truck_cabin_right_drive.glb`: steering wheel on the right (India)
 - `truck_cabin_left_drive.glb`: steering wheel on the left, for the player's left or right choice. Load only the one in use.
 
-Each: 27,652 triangles, 2.9 MB, 19 nodes. Metres, origin = middle of the cabin floor, front of the truck = minus Z.
+Each: 27,652 triangles in the file (31,152 drawn, the seat is used twice), 2.9 MB, 18 parts. Metres, origin = middle of the cabin floor, front of the truck = minus Z.
 
 | Node | What it does |
 |---|---|

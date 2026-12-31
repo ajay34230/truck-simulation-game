@@ -1,4 +1,4 @@
-# Light versions of numbers 39 to 170
+# Light versions of numbers 39 to 195
 
 Made by the scripts in `tools/`. Size is length x width x height in metres. People and animals stand still for now, they have no bones yet.
 
@@ -146,3 +146,25 @@ Made by the scripts in `tools/`. Size is length x width x height in metres. Peop
 | 168 | Hand pump | goods/cast_iron_hand_pump.glb | 1,200 | 201 | 1.10 x 0.84 x 1.40 |  |  |
 | 169 | Water tower | goods/metal_water_tower.glb | 2,990 | 375 | 6.56 x 6.49 x 17.99 |  |  |
 | 170 | Phone tower | goods/cell_phone_tower.glb | 4,496 | 552 | 10.94 x 10.78 x 34.97 |  |  |
+| 171 | Highway truck | vehicles/semi_truck_tractor.glb | 12,598 | 1685 | 7.90 x 2.55 x 4.15 | wheel_front_left, wheel_front_right, axle_2, axle_3 | yes |
+| 172 | Closed cabin with 173, 174, 175, 264, 270, 274 | truck-cabin/truck_cabin_right_drive.glb | 31,152 | 2928 | 1.79 x 2.62 x 1.83 | steering wheel, lever, pedals |  |
+| 176 | Indian painted truck | vehicles/indian_decorated_truck.glb | 8,044 | 1008 | 7.59 x 2.50 x 3.59 | wheel_front_left, wheel_front_right, axle_2 |  |
+| 177 | White highway truck | vehicles/day_cab_semi_truck.glb | 7,577 | 861 | 6.90 x 2.50 x 3.40 | wheel_front_left, wheel_front_right, axle_2 | yes |
+| 178 | Electric truck | vehicles/electric_semi_truck.glb | 7,074 | 580 | 6.80 x 2.79 x 3.80 | wheel_front_left, wheel_front_right, axle_2 | yes |
+| 179 | Flatbed truck | vehicles/flatbed_truck.glb | 7,579 | 845 | 8.60 x 2.50 x 3.00 | wheel_front_left, wheel_front_right, axle_2 | yes |
+| 180 | Fuel tanker | vehicles/fuel_tanker_truck.glb | 9,115 | 967 | 13.99 x 2.69 x 3.60 | wheel_front_left, wheel_front_right, axle_2, axle_3, axle_4 | yes |
+| 181 | Dump truck | vehicles/orange_dump_truck.glb | 7,564 | 804 | 8.60 x 3.20 x 5.60 | wheel_front_left, wheel_front_right, axle_2 | yes |
+| 182 | Indian bus | vehicles/indian_state_transport_bus.glb | 6,558 | 838 | 9.50 x 2.50 x 3.50 | wheel_front_left, wheel_front_right, axle_2 | yes |
+| 183 | Auto rickshaw | vehicles/indian_auto_rickshaw.glb | 4,837 | 536 | 2.68 x 1.35 x 1.75 | wheel_front, wheel_rear_left, wheel_rear_right | yes |
+| 184 | Blue tractor | vehicles/indian_farm_tractor.glb | 6,080 | 696 | 3.18 x 1.84 x 2.30 | wheel_front_left, wheel_front_right, axle_2 | yes |
+| 185 | Indian city house | houses/indian_house.glb | 4,290 | 550 | 6.97 x 6.98 x 7.50 |  |  |
+| 186 | Tiled village house | houses/indian_village_house.glb | 2,500 | 431 | 6.16 x 5.70 x 4.18 |  |  |
+| 187 | Kirana shop | houses/indian_kirana_grocery_shop.glb | 4,500 | 529 | 3.36 x 3.69 x 3.60 |  |  |
+| 188 | Tea stall | houses/indian_tea_stall.glb | 4,496 | 653 | 1.89 x 2.45 x 2.60 |  |  |
+| 189 | Truck stop | houses/highway_truck_stop.glb | 5,000 | 521 | 27.04 x 30.10 x 6.49 |  |  |
+| 190 | Bus stand | houses/indian_bus_stand.glb | 3,000 | 443 | 9.17 x 10.85 x 4.20 |  |  |
+| 191 | Coconut palm | nature/coconut_palm_tree.glb | 3,490 | 644 | 5.67 x 5.68 x 10.98 |  |  |
+| 192 | Date palm | nature/date_palm_tree.glb | 3,500 | 688 | 5.10 x 5.26 x 7.98 |  |  |
+| 193 | Guard rail | goods/steel_highway_guardrail.glb | 600 | 97 | 0.28 x 2.26 x 0.85 |  |  |
+| 194 | Flyover | houses/flyover_bridge.glb | 3,998 | 431 | 63.89 x 68.88 x 6.90 |  |  |
+| 195 | Wooden crate | goods/wooden_crate.glb | 2,598 | 277 | 0.93 x 1.07 x 0.79 |  |  |

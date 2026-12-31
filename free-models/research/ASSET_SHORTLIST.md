@@ -2,7 +2,9 @@
 
 **Approved: all 38, by Ajay, 31 December 2026, 15:51 his time ("All 38").** Nothing from this list is in the game or on GitHub yet. Pictures: `pictures/` (sheets 1 to 5, same numbers; sheet 6 is the driver's arms).
 
-State words: *ready* = file is here and prepared; *received* = file is here, not prepared; *waiting for his download* = Ajay downloads it from Sketchfab (list with buttons: `Models to download.pdf` in the project folder); *checked* = opened, all sides seen.
+**The 33 Sketchfab files are no longer needed** (17:49): numbers 171 to 195 in VARIETIES.md, with 39 to 170 and the Grab3D models, take their place. If Ajay sends one anyway, it is checked and compared.
+
+State words: *ready* = file is here and prepared; *received* = file is here, not prepared; *waiting for his download* = Ajay downloads it from Sketchfab (list with buttons: `Models to download.pdf`); *checked* = opened, all sides seen.
 
 One best choice per thing (Ajay, 31 Dec, 15:42). At 15:58 he asked for more varieties as well: those are in VARIETIES.md (no. 39 to 170) and wait for his approval.
 

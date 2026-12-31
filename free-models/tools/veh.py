@@ -10,7 +10,7 @@ def paint(B,us,pt,k,res):
     q=(c[ok]*12).astype(int); u,n=np.unique(q,axis=0,return_counts=True); s=n*(1+2.0*np.ptp(u,1)/12); b=c[ok][(q==u[s.argmax()]).all(1)].mean(0)
     h=lambda v:v/(v.sum(-1,keepdims=True)+1e-3); d=np.linalg.norm(h(c)-h(b),axis=1)*2.2+np.maximum(0,np.abs(y-b.mean())-.12)*.9; a=np.clip((.34-d)/.12,0,1); M=np.zeros((res,res),'u1'); M[m]=(a*255); M=fill(M[...,None],tri)[...,0]
     Image.fromarray(M).resize((512,512),Image.LANCZOS).save(OUT+k.replace('-','_')+'_paint.png'); print('  paint',k,b.round(2),'share',round(float((a>.5).mean()),2))
-BADGE={'semi-truck-tractor':(.12,1.73,1.86,.3,-1,(176,180,186)),'pakistani-decorated-truck':(.25,1.03,1.33,.6,36,(22,20,17))}
+BADGE={'indian-decorated-truck':[(.15,1.12,1.42,.4,104,(120,28,18)),(.4,1.5,1.72,.4,104,(206,62,22))],'indian-farm-tractor':(.065,1.385,1.505,1.,-1,(28,110,175)),'indian-state-transport-bus':(.13,.95,1.11,.4,-1,(92,16,20)),'flatbed-truck':(.17,1.655,1.775,.6,-1,(192,196,202)),'fuel-tanker-truck':(.22,1.855,2.03,.7,-1,(205,208,214)),'semi-truck-tractor':(.12,1.73,1.86,.3,-1,(176,180,186)),'pakistani-decorated-truck':(.25,1.03,1.33,.6,36,(22,20,17))}
 def unbadge(B,p,u,base,x,y0,y1,dz,thr,col):
     '''covers the maker's badge on the grille with the plain grille colour'''
     B=np.array(B); V=(p[0]-base)*TURN; tri,w=raster(np.asarray(u,'f8').reshape(-1,3,2),B.shape[0]); q=np.argwhere(tri>=0); T=tri[q[:,0],q[:,1]]; X=np.einsum('ni,nij->nj',w[q[:,0],q[:,1]],V[p[1][T]]); c=B[q[:,0],q[:,1]].mean(1); ok=(np.abs(X[:,0])<x)&(X[:,1]>y0)&(X[:,1]<y1)&(X[:,2]<V[:,2].min()+dz)&(c>thr); q=q[ok]
@@ -52,7 +52,7 @@ def run(k):
     for (V,Q,_),c,nm in zip(parts,org,names):
         A=V*S if nm=='body' else (V-c)*np.array([sw,sw,sw]); pt.append((A,Q,corner_normals(A,Q))); pu.append((V,Q,corner_normals(V,Q)))
     us,ut=atlas(pt,res); B,O,M,d=bake(pu,us,src,res)
-    if k in BADGE: B=unbadge(B,pt[0],us[0],np.array([0,g*S[1],(P[:,2].min()+P[:,2].max())/2*S[2]]),*BADGE[k])
+    for bg in (BADGE[k] if isinstance(BADGE.get(k),list) else [BADGE[k]] if k in BADGE else []): B=unbadge(B,pt[0],us[0],np.array([0,g*S[1],(P[:,2].min()+P[:,2].max())/2*S[2]]),*bg)
     w=W(); o=head(w,dict(base=B,orm=O,nor=M,mat=T['mat']),k,res)
     zz=(P[:,2].min()+P[:,2].max())/2*S[2]; base=np.array([0,g*S[1],zz]); nodes=[{'name':k.replace('-','_'),'children':[]}]; ms=[]
     for (A,Q,n),u,c,nm in zip(pt,us,org,names):
@@ -61,6 +61,9 @@ def run(k):
         ms.append({'name':nm,'primitives':[out_part(w,A,Q,n*TURN,u,np.zeros(3))]}); nd={'name':nm,'mesh':len(ms)-1}
         if tr is not None: nd['translation']=[round(float(x),4) for x in tr]
         nodes.append(nd); nodes[0]['children'].append(len(nodes)-1)
+    if k=='indian-auto-rickshaw':   # the model has no back wheels: the front wheel is used there too
+        q=next(n for n in nodes if n['name']=='wheel_front'); t=q['translation']
+        for nm,x in(('wheel_rear_left',-.44),('wheel_rear_right',.44)): nodes.append({'name':nm,'mesh':q['mesh'],'translation':[x,t[1],.72]}); nodes[0]['children'].append(len(nodes)-1)
     o['nodes']=nodes; o['scenes']=[{'nodes':[0]}]; o['meshes']=ms; f=OUT+k.replace('-','_')+'.glb'; w.save(o,f)
     print(k,sum(len(q[1]) for q in pt),'tris',os.path.getsize(f)//1000,'kB stretch',(S/S.min()).round(2),[(a,round(z,2),round(r,3)) for a,z,y,r in info if a[-5:]!='right'],round(time.time()-t0,1),'s',flush=True)
 if __name__=='__main__':

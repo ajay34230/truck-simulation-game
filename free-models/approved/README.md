@@ -1,6 +1,6 @@
 # Approved models, made ready for the phone
 
-Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more at 16:14, the hands at 16:49). Lists: `research/ASSET_SHORTLIST.md` (1 to 38) and `research/VARIETIES.md` (39 to 170). Made on a computer in Blender; loaded together in Godot 4.8 on a computer (Compatibility renderer, pictures l8 and l9): sizes, directions and see-through leaves are right. Not tried on a phone. Nothing here is in the game yet: the realism work brings it in.
+Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more at 16:14, the hands at 16:49, 25 more at 17:49). Lists: `research/ASSET_SHORTLIST.md` (1 to 38) and `research/VARIETIES.md` (39 to 195). Made on a computer in Blender; loaded together in Godot 4.8 on a computer (Compatibility renderer, pictures l8 and l9): sizes, directions and see-through leaves are right. Not tried on a phone. Nothing here is in the game yet: the realism work brings it in.
 
 ## How the files are built
 - Real metres, Y up, standing on the ground. Vehicles face minus Z.
@@ -18,6 +18,9 @@ Everything here was approved by Ajay on 31 December 2026 (38 at 15:51, 132 more 
 | 8 | 08-box-trailer | Box trailer 12.2 m, plain sides for paintings | 5,228 |
 | 10 | 10-off-road-truck | Off-road truck 6.9 m, three axles, canvas roof | 7,597 |
 | 39 to 170 | vehicles, houses, people, animals, goods, nature | all 132, in 142 files, list in LIGHT_MODELS.md | 150 to 8,000 |
+| 171 | vehicles/semi_truck_tractor.glb | Highway truck 7.9 m, pulls trailer no. 8 | 12,598 |
+| 172 to 175 | truck-cabin | Closed cabin in one file, for right and left drive, with door mirrors and dashboard screen: read the README there | 31,152 |
+| 176 to 195 | vehicles, houses, nature, goods | 20 more, list in LIGHT_MODELS.md | 600 to 9,100 |
 
 Clouds: 4 to 6 in the sky at most, because big see-through pictures cost speed. Tint them with the hour of the day. If the frame rate drops, clouds are not drawn (his rule).
 
@@ -34,3 +37,7 @@ Clouds: 4 to 6 in the sky at most, because big see-through pictures cost speed. 
 - For the leaves, import the picture with mipmaps and keep the alpha cut near 0.4, or far trees flicker. The big shade tree has a 2048 picture; use 1024 on weak phones.
 - Kinds with letters (`_a`, `_b`, `_c`) are different shapes of the same plant. Mossy stones hold six separate stones.
 - The test street (9 buildings, 7 vehicles, 6 people, 4 animals, 7 plants, 4 lamps) has 111,000 triangles. Far versions are needed for more than that.
+- Makers' badges are covered on 171, 176, 179, 180, 182 and 184. The writing on the front of 176 is gone too, because it was misspelled.
+- The auto rickshaw 183 came with no back wheels; its front wheel is used there too.
+- The flyover 194 is curved, about 64 x 69 m, 6.9 m high. The road on it was not driven on. The dump truck 181 has its bed up, as one piece.
+- Palms 191 and 192 are solid models, for near the road; use pictures of them far away.
