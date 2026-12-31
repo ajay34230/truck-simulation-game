@@ -82,6 +82,8 @@ He writes short messages, often from a phone; the spelling is his. All are from 
 | Colours | "you can change colour of the current vehicles you downloaded to make variations so that it not like to be same vehicles... use different different paintings, etc... I will send the pngs for the paintings" | Colours are in; paintings wait for his files. |
 | Pictures | "Download HDR images if available free don't make any image using codes..." | No pictures drawn by code in the realism phase. |
 | Realism pictures | "Use them according to their intended purpose, optimize for Android, preserve image quality and maintain 30 FPS." | docs/realism/PICTURES.md |
+| Everything he sends | "Use everything I send wherever possible" | Every picture and sky gets a place; docs/realism/PICTURES.md names it, or says why one cannot fit. |
+| 44 HD pictures | "Randomly select compatible variations for each mission according to region, weather and surroundings. Avoid repetition and preserve selections across saves... Preserve original files and existing features." and "Continue current work until my explicit approval for integration." | Registered, not in the game. They stay in their own repository, https://github.com/ajay34230/beyond-roads-hd-assets (commit 3eb7318). |
 | Realism trucks | "first only create 2 or three trucks" | Show him those before any others. First is the highway truck with trailer. |
 | Order of work | "Yes, go with the split" | How it works comes before realism, how it looks inside it. |
 | Way of working | "all work divided into very small small phase" and "Use token-saving techniques throughout." | One small step at a time, short output. |
@@ -104,6 +106,7 @@ A public release waits for his yes. Later he wants adverts after a delivery, in 
 |---|---|
 | Animals (cow, bull, donkey, horse, two dogs, deer) | "Ultimate Animated Animals" by Quaternius, https://quaternius.com/packs/ultimateanimatedanimals.html, CC0. The owner's side keeps changed copies; `tools/get_private_models.sh` copies them in and says how to name them. Without them the game runs and no animals cross. |
 | Free skies, surfaces and models for realism | Poly Haven, ambientCG and others, all CC0; every name and page is in docs/realism/ |
+| 44 HD pictures for realism | https://github.com/ajay34230/beyond-roads-hd-assets, commit 3eb7318, from the owner. Master place; do not copy it here. |
 | Mood pictures, 40 tree pictures, painting pictures | Only the owner has them. Ask him. |
 | Signing key | None is kept. Each build signs with a temporary key, so a new test app starts without the old progress. |
 

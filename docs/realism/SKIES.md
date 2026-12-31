@@ -19,6 +19,8 @@ Branch main, commit 9ae0845, `docs/source_art/HDR/` (inside `.gdignore`, so not 
 | 8 | Industrial Region | HarbourLights | Full.hdr | Mobile.hdr |
 | 9 | Tropical Hills | MonsoonGhats | Full.hdr | Mobile.hdr |
 
+**Every one of the ten has its place:** its own region in the table. The owner's rule is "Use everything I send wherever possible".
+
 **Use:** one random sky per trip among those that fit the region, weather and hour, together with the free skies below. Save the sky with the mission, load one at a time, add no second sun. `mission_weather()` in `scripts/weather_manager.gd` already picks weather and hour per trip and keeps them in the save; the sky should follow it.
 
 **Checked by opening all ten:** left and right edges meet. Sun brightness is 260 to 450; MetroBlue 14, HarbourLights 17 and MonsoonGhats 2.7 have no visible sun.
