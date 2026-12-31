@@ -122,6 +122,8 @@ var last_hit: Dictionary = {} # newest contact with something solid: kind, sever
 var hits: int = 0
 var _hit_counted: float = 0.0
 var _lift_v: float = 0.0
+var _ground_was: float = 0.0
+var _slam_wait: float = 0.0
 var _under: Array = [] # ground under FL, FR, RL, RR
 var _rear_brake_material: StandardMaterial3D
 
@@ -219,7 +221,7 @@ func reset_at(s: float) -> void:
 	_steer = 0.0
 	_spin = 0.0
 	_impact_cooldown = 0.5
-	lift=0.0; _lift_v=0.0; ground_pitch=0.0; ground_roll=0.0; airborne=false; sink=0.0; water_depth=0.0; wet_brakes=0.0; off_road=0.0; _under=[]; last_hit={}; _hit_counted=0.0
+	lift=0.0; _lift_v=0.0; _ground_was=0.0; _slam_wait=0.0; ground_pitch=0.0; ground_roll=0.0; airborne=false; sink=0.0; water_depth=0.0; wet_brakes=0.0; off_road=0.0; _under=[]; last_hit={}; _hit_counted=0.0
 	suspension.reset(); road_contact=1.0; tip_angle=0.0; _tip_rate=0.0; _support_ay=0.0; _suspension_key=Vector3(-1,-1,-1)
 	_refresh_suspension()
 	_last_hazard=-1;bump_g=0.0
@@ -424,7 +426,7 @@ func apply_collision_impulse(delta_v: Vector2, separation: Vector2, closing_spee
 		var own := Vector2(delta_v.dot(f),delta_v.dot(Vector2(-f.y,f.x)))
 		var crash_speed: float = sqrt(2.0*maxf(0.0,contact_energy)/maxf(1.0,get_gross_mass_kg()))+own.length()*0.5
 		_take_impact(maxf(0.8,_impact_severity(crash_speed)),own.normalized() if own.length()>0.01 else Vector2(-1,0))
-		_impact_cooldown = 0.40
+		_impact_cooldown = 0.40; _hit_counted = 0.0
 		if absf(own.y)>0.5 and not steering_assist:
 			_tip_rate += signf(own.y)*Loads.trip_rate(absf(own.y),get_track_width(),center_of_gravity.y,RAIL_HEIGHT)
 	_place(_pose(distance_m))
@@ -451,7 +453,7 @@ func _roadside() -> Beside:
 
 func _end_room() -> float:
 	# How far the truck centre can pass the end of the route before its bumper meets the end wall.
-	return maxf(0.0,Beside.END_WALL-get_vehicle_length()*0.5+0.02) if _roadside()!=null else 0.0
+	return maxf(0.0,Beside.END_WALL-get_vehicle_length()*0.5+0.9) if _roadside()!=null else 0.0
 
 func _strip_ground() -> Dictionary:
 	# Mean ground of the wheels that are off the paving.
@@ -470,7 +472,7 @@ func _dig(strip: Dictionary, wanted: float, limit: float, speed_abs: float, dt: 
 	var soft: float=float(strip.get("soft",0.0))*off_road*(1.0+1.2*(1.0-minf(1.0,weather_grip)))
 	var spin: float=clampf(wanted/maxf(1.0,limit)-1.0,0.0,1.5)
 	var heavy: float=0.7+0.6*cargo_kg/maxf(1.0,float(_spec.mass))
-	if spin>0.0 and speed_abs<2.5: sink=minf(0.85,sink+soft*spin*heavy*0.45*dt)
+	if spin>0.0 and speed_abs<2.5: sink=minf(0.85,sink+soft*spin*heavy*0.16*dt)
 	else: sink=maxf(0.0,sink-dt*(0.10+speed_abs*0.22))
 	if off_road<=0.0: sink=maxf(0.0,sink-dt*0.6)
 
@@ -527,7 +529,8 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 			if absf(speed_mps)>before: speed_mps=signf(speed_mps)*before
 			_yaw_rate=clampf(_yaw_rate+float(hit.spin),-1.6,1.6)
 			if float(hit.worth)>0.12:
-				var severity: float=_impact_severity(float(hit.worth))*(0.45 if bool(hit.broke) else 1.0)+minf(1.5,float(hit.slide)*float(hit.worth)*0.12)
+				# Knocking something over costs what it took to break it.
+				var severity: float=(_impact_severity(float(hit.worth))+strength/22000.0 if bool(hit.broke) else _impact_severity(float(hit.worth)))+minf(1.5,float(hit.slide)*float(hit.worth)*0.12)
 				if severity>worst: worst=severity; worst_push=hit.dv; kind=name
 			if bool(hit.broke):
 				broke_any=true
@@ -579,8 +582,9 @@ func _ride_ground(p: Dictionary, dt: float) -> void:
 	var free_v: float=_lift_v-9.81*dt
 	var want_v: float=(target-lift)/dt
 	if want_v>=free_v-0.02:
-		var slam: float=want_v-free_v if airborne else want_v-_lift_v
-		if slam>1.3 and _impact_cooldown<=0.0: _slam(slam)
+		# Speed between the falling truck and the ground, or the kick of a sudden rise.
+		var slam: float=((target-_ground_was)/dt if airborne else want_v)-(free_v if airborne else _lift_v)
+		if slam>1.3 and _slam_wait<=0.0: _slam(slam)
 		airborne=false; lift=target; _lift_v=clampf(want_v,-5.0,5.0)
 		var blend: float=minf(1.0,dt*12.0)
 		ground_pitch=lerpf(ground_pitch,atan((h[0]+h[1]-h[2]-h[3])*0.5/float(_spec.base)),blend)
@@ -588,6 +592,7 @@ func _ride_ground(p: Dictionary, dt: float) -> void:
 		if off==0.0 and absf(ground_pitch)<0.0015 and absf(ground_roll)<0.0015: ground_pitch=0.0; ground_roll=0.0; lift=0.0; _lift_v=0.0
 	else:
 		airborne=true; _lift_v=free_v; lift+=free_v*dt
+	_ground_was=target
 	_place(p)
 
 func settle(p: Dictionary) -> void:
@@ -602,7 +607,7 @@ func settle(p: Dictionary) -> void:
 
 func _slam(speed_down: float) -> void:
 	# Landing or hitting a bank with the wheels: springs, tyres and cargo take it.
-	_impact_cooldown=0.25
+	_slam_wait=0.25
 	bump_g=maxf(bump_g,minf(10.0,speed_down*speed_down/(2.0*0.16*9.81)))
 	var hard: float=maxf(0.0,speed_down-2.0)
 	var amount: float=hard*hard*0.9/(1.0+Parts.SUSPENSION_SOFT*_level("suspension"))/component_health("suspension")
@@ -616,6 +621,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	if dt <= 0.0: return
 	_runtime += dt
 	_impact_cooldown = maxf(0.0,_impact_cooldown-dt)
+	_slam_wait = maxf(0.0,_slam_wait-dt)
+	if _impact_cooldown<=0.0: _hit_counted=0.0
 	var current: Dictionary = _pose(distance_m)
 	if rolled_over:
 		speed_mps = move_toward(speed_mps,0.0,8.0*dt)
@@ -676,7 +683,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	# Existing rated demand remains the engine limit on high-grip surfaces.
 	var driven_normal: float=rear_axle_load+(front_axle_load if bool(_spec.front_driven) else 0.0)
 	tractive_force_limit=maxf(0.0,mu*driven_normal)
-	if off_road>0.0 or sink>0.0: _dig(strip,engine_force,tractive_force_limit,speed_abs,dt)
+	if off_road>0.0 or sink>0.0: _dig(strip,engine_force*maxf(throttle,brake*0.8 if speed_mps<=0.12 else 0.0),tractive_force_limit,speed_abs,dt)
 	engine_force=minf(maxf(0.0,engine_force),tractive_force_limit)
 	engine_tractive_force=engine_force
 	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)
@@ -792,10 +799,12 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 		# Light lane bias; narrow bridges and bypasses use the centerline.
 		var lane_target: float=-minf(0.72,maxf(0.0,safe_half-0.60)*0.42) if road_half>2.6 and branch_id==0 else 0.0
 		var target_angle: float=_steer*(0.38/(1.0+speed_abs/7.5))
+		# The assist follows the road the way the truck faces, also on the way back.
+		var way: float=-1.0 if cos(heading_error)<0.0 else 1.0
 		if absf(_steer)<0.08:
-			target_angle+=clampf((lane_target-lateral_m)*0.10-lateral_slip_mps*0.03,-0.22,0.22)
+			target_angle+=clampf((lane_target*way-lateral_m)*way*0.10-lateral_slip_mps*0.03,-0.22,0.22)
 		target_angle*=direction
-		var target_yaw: float=angle_difference(heading_error,target_angle)*2.5+_road_yaw_rate
+		var target_yaw: float=angle_difference(heading_error,target_angle+(PI if way<0.0 else 0.0))*2.5+_road_yaw_rate
 		command_angle=clampf(atan(target_yaw*wb/maxf(0.45,speed_abs))*direction,-max_angle,max_angle)
 	var wanted_yaw: float=speed_mps*tan(command_angle)/wb
 	# Friction ellipse: braking and steering share tyre traction.
@@ -878,7 +887,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	add_wear("transmission",maxf(0.0,engine_stress-0.9)*dt*0.04)
 	_wear_from_use(absf(distance_m-prior)*progress_scale,load,load_ratio,grade,dt)
 	_step_rollover(speed_abs,dt)
-	if sink>0.6: road_warning="Stuck in soft ground • go back gently or press Recover"
+	if sink>0.6: road_warning="Stuck in soft ground • go back or press Recover"
 	elif road_warning.is_empty() and sink>0.2: road_warning="Wheels digging in • easy on the gas"
 	elif road_warning.is_empty() and water_depth>0.12: road_warning="Water • go slowly"
 	if road_warning.is_empty() and surface_grip<0.50:road_warning="Low grip • reduce speed"

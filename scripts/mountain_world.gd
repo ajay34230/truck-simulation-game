@@ -831,6 +831,7 @@ func _build_chunk(chunk_index: int) -> Node3D:
 				_quad(geometry,_point(s0,stripe,0.04),_point(s0,stripe+0.45,0.04),_point(s1,stripe,0.04),_point(s1,stripe+0.45,0.04),Color("#cbcfcb"))
 			for side_value in [-1.0,1.0]:
 				var side: float=float(side_value)
+				if roadside.strip_at(i0,side)!=null or roadside.strip_at(i0+1,side)!=null: continue
 				_quad(geometry,_point(s0,side*w0,-0.01),_point(s0,side*(w0+27.0),-0.14),_point(s1+4.0,side*w1,-0.01),_point(s1+4.0,side*(w1+27.0),-0.14),Color(_region.road))
 		# Sparse deterministic scenery instance batches; no individual scene nodes.
 		if i % (2 if region_id in [3,9] else 4) == 0 and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
@@ -963,10 +964,10 @@ func _add_edge(st: SurfaceTool, posts: Array[Transform3D], s0: float, s1: float,
 	match look:
 		"concrete": # sloped concrete block, with a yellow band in every second piece
 			var body: Color = Color("#b9b6ac")
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,-0.2,0.16,0.86,body)
-			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.16,0.86,0.36,0.86,body.lightened(0.08))
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,-0.2,0.09,0.86,body)
+			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.09,0.86,0.36,0.86,body.lightened(0.08))
 			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.36,0.86,0.52,-0.2,body.darkened(0.12))
-			if int(s0/SAMPLE_STEP)%2==0: _edge_band(st,s0+0.6,s1-0.6,lat0,lat1,side,branch,0.075,0.50,0.115,0.70,Color("#d9a93c"))
+			if int(s0/SAMPLE_STEP)%2==0: _edge_band(st,s0+0.6,s1-0.6,lat0,lat1,side,branch,0.045,0.50,0.062,0.70,Color("#d9a93c"))
 		"stone": # low stone wall
 			var stone: Color = Color(_region.rock).lerp(Color("#8d8674"),0.5)*(0.92+0.10*sin(s0*1.7)); stone.a=1.0
 			_edge_band(st,s0,s1,lat0,lat1,side,branch,0.0,-0.25,0.05,0.80,stone)

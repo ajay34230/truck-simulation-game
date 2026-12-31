@@ -303,7 +303,7 @@ func _run() -> void:
 	for hit in literal.search_all(FileAccess.get_file_as_string("res://scripts/main.gd")):
 		var text: String = (hit.get_string(1)+hit.get_string(2)+hit.get_string(3)).replace("%d","5").replace("%.1f","5.0").replace("%.2f","5.0").replace("%s · ","")
 		if not text.contains("%s") and Kit.t(text) == text: untranslated[text] = true
-	for text in ["Pothole ahead • slow to 18 km/h","Speed Breaker ahead • slow to 25 km/h","Overweight • reverse to bypass junction (8.0 t max)","Overweight • select bypass (7.6 t max)","Single-lane bridge • 22 km/h • 8.0 t max","Low grip • reduce speed","Yield • oncoming traffic crossing the bridge","3 cargo items fell — stop nearby to recover","Bypass • 40 km/h","Slower vehicle ahead • maintain a safe gap"]:
+	for text in ["Pothole ahead • slow to 18 km/h","Speed Breaker ahead • slow to 25 km/h","Overweight • reverse to bypass junction (8.0 t max)","Overweight • select bypass (7.6 t max)","Single-lane bridge • 22 km/h • 8.0 t max","Low grip • reduce speed","Yield • oncoming traffic crossing the bridge","3 cargo items fell — stop nearby to recover","Bypass • 40 km/h","Stuck in soft ground • go back or press Recover","Wheels digging in • easy on the gas","Water • go slowly","Slower vehicle ahead • maintain a safe gap"]:
 		var out: String = Kit.t(text)
 		for hit in word.search_all(out.replace("km/h","")): untranslated[text] = true
 	check(untranslated.is_empty(),"Hindi covers every menu text and driving message; left: "+str(untranslated.keys().slice(0,40)))

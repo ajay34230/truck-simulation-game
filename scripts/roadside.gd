@@ -12,7 +12,7 @@ const TUNNEL_EDGE: float = 0.65
 const SHOULDER: float = 0.8
 const SHOULDER_DROP: float = 0.18
 const TAPER: float = 3.2 # m the limit may move sideways in one station
-const FACE_RUN: float = 0.45 # horizontal run of the solid face behind a strip
+const FACE_RUN: float = 0.20 # horizontal run of the solid face behind a strip
 const MIN_FACE: float = 0.95 # m, never lower than a bumper
 const END_WALL: float = 4.0 # m past both road ends
 const YARD_DEPTH: float = 5.6 # d of the depot front
@@ -193,7 +193,11 @@ func reach_at(i: int, side: float) -> float:
 
 ## True where the road between station i and i+1 has a drawn, solid road edge.
 func has_edge(i: int, side: float) -> bool:
-	return not is_open(i,side) and not (is_fork(i,side) or is_fork(i+1,side))
+	return not is_open(i,side) and not is_joined(i,side)
+
+## True where main road and bypass are still one wide road, so nothing stands between them.
+func is_joined(i: int, side: float) -> bool:
+	return _bridge_of.has(i) and _bridge_of.has(i+1) and (is_fork(i,side) or is_fork(i+1,side))
 
 func is_open(i: int, side: float) -> bool:
 	var k: int = side_index(side)
@@ -270,7 +274,7 @@ func ground(s: float, lat: float) -> Dictionary:
 	var d: float = absf(lat)-lerpf(_half[i],_half[i+1],u)
 	if d<=0.0: return NOTHING
 	var side: float = 1.0 if lat>0.0 else -1.0
-	if is_fork(i,side) or is_fork(i+1,side): return NOTHING
+	if is_joined(i,side): return NOTHING
 	var strip: Strip = strip_at(i,side)
 	if strip==null or not is_open(i,side):
 		return {"h":-SHOULDER_DROP*minf(1.0,d/SHOULDER),"kind":"gravel","depth":0.0}
