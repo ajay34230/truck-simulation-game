@@ -145,3 +145,17 @@ models/clay_water_jar_set_shade.png,model,0,docs/free_models on v0.8-model-textu
 models/bridge.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bridge/,CC0
 models/bridge_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bridge/,CC0
 models/bridge_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/bridge/,CC0
+cabin/truck_cabin_cabin_shell.png,model,2048,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/refrigerated-truck,CC0
+cabin/truck_cabin_dashboard.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://grab3d.com/models/vehicles/car-dashboard/,CC0
+cabin/truck_cabin_dashboard_normal.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://grab3d.com/models/vehicles/car-dashboard/,CC0
+cabin/truck_cabin_gear_lever.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/manual-gear-shifter,CC0
+cabin/truck_cabin_gear_lever_normal.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/manual-gear-shifter,CC0
+cabin/truck_cabin_gear_lever_rough.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/manual-gear-shifter,CC0
+cabin/truck_cabin_left_drive.glb,model,0,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/refrigerated-truck,CC0
+cabin/truck_cabin_right_drive.glb,model,0,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/refrigerated-truck,CC0
+cabin/truck_cabin_seat.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/car-front-seat,CC0
+cabin/truck_cabin_seat_normal.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/car-front-seat,CC0
+cabin/truck_cabin_seat_rough.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/car-front-seat,CC0
+cabin/truck_cabin_steering_wheel.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/car-steering-wheel,CC0
+cabin/truck_cabin_steering_wheel_normal.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/car-steering-wheel,CC0
+cabin/truck_cabin_steering_wheel_rough.jpg,model,1024,approved:truck-cabin (numbers 172 to 175 with Grab3D 264 270 274),"Mint, Grab3D",https://mint.gg/free-3d-models/car-steering-wheel,CC0

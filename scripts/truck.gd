@@ -237,7 +237,7 @@ func get_capacity() -> float:
 var wheel_side: float = 1.0
 func get_cab_camera_offset() -> Vector3:
 	# Ahead of the colored body/windscreen for the lightweight cabin placeholder.
-	return Vector3(0.42*wheel_side, 2.15 + float(frame) * 0.36, -float(_spec["length"]) * 0.5 - 0.06)
+	return Vector3(0.5*wheel_side, 2.15 + float(frame) * 0.36, -float(_spec["length"]) * 0.5 - 0.06)
 
 func get_max_speed() -> float:
 	return float(_spec["max_speed"]) * (1.0 + Parts.ENGINE_SPEED * _level("engine", "engine_power"))
@@ -1186,7 +1186,7 @@ func _build_visual() -> void:
 		lamp.shadow_enabled = false
 		lamp.visible = headlights_on
 		_visual.add_child(lamp)
-		_head_lights.append(lamp)
+		lamp.light_cull_mask &= ~(1<<19); _head_lights.append(lamp) # not into its own cabin (CockpitView.CABIN_LAYER)
 	_box(_visual, "FrontBumper", Vector3(0, base_y - 0.06, -length * 0.5 - 0.045), Vector3(width * 1.06, 0.20, 0.22), _mat_steel)
 	_box(_visual, "Grille", Vector3(0, base_y + 0.19, -length * 0.5 - 0.06), Vector3(width * 0.40, 0.33, 0.045), panel_material)
 	_box(_visual, "RearBumper", Vector3(0, base_y - 0.04, length * 0.5), Vector3(width, 0.19, 0.21), panel_material)
@@ -1268,7 +1268,7 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 		var lamp := SpotLight3D.new()
 		lamp.position = Vector3(side*width*0.34,radius*1.8,-length*0.5-0.08); lamp.rotation.x = -0.105
 		lamp.light_color = Color("#fff3cc"); lamp.light_energy = BEAM.x*_lamp_share; lamp.spot_range = BEAM.y; lamp.spot_angle = BEAM.z; lamp.spot_attenuation = 0.7; lamp.spot_angle_attenuation = 1.6; lamp.shadow_enabled = false; lamp.visible = headlights_on
-		_visual.add_child(lamp); _head_lights.append(lamp)
+		_visual.add_child(lamp); lamp.light_cull_mask &= ~(1<<19); _head_lights.append(lamp) # not into its own cabin (CockpitView.CABIN_LAYER)
 	# Goods stand inside the tank or box; only the open mini truck shows them on its bed.
 	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,radius*1.9,length*0.20); _cargo_rest = _cargo_visual.position
 	_cargo_visual.visible = body=="open"

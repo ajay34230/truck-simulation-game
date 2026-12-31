@@ -1,0 +1,45 @@
+extends SceneTree
+## P05.3 to P05.7, P05.11, P05.11a: the closed cabin, rear camera on its dashboard, side views in the door mirrors.
+var failed: int = 0
+func check(ok: bool, label: String) -> void:
+	if ok: print("PASS ",label)
+	else: failed += 1; print("FAIL ",label)
+func _initialize() -> void: call_deferred("_run")
+func _run() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate(); root.add_child(main); for i in 3: await process_frame
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; root.size = Vector2i(1280,720)
+	main._start_quick({"truck":1,"region":1,"start":300.0,"traffic":0,"weather":0,"time_of_day":0}); main.set_physics_process(false); main.set_process(false)
+	for i in 3: await process_frame
+	check(CockpitView.has_real(),"the approved closed cabin is there")
+	var view: CockpitView = main.cockpit; var truck: Node3D = main.truck; main.camera_mode = 1; main.camera_yaw = 0.0; main.camera_pitch = 0.0
+	for side: float in [1.0,-1.0]:
+		var word: String = "wheel on the %s: "%("right" if side>0.0 else "left")
+		view.wheel_side = side; truck.wheel_side = side
+		view.update_view(true,truck,main.camera,false,2,60.0,"2",80.0,0.0); view.update_view(true,truck,main.camera,false,2,60.0,"2",80.0,0.0); main._update_camera(0.1,true); await process_frame
+		var cab: Node3D = view._real; var eye: Vector3 = main.camera.global_position
+		check(eye.distance_to(cab.global_transform*Vector3(0.5*side,CockpitView.EYE.y,CockpitView.EYE.z))<0.01,word+"the eye is over the driver's seat")
+		var feeds: Array = []
+		for i in 3:
+			var glass: MeshInstance3D = cab.find_child(["mirror_glass_left","rear_screen","mirror_glass_right"][i],true,false)
+			feeds.append(glass!=null and glass.material_override is ShaderMaterial and (glass.material_override as ShaderMaterial).get_shader_parameter("picture")==view._views[i].get_texture())
+		check(feeds==[true,true,true],word+"left view, rear camera and right view are on mirror, screen and mirror")
+		check(not (view._canvas.get_child(0) as Control).visible and not view._reverse_panel.visible,word+"no floating panels")
+		view.update_view(true,truck,main.camera,true,2,-5.0,"R",80.0,0.0); check(not view._reverse_panel.visible,word+"in reverse the screen shows the back, no panel opens")
+		var screen: Vector3 = (cab.find_child("rear_screen",true,false) as MeshInstance3D).global_transform*(cab.find_child("rear_screen",true,false) as MeshInstance3D).get_aabb().get_center()
+		var near_glass: MeshInstance3D = cab.find_child("mirror_glass_right" if side>0.0 else "mirror_glass_left",true,false); var far_glass: MeshInstance3D = cab.find_child("mirror_glass_left" if side>0.0 else "mirror_glass_right",true,false)
+		var spot: Vector3 = near_glass.global_transform*near_glass.get_aabb().get_center(); check(main.camera.is_position_in_frustum(screen) and main.camera.is_position_in_frustum(spot),word+"screen and near mirror are in view %s"%[[main.camera.unproject_position(screen),main.camera.unproject_position(spot),root.size,main.camera.fov]])
+		main.camera_yaw = 0.45*side; main._update_camera(0.1,true); check(main.camera.is_position_in_frustum(far_glass.global_transform*far_glass.get_aabb().get_center()),word+"a small look aside shows the far mirror")
+		main.camera_yaw = 0.0; main._update_camera(0.1,true)
+		for i in 12: view._hands.update(0.02,0.0,"2",false)
+		for i in 26: view._hands.update(0.02,0.0,"3",false)
+		var arm: Dictionary = view._hands._arms[view._hands.inner()]; var bones: Skeleton3D = arm.bones
+		check(view._hands._arms[view._hands.inner()].at==CabinHands.LEVER and main.camera.is_position_in_frustum(bones.global_transform*bones.get_bone_global_pose(arm.index.Middle_Proximal).origin),word+"the hand on the gear lever can be seen")
+		# Needles agree with the truck.
+		truck.rpm = 1600.0
+		for i in 200: view._last_ms = Time.get_ticks_msec()-50; view.update_view(true,truck,main.camera,false,2,60.0,"2",80.0,0.0)
+		check(absf(view._needles[0].rotation.z)<0.03 and absf(view._needles[1].rotation.z)<0.03,word+"60 km/h and 1600 rpm stand in the middle of their dials"); check(view._number.text=="60","the number says 60")
+		view.update_view(true,truck,main.camera,false,2,60.0,"2",80.0,0.5); check(view._steering_wheel.rotation.z<-0.5,word+"the wheel turns with the steering")
+	# The outside view keeps its own small mirrors in their old shape.
+	main.camera_mode = 0; view.outside = true; view.update_view(false,truck,main.camera,false,2); check(view._outside_box.visible and view._views[0].size.x>view._views[0].size.y,"outside view: wide mirror pictures as before")
+	view.update_view(true,truck,main.camera,false,2,0.0,"1",80.0,0.0); view.update_view(true,truck,main.camera,false,2,0.0,"1",80.0,0.0); check(view._views[0].size.x<view._views[0].size.y and not view._outside_box.visible,"back in the cabin: upright mirror pictures")
+	print("RESULT %d failed"%failed); quit(1 if failed>0 else 0)

@@ -17,7 +17,24 @@ var _interior: Node3D
 var _steering_wheel: Node3D
 var _attached_truck: Node3D
 ## Where the driver sits: 0.42 m from the middle, on the right (1) or the left (-1). The eye is truck.gd's.
-const SEAT_X: float = 0.42
+const SEAT_X: float = 0.5
+## The approved closed cabin (dashboard, seat, wheel, lever, door mirrors), one file for each side of the wheel.
+const REAL := "res://assets/realism/cabin/truck_cabin_%s_drive.glb"
+const EYE := Vector3(0,1.36,0.46) # the driver's eye over the middle of the cabin floor
+const GEAR_SHIFT := Vector3(0.02,0.10,-0.11) # lever a little up and forward, so that the hand on it stays in view
+const FEED := "shader_type spatial;
+render_mode unshaded, shadows_disabled;
+uniform sampler2D picture : source_color, filter_linear;
+uniform float share = 0.75;
+void fragment() {
+	ALBEDO = texture(picture, UV).rgb * share;
+}"
+var _real: Node3D
+## Middles of the two dials for the wheel on the right, and the needles: speed left, engine speed right.
+const DIALS := [Vector3(0.3876,0.7345,-0.3865),Vector3(0.6188,0.7345,-0.3865)]
+const SWEEP := deg_to_rad(118.0)
+var _needles: Array[Node3D] = []
+var _number: Label3D
 const WHEEL := Vector3(0,-0.385,-0.655)
 var wheel_side: float = 1.0
 var show_hands: bool = true
@@ -30,6 +47,7 @@ var _active: bool = false
 var _reversing: bool = false
 var _initialized: bool = false
 var _quality: int = -1
+var _shape: int = -1 # 1: pictures have the shape of the real mirrors and screen
 var _next_mirror_ms: int = 0
 var _next_reverse_ms: int = 0
 var _mirror_cursor: int = 0
@@ -136,7 +154,7 @@ func _ensure_views(camera: Camera3D) -> void:
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	preload("res://scripts/safe_area.gd").apply(_canvas)
 	var mirrors := HBoxContainer.new()
-	mirrors.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mirrors.mouse_filter = Control.MOUSE_FILTER_IGNORE; mirrors.visible = not has_real()
 	mirrors.add_theme_constant_override("separation",7)
 	_canvas.add_child(mirrors)
 	_place(mirrors,0.5,0,0.5,0,-210,125,210,193)
@@ -181,6 +199,7 @@ func _build_interior(truck: Node3D) -> void:
 	_interior.name = "FirstPersonCabin"
 	truck.add_child(_interior)
 	_attached_truck = truck
+	if has_real(): _build_real(truck); return
 	var trim := _material(Color("#24312e"))
 	var dash := _material(Color("#333e39"))
 	var rubber := _material(Color("#161e1b"))
@@ -232,6 +251,36 @@ func _build_interior(truck: Node3D) -> void:
 	_put_on_dash(str(truck.get("upgrades").get("look",{}).get("dash","plain")) if "upgrades" in truck else "plain")
 	_interior.hide()
 
+static func has_real() -> bool: return ResourceLoader.exists(REAL%"right")
+
+func _build_real(truck: Node3D) -> void:
+	_built_side = wheel_side; _hands = null
+	_real = (load(REAL%("right" if wheel_side>0.0 else "left")) as PackedScene).instantiate(); _real.name = "ClosedCabin"; _real.position = -EYE; _interior.add_child(_real)
+	for m: Node in _real.find_children("*","MeshInstance3D",true,false):
+		(m as MeshInstance3D).layers = CABIN_MASK; (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var hub: Node3D = _real.find_child("steering",true,false); _steering_wheel = _real.find_child("steering_rim",true,false); _lever = _real.find_child("gear_lever",true,false)
+	if hub==null: hub = _steering_wheel
+	var move := Vector3(GEAR_SHIFT.x*wheel_side,GEAR_SHIFT.y,GEAR_SHIFT.z)
+	for part: String in ["gear_lever","gear_plate","gear_box"]: (_real.find_child(part,true,false) as Node3D).position += move
+	(_real.find_child("gear_box",true,false) as Node3D).scale.y = 1.25; _lever.scale = Vector3(0.72,0.95,0.72)
+	if CabinHands.there():
+		_hands = CabinHands.new(); _interior.add_child(_hands); _hands.setup(hub.position-EYE,_lever.position-EYE+Vector3(0,0.375,0),wheel_side,CABIN_MASK)
+	var glow := StandardMaterial3D.new(); glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; glow.albedo_color = Color(0.46,0.45,0.41); (_real.find_child("gauge_lights",true,false) as MeshInstance3D).material_override = glow
+	var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color(0.75,0.20,0.06)
+	_needles.clear()
+	for i in 2:
+		var pin := Node3D.new(); pin.name = ["SpeedNeedle","EngineNeedle"][i]; var at: Vector3 = DIALS[i if wheel_side>0.0 else 1-i]; pin.position = Vector3(at.x*wheel_side,at.y,at.z); pin.rotation.x = deg_to_rad(-7.0); _real.add_child(pin)
+		var stick: MeshInstance3D = _piece(pin,"Needle",Vector3(0,0.021,0),Vector3(0.0035,0.050,0.0015),red); stick.name = "Needle"; _needles.append(pin)
+	_number = Label3D.new(); _number.name = "SpeedNumber"; _number.position = Vector3(0.5032*wheel_side,0.784,-0.386); _number.pixel_size = 0.00042; _number.font_size = 64; _number.outline_size = 0
+	_number.modulate = Color(0.62,0.60,0.54); _number.layers = CABIN_MASK; _number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED; _real.add_child(_number)
+	# The rear camera is a screen in the dashboard, the side views are the glass of the door mirrors.
+	var shader := Shader.new(); shader.code = FEED
+	for i in 3:
+		var glass: MeshInstance3D = _real.find_child(["mirror_glass_left","rear_screen","mirror_glass_right"][i],true,false)
+		var mat := ShaderMaterial.new(); mat.shader = shader; mat.set_shader_parameter("picture",_views[i].get_texture()); glass.material_override = mat
+	_put_on_dash(str(truck.get("upgrades").get("look",{}).get("dash","plain")) if "upgrades" in truck else "plain")
+	_interior.hide()
+
 ## A free model, made small, stands on the dashboard.
 func _put_on_dash(id: String) -> void:
 	var path: String = "res://assets/%s/%s.glb"%["vehicles" if id in ["taxi","city_bus"] else "models/cargo",id]
@@ -243,13 +292,16 @@ func _put_on_dash(id: String) -> void:
 	toy.scale = Vector3.ONE*((0.24 if id in ["taxi","city_bus"] else 0.13)/most); toy.position = Vector3(-0.42*wheel_side,-0.425,-1.0); toy.rotation.y = PI*0.72
 
 func _set_quality(quality: int) -> void:
-	if quality == _quality:
+	var shape: int = 1 if _active and _real!=null and is_instance_valid(_real) else 0
+	if quality == _quality and shape==_shape:
 		return
-	_quality = clampi(quality,0,3)
+	_quality = clampi(quality,0,3); _shape = shape
 	var mirror_sizes: Array[Vector2i] = [Vector2i(96,36),Vector2i(112,44),Vector2i(136,52),Vector2i(160,60)]
 	var reverse_sizes: Array[Vector2i] = [Vector2i(128,72),Vector2i(160,84),Vector2i(180,100),Vector2i(200,112)]
 	for i: int in range(_views.size()):
 		_views[i].size = mirror_sizes[_quality] if i < 3 else reverse_sizes[_quality]
+		if _shape==1 and i<3: _views[i].size = [Vector2i(176,74),Vector2i(224,96),Vector2i(288,122),Vector2i(360,154)][_quality] if i==1 else [Vector2i(76,124),Vector2i(104,170),Vector2i(136,224),Vector2i(168,276)][_quality]
+		_view_cameras[i].fov = 83.0 if i==3 else (69.0 if _shape==0 else (52.0 if i==1 else 34.0))
 		_view_cameras[i].far = [145.0,190.0,255.0,320.0][_quality]
 
 func set_active(active: bool) -> void:
@@ -291,6 +343,10 @@ func _render_feed(index: int, truck: Node3D) -> void:
 		_:
 			loc = Vector3(0,1.27,rear_edge+0.18)
 			direction = Vector3(0,-0.34,1.0).normalized()
+	if _shape==1 and index!=3: # cameras as tried out for the cabin model: beside the doors and at the back of the truck
+		var way: float = [-1.0,0.0,1.0][index]
+		loc = Vector3(way*1.45,eye-0.16,offset.z-0.96) if index!=1 else Vector3(0,eye+0.1,rear_edge)
+		direction = Vector3(way*tan(deg_to_rad(9.0)),-tan(deg_to_rad(5.0 if index!=1 else 14.0)),1.0).normalized()
 	var feed_camera := _view_cameras[index]
 	feed_camera.global_position = xform * loc
 	feed_camera.look_at(feed_camera.global_position + xform.basis * direction,Vector3.UP)
@@ -316,12 +372,18 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	if _hands!=null:
 		_hands.visible = show_hands
 		if show_hands: _hands.update(step,_steering_wheel.rotation.z,gear,horn_s>0.0); _lever.rotation.x = 0.12*_hands.lever
+	if _shape==1 and is_instance_valid(_real):
+		var near: float = minf(1.0,step*7.0)
+		for i in 2:
+			var part: float = clampf(absf(speed_kmh)/120.0,0.0,1.0) if i==0 else clampf(float(truck.get("rpm"))/3200.0,0.0,1.0)
+			_needles[i].rotation.z = lerpf(_needles[i].rotation.z,lerpf(SWEEP,-SWEEP,part),near)
+		var shown: String = str(roundi(absf(speed_kmh))); if _number.text!=shown: _number.text = shown
 	set_active(true)
 	_set_quality(quality)
 	if reversing != _reversing:
 		_next_reverse_ms = 0
 	_reversing = reversing
-	_reverse_panel.visible = reversing
+	_reverse_panel.visible = reversing and _shape==0
 	_dash_label.get_parent().visible = not reversing and show_dash_text
 	if not reversing:
 		_views[3].render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -332,7 +394,12 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	# At most one auxiliary render per main frame. Reverse gets priority, while
 	# mirrors cycle at 1.5–4 Hz per camera depending on device quality.
 	var now: int = Time.get_ticks_msec()
-	if reversing and now >= _next_reverse_ms:
+	if _shape==1:
+		if now>=_next_mirror_ms:
+			# One small picture at a time; the screen gets every second one.
+			_mirror_cursor = (_mirror_cursor+1)%4; _render_feed([1,0,1,2][_mirror_cursor],truck)
+			_next_mirror_ms = now+int([150,110,80,60][_quality])
+	elif reversing and now >= _next_reverse_ms:
 		_render_feed(3,truck)
 		_next_reverse_ms = now + int([210,160,130,105][_quality])
 	elif now >= _next_mirror_ms:

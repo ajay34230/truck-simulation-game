@@ -135,7 +135,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "5a0c580eac9c501c2c8462b0a8e0b3237f0831c3e93af1455bbb9c5549a40694",
+      "sha256": "1ea6cb2e0cef998b538764dfce92bdc3d43b74d1346faf2a2fba4a842c3f0654",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -148,6 +148,7 @@
         "_material",
         "_piece",
         "_build_interior",
+        "_build_real",
         "_put_on_dash",
         "_set_quality",
         "set_active",
@@ -786,7 +787,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "ce3428dc3338f832399fffdd5f9411f7629c6f59e5fd417996193cfe290ca10e",
+      "sha256": "7de44442854f05a6cee38bdb3c47ba13c17b7d915530d7fda178d11f58017a9f",
       "class": null,
       "functions": [
         "_ready",
@@ -2317,7 +2318,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "21cdf5cc825b2a19857ff18b18d16fbef3ea5197f5d0e501b034f37422030493",
+      "sha256": "84de45e57183cc9281d3ae11c46d35a508d8ff0def1f86de8a53f4a99ab2972d",
       "class": "DeliveryTruck",
       "functions": [
         "setup",

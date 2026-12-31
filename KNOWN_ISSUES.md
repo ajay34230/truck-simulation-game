@@ -2,17 +2,24 @@
 
 ## Desert, open points (31 December 2026)
 
+Small polish step P07.18, after the cabin (seen in the six pictures sent to the owner):
+
+1. The land is empty beside his reference pictures, and the sand stripes repeat: more bushes, stones, huts and standing people near the road, with far versions so that it stays cheap. Later regions get this from the start.
+2. The petrol pump is dark at night: light its roof, its sign and the ground.
+3. The lamps of the bridge are far too big beside the truck, and there is no river or dry bed under it.
+
+Also open:
+
 - Still plain there: solar panels, the farm's red barn, the clinic's cross, the round huts. The palms' leaves look thin from near by.
 - The player's truck and all traffic are still the simple ones; the approved ones come with P06 and P17.
 - Never run on a phone: speed, heat and loading time of the new desert are unknown until the owner's test.
 
-## Cabin and hands, open until the real cabin is in (31 December 2026)
+## Cabin, open points (31 December 2026)
 
-- When the gear changes, the hand on the lever is below the picture in the straight view. The lever and the driver's eye must be placed in the real cabin so that the hand can be seen.
-- The skin looked purple in the shade of the cabin; the light of the day is warmer now and it looks natural at noon. Compare again with the picture the owner approved (research/shortlist/7-hands-new-grip.jpg) when the real cabin is in.
-- The cabin round the hands is still the simple one. Truck 1 with its closed cabin waits for the owner's download.
-
-Brought up to date: 2026-12-31, branch `v0.7-before-realism`. This is the only list. The notes below the line are older and still true.
+- No glass yet: windscreen and side windows have no reflection, dust or rain (P05.6, P08.9).
+- Warning lamps, indicators and seat settings are open (P05.9, P05.10, P05.13).
+- All eight trucks share this one cabin; the off-road truck gets its own with P17.4.
+- Three live pictures cost speed: one is drawn at a time, smaller on lower levels. Not measured on a phone.
 
 ## Not known from a phone yet (the owner has v0.7.0)
 

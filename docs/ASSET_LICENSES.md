@@ -26,6 +26,14 @@ Every file in `assets/realism/` has its own line with maker, page and licence in
 | `assets/realism/skies/`, the others | Poly Haven, makers in the list | CC0 |
 | `assets/realism/far/`, `fx/`, `trees/` | the owner's own pictures | his own |
 
+## The closed cabin (approved by the owner, 31 December 2026)
+
+| Part | Maker and page | Licence |
+|---|---|---|
+| Inside of the cabin | Mint, https://mint.gg/free-3d-models/refrigerated-truck (inside skin traced from its cab) | CC0 |
+| Steering wheel, seats, gear lever | Mint, https://mint.gg/free-3d-models/car-steering-wheel, /car-front-seat, /manual-gear-shifter | CC0 |
+| Dashboard, door mirrors, pedals | Grab3D, https://grab3d.com/models/vehicles/car-dashboard/, /side-mirror/, /car-pedals/ | CC0 |
+
 ## Sounds
 
 Real recordings by people, from freesound.org; none made by code or by an AI tool. Only two licences are used, and both allow a paid game: CC0 (no conditions) and CC BY (the maker is named, here and on the game's About page). All were cut, joined into loops, filtered and levelled by `tools/cut_sounds.py`. What each sound does in the game: [SOUNDS.md](SOUNDS.md).

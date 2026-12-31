@@ -10,6 +10,8 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 18:50 | The approved closed cabin is in the game: rear camera on its dashboard, side views in the door mirrors, moving needles, hand on the gear lever in view |
+| 18:24 | Test app v0.8 desert and six pictures sent to the owner. Three weak points noted as polish step P07.18 (KNOWN_ISSUES.md) |
 | 18:20 | **Desert complete on the computer** (P07.1 to P07.16): 58 test groups pass, eleven kinds of missions paid by robots, stone bridge in. Waits for the owner's look at pictures and a test app |
 | 18:01 | The fitted cabin set with rear screen and mirror glass is ready on `v0.8-free-models` at 84ccd5a; it comes after the desert |
 | 18:00 | Wish: downloaded bridge models wherever a bridge is needed; approved ones are Grab3D 351 to 354 and the flyover 194 (docs/realism/PLAN.md, rule for bridges) |

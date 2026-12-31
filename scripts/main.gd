@@ -1897,8 +1897,10 @@ func _update_camera(delta: float, snap: bool) -> void:
 			target = center + Vector3.UP * 1.2
 		1:
 			wanted = xform * truck.get_cab_camera_offset()
-			var look: Vector3 = ahead.rotated(Vector3.UP,camera_yaw)
-			look = look.rotated(look.cross(Vector3.UP).normalized(),camera_pitch)
+			# In the real cabin the driver looks a little down and to the middle, so dials, screen and mirror are in view.
+			var real_cab: bool = CockpitView.has_real()
+			var look: Vector3 = ahead.rotated(Vector3.UP,camera_yaw+(deg_to_rad(5.0)*float(truck.wheel_side) if real_cab else 0.0))
+			look = look.rotated(look.cross(Vector3.UP).normalized(),camera_pitch-(deg_to_rad(11.0) if real_cab else 0.0))
 			target = wanted + look * 22.0
 		2:
 			wanted = center + Vector3.UP * 1.0 + ahead * (2.5 + float(truck.frame) * 0.9)

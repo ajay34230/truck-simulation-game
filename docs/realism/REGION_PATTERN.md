@@ -23,3 +23,4 @@ Traps found:
 - Pictures that Godot unpacks from a GLB start uncompressed: run `tools/compress_model_pictures.py` after every new model, it saved 25 MB of memory in the desert.
 - Trees and houses from branch models face the road with their +Z side, like the old ones.
 - Look at a place with `tools/look_check.gd`: `places=at:ROAD:METRE`, `over:ROAD:METRE`, `side:ROAD:METRE`.
+- Fill the land near the road from the start (bushes, stones, huts, standing people, all light far versions): the first desert pictures looked empty.

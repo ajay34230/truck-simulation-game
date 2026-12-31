@@ -54,6 +54,17 @@ All four are far inside the limits above, so there is room for the real surfaces
 
 All inside the limits above, the triangles at Low come closest (93 of 180 thousand, without traffic). Pictures of new models are compressed for phones since this step, which saved about 25 MB. No number from a phone yet.
 
+## The closed cabin in the desert, 2026-12-31 (computer, one still view, one mirror picture included)
+
+| Level | Draw calls | Thousand triangles | Picture memory, MB | All video memory, MB |
+|---|---|---|---|---|
+| Ultra Lite | 56 | 66 | 83 | 103 |
+| Low | 80 | 121 | 90 | 108 |
+| Medium | 83 | 199 | 116 | 136 |
+| High | 83 | 199 | 117 | 137 |
+
+Inside the limits; cabin and hands themselves take about 34 thousand triangles and 9 MB.
+
 ## Tunnels between regions, 2026-12-31 (branch v0.8-region-tunnels, tools/measure_tunnels.gd)
 
 20 crossings in a row, twice round the ring, four with a turn inside. Headless; a crossing is measured in the open, deep inside and in the open again.
