@@ -1,6 +1,6 @@
 # Status
 
-Brought up to date: 2026-12-31, branch `v0.7-before-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
+Brought up to date: 2026-12-31, branch `v0.8-service-centres` (from `v0.7-before-realism`). New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
 
 **In one line:** the whole game before realism is finished and tested on a computer. A test app (v0.7.0) was built and given to the owner on 31 December 2026; his phone results are still open. The realism phase is divided into small steps and may start ("After this start with the realism part").
 
@@ -12,6 +12,7 @@ Brought up to date: 2026-12-31, branch `v0.7-before-realism`. New here? Read [HA
 | **Missions** | Twelve kinds, made at random and checked for being possible: supply run, two deliveries, fuel round, milk collection, milk supply, animal food round, water round, fast delivery, handle with care, there and back, mountain load, long haul. Three offers to pick from. Quick play makes shorter ones like those already done. Pay follows weight, distance and time. Only fast jobs have a time limit. |
 | **Weather and hour** | Every mission has its own, chosen from what fits the region (3 to 6 kinds each) and kept in the save. Rain, wind, fog, dust, heat and snow change how the truck drives. |
 | **Trucks** | Eight, with bodies that can be changed (tank, box and so on), seven upgrades with a measured gain at every level, ten parts that wear and ask for service, style items, hired drivers. |
+| **Service centres** | 34 on the roads, two to five in each region. Drive in, the door closes, pick repairs, upgrades, paint and style, watch or skip the work, drive out. Paid once, also when the app closes. Every upgrade shows on the truck. The menu garage stays. |
 | **Driving** | Engine through a real gearbox, four springs, tyre grip, brakes that get hot, rollover, easy or real driving. Narrow strips beside the road can be driven; solid edges stop the truck. Roadside help for coins. |
 | **Goods** | Loads shift, straps loosen, covers keep rain out, tanks surge. Loading and unloading are shown and can be skipped. |
 | **Traffic** | Up to 12 vehicles, mostly Indian: buses, trucks, tipper, auto-rickshaws, scooters. Signals, overtaking, horn, one-lane bridges, small fines, no two alike on the road. People and animals near the road. Events: broken-down truck, closed road, check post. |
@@ -22,9 +23,11 @@ Brought up to date: 2026-12-31, branch `v0.7-before-realism`. New here? Read [HA
 
 ## How it was checked
 
-- All 53 test groups pass on a computer (1428 checks): numbers in [TEST_RESULTS.md](TEST_RESULTS.md).
+- All 54 test groups pass on a computer (1520 checks): numbers in [TEST_RESULTS.md](TEST_RESULTS.md).
 - Robot players drove every kind of mission from the offer to the pay across all ten regions, with saving half way, a change of region, a closed road, a breakdown and a check post. One played a new career: refused hard job, upgrades, a bought truck and body, a hired driver, roadside help.
 - A save made with v0.6 opens and can be finished.
+
+- A robot driver took all eight trucks into, through and out of service centres in all ten regions, without a scratch.
 
 ## Not known from a phone yet
 

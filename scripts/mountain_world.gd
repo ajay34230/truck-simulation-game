@@ -236,8 +236,13 @@ func has_end_wall() -> bool: return true
 ## Yards beside the road: [side, first station, last station].
 func yard_spans() -> Array:
 	var out: Array = [[1.0,3,12],[1.0,_positions.size()-1-15,_positions.size()-1-6]]
-	for p: Dictionary in map.place_on(road_id): out.append([float(p.side),int(float(p.s)/SAMPLE_STEP)-4,int(float(p.s)/SAMPLE_STEP)+5])
+	for p: Dictionary in map.place_on(road_id): out.append(yard_of(p))
 	return out
+
+## The yard of one place; a service centre needs a longer and deeper one to drive in and out.
+static func yard_of(p: Dictionary) -> Array:
+	var i: int = int(float(p.s)/SAMPLE_STEP)
+	return [float(p.side),i-ServiceHall.YARD,i+ServiceHall.YARD,ServiceHall.DEPTH] if str(p.kind)=="service" else [float(p.side),i-4,i+5]
 
 func _base_heading(s: float) -> float:
 	var value: float = 0.0
@@ -1211,8 +1216,9 @@ func _add_place(chunk: Node3D, place: Dictionary) -> void:
 	var s: float = float(place.s); var side: float = float(place.side)
 	if str(place.kind)=="gate": _add_gate(chunk,s); return
 	var kit := SceneKit.new(); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
+	if str(place.kind)=="service": kit.basis = ServiceHall.frame(self,place).basis
 	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
-	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
+	_add_label(chunk,_point(s,side*(_half_at(s)+Roadside.YARD_DEPTH+0.6),5.4 if str(place.kind)!="service" else 7.6),Places.title(str(place.kind)),Color(1.0,0.93,0.67),0.022)
 
 ## The border of the region: an arch over the road that names what lies behind it.
 func _add_gate(chunk: Node3D, s: float) -> void:

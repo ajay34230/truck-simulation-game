@@ -8,11 +8,13 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 
 ## 1. Which branch
 
-**Start from `v0.7-before-realism`.** Everything finished is on it.
+**Start from `v0.7-before-realism`.** Everything finished before realism is on it. The `v0.8-*` branches below start from it and are joined into `v0.8-realism` one by one.
 
 | Branch | What it is |
 |---|---|
 | `v0.7-before-realism` | **The newest game. Start here.** Contains v0.6, off-road, cargo, routes and missions. Draft pull request 4. |
+| `v0.8-service-centres` | **This branch.** Service centres on the roads, and upgrades that show on the truck: [docs/SERVICE_CENTRES.md](docs/SERVICE_CENTRES.md). Finished on a computer, waits to be joined into `v0.8-realism`. |
+| `v0.8-realism`, `v0.8-region-tunnels`, `v0.8-sounds` | Work going on beside this one: looks, tunnels between regions, new sounds. |
 | `main` | The v0.5 game with early v0.6 steps, and the owner's art in `docs/source_art`. He answered "Not yet" when asked to make v0.6 the main version, so merge no code into it. |
 | `v0.6-driving-and-menu` | v0.6 and v0.6.1: new driving, simple menu. Draft pull request 1. Already contained in v0.7. |
 | `v0.7-off-road`, `v0.7-cargo`, `v0.7-routes-and-missions` | Finished parts, all joined (the last is draft pull request 5). Nothing left to take. |
@@ -31,7 +33,7 @@ echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  /tmp/god
 mkdir -p ~/.local/bin && unzip -p /tmp/godot.zip Godot_v4.8-stable_linux.x86_64 > ~/.local/bin/godot && chmod +x ~/.local/bin/godot
 export PATH="$HOME/.local/bin:$PATH"
 bash tools/test_focus.sh traffic missions   # some groups
-bash tools/test_focus.sh all                # all 53 groups, 2 to 5 minutes on 4 cores
+bash tools/test_focus.sh all                # all 54 groups, 2 to 5 minutes on 4 cores
 ```
 
 - One line per group: `ok` or `BAD`. Full logs are in `/tmp/beyond-roads-tests/`.
@@ -51,6 +53,7 @@ bash tools/test_focus.sh all                # all 53 groups, 2 to 5 minutes on 4
 | Roads, junctions, land between them | `road_map.gd`, `mountain_world.gd`, `side_road.gd`, `region_land.gd`, `scripts/maps/` | docs/ROAD_NETWORK.md |
 | Beside the road, barriers, hits | `roadside.gd`, `solid_contact.gd` | docs/OFF_ROAD.md |
 | Missions, trucks, money, events, drivers | `missions.gd`, `fleet.gd`, `trip_guide.gd`, `dock.gd`, `road_events.gd`, `company.gd`, `economy.gd`, `trip_rules.gd` | docs/MISSIONS.md |
+| Service centres, parts that show on trucks | `service_centre.gd`, `service_hall.gd`, `service_orders.gd`, `service_page.gd`, `truck_parts.gd`, `maps/service_spots.gd` | docs/SERVICE_CENTRES.md |
 | Goods | `cargo_manifest.gd`, `cargo_body.gd`, `cargo_visuals.gd` | docs/CARGO.md |
 | Traffic, signals, fines, colours | `traffic.gd`, `traffic_fleet.gd`, `traffic_rules.gd`, `vehicle_paint.gd` | docs/TRAFFIC.md |
 | Weather, hour | `weather_manager.gd` | docs/MISSIONS.md |
@@ -92,6 +95,7 @@ He writes short messages, often from a phone; the spelling is his. All are from 
 | Way of working | "all work divided into very small small phase" and "Use token-saving techniques throughout." | One small step at a time, short output. |
 | Menu | "make the menu very simple and controlling like that of real popular games... don't remove any feature..." | Simple on top, everything still reachable. |
 | Upgrades | (retold) An upgrade must really change the truck, and every part asks for service or replacement with time. | Tested at every level. |
+| Service centres | "add some service centers too fr pain, and epairs and all.. like changing tires, upgrading engine and all... Like that of GTA Vicecity go into garage get closes and when vehicle gets out everything user asked get repaired... upgrades should be visible on the vehicle in a realistic and very very beautiful way" | Built on this branch; finishes and sharper looks belong to realism, the list is in docs/SERVICE_CENTRES.md. |
 | Beside the road | "don't make it compulsory to drive on road only" and "Dp not give much area to freely move and in jungle put road side edges in most of the area same in other regions too" | Narrow strips, solid edges. |
 | Routes | "in every realm add 10 new routes and environment each that opens in different different missions... pay according to weight and distance or time" | Done. |
 | Coins | "ads and money are the faster way but user can reach to that point very slowly too" | Adverts and coin packs are pretend and hidden from players for now. |

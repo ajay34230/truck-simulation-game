@@ -410,6 +410,8 @@ func show_page(page: String, data: Dictionary) -> void:
 		"load_plan":
 			_show_load_plan(data)
 			return
+		"service": ServicePage.show(self,data); return
+		"service_work": ServicePage.show_work(self,data); return
 	var pages := {
 		"career":[_career,PROFILE_TABS], "company":[_company,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
 		"contracts":[_contracts_page,JOB_TABS], "quick_missions":[_quick_missions,JOB_TABS], "quick_drive":[_quick_page,JOB_TABS], "map":[_map_page,JOB_TABS],
@@ -653,7 +655,7 @@ func _map_page(body: BoxContainer) -> void:
 	var legend := HFlowContainer.new()
 	legend.add_theme_constant_override("h_separation",10)
 	stack.add_child(legend)
-	for item: Array in [["store","Shops and stores"],["farm","Farms and dairies"],["work","Works"],["fuel","Fuel"],["people","Houses"],["gate","Next region"]]:
+	for item: Array in [["store","Shops and stores"],["farm","Farms and dairies"],["work","Works"],["fuel","Fuel"],["people","Houses"],["service","Service centres"],["gate","Next region"]]:
 		legend.add_child(kit.label("● "+Kit.t(str(item[1])),12,NetMap.COLORS[item[0]]))
 	var side := kit.panel(row,PANEL,12)
 	side.custom_minimum_size.x = 350
@@ -1104,6 +1106,7 @@ func show_pause(data: Dictionary) -> void:
 	for item: Array in [
 		[act,"Save trip",_send.bind("save_journey",{})],
 		[act,"Recover truck",_send.bind("recover",{})],
+		[act,"Stop leading me" if bool(data.get("service_led",false)) else "Find service centre",_send.bind("service_guide",{})],
 		[leave,"Restart",func(): _confirm("Restart this trip?","You start again from the beginning.",_send.bind("restart_delivery",{"confirmed":true}),"Restart")],
 		[leave,"Give up job",func(): _confirm("Give up this job?","This trip and its pay are lost.",_send.bind("abandon",{"confirmed":true}),"Give up")],
 		[leave,"Main menu",_send.bind("main_menu",{"confirmed":true})]
@@ -1177,7 +1180,7 @@ func _quick_graphics(data: Dictionary) -> void:
 ## Out of fuel or broken down. Two answers only, so nothing can be missed.
 func show_help_call(data: Dictionary) -> void:
 	_clear(_data,"help_call",true)
-	var stack := _overlay_card(620,290 if int(data.price) > int(data.coins) else 262)
+	var stack := _overlay_card(700,290 if int(data.price) > int(data.coins) else 262)
 	var fuel: bool = str(data.kind) == "fuel"
 	stack.add_child(kit.label("Out of fuel" if fuel else "The truck broke down",28,AMBER))
 	var text: String = "A helper brings enough fuel to go on." if fuel else "A helper patches the truck so it can go on. Repair it fully in the garage."
@@ -1194,6 +1197,9 @@ func show_help_call(data: Dictionary) -> void:
 	if bool(data.get("extra",false)) and price > 0:
 		var ad := kit.button("Watch an ad, free help",_watch.bind("fuel"),false,Vector2(0,72))
 		kit.grow(ad); buttons.add_child(ad)
+	if int(data.get("tow",-1)) >= 0:
+		var tow := kit.button("Tow to service"+(" · %d" % int(data.tow) if int(data.tow) > 0 else ""),_send.bind("tow",{}),false,Vector2(0,72))
+		tow.set_meta("service","tow"); kit.grow(tow); buttons.add_child(tow)
 	var call := kit.button("Call help",_send.bind("call_help",{}),true,Vector2(0,72))
 	kit.grow(call); buttons.add_child(call); _primary = call
 	_feedback_bar(stack)

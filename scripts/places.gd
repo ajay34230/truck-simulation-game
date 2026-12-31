@@ -30,6 +30,7 @@ const KINDS: Dictionary = {
 	"site":{"name":"Building site","gives":[],"takes":["Bricks","Cement","Sand","Steel","Wood","Stone"]},
 	"snow_store":{"name":"Snow warehouse","gives":["Food supplies","Household goods"],"takes":["Food supplies","Firewood","Medical supplies"]},
 	"village_store":{"name":"Village warehouse","gives":["Grain","Fertiliser","Household goods","Seeds"],"takes":["Grain","Vegetables","Fertiliser","Household goods"]},
+	"service":{"name":"Service centre","gives":[],"takes":[]},
 	"gate":{"name":"Region gate","gives":[],"takes":[]}
 }
 
@@ -47,6 +48,7 @@ const LOOK: Dictionary = {
 
 ## Draws the building behind the yard. The kit stands on the road's paved edge, z away from it.
 static func build(k: SceneKit, place: Dictionary) -> void:
+	if str(place.kind)=="service": ServiceHall.build(k); return
 	var kind: String = place.kind; var back: float = Roadside.YARD_DEPTH+0.4
 	var look: Array = LOOK.get(kind,["",6.0]); var pick: int = int(place.id)
 	if str(look[0])!="":

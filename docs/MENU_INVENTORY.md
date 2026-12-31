@@ -211,3 +211,14 @@ New setting ids: `reverse_mode` `tilt_sensitivity` `music_volume` `ambience_volu
 | Manual gear choice | Needs a new function in truck.gd |
 | Phone checks | Touch size, tilt, controller, sound and Hindi font were not tried on a real phone |
 | `GameUI.show_menu()` | Old v0.1 menu kept only for its public API; no button opens it. Its list still has a disabled "Realistic (future)" row |
+
+## Added in v0.8: service centres
+
+| Page / action | Where | Action id | Status |
+|---|---|---|---|
+| Work list: repair, upgrade, paint, style | inside a service centre | `service_toggle` `service_all` `service_start` `service_leave` | Works |
+| Skip the work scene | same | `service_skip` | Works |
+| Find service centre, Stop leading me | Pause | `service_guide` | Works |
+| Tow to service | roadside help page | `tow` | Works |
+| Service centres in the legend | big map | - | Works |
+| Wheels, roof lamps, sun visor, mud flaps | Garage > Paint, and in a centre | `extra` | Works |
