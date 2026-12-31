@@ -7,9 +7,12 @@ func put(n:String,x:float,z:float,ry:=0.0,s:=1.0)->Node3D:
 	for m in o.find_children("*","MeshInstance3D",true,false):
 		for i in m.mesh.get_surface_count(): tris+=m.mesh.surface_get_array_index_len(i)/3
 	return o
-func plane(w:float,l:float,y:float,t:String,uv:Vector3,c:=Color.WHITE):
-	var m:=MeshInstance3D.new(); var p:=PlaneMesh.new(); p.size=Vector2(w,l); m.mesh=p; var a:=StandardMaterial3D.new(); var im:=Image.load_from_file(ProjectSettings.globalize_path("res://"+t)); im.generate_mipmaps(); a.albedo_texture=ImageTexture.create_from_image(im); a.albedo_color=c; a.uv1_scale=uv; a.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; m.material_override=a; m.position=Vector3(0,y,-60); root3.add_child(m)
-
+func plane(w:float,l:float,y:float,t:String,uv:Vector3,c:=Color.WHITE)->MeshInstance3D:
+	var m:=MeshInstance3D.new(); var p:=PlaneMesh.new(); p.size=Vector2(w,l); m.mesh=p; var a:=StandardMaterial3D.new(); var im:=Image.load_from_file(ProjectSettings.globalize_path("res://"+t)); im.generate_mipmaps(); a.albedo_texture=ImageTexture.create_from_image(im); a.albedo_color=c; a.uv1_scale=uv; a.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; m.material_override=a; m.position=Vector3(0,y,-60); root3.add_child(m); return m
+func water(y:float):
+	var m:=MeshInstance3D.new(); var p:=PlaneMesh.new(); p.size=Vector2(600,600); m.mesh=p; var a:=StandardMaterial3D.new(); a.albedo_color=Color(.10,.17,.16); a.roughness=.12; a.metallic=.2; m.material_override=a; m.position.y=y; root3.add_child(m)
+func bank(z0:float,z1:float,y:float,w:=300.0):
+	var m:=MeshInstance3D.new(); var p:=BoxMesh.new(); p.size=Vector3(w,12,z1-z0); m.mesh=p; var a:=StandardMaterial3D.new(); var im:=Image.load_from_file(ProjectSettings.globalize_path("res://aerial_mud_1.jpg")); im.generate_mipmaps(); a.albedo_texture=ImageTexture.create_from_image(im); a.albedo_color=Color(.8,.86,.62); a.uv1_triplanar=true; a.uv1_scale=Vector3(.12,.12,.12); m.material_override=a; m.position=Vector3(0,y-6,(z0+z1)/2); root3.add_child(m)
 func dark(o:Node,f:float):
 	for m in o.find_children("*","MeshInstance3D",true,false):
 		for i in m.mesh.get_surface_count():
@@ -50,7 +53,7 @@ func _initialize(): go()
 func go():
 	var a:=OS.get_cmdline_user_args(); root3=Node3D.new(); root.add_child(root3)
 	var env:=Environment.new(); var sky:=Sky.new(); var pm:=PanoramaSkyMaterial.new(); pm.panorama=ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path("res://sky.hdr"))); sky.sky_material=pm; env.background_mode=Environment.BG_SKY; env.sky=sky; env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY; env.tonemap_mode=Environment.TONE_MAPPER_AGX; env.tonemap_exposure=1.15; env.ambient_light_energy=1.0
-	var we:=WorldEnvironment.new(); we.environment=env; root3.add_child(we); var su:=DirectionalLight3D.new(); su.rotation_degrees=Vector3(-46,{"trees":-30,"truck":28,"cab":-150,"cab_wide":-150,"cab_gear":-150,"cset":-150,"cset20":-150,"csetleft":-150,"csetwide":-150}.get(a[0],-130),0); su.light_energy=1.5; su.light_color=Color(1,.95,.86); su.shadow_enabled=true; su.directional_shadow_max_distance=90; root3.add_child(su)
+	var we:=WorldEnvironment.new(); we.environment=env; root3.add_child(we); var su:=DirectionalLight3D.new(); su.rotation_degrees=Vector3(-46,{"trees":-30,"truck":28,"cab":-150,"cab_wide":-150,"cab_gear":-150,"cset":-150,"cset20":-150,"csetleft":-150,"csetwide":-150,"br_river":20,"br_steel":60,"br_cable":40,"br_timber":30,"br_rope":60}.get(a[0],-130),0); su.light_energy=1.5; su.light_color=Color(1,.95,.86); su.shadow_enabled=true; su.directional_shadow_max_distance=90; root3.add_child(su)
 	var c:=Camera3D.new(); root3.add_child(c); c.current=true
 	plane(400,400,-.02,"aerial_mud_1.jpg",Vector3(70,70,1),Color(.92,.84,.72))
 	if a[0]=="street":
@@ -79,6 +82,26 @@ func go():
 	elif a[0]=="newones":
 		c.position=Vector3(0,2.6,15); c.rotation_degrees=Vector3(-2,0,0); c.fov=64; plane(8,400,0,"asphalt_01.jpg",Vector3(2,100,1))
 		for q in [["indian_decorated_truck",2.0,0,180],["indian_auto_rickshaw",-2.0,5,0],["indian_state_transport_bus",-2.2,-8,0],["fuel_tanker_truck",2.1,-24,180],["flatbed_truck",-2.2,-32,0],["indian_farm_tractor",6.3,6,200],["orange_dump_truck",13,-16,-60],["electric_semi_truck",11,-1,215],["day_cab_semi_truck",-15,-34,40],["indian_kirana_grocery_shop",-7.4,3,60],["indian_tea_stall",-6.4,8.2,60],["indian_village_house",-13,-6,60],["indian_house",-14,-19,90],["indian_bus_stand",14,-34,-90],["highway_truck_stop",30,-52,-90],["coconut_palm_tree",-8.6,-3,0],["coconut_palm_tree",-10,-26,70],["date_palm_tree",8.4,-9,0],["date_palm_tree",8.2,-26,50],["steel_highway_guardrail",4.6,-3,90],["steel_highway_guardrail",4.6,-5.2,90],["steel_highway_guardrail",4.6,-7.4,90],["wooden_crate",-4.6,8.6,20],["wooden_crate",-4.4,7.4,50],["flyover_bridge",0,-110,0]]: put(q[0],q[1],q[2],q[3])
+	elif a[0].begins_with("br_"):
+		for m in root3.get_children(): if m is MeshInstance3D: m.queue_free()
+		if a[0]=="br_river":
+			water(-7.5); bank(-190,-90,-.05); bank(30,90,-.05); for i in 6: put("b/river_bridge_20m",0,20-i*20)
+			put("semi_truck_tractor",-2.2,-20,180); put("semi_box_trailer",-2.2,-28.6,180); put("indian_state_transport_bus",2.2,2,0); put("coconut_palm_tree",-14,-96,0); put("jacaranda_tree",16,-100,0)
+			c.position=Vector3(16,3.2,34); c.rotation_degrees=Vector3(-7,27,0); c.fov=58
+		if a[0]=="br_steel":
+			water(-5); bank(-140,-36,-.05); bank(12,60,-.05); for i in 2: put("b/steel_bridge_24m",0,-i*24)
+			put("indian_decorated_truck",-1.9,-14,180); put("jacaranda_tree",-15,-44,0); put("island_tree_01",12,-46,0,1.5); c.position=Vector3(11,3.4,24); c.rotation_degrees=Vector3(-5,25,0); c.fov=60; plane(7.5,40,-.03,"asphalt_01.jpg",Vector3(2,10,1)).position.z=32
+		if a[0]=="br_cable":
+			water(-20); bank(-260,-86,.2); bank(86,190,.2); plane(8.6,60,.45,"asphalt_01.jpg",Vector3(2,16,1)).position.z=119; put("b/cable_bridge_180m",0,0); put("container_truck",-2,10,180); put("cargo_lorry",2,40,0); put("indian_tourist_bus",-2,-30,180)
+			c.position=Vector3(46,9,104); c.rotation_degrees=Vector3(1,30,0); c.fov=70
+		if a[0]=="br_timber":
+			water(-3.6); bank(-90,-24,-.1); bank(4,40,-.1); for i in 4: put("b/timber_bridge_7m",0,-i*7)
+			put("mini_cargo_truck",0,-10,180); for q in [["tree_small_02",-8,-29,0,1.4],["jacaranda_tree",9,-34,0,.9],["island_tree_02",-13,-36,0,2],["searsia_lucida_a",-5.5,5.5,0,1.2],["didelta_spinosa_a",-3.6,-25,0,1],["wild_rooibos_bush_a",4.5,-25,0,1.5]]: put(q[0],q[1],q[2],q[3],q[4])
+			c.position=Vector3(8.5,2.2,4.5); c.rotation_degrees=Vector3(-7,40,0); c.fov=60
+		if a[0]=="br_rope":
+			water(-8); put("b/rope_footbridge_17m",0,0); bank(-60,-7,5.6,300); bank(8.6,30,.3,40); for q in [["jacaranda_tree",-9,-16,0,.9],["tree_small_02",7,-14,0,1.4],["island_tree_01",16,-20,0,1.6]]:
+				var t=put(q[0],q[1],q[2],q[3],q[4]); t.position.y=5.6
+			c.position=Vector3(13,4.5,13); c.rotation_degrees=Vector3(-4,42,0); c.fov=58
 	elif a[0]=="truck":
 		plane(8,400,0,"asphalt_01.jpg",Vector3(2,100,1)); var tr:=put("semi_truck_tractor",-1.6,0,180); dark(put("semi_box_trailer",-1.6,-8.6,180),1.0)
 		c.position=Vector3(4.2,1.9,8.6); c.rotation_degrees=Vector3(1,33,0); c.fov=52; put("jacaranda_tree",-14,-14,0,.8); put("roadside_dhaba_restaurant",-12,-2,60); put("island_tree_02",7,-16,0,1.5)
