@@ -99,6 +99,8 @@ func _run() -> void:
 	check(weather.time_of_day==1 and game.sun.rotation_degrees.x>-20.0,"sunrise uses low sun")
 	game.quick_config.clear();weather.reset(0,0)
 	check(weather.time_of_day==0 and game.sun.light_energy>0.9,"return to daylight")
+	check(WheelDust.raised(1.0,16.0,0.0)>0.95 and WheelDust.raised(0.0,16.0,0.0)==0.0,"sand raises dust, clean asphalt none")
+	check(WheelDust.raised(1.0,0.5,0.0)==0.0 and WheelDust.raised(1.0,16.0,0.6)==0.0,"no dust while standing or on wet ground")
 	_mission_weather()
 	print("RESULT weather checks=",checks," failures=",failures)
 	game.queue_free()

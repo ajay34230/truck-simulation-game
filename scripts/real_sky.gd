@@ -123,18 +123,23 @@ func sun_colour(hour: int) -> Color:
 	var c: Array = info.get("sun_colour",[]); var usual: Color = LAMP_COLOUR[hour]
 	return usual if c.size()<3 or hour==3 else usual.lerp(Color(float(c[0]),float(c[1]),float(c[2])).linear_to_srgb(),0.4)
 
+## 0 to 1: a dust storm. Sky, haze and far land sink into the colour of the sand.
+var sand: float = 0.0
+const SAND := Vector3(1.32,0.98,0.62)
+
 ## Colour of the haze, from the picture just over the horizon.
 func haze(hour: int) -> Color:
 	var sum := Vector3.ZERO; var ring: Array = info.get("horizon",[])
 	for c: Array in ring: sum += Vector3(float(c[0]),float(c[1]),float(c[2]))
 	sum *= ENERGY[hour]*float(LookCatalogue.DIM.get(name,1.0))/maxf(1.0,ring.size()); sum = sum/(Vector3.ONE+sum*0.4)
 	if hour==3: sum *= Vector3(0.72,0.88,1.25)
+	if sand>0.0: sum = sum.lerp(SAND*maxf(0.34 if hour!=3 else 0.02,sum.dot(Vector3(0.2126,0.7152,0.0722))),sand)
 	return Color(sum.x,sum.y,sum.z).linear_to_srgb()
 
 ## Light of sky and sun for the hour and the weather. `dark` is WeatherManager.darkness, 0 to about 0.6.
 func light(env: Environment, sun: DirectionalLight3D, hour: int, dark: float, brightness: float, shadow_share: float) -> void:
 	var closed: float = clampf(dark*1.6,0.0,1.0)
-	_put("energy",ENERGY[hour]*float(LookCatalogue.DIM.get(name,1.0))*(1.0-dark*0.35)); _put("tint",Vector3(0.72,0.88,1.25) if hour==3 else Vector3.ONE); _put("grey",closed*0.6)
+	_put("energy",ENERGY[hour]*float(LookCatalogue.DIM.get(name,1.0))*(1.0-dark*0.35)); _put("tint",(Vector3(0.72,0.88,1.25) if hour==3 else Vector3.ONE).lerp(SAND*(1.0 if hour!=3 else 0.8),sand)); _put("grey",maxf(closed*0.6,sand*0.85))
 	if env.sky!=sky: env.sky = sky
 	env.background_mode = Environment.BG_SKY; env.sky_rotation = Vector3(0,turn,0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -146,7 +151,7 @@ func light(env: Environment, sun: DirectionalLight3D, hour: int, dark: float, br
 	env.ambient_light_energy = clampf(FILL[hour]*(1.0-dark*0.3)/maxf(0.01,even.dot(Vector3(0.2126,0.7152,0.0722))),0.3,14.0)
 	env.ambient_light_color = Color(even.x*SPARE,even.y*SPARE,even.z*SPARE).linear_to_srgb(); env.ambient_light_sky_contribution = [1.0,0.8,0.85,0.45][hour]
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; env.tonemap_exposure = 1.0
-	env.fog_light_color = haze(hour); env.fog_light_energy = SPARE; env.adjustment_enabled = true; env.adjustment_color_correction = curve(); env.adjustment_saturation = 0.7 if hour==3 else 0.92; env.fog_aerial_perspective = 0.75; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.08 if hour in [1,2] else 0.0
+	env.fog_light_color = haze(hour); env.fog_light_energy = SPARE; env.adjustment_enabled = true; env.adjustment_color_correction = curve(); env.adjustment_saturation = 0.7 if hour==3 else 0.92; env.fog_aerial_perspective = lerpf(0.75,0.1,sand); env.fog_sky_affect = sand*0.75; env.fog_sun_scatter = 0.08 if hour in [1,2] else 0.0
 	if sun==null: return
 	sun.light_color = sun_colour(hour)
 	sun.light_energy = brightness*LAMP[hour]*lerpf(0.12,1.0,sun_strength())*(1.0-closed*0.9)*shadow_share*SPARE

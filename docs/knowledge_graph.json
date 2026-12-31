@@ -645,7 +645,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "5dde65510a0310c20ff75e3ee3e14c0d78f16316db8d28469754768bf3a5cbb1",
+      "sha256": "8d833758c9e6f300a7737099c9c9f5ec2e84c6ca00718247a68b0f308154dfb4",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -708,7 +708,7 @@
       ]
     },
     "scripts/land_view.gd": {
-      "sha256": "a1a2636d307745c5792596ef4dd09a0463f51e5447a6834798bcb7ca1b63d52e",
+      "sha256": "939139f759f2c90ba3246134578d47fe6d7cb985e619a5e8c038c5a0f72ef17e",
       "class": "LandView",
       "functions": [
         "setup",
@@ -742,7 +742,8 @@
         "RegionLand",
         "RoadMap",
         "SceneKit",
-        "TunnelPortal"
+        "TunnelPortal",
+        "WaterLook"
       ]
     },
     "scripts/look_catalogue.gd": {
@@ -1110,7 +1111,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "5127ee015eb9219e5d17b145f420821c60b11e0a35ce7bef30684a43329b42fd",
+      "sha256": "6eff695fe7bb2879ae0dfdaab5cf3bbbf68917d6e8ff93676eb52b74477335ec",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1275,7 +1276,8 @@
         "SceneKit",
         "ServiceHall",
         "TruckSuspension",
-        "TunnelPortal"
+        "TunnelPortal",
+        "WaterLook"
       ]
     },
     "scripts/net_map.gd": {
@@ -1342,7 +1344,7 @@
       ]
     },
     "scripts/real_sky.gd": {
-      "sha256": "07e01771c3d3cb4af793cb81cebc239a0b9ac01775c365e05940457488867daa",
+      "sha256": "11c617d8033b7d014509e212305cb883e89b0f51b4ba632bb64c099096d9676c",
       "class": "RealSky",
       "functions": [
         "_init",
@@ -1369,7 +1371,8 @@
         "name",
         "info",
         "sky",
-        "turn"
+        "turn",
+        "sand"
       ],
       "uses": [
         "LookCatalogue"
@@ -2580,8 +2583,17 @@
       "public_state": [],
       "uses": []
     },
+    "scripts/water_look.gd": {
+      "sha256": "9389c7535308c93909be3e28de19a84f5aafc279eda85d4075655c89a19d19d3",
+      "class": "WaterLook",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
     "scripts/weather_manager.gd": {
-      "sha256": "d448203ea671be000fe8e81d098b917242d92bfcbf91f05519fd937d7f163f8f",
+      "sha256": "2fb6282b6c4694dc84a566fe3a322fe3d7fb1fdf7c2cd9caf67a738f30e119e9",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2600,6 +2612,8 @@
         "set_view_limit",
         "_apply_fog",
         "_apply_visuals",
+        "_make_puffs",
+        "_blow",
         "lamp_share",
         "_spared",
         "_process"
@@ -2627,8 +2641,22 @@
       "uses": [
         "FarRing",
         "LookCatalogue",
-        "RealSky"
+        "RealSky",
+        "WheelDust"
       ]
+    },
+    "scripts/wheel_dust.gd": {
+      "sha256": "603c8d400ea5b22b42f9ac23c5363b76243a93da447718fb9be5074992e27791",
+      "class": "WheelDust",
+      "functions": [
+        "tint"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [
+        "strength"
+      ],
+      "uses": []
     },
     "scripts/work_sites.gd": {
       "sha256": "5bde69e073584a308e40d63fd0219b7c87428fd1e543ff3f54916b0ea88119d7",

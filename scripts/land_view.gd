@@ -187,9 +187,7 @@ func _make_far() -> void:
 	_shape(_cells(list,FAR,7.0),"FarLand",self)
 
 func _make_water() -> void:
-	var mats: Array[StandardMaterial3D] = []
-	for c: String in ["#3e8aa0","#c4dbe4","#54664a"]:
-		var m := StandardMaterial3D.new(); m.albedo_color = Color(c); m.roughness = 0.25 if c!="#54664a" else 0.6; mats.append(m)
+	var mats: Array[ShaderMaterial] = [WaterLook.material(0),WaterLook.material(1),WaterLook.material(2)]
 	for q: Array in land.water:
 		var plane := PlaneMesh.new(); plane.size = Vector2(float(q[3])*2.0,float(q[2])*2.0); plane.material = mats[int(q[6])]
 		var item: MeshInstance3D = _shape(plane,"Lake",self)

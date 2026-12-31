@@ -8,6 +8,7 @@ Written while the desert (region 1) is made, so that the other nine follow the s
 | Land and roads | `scripts/ground_look.gd` | Copy the desert's layer list with the printed means; add a line to SETS: land (most of it, between, dry patches, steep), colour of earth and rock in light, loose sand. ROADS says how each driving surface looks. Regions without a line keep their plain colours. |
 | Horizon | `tools/make_far_ring.py`, `scripts/far_ring.gd` | Add the views and their tone to RINGS, run the tool, add the strip, how often it goes round and how much air lies before it. |
 | Heaps and dunes | `scripts/scene_kit.gd` `mound(..., true)` | Made of the region's own ground. |
+| Dust, yards, water | `scripts/wheel_dust.gd`, `GroundLook.yard`, `scripts/water_look.gd` | Nothing to do: dust takes the region's earth colour, yards use the gravel layer. |
 | List | `docs/realism/PHONE_COPIES.csv` | One line per file with maker, page and licence; `tests/test_realism_files.gd` fails without it. |
 
 Traps found:

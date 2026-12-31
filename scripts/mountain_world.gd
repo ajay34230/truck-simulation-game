@@ -102,7 +102,7 @@ var _roof_material: StandardMaterial3D
 var _sign_material: StandardMaterial3D
 var _prop_mesh: BoxMesh
 var _roof_mesh: BoxMesh
-var _water_material: StandardMaterial3D
+var _water_material: Material
 
 func _ready() -> void:
 	_ensure_route()
@@ -834,7 +834,7 @@ func _ensure_resources() -> void:
 	_peak_mesh = _make_peak_mesh()
 	_prop_mesh = BoxMesh.new(); _prop_mesh.size=Vector3.ONE; _prop_mesh.material=_building_material
 	_roof_mesh = BoxMesh.new(); _roof_mesh.size=Vector3.ONE; _roof_mesh.material=_roof_material
-	_water_material = _material(Color("#387b8d"))
+	_water_material = WaterLook.material(0)
 	_crate_mesh = BoxMesh.new(); _crate_mesh.size=Vector3.ONE; _crate_mesh.material=_material(Color("#b98a4e"))
 	_tuft_mesh = _make_tuft_mesh()
 
@@ -1034,7 +1034,7 @@ func _add_river_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) 
 
 func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color_value: Color) -> void:
 	var safe_color := color_value
-	safe_color.a = 0.0 if color_value.a==0.0 else 1.0 # 0: land, see GroundLook
+	safe_color.a = color_value.a if color_value.a in [0.0,GroundLook.YARD] else 1.0 # land and yards, see GroundLook
 	st.set_color(safe_color); st.add_vertex(a)
 	st.set_color(safe_color); st.add_vertex(b)
 	st.set_color(safe_color); st.add_vertex(c)
@@ -1148,7 +1148,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 				_land_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
 			else:
 				var e0: Vector3 = _terrain_point(s0,side,0); var e1: Vector3 = _terrain_point(s1,side,0)
-				if near_strip.yard: _quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,_strip_color(near_strip,0,mid))
+				if near_strip.yard: _quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,GroundLook.yard(_strip_color(near_strip,0,mid)))
 				else: _land_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,Color(_region.shoulder))
 			if not _is_bridge(mid):
 				for layer_index in range(5):
@@ -1159,7 +1159,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 					var noise: float = 0.91 + 0.13 * rng.randf()
 					var terrain_color: Color = _terrain_color(mid,side,layer_index)
 					if near_strip!=null: terrain_color = _strip_color(near_strip,layer_index,mid)
-					if near_strip!=null and near_strip.yard and layer_index<2: _quad(geometry, a, b, c, d, terrain_color * noise)
+					if near_strip!=null and near_strip.yard and layer_index<2: _quad(geometry, a, b, c, d, GroundLook.yard(terrain_color * noise))
 					else: _land_quad(geometry, a, b, c, d, terrain_color * noise)
 			else:
 				# Visible deck side / structure without collision overhead.

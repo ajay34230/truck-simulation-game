@@ -31,10 +31,11 @@ func _stand(road: int, s: float, mode: int, yaw: float = 0.0, pitch: float = 0.0
 	main._update_camera(1.0,true); main.camera.make_current()
 
 func _place(name: String) -> void:
-	# "at:ROAD:METRE" stands there, "over:ROAD:METRE" looks down on it from 30 m, "side:ROAD:METRE" from the roadside.
+	# "at:ROAD:METRE" stands there, "over:ROAD:METRE" looks down on it from 30 m, "side:ROAD:METRE" from the roadside,
+	# "run:ROAD:METRE" drives there at 58 km/h first, for dust and spray.
 	if name.contains(":"):
 		var part: PackedStringArray = name.split(":"); _stand(int(part[1]),float(part[2]),0)
-		if part[0]!="at":
+		if part[0] in ["over","side"]:
 			var road: Dictionary = main.world.pose(float(part[2]),int(part[1])); var high: bool = part[0]=="over"
 			eye.global_position = road.position+road.right*(22.0 if high else float(road.width)*0.5+4.0)+Vector3.UP*(30.0 if high else 1.7)
 			eye.look_at(road.position-road.right.cross(Vector3.UP)*(30.0 if not high else 6.0)+Vector3.UP,Vector3.UP); eye.make_current()
@@ -57,6 +58,13 @@ func _place(name: String) -> void:
 			var spots: Array = main.world.map.places.filter(func(q: Dictionary) -> bool: return int(q.road)==0) if "map" in main.world and main.world.map!=null else []
 			if spots.is_empty(): _stand(0,START+600.0,0); return
 			var spot: Dictionary = spots[0]; _stand(0,maxf(30.0,float(spot.s)-14.0),0,0.5*float(spot.get("side",1.0)))
+
+func _run_up() -> void:
+	main.paused = false; main.delivery_phase = "drive"
+	for n in 30:
+		for k in 6: main.truck.speed_mps = 16.0; main.truck.heading_error = 0.0; main._physics_process(DT)
+		main._update_camera(DT*6.0,n==0); await process_frame
+	main.paused = false
 
 func _drive() -> Dictionary:
 	_stand(0,150.0,1); main.paused = false
@@ -95,12 +103,14 @@ func _run() -> void:
 		row.load_ms = roundi((Time.get_ticks_usec()-a)/1000.0)
 		main.cockpit.outside = false
 		main.journey_id = arg.get("id","look"); main.weather._choose_sky(); main.weather._apply_visuals() # the same sky every time
-		for i in 90: main.weather.tick(DT)
+		for i in (900 if int(arg.get("weather","0"))>0 else 90): main.weather.tick(DT)
 		if arg.get("shots","1")=="1":
 			main.ui.visible = false; main.set_process(false); row.places = {}
 			for i in 24: await process_frame # the light of a new sky is worked out over some frames
 			for name: String in (arg.places.split(",") if arg.has("places") else PLACES):
-				_place(name); var cab: bool = name.begins_with("cabin")
+				_place(name)
+				if name.begins_with("run:"): await _run_up()
+				var cab: bool = name.begins_with("cabin")
 				main.cockpit._next_mirror_ms = 0
 				for i in 8:
 					if main.has_method("_follow_view"): main._follow_view(0.05)

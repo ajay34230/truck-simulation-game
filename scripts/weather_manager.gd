@@ -64,6 +64,10 @@ var _sky: ProceduralSkyMaterial
 var _particles: CPUParticles3D
 var _cloud: MeshInstance3D
 var _horizon: FarRing
+var _dust: WheelDust
+var _smoke: WheelDust
+var _sand: WheelDust
+var _puffs: int = -1 # weather quality the puffs were made for
 ## The real sky picture. The painted sky below it stays for the setting "Painted" and for missing files.
 var real: RealSky = null
 var _painted: Sky
@@ -292,7 +296,7 @@ func warning(speed: float) -> String:
 ## How much of the cloud layer the player should see, 0 to 1.
 func cloud_goal() -> float:
 	if _no_clouds or not bool(_game.settings_values.get("cloud_layer",true)): return 0.0
-	return clampf(0.45+darkness*0.9,0.0,0.95)
+	return (clampf(0.45+darkness*0.9,0.0,0.95))*(1.0-dust)
 
 ## Automatic graphics: clouds go first, then half of what falls or blows.
 func lighten(no_clouds: bool, lean: bool) -> void:
@@ -357,6 +361,7 @@ func _apply_visuals() -> void:
 	if real!=null and _env:
 		if real.on!=(int(settings.get("sky_quality",1))>0): _choose_sky()
 		if real.on:
+			real.sand=snappedf(dust,0.05)
 			real.light(_env,_sun,time_of_day,darkness,float(settings.get("brightness",1.0)),(REAL_SHADOW_LIGHT if time_of_day!=3 else 0.6) if _sun.shadow_enabled else 1.0); real.reflect(_env,int(settings.get("reflections",1)))
 			_sun.light_energy+=flash_light(_flash,settings)*RealSky.SPARE; _apply_fog()
 	if is_instance_valid(_truck) and _truck.has_method("set_lamp_share"): _truck.set_lamp_share(lamp_share())
@@ -364,6 +369,7 @@ func _apply_visuals() -> void:
 	var lit: Color=horizon if real==null or not real.on else real.haze(time_of_day)
 	_horizon.show_region(_region); _horizon.light(lit,lamp_share(),clampf((minf(sight_m,visibility_m)-250.0)/1100.0,0.0,1.0)*(1.0-darkness*0.5))
 	var tops: Color=_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)).srgb_to_linear(); _cloud_mat.set_shader_parameter("colour",Vector3(tops.r,tops.g,tops.b)*(4.2 if time_of_day==0 else (2.4 if time_of_day!=3 else 1.4)))
+	_make_puffs(effects)
 	var kind: int=1 if target in [1,2,3] else (2 if target in [5,7] else (3 if target==6 else 0))
 	var budget: int=0 if effects==0 else ([0,80,150][effects] if target in [1,5] else [0,150,280][effects])
 	if kind!=_particle_kind or budget!=_particle_budget:
@@ -386,6 +392,33 @@ func _apply_visuals() -> void:
 			_particles.gravity=Vector3(0,-3,0) if kind==1 else Vector3(0,-.4,0)
 			_particles.emitting=true
 
+## Dust, smoke and blown sand for the chosen amount; none at all when it is off.
+func _make_puffs(effects: int) -> void:
+	if _puffs!=effects:
+		_puffs=effects
+		for d in [_dust,_smoke,_sand]:
+			if is_instance_valid(d): d.queue_free()
+		_dust=null; _smoke=null; _sand=null
+		if effects==0: return
+		_dust=WheelDust.make(0,[0,18,36][effects]); _smoke=WheelDust.make(1,[0,8,14][effects]); _sand=WheelDust.make(2,[0,14,26][effects])
+		for d: WheelDust in [_dust,_smoke,_sand]: _game.add_child(d)
+	if _dust==null: return
+	var lit: Color=(Color("d3ddd0") if real==null or not real.on else real.haze(time_of_day)).srgb_to_linear()*lamp_share(); lit=lit.lerp(Color(lit.get_luminance(),lit.get_luminance(),lit.get_luminance()),0.6); var ground: Color=Color(_world._region.earth).srgb_to_linear()
+	ground=ground/maxf(0.05,maxf(ground.r,maxf(ground.g,ground.b))); var bright: float=[3.0,1.6,1.6,1.0][time_of_day]*(1.0-darkness*0.4)
+	_dust.tint(lit*ground.lerp(Color.WHITE,0.55)*bright*1.2,0.85); _smoke.tint(lit*0.75,0.35); _sand.tint(lit*ground.lerp(Color.WHITE,0.2)*bright*0.9,0.55)
+
+## Follows the truck: puffs come from both rear wheels and from the exhaust.
+func _blow(active: bool) -> void:
+	if _dust==null or not is_instance_valid(_truck) or not "speed_mps" in _truck: return
+	var by: Transform3D=_truck.global_transform; var spec: Dictionary=_truck._spec; var back: float=float(spec.base)*0.5
+	var much: float=WheelDust.raised(float(_truck.road_profile.get("dust",0.0)),float(_truck.speed_mps),wetness+snow_cover)
+	_dust.global_position=by*Vector3(0,0.25,back+0.6); _dust.emission_shape=CPUParticles3D.EMISSION_SHAPE_POINTS
+	var half: Vector3=by.basis*Vector3(float(spec.width)*0.42,0,0); _dust.emission_points=PackedVector3Array([half,-half])
+	_dust.emitting=active and much>0.06; _dust.color.a=0.85*minf(1.0,much); _dust.speed_scale=1.0 if active else 0.0
+	var pull: float=float(_truck._torque_build) if float(_truck.speed_mps)<16.0 else 0.0
+	_smoke.global_position=by*Vector3(float(spec.width)*0.40,0.45,float(spec.length)*0.5-0.2); _smoke.emitting=active and pull>0.55; _smoke.speed_scale=_dust.speed_scale
+	_sand.global_position=_camera.global_position+Vector3(-10,0,0); _sand.emitting=active and dust>0.15; _sand.color.a=0.5*dust; _sand.speed_scale=(0.7+wind*0.6) if active else 0.0
+
 func lamp_share() -> float: return RealSky.SPARE if real!=null and real.on else 1.0
 
 ## A colour that no lamp lights, fitted to the exposure of the real sky.
@@ -400,6 +433,7 @@ func _process(_delta: float) -> void:
 	_cloud_now=move_toward(_cloud_now,cloud_goal(),_delta*0.14); _cloud.visible=_cloud_now>0.004
 	if _cloud.visible:
 		_cloud_mat.set_shader_parameter("amount",_cloud_now); _cloud_mat.set_shader_parameter("drift",fposmod(time_s*0.00035*(1.0+wind*4.0),1.0))
+	_blow(active)
 	_particles.visible=active
 	_particles.speed_scale=1.0 if active else 0.0
 	if not active and _thunder.playing: _thunder.stop()

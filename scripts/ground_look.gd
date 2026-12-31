@@ -43,7 +43,7 @@ vec3 grain(vec2 p, int k) { return to_light(texture(pic_c, vec3(p / kinds[k].w, 
 void fragment() {
 	vec3 n = normalize(up); if (!FRONT_FACING) n = -n;
 	vec3 face = abs(normalize(cross(dFdx(at), dFdy(at)))); // the real slope, without the soft shading
-	if (!is_road && paint.a > 0.5) { ALBEDO = paint.rgb; ROUGHNESS = 0.9; }
+	if (!is_road && paint.a > 0.75) { ALBEDO = paint.rgb; ROUGHNESS = 0.9; }
 	else {
 		// Big soft patches out of the pictures themselves: no two places repeat within sight.
 		float big = to_light(textureLod(pic_c, vec3(at.xz / 163.0, float(land.y)), 4.5).rgb).g / kinds[land.y].g;
@@ -64,6 +64,9 @@ void fragment() {
 			colour = mix(colour, earth * grain(p, land.y), veil);
 			if (veil > 0.6) kind = land.y;
 			soft = smoothstep(0.0, 0.25, abs(veil - 0.6));
+		} else if (paint.a > 0.25) {
+			kind = 2; colour = road_colour * grain(p, 2) * mix(0.85, 1.15, clamp(mid - 0.5, 0.0, 1.0));
+			colour = mix(colour, earth * grain(p, land.x), smoothstep(1.0, 1.25, big + (mid - 1.0) * 0.4) * 0.8);
 		} else {
 			float steep = 1.0 - smoothstep(0.66, 0.82, face.y + (mid - 1.0) * 0.12);
 			wall = steep > 0.5;
@@ -100,6 +103,9 @@ static var _in_use: Array[WeakRef] = []
 
 static func has(region: int) -> bool: return SETS.has(region) and ResourceLoader.exists(FOLDER+str(SETS[region].file)+"_c.webp")
 
+const YARD: float = 0.5
+## Trodden ground of a yard: gravel in the colour of the place.
+static func yard(c: Color) -> Color: return Color(c.r,c.g,c.b,YARD)
 ## A vertex colour that means: this is land.
 static func land(c: Color) -> Color: return Color(c.r,c.g,c.b,0.0)
 
@@ -112,7 +118,7 @@ static func material(region: int, road_surface: String = "") -> ShaderMaterial:
 	for l: Array in set.layers: kinds.append(Vector4(l[2].x,l[2].y,l[2].z,l[1]))
 	while kinds.size()<8: kinds.append(Vector4(1,1,1,4))
 	mat.set_shader_parameter("kinds",kinds); mat.set_shader_parameter("land",Vector4i(names.find(set.land[0]),names.find(set.land[1]),names.find(set.land[2]),names.find(set.land[3])))
-	mat.set_shader_parameter("earth",set.earth); mat.set_shader_parameter("rock",set.rock); mat.set_shader_parameter("tint",set.tint)
+	mat.set_shader_parameter("earth",set.earth); mat.set_shader_parameter("rock",set.rock); mat.set_shader_parameter("tint",set.tint); mat.set_shader_parameter("road_colour",ROADS.gravel[1])
 	if not road_surface.is_empty():
 		var road: Array = ROADS.get(road_surface,ROADS.asphalt)
 		mat.set_shader_parameter("is_road",true); mat.set_shader_parameter("road",maxi(0,names.find(road[0]))); mat.set_shader_parameter("road_colour",road[1]); mat.set_shader_parameter("worn",road[2]); mat.set_shader_parameter("loose",float(set.loose)*float(road[3]))
