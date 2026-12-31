@@ -1,6 +1,6 @@
 # Surface kit: one material for every model
 
-State 31 December 2026: used on 410 of the 455 models, looked at on a computer with the game's renderer (Godot 4.8, Compatibility). Not on a phone. Not in the game yet. The owner approved the first 290 models with it.
+State 31 December 2026: used on 410 of the 455 models, looked at on a computer with the game's renderer (Godot 4.8, Compatibility). Not on a phone. Not in the game yet. The owner approved all models.
 
 **How it works.** Each model keeps its shape. Its colour sits in the mesh (vertex colour), and the grain, bumps and roughness come from 27 photo surfaces that all models share. One shader, `world_surface.gdshader`, serves them all. No picture was drawn by code; the photo surfaces are CC0.
 

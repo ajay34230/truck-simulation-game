@@ -2,7 +2,7 @@
 
 455 models, collected 31 December 2026 from https://grab3d.com. Every page states CC0 1.0 (checked page by page; licence page: https://grab3d.com/license/): free in a paid game, no credit needed. CC0 does not cover trademarks.
 
-Nothing here is in the game yet. The owner approved groups 01, 02, 03, 04, 05, 09, 10, 13 (all numbers) on 31 December 2026; the other groups wait for his look at the new pictures.
+Nothing here is in the game yet. The owner approved all 455 on 31 December 2026.
 
 | Folder | Holds |
 |---|---|
@@ -233,136 +233,136 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 
 | No. | Model | Triangles | File | Page | Surfaces | Approved | Phone triangles, near / far |
 |---|---|---|---|---|---|---|---|
-| 190 | semi-truck | 49,550 | static, 3.2 MB | https://grab3d.com/models/vehicles/semi-truck/ | surface kit | not yet | 7,988 / 1,988 |
-| 191 | truck-trailer | 28,804 | static, 1.8 MB | https://grab3d.com/models/vehicles/truck-trailer/ | surface kit | not yet | 7,194 / 1,704 |
-| 192 | tanker-truck | 29,971 | static, 1.7 MB | https://grab3d.com/models/vehicles/tanker-truck/ | surface kit | not yet | 7,490 / 1,793 |
-| 193 | delivery-truck | 18,194 | static, 1.3 MB | https://grab3d.com/models/vehicles/delivery-truck/ | surface kit | not yet | 4,531 / 1,081 |
-| 194 | dump-truck | 34,442 | static, 2.4 MB | https://grab3d.com/models/vehicles/dump-truck/ | surface kit | not yet | 7,993 / 1,990 |
-| 195 | garbage-truck | 42,513 | static, 2.5 MB | https://grab3d.com/models/vehicles/garbage-truck/ | surface kit | not yet | 7,989 / 1,988 |
-| 196 | fire-truck | 47,288 | static, 2.0 MB | https://grab3d.com/models/vehicles/fire-truck/ | surface kit | not yet | 8,078 / 1,997 |
-| 197 | tow-truck | 21,468 | static, 2.2 MB | https://grab3d.com/models/vehicles/tow-truck/ | surface kit | not yet | 5,485 / 1,279 |
-| 198 | car-transporter | 29,970 | static, 2.4 MB | https://grab3d.com/models/vehicles/car-transporter/ | surface kit | not yet | 7,489 / 1,787 |
-| 199 | crane-truck | 29,915 | static, 2.6 MB | https://grab3d.com/models/vehicles/crane-truck/ | surface kit | not yet | 7,411 / 1,771 |
-| 200 | snow-plow | 23,411 | static, 1.8 MB | https://grab3d.com/models/vehicles/snow-plow/ | surface kit | not yet | 5,832 / 1,402 |
-| 201 | street-sweeper | 20,392 | static, 2.0 MB | https://grab3d.com/models/vehicles/street-sweeper/ | surface kit | not yet | 5,342 / 1,208 |
-| 202 | mail-truck | 19,524 | static, 1.2 MB | https://grab3d.com/models/vehicles/mail-truck/ | surface kit | not yet | 5,199 / 1,165 |
-| 203 | armored-cash-truck | 34,606 | static, 1.5 MB | https://grab3d.com/models/vehicles/armored-cash-truck/ | surface kit | not yet | 7,990 / 1,992 |
-| 204 | vintage-truck | 19,709 | static, 1.6 MB | https://grab3d.com/models/vehicles/vintage-truck/ | surface kit | not yet | 4,923 / 1,171 |
-| 205 | food-truck | 25,425 | static, 1.5 MB | https://grab3d.com/models/vehicles/food-truck/ | surface kit | not yet | 6,348 / 1,514 |
-| 206 | farm-trailer | 31,568 | static, 2.3 MB | https://grab3d.com/models/vehicles/farm-trailer/ | surface kit | not yet | 7,888 / 1,886 |
-| 207 | hay-wagon | 19,928 | static, 2.1 MB | https://grab3d.com/models/vehicles/hay-wagon/ | surface kit | not yet | 6,460 / 1,182 |
-| 208 | horse-trailer | 25,324 | static, 1.8 MB | https://grab3d.com/models/vehicles/horse-trailer/ | surface kit | not yet | 6,598 / 1,511 |
-| 209 | utility-trailer | 14,300 | static, 1.4 MB | https://grab3d.com/models/vehicles/utility-trailer/ | surface kit | not yet | 4,324 / 854 |
-| 210 | horse-cart | 15,232 | static, 1.5 MB | https://grab3d.com/models/vehicles/horse-cart/ | surface kit | not yet | 4,534 / 904 |
-| 211 | shipping-container-proz | 4,208 | static, 1.3 MB | https://grab3d.com/models/city/shipping-container-proz/ | own pictures | not yet | 3,728 / 3,632 |
+| 190 | semi-truck | 49,550 | static, 3.2 MB | https://grab3d.com/models/vehicles/semi-truck/ | surface kit | yes, 31 Dec 2026 | 7,988 / 1,988 |
+| 191 | truck-trailer | 28,804 | static, 1.8 MB | https://grab3d.com/models/vehicles/truck-trailer/ | surface kit | yes, 31 Dec 2026 | 7,194 / 1,704 |
+| 192 | tanker-truck | 29,971 | static, 1.7 MB | https://grab3d.com/models/vehicles/tanker-truck/ | surface kit | yes, 31 Dec 2026 | 7,490 / 1,793 |
+| 193 | delivery-truck | 18,194 | static, 1.3 MB | https://grab3d.com/models/vehicles/delivery-truck/ | surface kit | yes, 31 Dec 2026 | 4,531 / 1,081 |
+| 194 | dump-truck | 34,442 | static, 2.4 MB | https://grab3d.com/models/vehicles/dump-truck/ | surface kit | yes, 31 Dec 2026 | 7,993 / 1,990 |
+| 195 | garbage-truck | 42,513 | static, 2.5 MB | https://grab3d.com/models/vehicles/garbage-truck/ | surface kit | yes, 31 Dec 2026 | 7,989 / 1,988 |
+| 196 | fire-truck | 47,288 | static, 2.0 MB | https://grab3d.com/models/vehicles/fire-truck/ | surface kit | yes, 31 Dec 2026 | 8,078 / 1,997 |
+| 197 | tow-truck | 21,468 | static, 2.2 MB | https://grab3d.com/models/vehicles/tow-truck/ | surface kit | yes, 31 Dec 2026 | 5,485 / 1,279 |
+| 198 | car-transporter | 29,970 | static, 2.4 MB | https://grab3d.com/models/vehicles/car-transporter/ | surface kit | yes, 31 Dec 2026 | 7,489 / 1,787 |
+| 199 | crane-truck | 29,915 | static, 2.6 MB | https://grab3d.com/models/vehicles/crane-truck/ | surface kit | yes, 31 Dec 2026 | 7,411 / 1,771 |
+| 200 | snow-plow | 23,411 | static, 1.8 MB | https://grab3d.com/models/vehicles/snow-plow/ | surface kit | yes, 31 Dec 2026 | 5,832 / 1,402 |
+| 201 | street-sweeper | 20,392 | static, 2.0 MB | https://grab3d.com/models/vehicles/street-sweeper/ | surface kit | yes, 31 Dec 2026 | 5,342 / 1,208 |
+| 202 | mail-truck | 19,524 | static, 1.2 MB | https://grab3d.com/models/vehicles/mail-truck/ | surface kit | yes, 31 Dec 2026 | 5,199 / 1,165 |
+| 203 | armored-cash-truck | 34,606 | static, 1.5 MB | https://grab3d.com/models/vehicles/armored-cash-truck/ | surface kit | yes, 31 Dec 2026 | 7,990 / 1,992 |
+| 204 | vintage-truck | 19,709 | static, 1.6 MB | https://grab3d.com/models/vehicles/vintage-truck/ | surface kit | yes, 31 Dec 2026 | 4,923 / 1,171 |
+| 205 | food-truck | 25,425 | static, 1.5 MB | https://grab3d.com/models/vehicles/food-truck/ | surface kit | yes, 31 Dec 2026 | 6,348 / 1,514 |
+| 206 | farm-trailer | 31,568 | static, 2.3 MB | https://grab3d.com/models/vehicles/farm-trailer/ | surface kit | yes, 31 Dec 2026 | 7,888 / 1,886 |
+| 207 | hay-wagon | 19,928 | static, 2.1 MB | https://grab3d.com/models/vehicles/hay-wagon/ | surface kit | yes, 31 Dec 2026 | 6,460 / 1,182 |
+| 208 | horse-trailer | 25,324 | static, 1.8 MB | https://grab3d.com/models/vehicles/horse-trailer/ | surface kit | yes, 31 Dec 2026 | 6,598 / 1,511 |
+| 209 | utility-trailer | 14,300 | static, 1.4 MB | https://grab3d.com/models/vehicles/utility-trailer/ | surface kit | yes, 31 Dec 2026 | 4,324 / 854 |
+| 210 | horse-cart | 15,232 | static, 1.5 MB | https://grab3d.com/models/vehicles/horse-cart/ | surface kit | yes, 31 Dec 2026 | 4,534 / 904 |
+| 211 | shipping-container-proz | 4,208 | static, 1.3 MB | https://grab3d.com/models/city/shipping-container-proz/ | own pictures | yes, 31 Dec 2026 | 3,728 / 3,632 |
 
 ## Traffic, trains and boats
 
 | No. | Model | Triangles | File | Page | Surfaces | Approved | Phone triangles, near / far |
 |---|---|---|---|---|---|---|---|
-| 212 | 1970s-sedan | 19,716 | static, 1.2 MB | https://grab3d.com/models/vehicles/1970s-sedan/ | surface kit | not yet | 4,922 / 1,171 |
-| 213 | 1980s-sedan | 17,287 | static, 1.1 MB | https://grab3d.com/models/vehicles/1980s-sedan/ | surface kit | not yet | 4,319 / 1,029 |
-| 214 | 1980s-hatchback | 15,612 | static, 1.1 MB | https://grab3d.com/models/vehicles/1980s-hatchback/ | surface kit | not yet | 3,912 / 925 |
-| 215 | 1980s-van | 19,749 | static, 1.3 MB | https://grab3d.com/models/vehicles/1980s-van/ | surface kit | not yet | 4,936 / 1,176 |
-| 216 | 1990s-suv | 19,885 | static, 1.4 MB | https://grab3d.com/models/vehicles/1990s-suv/ | surface kit | not yet | 5,323 / 1,188 |
-| 217 | 1990s-sedan | 19,368 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-sedan/ | surface kit | not yet | 4,837 / 1,158 |
-| 218 | 1990s-hatchback | 18,484 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-hatchback/ | surface kit | not yet | 4,678 / 1,102 |
-| 219 | 1990s-minivan | 17,494 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-minivan/ | surface kit | not yet | 4,602 / 1,043 |
-| 220 | 1990s-off-roader | 19,817 | static, 1.4 MB | https://grab3d.com/models/vehicles/1990s-off-roader/ | surface kit | not yet | 5,636 / 1,179 |
-| 221 | 1990s-pickup-truck | 18,384 | static, 1.4 MB | https://grab3d.com/models/vehicles/1990s-pickup-truck/ | surface kit | not yet | 4,590 / 1,100 |
-| 222 | 1990s-delivery-van | 18,096 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-delivery-van/ | surface kit | not yet | 4,522 / 1,078 |
-| 223 | 1990s-police-car | 19,930 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-police-car/ | surface kit | not yet | 5,041 / 1,187 |
-| 224 | 1990s-taxi | 19,010 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-taxi/ | surface kit | not yet | 4,796 / 1,127 |
-| 225 | 1960s-microbus | 17,349 | static, 1.1 MB | https://grab3d.com/models/vehicles/1960s-microbus/ | surface kit | not yet | 4,336 / 1,031 |
-| 226 | compact-car | 17,338 | static, 1.2 MB | https://grab3d.com/models/vehicles/compact-car/ | surface kit | not yet | 4,382 / 1,033 |
-| 227 | electric-car | 17,770 | static, 1.2 MB | https://grab3d.com/models/vehicles/electric-car/ | surface kit | not yet | 4,441 / 1,058 |
-| 228 | hatchback | 33,636 | static, 1.3 MB | https://grab3d.com/models/vehicles/hatchback/ | surface kit | not yet | 7,991 / 1,994 |
-| 229 | minivan | 19,947 | static, 1.2 MB | https://grab3d.com/models/vehicles/minivan/ | surface kit | not yet | 4,982 / 1,192 |
-| 230 | pickup-truck | 33,909 | static, 1.5 MB | https://grab3d.com/models/vehicles/pickup-truck/ | surface kit | not yet | 7,992 / 1,997 |
-| 231 | off-road-4x4 | 19,882 | static, 1.2 MB | https://grab3d.com/models/vehicles/off-road-4x4/ | surface kit | not yet | 5,471 / 1,166 |
-| 232 | station-wagon | 19,308 | static, 1.2 MB | https://grab3d.com/models/vehicles/station-wagon/ | surface kit | not yet | 4,825 / 1,142 |
-| 233 | suv | 35,368 | static, 1.5 MB | https://grab3d.com/models/vehicles/suv/ | surface kit | not yet | 7,992 / 1,997 |
-| 234 | taxi | 33,009 | static, 1.5 MB | https://grab3d.com/models/vehicles/taxi/ | surface kit | not yet | 7,998 / 1,975 |
-| 235 | ambulance | 35,997 | static, 1.6 MB | https://grab3d.com/models/vehicles/ambulance/ | surface kit | not yet | 7,991 / 1,991 |
-| 236 | delivery-van | 31,517 | static, 1.3 MB | https://grab3d.com/models/vehicles/delivery-van/ | surface kit | not yet | 7,869 / 1,884 |
-| 237 | minibus | 25,969 | static, 1.5 MB | https://grab3d.com/models/vehicles/minibus/ | surface kit | not yet | 6,490 / 1,552 |
-| 238 | city-bus | 29,866 | static, 1.3 MB | https://grab3d.com/models/vehicles/city-bus/ | surface kit | not yet | 7,455 / 1,788 |
-| 239 | school-bus | 44,066 | static, 2.2 MB | https://grab3d.com/models/vehicles/school-bus/ | surface kit | not yet | 7,988 / 1,989 |
-| 240 | double-decker-bus | 28,405 | static, 1.3 MB | https://grab3d.com/models/vehicles/double-decker-bus/ | surface kit | not yet | 7,087 / 1,703 |
-| 241 | motorhome | 27,801 | static, 1.5 MB | https://grab3d.com/models/vehicles/motorhome/ | surface kit | not yet | 6,945 / 1,664 |
-| 242 | camper-van | 19,900 | static, 1.2 MB | https://grab3d.com/models/vehicles/camper-van/ | surface kit | not yet | 4,999 / 1,186 |
-| 243 | tuk-tuk | 11,899 | static, 0.9 MB | https://grab3d.com/models/vehicles/tuk-tuk/ | surface kit | not yet | 4,519 / 709 |
-| 244 | scooter | 19,290 | static, 1.3 MB | https://grab3d.com/models/vehicles/scooter/ | surface kit | not yet | 4,819 / 1,155 |
-| 245 | moped | 23,800 | static, 1.5 MB | https://grab3d.com/models/vehicles/moped/ | surface kit | not yet | 6,393 / 1,411 |
-| 246 | motorcycle | 25,644 | static, 2.0 MB | https://grab3d.com/models/vehicles/motorcycle/ | surface kit | not yet | 7,005 / 1,536 |
-| 247 | bicycle | 24,950 | static, 1.8 MB | https://grab3d.com/models/vehicles/bicycle/ | surface kit | not yet | 6,229 / 1,489 |
-| 248 | diesel-locomotive | 34,616 | static, 2.1 MB | https://grab3d.com/models/vehicles/diesel-locomotive/ | surface kit | not yet | 7,995 / 1,997 |
-| 249 | boxcar | 20,690 | static, 1.6 MB | https://grab3d.com/models/vehicles/boxcar/ | surface kit | not yet | 5,171 / 1,240 |
-| 250 | flatcar | 33,684 | static, 2.2 MB | https://grab3d.com/models/vehicles/flatcar/ | surface kit | not yet | 8,000 / 1,996 |
-| 251 | hopper-car | 28,132 | static, 1.8 MB | https://grab3d.com/models/vehicles/hopper-car/ | surface kit | not yet | 7,031 / 1,687 |
-| 252 | tank-car | 18,884 | static, 1.6 MB | https://grab3d.com/models/vehicles/tank-car/ | surface kit | not yet | 4,720 / 1,133 |
-| 253 | freight-container-car | 34,810 | static, 3.7 MB | https://grab3d.com/models/vehicles/freight-container-car/ | surface kit | not yet | 7,999 / 1,999 |
-| 254 | cargo-ship | 37,716 | static, 2.4 MB | https://grab3d.com/models/vehicles/cargo-ship/ | surface kit | not yet | 10,112 / 1,992 |
-| 255 | fishing-boat | 20,910 | static, 1.5 MB | https://grab3d.com/models/vehicles/fishing-boat/ | surface kit | not yet | 5,216 / 1,254 |
-| 256 | rusty-car-overgrown | 30,369 | static, 1.9 MB | https://grab3d.com/models/vehicles/rusty-car-overgrown/ | surface kit | not yet | 7,590 / 1,804 |
-| 257 | forklift | 22,104 | static, 1.5 MB | https://grab3d.com/models/vehicles/forklift/ | surface kit | not yet | 5,527 / 1,318 |
+| 212 | 1970s-sedan | 19,716 | static, 1.2 MB | https://grab3d.com/models/vehicles/1970s-sedan/ | surface kit | yes, 31 Dec 2026 | 4,922 / 1,171 |
+| 213 | 1980s-sedan | 17,287 | static, 1.1 MB | https://grab3d.com/models/vehicles/1980s-sedan/ | surface kit | yes, 31 Dec 2026 | 4,319 / 1,029 |
+| 214 | 1980s-hatchback | 15,612 | static, 1.1 MB | https://grab3d.com/models/vehicles/1980s-hatchback/ | surface kit | yes, 31 Dec 2026 | 3,912 / 925 |
+| 215 | 1980s-van | 19,749 | static, 1.3 MB | https://grab3d.com/models/vehicles/1980s-van/ | surface kit | yes, 31 Dec 2026 | 4,936 / 1,176 |
+| 216 | 1990s-suv | 19,885 | static, 1.4 MB | https://grab3d.com/models/vehicles/1990s-suv/ | surface kit | yes, 31 Dec 2026 | 5,323 / 1,188 |
+| 217 | 1990s-sedan | 19,368 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-sedan/ | surface kit | yes, 31 Dec 2026 | 4,837 / 1,158 |
+| 218 | 1990s-hatchback | 18,484 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-hatchback/ | surface kit | yes, 31 Dec 2026 | 4,678 / 1,102 |
+| 219 | 1990s-minivan | 17,494 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-minivan/ | surface kit | yes, 31 Dec 2026 | 4,602 / 1,043 |
+| 220 | 1990s-off-roader | 19,817 | static, 1.4 MB | https://grab3d.com/models/vehicles/1990s-off-roader/ | surface kit | yes, 31 Dec 2026 | 5,636 / 1,179 |
+| 221 | 1990s-pickup-truck | 18,384 | static, 1.4 MB | https://grab3d.com/models/vehicles/1990s-pickup-truck/ | surface kit | yes, 31 Dec 2026 | 4,590 / 1,100 |
+| 222 | 1990s-delivery-van | 18,096 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-delivery-van/ | surface kit | yes, 31 Dec 2026 | 4,522 / 1,078 |
+| 223 | 1990s-police-car | 19,930 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-police-car/ | surface kit | yes, 31 Dec 2026 | 5,041 / 1,187 |
+| 224 | 1990s-taxi | 19,010 | static, 1.2 MB | https://grab3d.com/models/vehicles/1990s-taxi/ | surface kit | yes, 31 Dec 2026 | 4,796 / 1,127 |
+| 225 | 1960s-microbus | 17,349 | static, 1.1 MB | https://grab3d.com/models/vehicles/1960s-microbus/ | surface kit | yes, 31 Dec 2026 | 4,336 / 1,031 |
+| 226 | compact-car | 17,338 | static, 1.2 MB | https://grab3d.com/models/vehicles/compact-car/ | surface kit | yes, 31 Dec 2026 | 4,382 / 1,033 |
+| 227 | electric-car | 17,770 | static, 1.2 MB | https://grab3d.com/models/vehicles/electric-car/ | surface kit | yes, 31 Dec 2026 | 4,441 / 1,058 |
+| 228 | hatchback | 33,636 | static, 1.3 MB | https://grab3d.com/models/vehicles/hatchback/ | surface kit | yes, 31 Dec 2026 | 7,991 / 1,994 |
+| 229 | minivan | 19,947 | static, 1.2 MB | https://grab3d.com/models/vehicles/minivan/ | surface kit | yes, 31 Dec 2026 | 4,982 / 1,192 |
+| 230 | pickup-truck | 33,909 | static, 1.5 MB | https://grab3d.com/models/vehicles/pickup-truck/ | surface kit | yes, 31 Dec 2026 | 7,992 / 1,997 |
+| 231 | off-road-4x4 | 19,882 | static, 1.2 MB | https://grab3d.com/models/vehicles/off-road-4x4/ | surface kit | yes, 31 Dec 2026 | 5,471 / 1,166 |
+| 232 | station-wagon | 19,308 | static, 1.2 MB | https://grab3d.com/models/vehicles/station-wagon/ | surface kit | yes, 31 Dec 2026 | 4,825 / 1,142 |
+| 233 | suv | 35,368 | static, 1.5 MB | https://grab3d.com/models/vehicles/suv/ | surface kit | yes, 31 Dec 2026 | 7,992 / 1,997 |
+| 234 | taxi | 33,009 | static, 1.5 MB | https://grab3d.com/models/vehicles/taxi/ | surface kit | yes, 31 Dec 2026 | 7,998 / 1,975 |
+| 235 | ambulance | 35,997 | static, 1.6 MB | https://grab3d.com/models/vehicles/ambulance/ | surface kit | yes, 31 Dec 2026 | 7,991 / 1,991 |
+| 236 | delivery-van | 31,517 | static, 1.3 MB | https://grab3d.com/models/vehicles/delivery-van/ | surface kit | yes, 31 Dec 2026 | 7,869 / 1,884 |
+| 237 | minibus | 25,969 | static, 1.5 MB | https://grab3d.com/models/vehicles/minibus/ | surface kit | yes, 31 Dec 2026 | 6,490 / 1,552 |
+| 238 | city-bus | 29,866 | static, 1.3 MB | https://grab3d.com/models/vehicles/city-bus/ | surface kit | yes, 31 Dec 2026 | 7,455 / 1,788 |
+| 239 | school-bus | 44,066 | static, 2.2 MB | https://grab3d.com/models/vehicles/school-bus/ | surface kit | yes, 31 Dec 2026 | 7,988 / 1,989 |
+| 240 | double-decker-bus | 28,405 | static, 1.3 MB | https://grab3d.com/models/vehicles/double-decker-bus/ | surface kit | yes, 31 Dec 2026 | 7,087 / 1,703 |
+| 241 | motorhome | 27,801 | static, 1.5 MB | https://grab3d.com/models/vehicles/motorhome/ | surface kit | yes, 31 Dec 2026 | 6,945 / 1,664 |
+| 242 | camper-van | 19,900 | static, 1.2 MB | https://grab3d.com/models/vehicles/camper-van/ | surface kit | yes, 31 Dec 2026 | 4,999 / 1,186 |
+| 243 | tuk-tuk | 11,899 | static, 0.9 MB | https://grab3d.com/models/vehicles/tuk-tuk/ | surface kit | yes, 31 Dec 2026 | 4,519 / 709 |
+| 244 | scooter | 19,290 | static, 1.3 MB | https://grab3d.com/models/vehicles/scooter/ | surface kit | yes, 31 Dec 2026 | 4,819 / 1,155 |
+| 245 | moped | 23,800 | static, 1.5 MB | https://grab3d.com/models/vehicles/moped/ | surface kit | yes, 31 Dec 2026 | 6,393 / 1,411 |
+| 246 | motorcycle | 25,644 | static, 2.0 MB | https://grab3d.com/models/vehicles/motorcycle/ | surface kit | yes, 31 Dec 2026 | 7,005 / 1,536 |
+| 247 | bicycle | 24,950 | static, 1.8 MB | https://grab3d.com/models/vehicles/bicycle/ | surface kit | yes, 31 Dec 2026 | 6,229 / 1,489 |
+| 248 | diesel-locomotive | 34,616 | static, 2.1 MB | https://grab3d.com/models/vehicles/diesel-locomotive/ | surface kit | yes, 31 Dec 2026 | 7,995 / 1,997 |
+| 249 | boxcar | 20,690 | static, 1.6 MB | https://grab3d.com/models/vehicles/boxcar/ | surface kit | yes, 31 Dec 2026 | 5,171 / 1,240 |
+| 250 | flatcar | 33,684 | static, 2.2 MB | https://grab3d.com/models/vehicles/flatcar/ | surface kit | yes, 31 Dec 2026 | 8,000 / 1,996 |
+| 251 | hopper-car | 28,132 | static, 1.8 MB | https://grab3d.com/models/vehicles/hopper-car/ | surface kit | yes, 31 Dec 2026 | 7,031 / 1,687 |
+| 252 | tank-car | 18,884 | static, 1.6 MB | https://grab3d.com/models/vehicles/tank-car/ | surface kit | yes, 31 Dec 2026 | 4,720 / 1,133 |
+| 253 | freight-container-car | 34,810 | static, 3.7 MB | https://grab3d.com/models/vehicles/freight-container-car/ | surface kit | yes, 31 Dec 2026 | 7,999 / 1,999 |
+| 254 | cargo-ship | 37,716 | static, 2.4 MB | https://grab3d.com/models/vehicles/cargo-ship/ | surface kit | yes, 31 Dec 2026 | 10,112 / 1,992 |
+| 255 | fishing-boat | 20,910 | static, 1.5 MB | https://grab3d.com/models/vehicles/fishing-boat/ | surface kit | yes, 31 Dec 2026 | 5,216 / 1,254 |
+| 256 | rusty-car-overgrown | 30,369 | static, 1.9 MB | https://grab3d.com/models/vehicles/rusty-car-overgrown/ | surface kit | yes, 31 Dec 2026 | 7,590 / 1,804 |
+| 257 | forklift | 22,104 | static, 1.5 MB | https://grab3d.com/models/vehicles/forklift/ | surface kit | yes, 31 Dec 2026 | 5,527 / 1,318 |
 
 ## Truck parts and workshop tools
 
 | No. | Model | Triangles | File | Page | Surfaces | Approved | Phone triangles, near / far |
 |---|---|---|---|---|---|---|---|
-| 258 | alloy-wheel | 16,940 | static, 1.4 MB | https://grab3d.com/models/vehicles/alloy-wheel/ | surface kit | not yet | 5,298 / 1,016 |
-| 259 | car-tire | 11,520 | static, 0.9 MB | https://grab3d.com/models/vehicles/car-tire/ | surface kit | not yet | 4,062 / 690 |
-| 260 | tire-stack | 18,112 | static, 1.1 MB | https://grab3d.com/models/vehicles/tire-stack/ | surface kit | not yet | 7,496 / 1,086 |
-| 261 | tire-stack-display | 19,834 | static, 1.6 MB | https://grab3d.com/models/props/tire-stack-display/ | surface kit | not yet | 9,734 / 1,188 |
-| 262 | headlight | 5,112 | static, 0.5 MB | https://grab3d.com/models/vehicles/headlight/ | surface kit | not yet | 1,633 / 301 |
-| 263 | tail-light | 3,332 | static, 0.4 MB | https://grab3d.com/models/vehicles/tail-light/ | surface kit | not yet | 1,384 / 260 |
-| 264 | side-mirror | 3,300 | static, 0.5 MB | https://grab3d.com/models/vehicles/side-mirror/ | surface kit | not yet | 1,369 / 250 |
-| 265 | rearview-mirror | 3,576 | static, 0.5 MB | https://grab3d.com/models/vehicles/rearview-mirror/ | surface kit | not yet | 1,216 / 247 |
-| 266 | steering-wheel | 5,580 | static, 0.9 MB | https://grab3d.com/models/vehicles/steering-wheel/ | surface kit | not yet | 1,712 / 334 |
-| 267 | instrument-cluster | 3,864 | static, 0.7 MB | https://grab3d.com/models/vehicles/instrument-cluster/ | surface kit | not yet | 1,199 / 249 |
-| 268 | gear-shift | 3,432 | static, 1.3 MB | https://grab3d.com/models/vehicles/gear-shift/ | surface kit | not yet | 1,240 / 249 |
-| 269 | handbrake-lever | 7,170 | static, 1.1 MB | https://grab3d.com/models/vehicles/handbrake-lever/ | surface kit | not yet | 1,893 / 426 |
-| 270 | car-pedals | 2,960 | static, 1.5 MB | https://grab3d.com/models/vehicles/car-pedals/ | surface kit | not yet | 1,196 / 246 |
-| 271 | car-seat | 11,904 | static, 1.5 MB | https://grab3d.com/models/vehicles/car-seat/ | surface kit | not yet | 2,976 / 714 |
-| 272 | car-radio | 8,944 | static, 0.8 MB | https://grab3d.com/models/vehicles/car-radio/ | surface kit | not yet | 2,258 / 532 |
-| 273 | car-navigation-screen | 9,972 | static, 0.8 MB | https://grab3d.com/models/vehicles/car-navigation-screen/ | surface kit | not yet | 2,498 / 585 |
-| 274 | car-dashboard | 9,754 | static, 1.7 MB | https://grab3d.com/models/vehicles/car-dashboard/ | surface kit | not yet | 2,454 / 577 |
-| 275 | car-air-vent | 5,892 | static, 0.7 MB | https://grab3d.com/models/vehicles/car-air-vent/ | surface kit | not yet | 2,846 / 424 |
-| 276 | sun-visor | 7,068 | static, 1.4 MB | https://grab3d.com/models/vehicles/sun-visor/ | surface kit | not yet | 1,772 / 420 |
-| 277 | glove-box | 5,262 | static, 0.9 MB | https://grab3d.com/models/vehicles/glove-box/ | surface kit | not yet | 1,649 / 382 |
-| 278 | car-engine | 19,668 | static, 1.4 MB | https://grab3d.com/models/vehicles/car-engine/ | surface kit | not yet | 6,897 / 1,180 |
-| 279 | gearbox | 8,504 | static, 0.9 MB | https://grab3d.com/models/vehicles/gearbox/ | surface kit | not yet | 2,810 / 510 |
-| 280 | turbocharger | 7,856 | static, 1.1 MB | https://grab3d.com/models/vehicles/turbocharger/ | surface kit | not yet | 3,143 / 469 |
-| 281 | car-radiator | 7,688 | static, 1.0 MB | https://grab3d.com/models/vehicles/car-radiator/ | surface kit | not yet | 2,211 / 549 |
-| 282 | car-battery | 6,732 | static, 0.8 MB | https://grab3d.com/models/vehicles/car-battery/ | surface kit | not yet | 1,845 / 400 |
-| 283 | brake-disc | 8,122 | static, 0.7 MB | https://grab3d.com/models/vehicles/brake-disc/ | surface kit | not yet | 2,633 / 475 |
-| 284 | shock-absorber | 6,424 | static, 0.7 MB | https://grab3d.com/models/vehicles/shock-absorber/ | surface kit | not yet | 2,858 / 384 |
-| 285 | exhaust-muffler | 5,044 | static, 0.5 MB | https://grab3d.com/models/vehicles/exhaust-muffler/ | surface kit | not yet | 1,260 / 302 |
-| 286 | air-filter | 7,896 | static, 1.1 MB | https://grab3d.com/models/vehicles/air-filter/ | surface kit | not yet | 2,568 / 461 |
-| 287 | oil-filter | 7,200 | static, 0.6 MB | https://grab3d.com/models/vehicles/oil-filter/ | surface kit | not yet | 3,110 / 432 |
-| 288 | alternator | 8,596 | static, 0.9 MB | https://grab3d.com/models/vehicles/alternator/ | surface kit | not yet | 3,346 / 515 |
-| 289 | bus-interior | 36,502 | static, 5.5 MB | https://grab3d.com/models/vehicles/bus-interior/ | surface kit | not yet | 8,057 / 2,027 |
-| 290 | car-lift | 14,348 | static, 1.8 MB | https://grab3d.com/models/tools/car-lift/ | surface kit | not yet | 3,542 / 854 |
-| 291 | car-jack | 10,148 | static, 1.2 MB | https://grab3d.com/models/tools/car-jack/ | surface kit | not yet | 2,537 / 605 |
-| 292 | engine-hoist | 15,908 | static, 1.7 MB | https://grab3d.com/models/tools/engine-hoist/ | surface kit | not yet | 3,975 / 932 |
-| 293 | mechanic-creeper | 13,360 | static, 0.9 MB | https://grab3d.com/models/tools/mechanic-creeper/ | surface kit | not yet | 3,339 / 801 |
-| 294 | tire-changer | 12,304 | static, 1.3 MB | https://grab3d.com/models/tools/tire-changer/ | surface kit | not yet | 3,138 / 734 |
-| 295 | toolbox | 8,810 | static, 1.0 MB | https://grab3d.com/models/tools/toolbox/ | surface kit | not yet | 2,204 / 522 |
-| 296 | pressure-washer-cart | 18,816 | static, 1.8 MB | https://grab3d.com/models/tools/pressure-washer-cart/ | surface kit | not yet | 4,700 / 1,126 |
-| 297 | welding-machine | 18,906 | static, 1.4 MB | https://grab3d.com/models/tools/welding-machine/ | surface kit | not yet | 5,389 / 1,143 |
-| 298 | storage-shelf | 18,972 | static, 1.4 MB | https://grab3d.com/models/tools/storage-shelf/ | surface kit | not yet | 4,743 / 1,138 |
-| 299 | pegboard-tool-wall | 19,828 | static, 1.5 MB | https://grab3d.com/models/tools/pegboard-tool-wall/ | surface kit | not yet | 4,957 / 1,188 |
-| 300 | workbench | 8,902 | static, 1.1 MB | https://grab3d.com/models/tools/workbench/ | surface kit | not yet | 2,400 / 532 |
-| 301 | bench-vise | 8,678 | static, 1.2 MB | https://grab3d.com/models/tools/bench-vise/ | surface kit | not yet | 2,344 / 518 |
-| 302 | work-lamp | 10,156 | static, 1.1 MB | https://grab3d.com/models/tools/work-lamp/ | surface kit | not yet | 2,546 / 614 |
-| 303 | step-ladder | 9,704 | static, 1.1 MB | https://grab3d.com/models/tools/step-ladder/ | surface kit | not yet | 2,426 / 580 |
-| 304 | oil-can | 5,880 | static, 0.6 MB | https://grab3d.com/models/tools/oil-can/ | surface kit | not yet | 1,903 / 351 |
-| 305 | water-pump | 10,844 | static, 0.9 MB | https://grab3d.com/models/tools/water-pump/ | surface kit | not yet | 3,700 / 644 |
-| 306 | pallet-jack | 14,892 | static, 1.6 MB | https://grab3d.com/models/tools/pallet-jack/ | surface kit | not yet | 3,722 / 892 |
-| 307 | hand-truck | 11,944 | static, 1.3 MB | https://grab3d.com/models/tools/hand-truck/ | surface kit | not yet | 2,986 / 714 |
-| 308 | pallet-rack | 27,864 | static, 1.9 MB | https://grab3d.com/models/tools/pallet-rack/ | surface kit | not yet | 11,463 / 1,651 |
-| 309 | factory-paint-booth | 39,794 | static, 2.6 MB | https://grab3d.com/models/tools/factory-paint-booth/ | surface kit | not yet | 8,038 / 2,008 |
+| 258 | alloy-wheel | 16,940 | static, 1.4 MB | https://grab3d.com/models/vehicles/alloy-wheel/ | surface kit | yes, 31 Dec 2026 | 5,298 / 1,016 |
+| 259 | car-tire | 11,520 | static, 0.9 MB | https://grab3d.com/models/vehicles/car-tire/ | surface kit | yes, 31 Dec 2026 | 4,062 / 690 |
+| 260 | tire-stack | 18,112 | static, 1.1 MB | https://grab3d.com/models/vehicles/tire-stack/ | surface kit | yes, 31 Dec 2026 | 7,496 / 1,086 |
+| 261 | tire-stack-display | 19,834 | static, 1.6 MB | https://grab3d.com/models/props/tire-stack-display/ | surface kit | yes, 31 Dec 2026 | 9,734 / 1,188 |
+| 262 | headlight | 5,112 | static, 0.5 MB | https://grab3d.com/models/vehicles/headlight/ | surface kit | yes, 31 Dec 2026 | 1,633 / 301 |
+| 263 | tail-light | 3,332 | static, 0.4 MB | https://grab3d.com/models/vehicles/tail-light/ | surface kit | yes, 31 Dec 2026 | 1,384 / 260 |
+| 264 | side-mirror | 3,300 | static, 0.5 MB | https://grab3d.com/models/vehicles/side-mirror/ | surface kit | yes, 31 Dec 2026 | 1,369 / 250 |
+| 265 | rearview-mirror | 3,576 | static, 0.5 MB | https://grab3d.com/models/vehicles/rearview-mirror/ | surface kit | yes, 31 Dec 2026 | 1,216 / 247 |
+| 266 | steering-wheel | 5,580 | static, 0.9 MB | https://grab3d.com/models/vehicles/steering-wheel/ | surface kit | yes, 31 Dec 2026 | 1,712 / 334 |
+| 267 | instrument-cluster | 3,864 | static, 0.7 MB | https://grab3d.com/models/vehicles/instrument-cluster/ | surface kit | yes, 31 Dec 2026 | 1,199 / 249 |
+| 268 | gear-shift | 3,432 | static, 1.3 MB | https://grab3d.com/models/vehicles/gear-shift/ | surface kit | yes, 31 Dec 2026 | 1,240 / 249 |
+| 269 | handbrake-lever | 7,170 | static, 1.1 MB | https://grab3d.com/models/vehicles/handbrake-lever/ | surface kit | yes, 31 Dec 2026 | 1,893 / 426 |
+| 270 | car-pedals | 2,960 | static, 1.5 MB | https://grab3d.com/models/vehicles/car-pedals/ | surface kit | yes, 31 Dec 2026 | 1,196 / 246 |
+| 271 | car-seat | 11,904 | static, 1.5 MB | https://grab3d.com/models/vehicles/car-seat/ | surface kit | yes, 31 Dec 2026 | 2,976 / 714 |
+| 272 | car-radio | 8,944 | static, 0.8 MB | https://grab3d.com/models/vehicles/car-radio/ | surface kit | yes, 31 Dec 2026 | 2,258 / 532 |
+| 273 | car-navigation-screen | 9,972 | static, 0.8 MB | https://grab3d.com/models/vehicles/car-navigation-screen/ | surface kit | yes, 31 Dec 2026 | 2,498 / 585 |
+| 274 | car-dashboard | 9,754 | static, 1.7 MB | https://grab3d.com/models/vehicles/car-dashboard/ | surface kit | yes, 31 Dec 2026 | 2,454 / 577 |
+| 275 | car-air-vent | 5,892 | static, 0.7 MB | https://grab3d.com/models/vehicles/car-air-vent/ | surface kit | yes, 31 Dec 2026 | 2,846 / 424 |
+| 276 | sun-visor | 7,068 | static, 1.4 MB | https://grab3d.com/models/vehicles/sun-visor/ | surface kit | yes, 31 Dec 2026 | 1,772 / 420 |
+| 277 | glove-box | 5,262 | static, 0.9 MB | https://grab3d.com/models/vehicles/glove-box/ | surface kit | yes, 31 Dec 2026 | 1,649 / 382 |
+| 278 | car-engine | 19,668 | static, 1.4 MB | https://grab3d.com/models/vehicles/car-engine/ | surface kit | yes, 31 Dec 2026 | 6,897 / 1,180 |
+| 279 | gearbox | 8,504 | static, 0.9 MB | https://grab3d.com/models/vehicles/gearbox/ | surface kit | yes, 31 Dec 2026 | 2,810 / 510 |
+| 280 | turbocharger | 7,856 | static, 1.1 MB | https://grab3d.com/models/vehicles/turbocharger/ | surface kit | yes, 31 Dec 2026 | 3,143 / 469 |
+| 281 | car-radiator | 7,688 | static, 1.0 MB | https://grab3d.com/models/vehicles/car-radiator/ | surface kit | yes, 31 Dec 2026 | 2,211 / 549 |
+| 282 | car-battery | 6,732 | static, 0.8 MB | https://grab3d.com/models/vehicles/car-battery/ | surface kit | yes, 31 Dec 2026 | 1,845 / 400 |
+| 283 | brake-disc | 8,122 | static, 0.7 MB | https://grab3d.com/models/vehicles/brake-disc/ | surface kit | yes, 31 Dec 2026 | 2,633 / 475 |
+| 284 | shock-absorber | 6,424 | static, 0.7 MB | https://grab3d.com/models/vehicles/shock-absorber/ | surface kit | yes, 31 Dec 2026 | 2,858 / 384 |
+| 285 | exhaust-muffler | 5,044 | static, 0.5 MB | https://grab3d.com/models/vehicles/exhaust-muffler/ | surface kit | yes, 31 Dec 2026 | 1,260 / 302 |
+| 286 | air-filter | 7,896 | static, 1.1 MB | https://grab3d.com/models/vehicles/air-filter/ | surface kit | yes, 31 Dec 2026 | 2,568 / 461 |
+| 287 | oil-filter | 7,200 | static, 0.6 MB | https://grab3d.com/models/vehicles/oil-filter/ | surface kit | yes, 31 Dec 2026 | 3,110 / 432 |
+| 288 | alternator | 8,596 | static, 0.9 MB | https://grab3d.com/models/vehicles/alternator/ | surface kit | yes, 31 Dec 2026 | 3,346 / 515 |
+| 289 | bus-interior | 36,502 | static, 5.5 MB | https://grab3d.com/models/vehicles/bus-interior/ | surface kit | yes, 31 Dec 2026 | 8,057 / 2,027 |
+| 290 | car-lift | 14,348 | static, 1.8 MB | https://grab3d.com/models/tools/car-lift/ | surface kit | yes, 31 Dec 2026 | 3,542 / 854 |
+| 291 | car-jack | 10,148 | static, 1.2 MB | https://grab3d.com/models/tools/car-jack/ | surface kit | yes, 31 Dec 2026 | 2,537 / 605 |
+| 292 | engine-hoist | 15,908 | static, 1.7 MB | https://grab3d.com/models/tools/engine-hoist/ | surface kit | yes, 31 Dec 2026 | 3,975 / 932 |
+| 293 | mechanic-creeper | 13,360 | static, 0.9 MB | https://grab3d.com/models/tools/mechanic-creeper/ | surface kit | yes, 31 Dec 2026 | 3,339 / 801 |
+| 294 | tire-changer | 12,304 | static, 1.3 MB | https://grab3d.com/models/tools/tire-changer/ | surface kit | yes, 31 Dec 2026 | 3,138 / 734 |
+| 295 | toolbox | 8,810 | static, 1.0 MB | https://grab3d.com/models/tools/toolbox/ | surface kit | yes, 31 Dec 2026 | 2,204 / 522 |
+| 296 | pressure-washer-cart | 18,816 | static, 1.8 MB | https://grab3d.com/models/tools/pressure-washer-cart/ | surface kit | yes, 31 Dec 2026 | 4,700 / 1,126 |
+| 297 | welding-machine | 18,906 | static, 1.4 MB | https://grab3d.com/models/tools/welding-machine/ | surface kit | yes, 31 Dec 2026 | 5,389 / 1,143 |
+| 298 | storage-shelf | 18,972 | static, 1.4 MB | https://grab3d.com/models/tools/storage-shelf/ | surface kit | yes, 31 Dec 2026 | 4,743 / 1,138 |
+| 299 | pegboard-tool-wall | 19,828 | static, 1.5 MB | https://grab3d.com/models/tools/pegboard-tool-wall/ | surface kit | yes, 31 Dec 2026 | 4,957 / 1,188 |
+| 300 | workbench | 8,902 | static, 1.1 MB | https://grab3d.com/models/tools/workbench/ | surface kit | yes, 31 Dec 2026 | 2,400 / 532 |
+| 301 | bench-vise | 8,678 | static, 1.2 MB | https://grab3d.com/models/tools/bench-vise/ | surface kit | yes, 31 Dec 2026 | 2,344 / 518 |
+| 302 | work-lamp | 10,156 | static, 1.1 MB | https://grab3d.com/models/tools/work-lamp/ | surface kit | yes, 31 Dec 2026 | 2,546 / 614 |
+| 303 | step-ladder | 9,704 | static, 1.1 MB | https://grab3d.com/models/tools/step-ladder/ | surface kit | yes, 31 Dec 2026 | 2,426 / 580 |
+| 304 | oil-can | 5,880 | static, 0.6 MB | https://grab3d.com/models/tools/oil-can/ | surface kit | yes, 31 Dec 2026 | 1,903 / 351 |
+| 305 | water-pump | 10,844 | static, 0.9 MB | https://grab3d.com/models/tools/water-pump/ | surface kit | yes, 31 Dec 2026 | 3,700 / 644 |
+| 306 | pallet-jack | 14,892 | static, 1.6 MB | https://grab3d.com/models/tools/pallet-jack/ | surface kit | yes, 31 Dec 2026 | 3,722 / 892 |
+| 307 | hand-truck | 11,944 | static, 1.3 MB | https://grab3d.com/models/tools/hand-truck/ | surface kit | yes, 31 Dec 2026 | 2,986 / 714 |
+| 308 | pallet-rack | 27,864 | static, 1.9 MB | https://grab3d.com/models/tools/pallet-rack/ | surface kit | yes, 31 Dec 2026 | 11,463 / 1,651 |
+| 309 | factory-paint-booth | 39,794 | static, 2.6 MB | https://grab3d.com/models/tools/factory-paint-booth/ | surface kit | yes, 31 Dec 2026 | 8,038 / 2,008 |
 
 ## Road and street
 
@@ -461,56 +461,56 @@ Still heavy for a phone, use few or none: chain-link-fence, barbed-wire-fence, s
 
 | No. | Model | Triangles | File | Page | Surfaces | Approved | Phone triangles, near / far |
 |---|---|---|---|---|---|---|---|
-| 393 | elderly-man | 261,926 | rigged, 14.0 MB | https://grab3d.com/models/characters/elderly-man/ | own pictures | not yet | 7,999 / 1,499 |
-| 394 | elderly-woman | 300,000 | rigged, 14.3 MB | https://grab3d.com/models/characters/elderly-woman/ | own pictures | not yet | 8,000 / 1,500 |
-| 395 | farmer | 250,211 | rigged, 13.2 MB | https://grab3d.com/models/characters/farmer/ | own pictures | not yet | 7,999 / 1,499 |
-| 396 | farmer-woman | 300,000 | rigged, 14.8 MB | https://grab3d.com/models/characters/farmer-woman/ | own pictures | not yet | 8,000 / 1,500 |
-| 397 | fisherman | 300,000 | rigged, 14.5 MB | https://grab3d.com/models/characters/fisherman/ | own pictures | not yet | 8,000 / 1,500 |
-| 398 | kid-in-snowsuit | 300,000 | rigged, 15.1 MB | https://grab3d.com/models/characters/kid-in-snowsuit/ | own pictures | not yet | 8,000 / 1,500 |
-| 399 | man-in-t-shirt | 300,000 | rigged, 13.3 MB | https://grab3d.com/models/characters/man-in-t-shirt/ | own pictures | not yet | 8,000 / 1,500 |
-| 400 | man | 244,257 | rigged, 13.1 MB | https://grab3d.com/models/characters/man/ | own pictures | not yet | 7,999 / 1,499 |
-| 401 | woman | 242,433 | rigged, 13.0 MB | https://grab3d.com/models/characters/woman/ | own pictures | not yet | 7,999 / 1,499 |
-| 402 | woman-in-sweater | 299,999 | rigged, 16.2 MB | https://grab3d.com/models/characters/woman-in-sweater/ | own pictures | not yet | 7,999 / 3,059 |
-| 403 | mechanic | 300,000 | rigged, 14.3 MB | https://grab3d.com/models/characters/mechanic/ | own pictures | not yet | 8,000 / 1,500 |
-| 404 | female-mechanic | 300,000 | rigged, 14.6 MB | https://grab3d.com/models/characters/female-mechanic/ | own pictures | not yet | 8,000 / 1,500 |
-| 405 | construction-worker | 300,000 | rigged, 14.0 MB | https://grab3d.com/models/characters/construction-worker/ | own pictures | not yet | 8,000 / 1,500 |
-| 406 | business-woman | 300,000 | rigged, 14.0 MB | https://grab3d.com/models/characters/business-woman/ | own pictures | not yet | 8,000 / 1,500 |
-| 407 | businessman | 233,099 | rigged, 12.5 MB | https://grab3d.com/models/characters/businessman/ | own pictures | not yet | 7,999 / 1,499 |
-| 408 | doctor | 241,556 | rigged, 13.0 MB | https://grab3d.com/models/characters/doctor/ | own pictures | not yet | 7,999 / 1,523 |
-| 409 | nurse | 216,428 | rigged, 12.4 MB | https://grab3d.com/models/characters/nurse/ | own pictures | not yet | 8,000 / 1,874 |
-| 410 | police-officer | 267,417 | rigged, 13.3 MB | https://grab3d.com/models/characters/police-officer/ | own pictures | not yet | 8,000 / 1,500 |
-| 411 | teacher | 300,000 | rigged, 14.3 MB | https://grab3d.com/models/characters/teacher/ | own pictures | not yet | 8,000 / 1,500 |
-| 412 | teen-character | 300,000 | rigged, 14.1 MB | https://grab3d.com/models/characters/teen-character/ | own pictures | not yet | 8,000 / 1,500 |
-| 413 | hiker | 300,000 | rigged, 14.5 MB | https://grab3d.com/models/characters/hiker/ | own pictures | not yet | 8,000 / 1,500 |
-| 414 | firefighter | 259,527 | rigged, 13.3 MB | https://grab3d.com/models/characters/firefighter/ | own pictures | not yet | 7,999 / 1,499 |
-| 415 | chef | 245,171 | rigged, 12.8 MB | https://grab3d.com/models/characters/chef/ | own pictures | not yet | 7,999 / 1,499 |
-| 416 | child | 246,162 | rigged, 14.0 MB | https://grab3d.com/models/characters/child/ | own pictures | not yet | 7,999 / 2,821 |
+| 393 | elderly-man | 261,926 | rigged, 14.0 MB | https://grab3d.com/models/characters/elderly-man/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 394 | elderly-woman | 300,000 | rigged, 14.3 MB | https://grab3d.com/models/characters/elderly-woman/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 395 | farmer | 250,211 | rigged, 13.2 MB | https://grab3d.com/models/characters/farmer/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 396 | farmer-woman | 300,000 | rigged, 14.8 MB | https://grab3d.com/models/characters/farmer-woman/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 397 | fisherman | 300,000 | rigged, 14.5 MB | https://grab3d.com/models/characters/fisherman/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 398 | kid-in-snowsuit | 300,000 | rigged, 15.1 MB | https://grab3d.com/models/characters/kid-in-snowsuit/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 399 | man-in-t-shirt | 300,000 | rigged, 13.3 MB | https://grab3d.com/models/characters/man-in-t-shirt/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 400 | man | 244,257 | rigged, 13.1 MB | https://grab3d.com/models/characters/man/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 401 | woman | 242,433 | rigged, 13.0 MB | https://grab3d.com/models/characters/woman/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 402 | woman-in-sweater | 299,999 | rigged, 16.2 MB | https://grab3d.com/models/characters/woman-in-sweater/ | own pictures | yes, 31 Dec 2026 | 7,999 / 3,059 |
+| 403 | mechanic | 300,000 | rigged, 14.3 MB | https://grab3d.com/models/characters/mechanic/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 404 | female-mechanic | 300,000 | rigged, 14.6 MB | https://grab3d.com/models/characters/female-mechanic/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 405 | construction-worker | 300,000 | rigged, 14.0 MB | https://grab3d.com/models/characters/construction-worker/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 406 | business-woman | 300,000 | rigged, 14.0 MB | https://grab3d.com/models/characters/business-woman/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 407 | businessman | 233,099 | rigged, 12.5 MB | https://grab3d.com/models/characters/businessman/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 408 | doctor | 241,556 | rigged, 13.0 MB | https://grab3d.com/models/characters/doctor/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,523 |
+| 409 | nurse | 216,428 | rigged, 12.4 MB | https://grab3d.com/models/characters/nurse/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,874 |
+| 410 | police-officer | 267,417 | rigged, 13.3 MB | https://grab3d.com/models/characters/police-officer/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 411 | teacher | 300,000 | rigged, 14.3 MB | https://grab3d.com/models/characters/teacher/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 412 | teen-character | 300,000 | rigged, 14.1 MB | https://grab3d.com/models/characters/teen-character/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 413 | hiker | 300,000 | rigged, 14.5 MB | https://grab3d.com/models/characters/hiker/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 414 | firefighter | 259,527 | rigged, 13.3 MB | https://grab3d.com/models/characters/firefighter/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 415 | chef | 245,171 | rigged, 12.8 MB | https://grab3d.com/models/characters/chef/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 416 | child | 246,162 | rigged, 14.0 MB | https://grab3d.com/models/characters/child/ | own pictures | yes, 31 Dec 2026 | 7,999 / 2,821 |
 
 ## Animals (realistic already)
 
 | No. | Model | Triangles | File | Page | Surfaces | Approved | Phone triangles, near / far |
 |---|---|---|---|---|---|---|---|
-| 417 | bull | 227,418 | static, 7.0 MB | https://grab3d.com/models/animals/bull/ | own pictures | not yet | 7,998 / 1,500 |
-| 418 | cow | 192,724 | static, 6.1 MB | https://grab3d.com/models/animals/cow/ | own pictures | not yet | 7,999 / 1,499 |
-| 419 | goat | 400,000 | static, 18.3 MB | https://grab3d.com/models/animals/goat/ | own pictures | not yet | 7,998 / 1,500 |
-| 420 | sheep | 400,000 | static, 12.5 MB | https://grab3d.com/models/animals/sheep/ | own pictures | not yet | 7,998 / 1,500 |
-| 421 | donkey | 400,000 | static, 14.5 MB | https://grab3d.com/models/animals/donkey/ | own pictures | not yet | 8,000 / 1,500 |
-| 422 | horse | 365,560 | static, 12.3 MB | https://grab3d.com/models/animals/horse/ | own pictures | not yet | 7,998 / 4,480 |
-| 423 | dromedary-camel | 300,000 | rigged, 15.7 MB | https://grab3d.com/models/animals/dromedary-camel/ | own pictures | not yet | 8,000 / 1,500 |
-| 424 | dog | 164,595 | static, 5.3 MB | https://grab3d.com/models/animals/dog/ | own pictures | not yet | 7,999 / 1,499 |
-| 425 | labrador-retriever | 300,000 | rigged, 13.8 MB | https://grab3d.com/models/animals/labrador-retriever/ | own pictures | not yet | 8,000 / 1,500 |
-| 426 | german-shepherd | 400,000 | static, 14.2 MB | https://grab3d.com/models/animals/german-shepherd/ | own pictures | not yet | 7,999 / 5,305 |
-| 427 | cat | 382,505 | static, 11.7 MB | https://grab3d.com/models/animals/cat/ | own pictures | not yet | 7,999 / 1,499 |
-| 428 | chicken | 400,000 | static, 14.2 MB | https://grab3d.com/models/animals/chicken/ | own pictures | not yet | 8,000 / 1,500 |
-| 429 | duck | 309,199 | static, 9.6 MB | https://grab3d.com/models/animals/duck/ | own pictures | not yet | 7,999 / 1,499 |
-| 430 | crow | 400,000 | static, 15.0 MB | https://grab3d.com/models/animals/crow/ | own pictures | not yet | 8,000 / 1,500 |
-| 431 | deer | 372,733 | static, 11.3 MB | https://grab3d.com/models/animals/deer/ | own pictures | not yet | 8,000 / 1,500 |
-| 432 | elephant | 400,000 | static, 12.2 MB | https://grab3d.com/models/animals/elephant/ | own pictures | not yet | 8,000 / 1,500 |
-| 433 | wild-boar | 300,000 | rigged, 23.7 MB | https://grab3d.com/models/animals/wild-boar/ | own pictures | not yet | 8,000 / 1,500 |
-| 434 | snow-leopard | 300,000 | rigged, 19.8 MB | https://grab3d.com/models/animals/snow-leopard/ | own pictures | not yet | 8,000 / 1,500 |
-| 435 | pig | 127,752 | static, 4.2 MB | https://grab3d.com/models/animals/pig/ | own pictures | not yet | 8,000 / 1,500 |
-| 436 | eagle | 400,000 | static, 12.9 MB | https://grab3d.com/models/animals/eagle/ | own pictures | not yet | 7,998 / 2,932 |
-| 437 | parrot | 399,998 | static, 12.8 MB | https://grab3d.com/models/animals/parrot/ | own pictures | not yet | 8,000 / 2,470 |
+| 417 | bull | 227,418 | static, 7.0 MB | https://grab3d.com/models/animals/bull/ | own pictures | yes, 31 Dec 2026 | 7,998 / 1,500 |
+| 418 | cow | 192,724 | static, 6.1 MB | https://grab3d.com/models/animals/cow/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 419 | goat | 400,000 | static, 18.3 MB | https://grab3d.com/models/animals/goat/ | own pictures | yes, 31 Dec 2026 | 7,998 / 1,500 |
+| 420 | sheep | 400,000 | static, 12.5 MB | https://grab3d.com/models/animals/sheep/ | own pictures | yes, 31 Dec 2026 | 7,998 / 1,500 |
+| 421 | donkey | 400,000 | static, 14.5 MB | https://grab3d.com/models/animals/donkey/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 422 | horse | 365,560 | static, 12.3 MB | https://grab3d.com/models/animals/horse/ | own pictures | yes, 31 Dec 2026 | 7,998 / 4,480 |
+| 423 | dromedary-camel | 300,000 | rigged, 15.7 MB | https://grab3d.com/models/animals/dromedary-camel/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 424 | dog | 164,595 | static, 5.3 MB | https://grab3d.com/models/animals/dog/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 425 | labrador-retriever | 300,000 | rigged, 13.8 MB | https://grab3d.com/models/animals/labrador-retriever/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 426 | german-shepherd | 400,000 | static, 14.2 MB | https://grab3d.com/models/animals/german-shepherd/ | own pictures | yes, 31 Dec 2026 | 7,999 / 5,305 |
+| 427 | cat | 382,505 | static, 11.7 MB | https://grab3d.com/models/animals/cat/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 428 | chicken | 400,000 | static, 14.2 MB | https://grab3d.com/models/animals/chicken/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 429 | duck | 309,199 | static, 9.6 MB | https://grab3d.com/models/animals/duck/ | own pictures | yes, 31 Dec 2026 | 7,999 / 1,499 |
+| 430 | crow | 400,000 | static, 15.0 MB | https://grab3d.com/models/animals/crow/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 431 | deer | 372,733 | static, 11.3 MB | https://grab3d.com/models/animals/deer/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 432 | elephant | 400,000 | static, 12.2 MB | https://grab3d.com/models/animals/elephant/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 433 | wild-boar | 300,000 | rigged, 23.7 MB | https://grab3d.com/models/animals/wild-boar/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 434 | snow-leopard | 300,000 | rigged, 19.8 MB | https://grab3d.com/models/animals/snow-leopard/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 435 | pig | 127,752 | static, 4.2 MB | https://grab3d.com/models/animals/pig/ | own pictures | yes, 31 Dec 2026 | 8,000 / 1,500 |
+| 436 | eagle | 400,000 | static, 12.9 MB | https://grab3d.com/models/animals/eagle/ | own pictures | yes, 31 Dec 2026 | 7,998 / 2,932 |
+| 437 | parrot | 399,998 | static, 12.8 MB | https://grab3d.com/models/animals/parrot/ | own pictures | yes, 31 Dec 2026 | 8,000 / 2,470 |
 
 ## Plants, crops and rocks
 

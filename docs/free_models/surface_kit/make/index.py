@@ -9,8 +9,8 @@ for l in open(T+'/INDEX.md').read().split('\n'):
         r=R[int(m[1])]; c=[x.strip() for x in l.strip('|').split('|')][:7]; j=json.load(open(f'{T}/textured/{G[r[1][:2]]}/{r[2]}.json')); t=j['triangles']
         c[5]='own pictures' if j['material']!='surface kit' else 'surface kit'; c[6]='yes, 31 Dec 2026' if r[1][:2] in OKG else 'not yet'; c.append(f"{t['near']:,} / {t['far']:,}"); l='| '+' | '.join(c)+' |'
     o.append(l)
-s='\n'.join(o); a=s.index('Nothing here is in the game yet.'); b=s.index('## Houses')
-s=s[:a]+f'''Nothing here is in the game yet. The owner approved groups {", ".join(sorted(OKG))} (all numbers) on 31 December 2026; the other groups wait for his look at the new pictures.
+s='\n'.join(o); a=s.index('Nothing here is in the game yet'); b=s.index('## Houses')
+s=s[:a]+f'''Nothing here is in the game yet. The owner approved all 455 on 31 December 2026.
 
 | Folder | Holds |
 |---|---|
