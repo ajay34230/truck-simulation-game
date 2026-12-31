@@ -1142,7 +1142,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "bd60235670a21423a7ed7e34b0d7eed4a938af298d8c94cb304accd3d2145557",
+      "sha256": "affd8a053979cb2179549a31be697b2e10384b2e4ab023d13ff8c9b611b28d7f",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1267,6 +1267,7 @@
         "_add_tunnel_section",
         "_add_multimesh",
         "_add_box",
+        "_add_board",
         "_add_checkpoint",
         "_add_bridge_sign",
         "_add_turning_bay_sign",
@@ -1376,7 +1377,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "b368159457f8588a5d63eb10f319613eed0e58d75d803a002183a24c01b6a2f7",
+      "sha256": "3df182c78303a2675dd3fc9d79a8a0c8d96ad737653820509901357f7aedfbd8",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1790,7 +1791,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "5ddc541afc85101a7a093ff78dc2d08ec5e4aff1ae6b870d71ad636a9c2d18eb",
+      "sha256": "600683d2ac488a5bcd462800a6edb1c9f78e8bf3c63b20c62ab93be01e67db24",
       "class": "Scenery",
       "functions": [],
       "signals": [],

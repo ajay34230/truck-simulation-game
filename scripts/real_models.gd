@@ -23,6 +23,10 @@ const DESERT := {
 	"buildings/houses_stacked":[["mudbrick_house",1.5,0.0,-0.05]],"buildings/small_farmhouse_blue":[["desert_adobe_house",1.4,0.0,-0.05]],"buildings/small_farmhouse":[["desert_adobe_house",1.4,0.0,-0.05]],
 	"buildings/tin_shed":[["industrial_metal_warehouse",1.0,0.0,-0.05]],"buildings/fuel_station":[["petrol_pump_station",1.45,0.0,-0.05]],"buildings/flats_cream":[["indian_haveli_mansion",1.25,0.0,-0.05]],
 	"buildings/row_houses":[["indian_haveli_mansion",1.1,0.0,-0.05]],"buildings/dairy_farm_yard":[["dairy_cow_shed",1.6,0.0,-0.05]],
+	"buildings/power_plant":[["power_plant",0.9,0.0,-0.05]],"buildings/industrial_silos":[["grain_bin",1.6,0.0,-0.05]],"buildings/factory_small":[["factory",0.45,0.0,-0.05]],"buildings/factory_brick":[["factory",0.6,0.0,-0.05]],
+	"buildings/fuel_depot_tanks":[["factory_liquid_tank_pair",4.0,0.0,-0.05]],"buildings/gas_depot":[["factory_liquid_tank_pair",4.6,1.57,-0.05]],
+	"shape:fort":[["indian_haveli_mansion",1.6,0.0,-0.1]],"roadside/indian_food_cart":[["market_stall",0.8,0.0,0.0]],"buildings/indian_grocery_shop":[["roadside_dhaba_restaurant",0.7,0.0,-0.05]],
+	"shape:camels":[["dromedary_camel",1.0,0.0,-0.03]],
 	"shape:turbine":[["wind_turbine",2.6,0.0,-0.3]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],
 	"shape:tent":[["desert_nomad_tent",1.2,0.0,-0.05]],"shape:broken wall":[["mudbrick_courtyard_wall",1.6,0.0,-0.1]]
 }
@@ -40,7 +44,13 @@ static func pick(list: Array, at: Vector3) -> Array: return list[posmod(roundi(a
 ## Gives the meshes of a model their surfaces. Files that bring their own pictures stay as they are.
 static func dress(file: String, parts: Array) -> void:
 	var shade: String = FOLDER+file.trim_suffix("_far")+"_shade.png"
-	if not ResourceLoader.exists(shade): return
+	if not ResourceLoader.exists(shade):
+		if file.contains("boulder"): # dry stone: no shine, and as bright as the land round it
+			for part: Array in parts:
+				for k in (part[0] as Mesh).get_surface_count():
+					var skin: StandardMaterial3D = (part[0] as Mesh).surface_get_material(k)
+					skin.metallic_specular = 0.12; skin.roughness = 1.0; skin.albedo_color = Color(1.9,1.55,1.25)
+		return
 	if _shader==null: _shader = Shader.new(); _shader.code = CODE
 	var mat := ShaderMaterial.new(); mat.shader = _shader; mat.set_shader_parameter("surface_albedo",load(KIT+"kit_c.webp")); mat.set_shader_parameter("surface_normal_rough",load(KIT+"kit_n.webp")); mat.set_shader_parameter("shade",load(shade))
 	var sand: Array = SANDY.get(file.trim_suffix("_far"),[0.35,1.4]); mat.set_shader_parameter("dust",sand[0]); mat.set_shader_parameter("dust_height",sand[1]); mat.set_shader_parameter("dust_colour",DUST)
@@ -61,6 +71,49 @@ static func strip(region: int, what: String) -> Mesh:
 	var arrays: Array = source.surface_get_arrays(0); var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]; arrays[Mesh.ARRAY_VERTEX] = to*points
 	var made := ArrayMesh.new(); made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays); made.surface_set_material(0,source.surface_get_material(0)); return made
 
+## Surfaces of the photo kit that the road itself uses.
+const STEEL: int = 1
+const PAINT: int = 0
+const CONCRETE: int = 7
+const WOOD: int = 11
+const STONE: int = 18
+static var _road_stuff: ShaderMaterial
+static var _made: Dictionary = {}
+
+## Vertex colour that tells the shader the surface and how worn its edges are (0 to 7).
+static func coat(c: Color, layer: int, wear: int = 0) -> Color: return Color(c.r,c.g,c.b,float(layer*8+wear)/255.0)
+
+## One material for rails, posts and boards: no sand from below, because their heights count from the sea.
+static func road_stuff() -> ShaderMaterial:
+	if _road_stuff==null:
+		if _shader==null: _shader = Shader.new(); _shader.code = CODE
+		_road_stuff = ShaderMaterial.new(); _road_stuff.shader = _shader; _road_stuff.set_shader_parameter("dust",0.0); _road_stuff.set_shader_parameter("metal",0.25)
+		_road_stuff.set_shader_parameter("surface_albedo",load(KIT+"kit_c.webp")); _road_stuff.set_shader_parameter("surface_normal_rough",load(KIT+"kit_n.webp"))
+	return _road_stuff
+
+## Boxes in one mesh, each [size, middle, colour, surface, wear].
+static func blocks(key: String, list: Array) -> ArrayMesh:
+	if _made.has(key): return _made[key]
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n: int = 0
+	for b: Array in list:
+		var half: Vector3 = Vector3(b[0])*0.5; var mid: Vector3 = b[1]
+		for axis in 3:
+			for way: float in [-1.0,1.0]:
+				var out := Vector3.ZERO; out[axis] = way
+				var up: Vector3 = Vector3.BACK if axis==1 else Vector3.UP; var right: Vector3 = up.cross(out)
+				for q: Vector2 in [Vector2(-1,1),Vector2(1,1),Vector2(1,-1),Vector2(-1,-1)]:
+					var p: Vector3 = (out+right*q.x+up*q.y)*half
+					st.set_color(coat(b[2],b[3],b[4])); st.set_normal(out); st.set_tangent(Plane(right,1.0)); st.set_uv(Vector2(p.dot(right)+mid.x,-p.dot(up)+mid.y)); st.set_uv2(-Vector2.ONE); st.add_vertex(p+mid)
+				for i: int in [0,1,2,0,2,3]: st.add_index(n+i)
+				n += 4
+	st.set_material(road_stuff()); _made[key] = st.commit(); return _made[key]
+
+## A road sign: green board with a white edge on steel posts. The middle of the board is the zero point.
+static func sign_board(size: Vector2, legs: Array, foot: float) -> ArrayMesh:
+	var green := Color("#1f6b46"); var list: Array = [[Vector3(size.x,size.y,0.06),Vector3.ZERO,Color("#dcdcd4"),PAINT,1],[Vector3(size.x-0.12,size.y-0.12,0.10),Vector3.ZERO,green,PAINT,1]]
+	for x: float in legs: list.append([Vector3(0.10,foot+size.y*0.4,0.10),Vector3(x,-(foot+size.y*0.4)*0.5+size.y*0.4,0.0 if absf(x)>size.x*0.5 else -0.09),Color("#a9adab"),STEEL,2])
+	return blocks("sign%s%s%.1f"%[size,legs,foot],list)
+
 ## Made by the texture work (surface_kit/world_surface.gdshader on branch v0.8-model-textures); here its colours are
 ## turned into light, as the sky and the land have it.
 const CODE := "shader_type spatial;
@@ -72,6 +125,7 @@ uniform sampler2DArray surface_normal_rough : repeat_enable, filter_linear_mipma
 uniform sampler2D shade : repeat_disable, filter_linear_mipmap;
 uniform float dust : hint_range(0.0, 1.0) = 0.35;
 uniform float dust_height = 1.4;
+uniform float metal = 1.0; // less for zinc on rails: grey, not a mirror of the blue sky
 uniform vec3 dust_colour = vec3(0.60, 0.51, 0.40);
 const float METAL[27] = float[](0.000, 1.000, 0.350, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.250, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000);
 varying flat float layer;
@@ -108,7 +162,7 @@ void fragment() {
 	c = clamp(c, vec3(0.0), vec3(1.0));
 	ALBEDO = pow(c, vec3(1.4)); // between screen and light values: as bright as on the sheets the owner approved
 	ROUGHNESS = r;
-	METALLIC = m;
+	METALLIC = m * metal;
 	SPECULAR = 0.5;
 	NORMAL_MAP = vec3(nr.rg, 1.0);
 	NORMAL_MAP_DEPTH = 0.9;

@@ -90,7 +90,7 @@ var _pine_impostor: ArrayMesh
 var _foliage_mesh: Mesh
 var _trunk_mesh: CylinderMesh
 var _rock_mesh: Mesh
-var _post_mesh: BoxMesh
+var _post_mesh: Mesh
 var _peak_mesh: ArrayMesh
 var _wood_material: StandardMaterial3D
 var _leaf_material: StandardMaterial3D
@@ -101,6 +101,8 @@ var _building_material: StandardMaterial3D
 var _roof_material: StandardMaterial3D
 var _sign_material: StandardMaterial3D
 var _prop_mesh: BoxMesh
+var _end_mesh: Mesh
+var _real_road: bool = false # rails, posts and boards from photo surfaces (real_models.gd)
 var _roof_mesh: BoxMesh
 var _water_material: Material
 
@@ -828,15 +830,18 @@ func _ensure_resources() -> void:
 	stone.radial_segments = 6
 	stone.rings = 2
 	stone.material = _rock_material
-	_post_mesh = BoxMesh.new()
-	_post_mesh.size = Vector3(0.11, 0.91, 0.12)
-	_post_mesh.material = _post_material
+	var post := BoxMesh.new(); post.size = Vector3(0.11,0.91,0.12); post.material = _post_material; _post_mesh = post
 	_peak_mesh = _make_peak_mesh()
+	_real_road = RealModels.REGIONS.has(region_id)
 	_prop_mesh = BoxMesh.new(); _prop_mesh.size=Vector3.ONE; _prop_mesh.material=_building_material
+	_end_mesh = _prop_mesh
 	_roof_mesh = BoxMesh.new(); _roof_mesh.size=Vector3.ONE; _roof_mesh.material=_roof_material
 	_water_material = WaterLook.material(0)
 	_crate_mesh = BoxMesh.new(); _crate_mesh.size=Vector3.ONE; _crate_mesh.material=_material(Color("#b98a4e"))
 	_tuft_mesh = _make_tuft_mesh()
+	if _real_road:
+		_post_mesh = RealModels.blocks("post",[[Vector3(0.11,0.91,0.12),Vector3.ZERO,Color("#9c9f9c"),RealModels.STEEL,3]])
+		_end_mesh = RealModels.blocks("end",[[Vector3.ONE,Vector3.ZERO,Color("#d9a93c"),RealModels.CONCRETE,2]])
 	if RealModels.STRIP.has(region_id): _rock_mesh = RealModels.strip(region_id,"rock"); _tuft_mesh = RealModels.strip(region_id,"tuft"); _foliage_mesh = RealModels.strip(region_id,"tree")
 
 func _make_tuft_mesh() -> ArrayMesh:
@@ -1102,6 +1107,8 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	var roofs: Array[Transform3D] = []
 	var near_batches: Dictionary = {"trees":trees,"trunks":trunks,"rocks":rocks,"structures":structures,"roofs":roofs}
 	var ends: Array[Transform3D] = []
+	var edges: SurfaceTool = geometry
+	if _real_road: edges = SurfaceTool.new(); edges.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tufts: Array[Transform3D] = []
 	var sections: int = int(round((end - start) / SAMPLE_STEP))
 	for i in range(sections):
@@ -1166,7 +1173,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 				# Visible deck side / structure without collision overhead.
 				_quad(geometry, _point(s0, side * (w0 + 0.8), -0.18), _point(s0, side * (w0 + 0.8), -0.9), _point(s1, side * (w1 + 0.8), -0.18), _point(s1, side * (w1 + 0.8), -0.9), Color(0.5, 0.49, 0.44))
 			if roadside.has_edge(i0,side) and not _is_tunnel(mid):
-				_add_edge(geometry,posts,s0,s1,side*(w0+Roadside.EDGE),side*(w1+Roadside.EDGE),side,0)
+				_add_edge(edges,posts,s0,s1,side*(w0+Roadside.EDGE),side*(w1+Roadside.EDGE),side,0)
 			if near_strip!=null: _add_strip_details(geometry,ends,tufts,near_strip,i0,side,rng)
 		if _is_tunnel(mid):
 			_add_tunnel_section(geometry, s0, s1, w0, w1)
@@ -1181,7 +1188,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 			for side: float in [-1.0,1.0]:
 				if roadside.bypass_edge(i0,side):
 					var id: int=int(branch.id)
-					_add_edge(geometry,posts,s0,s1,side*(float(pose(s0,id).width)*0.5+Roadside.EDGE),side*(float(pose(s1,id).width)*0.5+Roadside.EDGE),side,id)
+					_add_edge(edges,posts,s0,s1,side*(float(pose(s0,id).width)*0.5+Roadside.EDGE),side*(float(pose(s1,id).width)*0.5+Roadside.EDGE),side,id)
 		# Urban lane mouths and crosswalks provide visual context without extra
 		# physics nodes. Main route and true bypasses remain the driveable graph.
 		if road_id==0 and region_id in [2,8] and int(s0)%400==0 and branch.is_empty() and turning_bay.is_empty():
@@ -1212,6 +1219,11 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	road.mesh = geometry.commit()
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(road)
+	if _real_road:
+		edges.generate_normals(); edges.generate_tangents(); edges.set_material(RealModels.road_stuff())
+		var rail := MeshInstance3D.new(); rail.name = "RoadEdges"; rail.mesh = edges.commit(); rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if rail.mesh.get_surface_count()>0: chunk.add_child(rail)
+		else: rail.free()
 	if spread and _slice_used():
 		await _slice
 		if not _building.has(ticket): return
@@ -1242,7 +1254,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		await _slice
 		if not _building.has(ticket): return
 	_add_multimesh(chunk, "RockInstances", _rock_mesh, rocks)
-	_add_multimesh(chunk,"EdgeEnds",_prop_mesh,ends)
+	_add_multimesh(chunk,"EdgeEnds",_end_mesh,ends)
 	_add_multimesh(chunk,"GrassTufts",_tuft_mesh,tufts)
 	if spread and _slice_used():
 		await _slice
@@ -1344,8 +1356,7 @@ func _add_junction_sign(chunk: Node3D, s: float, mouth: Dictionary, way: float) 
 	var side: float = way; var p: Dictionary = pose(s); var f: Vector3 = p.forward
 	var lat: float = -side*(_half_at(s)+2.6) if roadside.strip_at(roundi(s/SAMPLE_STEP),side)!=null else side*(_half_at(s)+2.6)
 	var yaw: float = atan2(-f.x,-f.z)
-	for q: float in [-1.8,1.8]: _add_box(chunk,Vector3(0.14,3.4,0.14),_point(s,lat+q,1.5),_post_material,yaw)
-	_add_box(chunk,Vector3(5.2,1.5,0.14),_point(s,lat,3.3),_sign_material,yaw)
+	_add_board(chunk,Vector2(5.2,1.5),[-1.8,1.8],_point(s,lat,3.3),3.5,yaw if way>0.0 else yaw+PI)
 	for i in both.size():
 		var right: bool = float(both[i].side)*way>0.0
 		var name_text: String = str(TranslationServer.translate(str(map.roads[int(both[i].other)].name)))
@@ -1418,15 +1429,24 @@ func _add_edge(st: SurfaceTool, posts: Array[Transform3D], s0: float, s1: float,
 			_edge_post(posts,s0,lat0+side*0.09,branch,1.75)
 		_: # steel guard rail
 			var steel: Color = Color(0.70,0.71,0.68)
+			if _real_road: # pressed steel with two waves
+				var wave: Array[Vector2] = [Vector2(0.05,0.44),Vector2(0.0,0.52),Vector2(0.07,0.63),Vector2(0.0,0.74),Vector2(0.05,0.82)]
+				for k in 4: _edge_band(st,origin,out,wave[k].x,wave[k].y,wave[k+1].x,wave[k+1].y,steel,RealModels.STEEL,2)
+				_edge_post(posts,s0,lat0+side*0.14,branch,1.0); return
 			_edge_band(st,origin,out,0.0,0.44,0.05,0.62,steel.darkened(0.10))
 			_edge_band(st,origin,out,0.05,0.62,0.0,0.82,steel)
 			_edge_band(st,origin,out,0.0,0.82,0.12,0.82,steel.lightened(0.10))
 			_edge_post(posts,s0,lat0+side*0.14,branch,1.0)
 
-func _edge_band(st: SurfaceTool, origin: Array[Vector3], out: Array[Vector3], in0: float, y0: float, in1: float, y1: float, color_value: Color) -> void:
+func _edge_band(st: SurfaceTool, origin: Array[Vector3], out: Array[Vector3], in0: float, y0: float, in1: float, y1: float, color_value: Color, layer: int = -1, wear: int = 1) -> void:
 	var a: Vector3 = out[0]*in0+Vector3.UP*y0; var b: Vector3 = out[0]*in1+Vector3.UP*y1
 	var c: Vector3 = out[1]*in0+Vector3.UP*y0; var d: Vector3 = out[1]*in1+Vector3.UP*y1
-	_quad(st,origin[0]+a,origin[0]+b,origin[1]+c,origin[1]+d,color_value)
+	if not _real_road: _quad(st,origin[0]+a,origin[0]+b,origin[1]+c,origin[1]+d,color_value); return
+	if layer<0: layer = {"concrete":RealModels.CONCRETE,"stone":RealModels.STONE,"log":RealModels.WOOD}.get(str(roadside.style.edge),RealModels.WOOD)
+	# Metres along the road and across it, so the photo keeps its size.
+	var paint: Color = RealModels.coat(color_value,layer,wear); var v: float = y0+in0; var tall: float = absf(y1-y0)+absf(in1-in0); var long: float = (origin[1]-origin[0]).length()
+	var p: Array[Vector3] = [origin[0]+a,origin[0]+b,origin[1]+c,origin[1]+d]; var uv: Array[Vector2] = [Vector2(0,v),Vector2(0,v+tall),Vector2(long,v),Vector2(long,v+tall)]
+	for k: int in [0,2,1,1,2,3]: st.set_color(paint); st.set_uv(uv[k]); st.set_uv2(-Vector2.ONE); st.add_vertex(p[k])
 
 func _edge_post(posts: Array[Transform3D], s: float, lat: float, branch: int, thick: float) -> void:
 	posts.append(Transform3D(Basis.IDENTITY.scaled(Vector3(thick,1.0,thick)),_point(s,lat,0.40,branch)))
@@ -1583,21 +1603,24 @@ func _add_box(parent: Node3D, size: Vector3, origin: Vector3, material: Material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 
+func _add_board(parent: Node3D, size: Vector2, legs: Array, at: Vector3, foot: float, yaw: float) -> void:
+	var board := MeshInstance3D.new(); board.mesh = RealModels.sign_board(size,legs,foot); board.position = at; board.rotation.y = yaw
+	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; board.visibility_range_end = 320.0; parent.add_child(board)
+
 func _add_checkpoint(parent: Node3D, s: float) -> void:
 	if _put_off(_add_checkpoint.bind(parent,s)): return
 	var p: Dictionary = pose(s)
 	var f: Vector3 = p["forward"]
 	var yaw: float = atan2(-f.x, -f.z)
 	var side: float = float(p["width"]) * 0.5 + 1.25
-	_add_box(parent, Vector3(0.14, 2.3, 0.14), _point(s, side, 1.12), _post_material, yaw)
-	_add_box(parent, Vector3(1.5, 0.68, 0.13), _point(s, side, 2.2), _sign_material, yaw)
+	_add_board(parent,Vector2(1.5,0.68),[0.0],_point(s,side,2.2),2.4,yaw)
 	var label := Label3D.new()
 	label.text = "%d km" % int(round(s / 1000.0))
 	label.font_size = 34
 	label.pixel_size = 0.009
 	label.modulate = Color.WHITE
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = _point(s, side, 2.2)
+	label.rotation.y = yaw
+	label.position = _point(s, side, 2.2)-f*0.09
 	label.no_depth_test = false
 	parent.add_child(label)
 
@@ -1610,11 +1633,10 @@ func _add_bridge_sign(parent: Node3D,s: float,bridge: Dictionary) -> void:
 	var text: String="BYPASS / MAIN ROAD"
 	if s<float(bridge.branch_start): text="DETOUR %s  ·  %dt" % ["RIGHT →" if float(bridge.detour_side)>0 else "← LEFT",roundi(float(bridge.max_mass_kg)/1000.0)]
 	elif s<float(bridge.start): text="BRIDGE  %d km/h  ·  %dt" % [roundi(float(bridge.speed_kmh)),roundi(float(bridge.max_mass_kg)/1000.0)]
-	_add_box(parent,Vector3(0.13,2.7,0.13),_point(s,side,1.35),_post_material,yaw)
-	_add_box(parent,Vector3(5.3,1.04,0.16),_point(s,side,2.5),_sign_material,yaw)
+	_add_board(parent,Vector2(5.3,1.04),[-1.5,1.5],_point(s,side+1.7,2.5),2.6,yaw)
 	var label := Label3D.new(); label.text=text; label.font_size=42; label.pixel_size=0.015
-	label.modulate=Color("#ffdc8f"); label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	label.position=_point(s,side,2.5)+f*-0.11; parent.add_child(label)
+	label.modulate=Color("#ffdc8f"); label.rotation.y=yaw
+	label.position=_point(s,side+1.7,2.5)-f*0.11; parent.add_child(label)
 
 func _add_turning_bay_sign(parent: Node3D,s: float,bay: Dictionary) -> void:
 	if _put_off(_add_turning_bay_sign.bind(parent,s,bay)): return
@@ -1622,12 +1644,11 @@ func _add_turning_bay_sign(parent: Node3D,s: float,bay: Dictionary) -> void:
 	var f: Vector3=p.forward
 	var side: float=float(p.width)*0.5+2.8
 	var yaw: float=atan2(-f.x,-f.z)
-	_add_box(parent,Vector3(0.13,2.5,0.13),_point(s,side,1.25),_post_material,yaw)
-	_add_box(parent,Vector3(3.8,1.0,0.14),_point(s,side,2.4),_sign_material,yaw)
+	_add_board(parent,Vector2(3.8,1.0),[-1.2,1.2],_point(s,side,2.4),2.5,yaw)
 	var label:=Label3D.new()
 	label.text="U-TURN BAY  |  20 km/h"
 	label.font_size=38; label.pixel_size=0.012
-	label.modulate=Color("#ffdc8f"); label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.modulate=Color("#ffdc8f"); label.rotation.y=yaw
 	label.position=_point(s,side,2.4)-f*0.10
 	parent.add_child(label)
 

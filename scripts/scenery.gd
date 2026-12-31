@@ -98,6 +98,9 @@ static func house(k: SceneKit, w: float, h: float, d: float, wall: Color, top: C
 
 static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGenerator) -> void:
 	var u: float = 0.8+pick*0.6
+	if what=="camels" and k.real.has("shape:camels"):
+		for i in 3: k.model("shape:camels",-2.8+i*2.8,0,rng.randf_range(-1.6,1.6),rng.randf_range(-0.9,0.9)+pick*3.0,rng.randf_range(0.9,1.08))
+		return
 	if k.real.has("shape:"+what): k.model("shape:"+what,0,0,0,pick*0.9-0.45,1.0); return
 	match what:
 		"pine","snow pine": k.model("nature/"+("pine_tree_snowy" if what=="snow pine" else ("pine_tree" if pick<0.6 else "pine_tree_tall")),0,0,0,pick*6.0,u)
@@ -128,6 +131,7 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 		"dune": k.mound(0,-7.5,0,38*u,13,23*u,c("#d6b679"),true); k.mound(10,-5.6,5,24*u,8.6,17,c("#cfae70"),true)
 		"gravel heap","salt heap":
 			var heap: Color = c("#9a9184") if what=="gravel heap" else c("#eef0ec")
+			if k.ground!=null: k.mound(0,-1.0,0,11*u,3.6*u,9*u,heap.darkened(0.08)); k.mound(5.0,-0.9,1.5,7*u,2.6*u,6*u,heap.darkened(0.14)); return
 			k.cone(0,-0.6,0,9*u,4.4*u,heap); k.cone(4.5,-0.6,1.5,6*u,3.0*u,heap.darkened(0.06))
 		"waterfall": k.model("nature/waterfall")
 		"terrace":

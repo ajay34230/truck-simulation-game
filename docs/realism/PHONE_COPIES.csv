@@ -124,3 +124,21 @@ models/wild_rooibos_bush_b.glb,model,1024,approved:v0.8-free-models,"James Ray C
 models/wild_rooibos_bush_c.glb,model,1024,approved:v0.8-free-models,"James Ray Cock, Jenelle van Heerden",https://polyhaven.com/a/wild_rooibos_bush,CC0
 ground/kit_c.webp,model,512,docs/free_models/surface_kit on v0.8-model-textures: 27 photo surfaces,"Poly Haven, ambientCG",https://polyhaven.com/textures,CC0
 ground/kit_n.webp,model,512,docs/free_models/surface_kit on v0.8-model-textures: 27 photo surfaces,"Poly Haven, ambientCG",https://polyhaven.com/textures,CC0
+models/power_plant.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/power-plant/,CC0
+models/power_plant_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/power-plant/,CC0
+models/power_plant_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/power-plant/,CC0
+models/grain_bin.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/grain-bin/,CC0
+models/grain_bin_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/grain-bin/,CC0
+models/grain_bin_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/grain-bin/,CC0
+models/factory_liquid_tank_pair.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/factory-liquid-tank-pair/,CC0
+models/factory_liquid_tank_pair_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/factory-liquid-tank-pair/,CC0
+models/factory_liquid_tank_pair_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/buildings/factory-liquid-tank-pair/,CC0
+models/power_pole.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/power-pole/,CC0
+models/power_pole_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/power-pole/,CC0
+models/power_pole_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/power-pole/,CC0
+models/highway_billboard_blank.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/highway-billboard-blank/,CC0
+models/highway_billboard_blank_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/highway-billboard-blank/,CC0
+models/highway_billboard_blank_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/city/highway-billboard-blank/,CC0
+models/clay_water_jar_set.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/clay-water-jar-set/,CC0
+models/clay_water_jar_set_far.glb,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/clay-water-jar-set/,CC0
+models/clay_water_jar_set_shade.png,model,0,docs/free_models on v0.8-model-textures,Grab3D,https://grab3d.com/models/props/clay-water-jar-set/,CC0
