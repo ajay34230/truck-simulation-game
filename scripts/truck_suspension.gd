@@ -66,6 +66,15 @@ static func pothole_lateral(hazard: Dictionary) -> float:
 	return float(hazard.get("lateral",POTHOLE_CENTER if posmod(int(hazard.get("id",0)),2)==0 else -POTHOLE_CENTER))
 
 ## Road height at one wheel, m. s and lateral belong to that wheel's contact point.
+## 0..1 share of a pothole under the worse wheel of one side pair (1 for a breaker,
+## which spans the road). lateral = truck centre, track = wheel centre distance.
+static func hazard_cover(lateral: float, track: float, hazard: Dictionary) -> float:
+	if hazard.is_empty(): return 0.0
+	if str(hazard.kind)=="speed breaker": return 1.0
+	var centre: float=pothole_lateral(hazard)
+	var near: float=minf(absf(lateral-track*0.5-centre),absf(lateral+track*0.5-centre))
+	return smoothstep(0.0,1.0,(POTHOLE_HALF_WIDTH-near)/POTHOLE_EDGE)
+
 static func road_height(s: float, lateral: float, wheel_index: int, roughness: float, hazard: Dictionary) -> float:
 	var phase: int=2+(wheel_index&1)
 	var height: float=maxf(0.0,roughness)*(float(WAVE_A[1])*sin(TAU*s/float(WAVE_A[0])+float(WAVE_A[phase]))+float(WAVE_B[1])*sin(TAU*s/float(WAVE_B[0])+float(WAVE_B[phase]))+float(WAVE_C[1])*sin(TAU*s/float(WAVE_C[0])+float(WAVE_C[phase])))
@@ -81,7 +90,7 @@ static func road_height(s: float, lateral: float, wheel_index: int, roughness: f
 static func _axle_pair(v: Vector2) -> Vector4: return Vector4(v.x,v.x,v.y,v.y)
 
 ## Build once per truck, cargo or upgrade change. spec = truck.gd SPECS[model].
-static func params_for(model: int, spec: Dictionary, cargo_kg: float, suspension_level: float) -> Dictionary:
+static func params_for(model: int, spec: Dictionary, cargo_kg: float, suspension_level: float, damper_health: float=1.0) -> Dictionary:
 	var m: Dictionary=MODELS[clampi(model,0,MODELS.size()-1)]
 	var level: float=clampf(suspension_level,0.0,10.0)
 	var mass: float=float(spec.mass)
@@ -100,6 +109,7 @@ static func params_for(model: int, spec: Dictionary, cargo_kg: float, suspension
 	var omega: Vector2=Vector2(m.hz)*TAU
 	var spring: Vector2=sprung_rated*omega*omega*(1.0+0.01*level)
 	var critical: Vector2=Vector2(2.0*sqrt(spring.x*sprung_rated.x),2.0*sqrt(spring.y*sprung_rated.y))
+	critical*=clampf(damper_health,0.25,1.0) # worn dampers control the body less
 	var sag: Vector2=added*cargo*G/spring
 	var reach: float=1.0+0.05*level
 	var bump_empty: Vector2=Vector2(m.bump)*reach
@@ -221,11 +231,12 @@ static func _body_pose(state: State, params: Dictionary) -> void:
 
 ## Main entry for the road-coordinate truck: moves the centre from s0 to s1 (m) in dt,
 ## sampling the road often enough that no hazard falls between two ticks.
-static func advance(state: State, s0: float, s1: float, lateral: float, roughness: float, hazard: Dictionary, loads: Vector4, params: Dictionary, dt: float) -> State:
+static func advance(state: State, s0: float, s1: float, lateral: float, roughness: float, hazard: Dictionary, loads: Vector4, params: Dictionary, dt: float, facing: float=1.0) -> State:
+	# facing = -1 when the truck points back along the route after a U-turn.
 	if not dt>0.0: return state
 	var count: int=clampi(ceili(dt*SAMPLE_HZ-0.001),1,30)
-	var half_base: float=float(params.base)*0.5
-	var half_track: float=float(params.track)*0.5
+	var half_base: float=float(params.base)*0.5*signf(facing)
+	var half_track: float=float(params.track)*0.5*signf(facing)
 	var peak: Vector2=Vector2.ZERO
 	for n: int in count:
 		var s: float=lerpf(s0,s1,float(n+1)/float(count))

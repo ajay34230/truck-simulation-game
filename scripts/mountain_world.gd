@@ -5,6 +5,7 @@ class_name MountainWorld
 
 const Catalog = preload("res://scripts/region_catalog.gd")
 const SurfaceProfile = preload("res://scripts/road_surface.gd")
+const Suspension = preload("res://scripts/truck_suspension.gd")
 const TOTAL_LENGTH: float = 10000.0
 const SAMPLE_STEP: float = 5.0
 const CHUNK_LENGTH: float = 250.0
@@ -676,8 +677,11 @@ func _build_chunk(chunk_index: int) -> Node3D:
 					var left:float=lerpf(-hw,hw,float(stripe)/6.0)
 					_offset_range_quad(geometry,hs-half,hs+half,left,left+hw/7.0,0.033,Color("dbbd62"))
 			else:
-				_offset_range_quad(geometry,hs-half,hs+half,-hw,hw,0.027,Color("373b3b"))
-				_offset_range_quad(geometry,hs-half*0.48,hs+half*0.48,-hw*0.75,hw*0.75,0.032,Color("252a2d"))
+				# Drawn where the wheels feel it: one side of the road, so it can be avoided.
+				var hole:float=Suspension.pothole_lateral(hazard)
+				var reach:float=Suspension.POTHOLE_HALF_WIDTH
+				_offset_range_quad(geometry,hs-half,hs+half,maxf(-hw,hole-reach),minf(hw,hole+reach),0.027,Color("373b3b"))
+				_offset_range_quad(geometry,hs-half*0.6,hs+half*0.6,maxf(-hw,hole-reach*0.72),minf(hw,hole+reach*0.72),0.032,Color("1f2325"))
 		# Compact dashed centreline (one dash for every two samples).
 		var turning_bay: Dictionary=_turning_bay_at(mid)
 		if int(s0 / SAMPLE_STEP) % 2 == 0 and (turning_bay.is_empty() or _bay_blend(mid,turning_bay)<0.98):

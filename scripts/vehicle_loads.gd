@@ -32,6 +32,44 @@ static func rear(loads: Vector4) -> float:
 static func inner_fraction(loads: Vector4) -> float:
 	return minf(loads.x+loads.z,loads.y+loads.w)/maxf(0.001,total(loads))
 
+## Body roll on the springs and tyre squash move the load outward, so a truck tips
+## before the ideal rigid value g*track/(2h). Estimated share that is left.
+const TIP_COMPLIANCE: float = 0.68
+
+static func rollover_limit(track: float, cg_height: float) -> float:
+	# Sustained sideways acceleration (m/s2) at which the inner wheels leave the road.
+	return G*maxf(0.1,track)/(2.0*maxf(0.1,cg_height))*TIP_COMPLIANCE
+
+static func _tip_inertia(track: float, cg_height: float) -> float:
+	# Roll inertia per kilogram about the outer wheels, m2.
+	return (cg_height*cg_height+track*track*0.25)*1.15
+
+static func tip_step(state: Vector2, side_accel: float, track: float, cg_height: float, dt: float) -> Vector2:
+	# state = (angle rad, rate rad/s) of the whole truck about its outer wheels. The
+	# sign follows side_accel: positive in a right turn, when the truck tips left.
+	var limit: float=rollover_limit(track,cg_height)
+	var side: float=signf(state.x) if absf(state.x)>0.0001 else (signf(state.y) if absf(state.y)>0.0001 else signf(side_accel))
+	if side==0.0:return Vector2.ZERO
+	var angle: float=state.x*side
+	var rate: float=state.y*side
+	var inertia: float=_tip_inertia(track,cg_height)
+	# Tipping torque, minus gravity pulling the wheels back down, which weakens as
+	# the centre of gravity moves over the outer wheels.
+	var accel: float=cg_height*(side_accel*side-limit+G*angle)/inertia
+	if angle<=0.0 and rate<=0.0 and accel<=0.0:return Vector2.ZERO
+	rate+=accel*dt-rate*minf(1.0,0.9*dt)
+	angle+=rate*dt
+	if angle<=0.0:return Vector2.ZERO
+	return Vector2(angle,rate)*side
+
+static func tip_point(track: float, cg_height: float) -> float:
+	# Past this angle gravity finishes the roll even with no sideways force.
+	return rollover_limit(track,cg_height)/G
+
+static func trip_rate(side_speed: float, track: float, cg_height: float, contact_height: float) -> float:
+	# Roll rate (rad/s) given by a sudden sideways stop against something low.
+	return side_speed*maxf(0.0,cg_height-contact_height)/_tip_inertia(track,cg_height)
+
 static func lateral_capacity(loads: Vector4, mu: float) -> float:
 	# A mild load-sensitivity approximation: an uneven axle makes less lateral
 	# force than two evenly loaded contacts with the same combined normal load.

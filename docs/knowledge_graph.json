@@ -353,7 +353,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "09bf4b54cb1d40fe8972644f2ae80e9cd342497586fe1e9921ed190251e4379a",
+      "sha256": "910a59513f29c9fa766911bd7b94ec08528df22dfd34707fe4ab1588d3fd1fdd",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -578,7 +578,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "d673468b0c74cf39b9b4d81e06275d3478173e87781a27575a6644b9cb07c009",
+      "sha256": "de597d15ffa5e03bb1de1f2547e267b5e433365edc7ce3e90603bc49214299ea",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -643,6 +643,7 @@
       "preloads": [
         "scripts/region_catalog.gd",
         "scripts/road_surface.gd",
+        "scripts/truck_suspension.gd",
         "assets/environment/pine_cutout.png"
       ],
       "public_state": [
@@ -809,7 +810,7 @@
       ]
     },
     "scripts/truck.gd": {
-      "sha256": "ceed5c6397aa2f5185f7a3885bdf157e9135b1a860d609152dadddb873f816dd",
+      "sha256": "a8af9df35cbb6ddb0e00d2675c36ef90049091f33435561073e2daa6b6a065dd",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -825,6 +826,10 @@
         "get_max_speed",
         "reset_at",
         "_update_contact_loads",
+        "_refresh_suspension",
+        "_step_suspension",
+        "_step_rollover",
+        "_overturn",
         "_pose",
         "is_on_detour",
         "get_gross_mass_kg",
@@ -841,12 +846,17 @@
         "travel_direction",
         "_bridge_limits",
         "apply_collision_impulse",
+        "_impact_severity",
+        "_take_impact",
         "step",
         "set_body_color",
         "set_realtime_shadows",
         "set_headlights",
         "_route_length",
         "_level",
+        "get_redline_rpm",
+        "_idle_rpm",
+        "_set_gear",
         "_gear_update",
         "_place",
         "_update_visual",
@@ -860,7 +870,9 @@
       "signals": [],
       "preloads": [
         "scripts/road_surface.gd",
-        "scripts/vehicle_loads.gd"
+        "scripts/vehicle_loads.gd",
+        "scripts/truck_powertrain.gd",
+        "scripts/truck_suspension.gd"
       ],
       "public_state": [
         "model_id",
@@ -902,13 +914,18 @@
         "brake_grip_limited",
         "applied_tyre_force",
         "combined_lateral_budget",
+        "suspension",
+        "suspension_params",
+        "road_contact",
+        "tip_angle",
+        "engine_brake_force",
         "lateral_slip_mps",
         "lateral_acceleration",
         "longitudinal_acceleration"
       ]
     },
     "scripts/truck_powertrain.gd": {
-      "sha256": "f409e7cac9451bd3e2ae456d73703305b46a23f0de857233bc1b539c37978359",
+      "sha256": "43f359b8d71d8349a80a2d26f8b9b8468236c2432b2d88b114fb3514fa026eec",
       "class": "TruckPowertrain",
       "functions": [],
       "signals": [],
@@ -916,7 +933,7 @@
       "public_state": []
     },
     "scripts/truck_suspension.gd": {
-      "sha256": "b60d7b5b84f41c6ffe6d6f43b807590ff8ec4777fee6759072d381ba51a55312",
+      "sha256": "ca65458f4d38b6a84ad7bf6e1680a12d43aae041355ea79e063851e769efcba1",
       "class": "TruckSuspension",
       "functions": [],
       "signals": [],
@@ -926,7 +943,7 @@
       "public_state": []
     },
     "scripts/vehicle_loads.gd": {
-      "sha256": "ff070aef11f79560b90ed35b3525b1c193036d70e0134d25530b69e79ca5237a",
+      "sha256": "204806cef744d47deb41d38d7d32d789f88d206e92f7bc91f5a18c63551051f4",
       "class": "VehicleLoads",
       "functions": [],
       "signals": [],
