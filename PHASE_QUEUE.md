@@ -4,7 +4,7 @@ Owner: phase-tracker/supervisor agent. Start here after reading PROJECT_STATUS.m
 ## Operating contract
 - One active implementation micro-task at a time; research may prepare only the immediately following task. Avoid repo-wide scans: query docs/knowledge_graph.json then read the target function/test only. Preserve current save formats, public APIs, controls, six-chunk cap, 30 Hz simulation, offline mode and all working features.
 - Use existing tools/update_graph.py (incremental hash/symbol graph), focused headless Godot tests and existing reusable components. Skills must be free, license/maintainer reviewed, non-duplicative, and approved before any unknown executable is run. Do not install a tool merely because it exists.
-- Status vocabulary: READY (next executable), ACTIVE (assigned), DONE (tested evidence attached), BLOCKED (needs dependency/approval), PENDING (not started). Rows PENDING depend upon preceding relevant task and release gates; do not silently mark done.
+- Status vocabulary: READY (next executable), ACTIVE (assigned), DONE (tested evidence attached), BLOCKED (needs dependency/approval), PENDING (not started), REALISM (belongs to the locked final phase). Rows PENDING depend upon preceding relevant task and release gates; do not silently mark done.
 - The supervisor issues one bounded task, receives changed files, commands, result counts and limitations, checks acceptance, records evidence, then releases the next task. A failed gate remains ACTIVE until corrected or explicitly blocked. Use git checkpoints and update graph only when scripts change. Record actual device measurements separately from headless results.
 - After each milestone: full regression via `bash tools/test.sh`, update PROJECT_STATUS.md, TEST_RESULTS.md, PERFORMANCE_REPORT.md, KNOWN_ISSUES.md and HANDOFF.md, then one Android CI signed export/publish (not after every task). Stop before any high-detail realistic art unless user explicitly approves.
 - No automatic promises of ongoing work when no active session; resume queue from first READY/ACTIVE row in a new session.
@@ -52,6 +52,26 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 | M08 | DONE | Owner's request 2026-12-31: the screen turns when the phone is flipped, sideways both ways; tilt, camera hole side and held controls follow. |
 | M09 | DONE | Owner's request 2026-12-31: change graphics in the middle of a trip from Pause > Graphics, shown at once, trip untouched. |
 
+## Before realism or inside it (owner's choice, 2026-12-31)
+Ajay: "Yes, go with the split", then "Also split other phase too like this which can be done before and which are better to done after". How the game drives and works comes first, with plain shapes. How it looks waits for the realism phase (group I), so nothing is drawn twice.
+
+| Group | Before realism | Inside realism (marked REALISM below) |
+|---|---|---|
+| B roads and wear | B01 to B07 | none |
+| C cargo | C01 to C10 (own branch v0.7-cargo) | none |
+| D deliveries | D01, D02, D05, D06, D07 (rules and plain stand-ins), D08 | D03 workers, D04 forklift animation, D09 different loading places |
+| E roads and traffic | E01 to E18 with plain shapes | only the look of signals, bridges and buildings |
+| F weather | F04 to F09 | F01, F02, F03, F10, F11 to F20 |
+| G settings and speed | G01 to G04, G06, G08, G09 (G04 on a phone waits for group H) | G05 automatic quality, G07 texture and audio packaging |
+| H phone test | waits for Ajay | |
+
+Order: B, D, E, F, G. Work branch: v0.7-before-realism. Off-road driving (v0.7-offroad-and-barriers) and cargo (v0.7-cargo) are joined into it before D and E start.
+
+Owner's rules of the same day that bind these groups:
+- No test APK for now: do not export one, here or on GitHub. A push starts the build only on main or v0.6-* when project.godot or the workflow file changes, so v0.7 branches are safe. Merging into those branches is not.
+- 64-bit phones only ("We don't need 32 bit for now"): the export is arm64-v8a alone and the build check fails if a 32-bit engine is inside. Takes effect with the next build he asks for.
+- No Rust now. G06 records the time to build one 250 m chunk and one physics step on a computer; only a proven slow part may move later.
+
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
 |---|---|---|
@@ -82,13 +102,13 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 |---|---|---|
 | D01 | PENDING | Pickup zone entry and parked/stop eligibility; reject moving/off-zone pickup. |
 | D02 | PENDING | Manifest and weight preview; route begins after explicit loading. |
-| D03 | PENDING | Low-poly worker/pickup agent scripted interaction (no expensive NPC AI). |
-| D04 | PENDING | Bounded representative forklift/loading animation with cancellable state, no duplicate cargo. |
+| D03 | REALISM | Low-poly worker/pickup agent scripted interaction (no expensive NPC AI). |
+| D04 | REALISM | Bounded representative forklift/loading animation with cancellable state, no duplicate cargo. |
 | D05 | PENDING | Secure cargo and departure confirmation; update actual loaded mass. |
 | D06 | PENDING | Receiving zone stop/parking, inspection and exact manifested quantities. |
 | D07 | PENDING | Unloading sequence with receiver dialogue; prevent repeat payout or skip. |
 | D08 | PENDING | Valid result receipt + XP/coins/save, next contract and garage actions; test perfect/damaged/missing deliveries. |
-| D09 | PENDING | Distinct loading arrangements for existing destination types; reuse simple models. Milestone regression. |
+| D09 | REALISM | Distinct loading arrangements for existing destination types; reuse simple models. Milestone regression. |
 
 ## E — road graph and traffic
 | ID | State | Task / acceptance gate |
@@ -115,18 +135,18 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 ## F — environment and weather foundation (still low-poly)
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| F01 | PENDING | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
-| F02 | PENDING | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
-| F03 | PENDING | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
+| F01 | REALISM | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
+| F02 | REALISM | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
+| F03 | REALISM | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
 | F04 | PENDING | Rain visibility, grip, local particles and wet surface consistency. |
 | F05 | PENDING | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
 | F06 | PENDING | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
 | F07 | PENDING | Wind variation depending on truck/cargo profile, quality-independent simulation. |
 | F08 | PENDING | Dust/sandstorm visibility and traction, desert compatibility. |
 | F09 | PENDING | Snow/snowstorm visibility and ice traction, snow region compatibility. |
-| F10 | PENDING | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
-| F11 | BLOCKED | Mountain visual/performance review approval before further individual regional imagery upgrade. |
-| F12–F20 | BLOCKED | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
+| F10 | REALISM | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
+| F11 | REALISM | Mountain visual/performance review approval before further individual regional imagery upgrade. |
+| F12–F20 | REALISM | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
 
 ## G — UI, options and optimization
 | ID | State | Task / acceptance gate |
@@ -135,9 +155,9 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 | G02 | PENDING | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
 | G03 | PENDING | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
 | G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
-| G05 | PENDING | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
+| G05 | REALISM | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
 | G06 | PENDING | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
-| G07 | PENDING | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
+| G07 | REALISM | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
 | G08 | PENDING | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
 | G09 | PENDING | Full headless end-to-end stress suite; no unverified performance claims. |
 

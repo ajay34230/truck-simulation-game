@@ -664,8 +664,16 @@
         "total_length"
       ]
     },
+    "scripts/part_heat.gd": {
+      "sha256": "a30347ece7c1a1215ec4a926f5773f1c9c24ee2d5ff285deedfede099f2ee2c5",
+      "class": "PartHeat",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": []
+    },
     "scripts/part_service.gd": {
-      "sha256": "40932e6dbd4ad67b631f101ed238dee6844c64edb133378a00a9a09e112600fa",
+      "sha256": "78fbb0a3404582052e314ae3a5fcb5ea50a477749ab34c2b790ec021fcd38cb1",
       "class": "PartService",
       "functions": [],
       "signals": [],
@@ -681,11 +689,13 @@
       "public_state": []
     },
     "scripts/road_surface.gd": {
-      "sha256": "f7c5c115623eeeea4cecf2ec5a4705642bfee4b19499d86dfea611a40806f578",
+      "sha256": "2feb6de9fdab1d123353b56f96e4ef7c6c0f0d57d965f3e5b076977a65ae5276",
       "class": "RoadSurface",
       "functions": [],
       "signals": [],
-      "preloads": [],
+      "preloads": [
+        "scripts/truck_suspension.gd"
+      ],
       "public_state": []
     },
     "scripts/safe_area.gd": {
