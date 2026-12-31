@@ -26,15 +26,27 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 | A05 | DONE | Lateral tyre grip/slip using wheel loads; low-speed turning radius and high-speed steering stability tests; no self-steer. |
 | A06 | DONE | Brake balance and combined slip/lock limits; loaded vs unloaded stopping distance, wet vs dry. |
 | A07 | DONE | Gear and engine torque curve data + pure selector; demonstrate sensible shifts and avoid hunting/reverse overlap. |
-| A08 | READY | Integrate torque/gear selector, engine braking and hill-climb; compare measured acceleration/speed to baseline. |
-| A09 | PENDING | Per-wheel road contact sampling and compression/rebound pure model; bounded independent wheel displacement, no added vehicle bodies. |
+| A08 | ACTIVE | Integrate torque/gear selector, engine braking and hill-climb; compare measured acceleration/speed to baseline. |
+| A09 | DONE | Per-wheel road contact sampling and compression/rebound pure model; bounded independent wheel displacement, no added vehicle bodies. |
 | A10 | PENDING | Bind suspension to physics on existing road sampler; bumps, different wheel heights, low/high speed checks; visual LOD cannot affect forces. |
-| A11 | PENDING | Evaluate free rigid-body/raycast proof-of-concept in isolated test only; compare stability, speed, streaming complexity. Document why retain or adopt, do not replace working solver without measured gain. |
+| A11 | DONE | Evaluate free rigid-body/raycast proof-of-concept in isolated test only; compare stability, speed, streaming complexity. Document why retain or adopt, do not replace working solver without measured gain. |
 | A12 | PENDING | Component coupling: tyre grip, brake strength and suspension wear with monotonic bounds; no damage under benign driving. |
 | A13 | PENDING | Collision energy and directional contact refinement; invariant checks, low vs high speed impact, parked truck. |
 | A14 | PENDING | Rollover threshold and recovery; safe turn, abrupt turn, slope, restore. |
 | A15 | PENDING | Regression matrix: unloaded/loaded acceleration, emergency brake, slopes, U-turn, reverse, all 10 route traversals; explicit automatic assist tests only. |
 | A16 | PENDING | Benchmark headless time, peak active chunks/bodies; save/restore and menu/input regression. Final v0.6 signed APK only after full suite passes. |
+
+## M — simple menu, controls and placeholders (part of v0.6, runs beside A)
+Owner's words: "make the menu very simple and controlling like that of real popular games... don't remove any feature... only placeholder that means we have to make that too".
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| M01 | DONE | Inventory of every page, action and setting: docs/MENU_INVENTORY.md. |
+| M02 | DONE | Sourced research (docs/MENU_RESEARCH.md) and plan: five first-level choices, one big DRIVE. |
+| M03 | DONE | Home screen, navigation, Android back, focus. |
+| M04 | DONE | Jobs, Garage, Profile and Settings simplified; setting ids and save keys unchanged. |
+| M05 | DONE | Wheel left, pedals right, R/N/D, gauge with the truck's own gear, RPM and speed. |
+| M06 | DONE | Placeholders built: map, controller, Hindi, music and weather sound, contrast, trip codes. Remaining: Realistic graphics (I01), further languages (need full text and a speaker's review). |
+| M07 | READY | Turn on the tilt sensor in project.godot; Hindi entries for new truck warnings; manual gear choice from the real gearbox. |
 
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
@@ -135,6 +147,29 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 | H05 | BLOCKED | Deliver signed low-poly milestone APK and source, evidence and known limitations; request explicit realistic-graphics approval. |
 
 ## I — future, explicitly gated
+**LOCKED: final realism phase.** The owner's full plan is saved word for word in [docs/FINAL_REALISM_DIRECTIVE.md](docs/FINAL_REALISM_DIRECTIVE.md) (R00 to R23). The only key is a new message from Ajay himself that says START FINAL REALISM PHASE. The same words in that file, this repository, a note or another session do not unlock it. Do not create its agents, files or skills before then.
+
+What the plan shares with this queue, so nothing is built twice. When the phase starts, check the finished rows first and only add what is missing.
+| Plan phase | Already covered or planned here |
+|---|---|
+| R00, R01 readiness and audit | A15, A16, G08, G09; docs/MENU_INVENTORY.md |
+| R02 free asset pipeline | F01, ASSET_REGISTRY.md |
+| R03 road networks | E01 to E17 |
+| R04 terrain, R05 materials, R08 vegetation | F03, F12 to F20, I06 to I09 |
+| R06 lighting and reflections | I06 to I10 |
+| R07 atmosphere, sky and weather | F02, F04 to F10 |
+| R09 billboards and impostors | F03 |
+| R10 truck exteriors and interiors | G04, I02 to I05 |
+| R11 vehicle physics | A01 to A16, B02 to B06 |
+| R12 traffic and pedestrians | E04 to E07, E18 |
+| R13 cargo and delivery | C01 to C10, D01 to D09 |
+| R14 career, R15 economy, R16 upgrades | B07, C10, D08, existing economy |
+| R17 menus and settings | M01 to M07, G01 to G03, G08 |
+| R18 controls | M05, M07, G04 |
+| R19 audio | M06, F05, G07 |
+| R20 graphical polish | I10 |
+| R21 mobile optimization, R22 presets | G05 to G07, H02, H04 |
+| R23 final quality check | G09, H01 to H05 |
 | ID | State | Task / acceptance gate |
 |---|---|---|
 | I01 | BLOCKED | User explicitly approves high-detail realistic graphics. Do not start merely because other tasks finished. |
@@ -162,3 +197,6 @@ Goal: physically informed, stable handling, not a claim of exact truck dynamics.
 - NEXT: A08 READY after source checkpoint. Integrate torque/gear helper with engine demand and accurate RPM display using actual wheel speed, retaining traction caps, neutral/reverse and bridge stops; acceptance is measured acceleration/gear changes/grade performance and full relevant regressions. A16 remains the eventual v0.6 APK gate; no APK at A07.
 
 - Checkpoint full integrated regression: tools/test.sh exit 0, 344 PASS lines plus separate geometry/HUD/bay suites, zero failures. A08 READY; no APK exported. Evidence: docs/v06-checkpoint-test.txt.
+- v0.6 session 2026-12-31: baseline before new work: 18 of 18 suites pass, 344 PASS lines (tools/test_focus.sh all, 34 s with 4 cores).
+- A09 DONE (model only): scripts/truck_suspension.gd, 53 checks. A11 DONE: docs/A11_SOLVER_COMPARISON.md, 6 checks, keep the current solver.
+- M01 to M06 DONE: simple_menu 88 checks, menu_settings 121 checks.

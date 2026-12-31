@@ -915,6 +915,16 @@
       "preloads": [],
       "public_state": []
     },
+    "scripts/truck_suspension.gd": {
+      "sha256": "b60d7b5b84f41c6ffe6d6f43b807590ff8ec4777fee6759072d381ba51a55312",
+      "class": "TruckSuspension",
+      "functions": [],
+      "signals": [],
+      "preloads": [
+        "scripts/vehicle_loads.gd"
+      ],
+      "public_state": []
+    },
     "scripts/vehicle_loads.gd": {
       "sha256": "ff070aef11f79560b90ed35b3525b1c193036d70e0134d25530b69e79ca5237a",
       "class": "VehicleLoads",
