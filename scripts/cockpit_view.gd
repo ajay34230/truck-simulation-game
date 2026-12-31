@@ -27,6 +27,10 @@ var _headless: bool = false
 var _dash_text: String = ""
 ## Only needed while the driving gauge is hidden in settings.
 var show_dash_text: bool = false
+## Two small side mirrors in the outside view.
+var outside: bool = false
+var _outside_box: Control
+var _outside_on: bool = false
 
 func _ready() -> void:
 	layer = 0
@@ -209,7 +213,18 @@ func _build_interior(truck: Node3D) -> void:
 		var spoke := _piece(_steering_wheel,"Spoke",Vector3(direction.x*0.105,direction.y*0.105,0),Vector3(0.22,0.035,0.04),metal)
 		spoke.rotation.z = angle
 	_piece(_steering_wheel,"Hub",Vector3.ZERO,Vector3(0.13,0.13,0.08),rubber)
+	_put_on_dash(str(truck.get("upgrades").get("look",{}).get("dash","plain")) if "upgrades" in truck else "plain")
 	_interior.hide()
+
+## A free model, made small, stands on the dashboard.
+func _put_on_dash(id: String) -> void:
+	var path: String = "res://assets/%s/%s.glb"%["vehicles" if id in ["taxi","city_bus"] else "models/cargo",id]
+	if id=="plain" or not ResourceLoader.exists(path): return
+	var toy: Node3D = (load(path) as PackedScene).instantiate(); toy.name = "DashToy"; _interior.add_child(toy)
+	var most: float = 0.1
+	for m: Node in toy.find_children("*","MeshInstance3D",true,false):
+		most = maxf(most,(m as MeshInstance3D).get_aabb().get_longest_axis_size()); (m as MeshInstance3D).layers = CABIN_MASK; (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	toy.scale = Vector3.ONE*((0.24 if id in ["taxi","city_bus"] else 0.13)/most); toy.position = Vector3(0.42,-0.425,-1.0); toy.rotation.y = PI*0.72
 
 func _set_quality(quality: int) -> void:
 	if quality == _quality:
@@ -240,8 +255,8 @@ func set_active(active: bool) -> void:
 
 func _render_feed(index: int, truck: Node3D) -> void:
 	var xform := truck.global_transform
-	var model_id := int(truck.get("model_id"))
-	var half_width := [1.08,1.28,1.43][clampi(model_id,0,2)] as float
+	var frame := int(truck.get("frame"))
+	var half_width := [1.08,1.28,1.43][clampi(frame,0,2)] as float
 	var offset: Vector3 = truck.call("get_cab_camera_offset") if truck.has_method("get_cab_camera_offset") else Vector3(0,2.4,-2.0)
 	var rear_edge := absf(offset.z)+0.45
 	var eye := offset.y
@@ -270,7 +285,9 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	# Lazily build only on first cabin view; chase/menu never allocate feeds.
 	if not active or not is_instance_valid(truck) or not is_instance_valid(camera):
 		set_active(false)
+		_show_outside(is_instance_valid(truck) and is_instance_valid(camera) and outside,truck,camera,quality)
 		return
+	_show_outside(false,truck,camera,quality)
 	_ensure_views(camera)
 	if not is_instance_valid(_interior) or _attached_truck != truck:
 		_build_interior(truck)
@@ -302,6 +319,29 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 		_render_feed(_mirror_cursor,truck)
 		_mirror_cursor = (_mirror_cursor+1)%3
 		_next_mirror_ms = now + int([220,155,115,85][_quality])
+
+## The outside view borrows the left and right mirror pictures of the cabin, one at a time.
+func _show_outside(on: bool, truck: Node3D, camera: Camera3D, quality: int) -> void:
+	if not on:
+		if _outside_on and is_instance_valid(_outside_box): _outside_box.hide()
+		_outside_on = false; return
+	_ensure_views(camera)
+	if _outside_box==null:
+		_outside_box = Control.new(); _outside_box.name = "OutsideMirrors"; _outside_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_outside_box)
+		_outside_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); preload("res://scripts/safe_area.gd").apply(_outside_box)
+		for side: int in [0,2]:
+			var panel := _feed(_outside_box,_views[side],["LEFT","","RIGHT"][side],true,Vector2(166,84))
+			if side==0: _place(panel,0,0,0,0,14,170,180,254)
+			else: _place(panel,1,0,1,0,-180,96,-14,180)
+	_outside_box.show(); _outside_on = true; _set_quality(quality)
+	var now: int = Time.get_ticks_msec()
+	if now>=_next_mirror_ms:
+		_mirror_cursor = 2 if _mirror_cursor==0 else 0
+		_render_feed(_mirror_cursor,truck); _next_mirror_ms = now+int([260,200,150,110][_quality])
+
+func hide_outside() -> void:
+	if is_instance_valid(_outside_box): _outside_box.hide()
+	_outside_on = false
 
 func _exit_tree() -> void:
 	if is_instance_valid(_interior):

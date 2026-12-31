@@ -11,6 +11,9 @@ LOGS="${LOGS:-/tmp/beyond-roads-tests}"
 mkdir -p "$LOGS"
 if [ "${1:-all}" = all ]; then set -- $(ls tests/test_*.gd | sed 's#tests/test_##;s#\.gd$##'); fi
 "$GODOT_BIN" --headless --editor --import --path . --quit >"$LOGS/import.txt" 2>&1 || { echo "IMPORT FAILED"; tail -5 "$LOGS/import.txt"; exit 1; }
+# A script that does not parse would leave suites hanging until their time is up.
+"$GODOT_BIN" --headless --path . --check-only --script res://scripts/main.gd >"$LOGS/parse.txt" 2>&1
+if grep -qE 'Parse Error|Compile Error' "$LOGS/parse.txt"; then echo "SCRIPTS DO NOT PARSE"; grep -A1 'Parse Error' "$LOGS/parse.txt" | head -8; exit 1; fi
 run_one() {
 	local name="$1" data log start code
 	log="$LOGS/$name.txt"; data=$(mktemp -d); start=$(date +%s)

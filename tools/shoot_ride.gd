@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 ## Real frames of the v0.6 mechanics: xvfb-run ... --script tools/shoot_ride.gd -- <folder>
 const M = preload("res://scenes/main.tscn")
 var main
@@ -13,7 +14,7 @@ func _run() -> void:
 	if args.size() > 0: folder = args[0]
 	main = M.instantiate(); root.add_child(main)
 	for i in 4: await process_frame
-	main._menu_request("start_contract",{"index":0}); main.truck.reset_at(0.0); main._action()
+	main._menu_request("start_contract",{"index":0}); Help.pick_up(main)
 	main.set_physics_process(false)
 	var t = main.truck
 	t.setup(main.world,2,{},5000.0)

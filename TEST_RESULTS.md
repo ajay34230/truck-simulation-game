@@ -1,4 +1,89 @@
+# Test results
+
+## v0.7 before realism, 2026-12-31 (branch v0.7-before-realism)
+
+`bash tools/test_focus.sh all`: **53 of 53 groups passed, 1428 PASS lines, 0 failures** (with the private animal files in place). Godot 4.8, headless, on a computer.
+
+**The app v0.7.0** (31 December 2026): signature schemes 2 and 3 valid, only `lib/arm64-v8a`, no permissions, turns sideways both ways (userLandscape), gravity sensor, accelerometer and gyroscope switched on, no source file of the game missing, no docs, tests, tools or picture masters inside. The packed game itself, unpacked on a computer, passed the groups stress (all ten regions), regions, simple_menu (Hindi) and extra_coins, and the robot drove a 6.2 km fuel round in it to the pay.
+
+| Group | Checks |
+|---|---:|
+| brake_balance | 14 |
+| careful_mountain | 1 |
+| cargo_care | 63 |
+| chunk_pieces | 24 |
+| company | 13 |
+| delivery | 56 |
+| delivery_stops | 26 |
+| driven_traction | 6 |
+| extra_coins | 26 |
+| gates | 20 |
+| gear_shown | 4 |
+| gearbox_driving | 33 |
+| hud_controls | asserts only, prints no lines |
+| junctions | 15 |
+| lateral_grip | 6 |
+| manual_driving | 10 |
+| menu_settings | 138 |
+| missions | 42 |
+| money_and_saves | 26 |
+| mountain | 18 |
+| off_road | 43 |
+| off_road_trip | 5 |
+| powertrain | 21 |
+| realism_foundation | 14 |
+| realism_integration | 11 |
+| region_driving | 10 |
+| regions | 63 |
+| ride_impact_rollover | 49 |
+| rigid_body_poc | 6 |
+| road_events | 15 |
+| road_hazards | 10 |
+| road_life | 5 |
+| roadside | 42 |
+| simple_menu | 91 |
+| smooth_play | 33 |
+| stress | 8 |
+| surfaces_and_heat | 38 |
+| suspension | 53 |
+| tilt | 34 |
+| traffic | 54 |
+| trip_rules | 29 |
+| truck_extras | 18 |
+| truck_heat_weather | 26 |
+| turn_and_graphics | 38 |
+| turn_round | 12 |
+| turning_bays | asserts only, prints no lines |
+| upgrades_service | 42 |
+| v06_matrix | 15 |
+| vehicle_dynamics | 14 |
+| vehicle_loads | 18 |
+| weather | 45 |
+| weather_driving | 22 |
+| world_geometry | asserts only, prints no lines |
+
+**Played by robot drivers** (real game, gas, brake, steering and the action button):
+
+| Run | Result |
+|---|---|
+| `tools/play_through.gd` | all 12 kinds of mission reach the pay across all ten regions, easy and real driving, with saving and loading half way, a change of region, a closed road, a breakdown, a check post, and quick play |
+| `tools/play_career.gd` | new career without a fault: hard job refused, engine upgraded, job done, truck and body bought, driver hired, help for an empty tank and a broken truck |
+| `tools/play_city.gd` | four trips in the busy city paid, memory level |
+
+After the weather change one snowy hill trip failed at first (Recover put the truck nose to nose with a bus). Fixed, then paid.
+
+**Not tested:** anything on a phone, and a public package.
+
+---
+
+# Older results
+
+# v0.7 cargo: local regression, 2026-12-31
+`bash tools/test_focus.sh all`: 27 of 27 suites passed, 747 PASS lines, 0 failures (cargo_care 63). Desktop only, no APK.
+
 # v0.6 — local regression, 2026-12-31
+
+- v0.7-off-road, 2026-12-31: tools/test_focus.sh all: 29 of 29 suites, 774 PASS lines, 0 failures. New: roadside 42, off_road 43, off_road_trip 5.
 `bash tools/test_focus.sh all`: see the last line of the evidence log in PHASE_QUEUE.md for the final count. New suites: gearbox_driving 33, ride_impact_rollover 49, suspension 53, rigid_body_poc 6, v06_matrix 15, upgrades_service 42, simple_menu 88. hud_controls, turning_bays and world_geometry use asserts and print no PASS lines. Desktop only.
 
 # v0.6 A01–A07 checkpoint — full local regression

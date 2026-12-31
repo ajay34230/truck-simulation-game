@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 const Game=preload("res://scenes/main.tscn")
 const Truck=preload("res://scripts/truck.gd")
 const Economy=preload("res://scripts/economy.gd")
@@ -11,11 +12,12 @@ func check(ok:bool,msg:String) -> void:
 	print(("PASS " if ok else "FAIL ")+msg)
 	if not ok:failures+=1
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	var main=Game.instantiate();root.add_child(main)
 	await process_frame
 	main.set_physics_process(false);main.set_process(false)
 	main.economy.reset_career()
-	main._start_contract();main._action()
+	main._start_contract();Help.pick_up(main)
 	check(main.cargo_manifest.original==14 and main.truck.cargo_kg==350.0,"pickup records 14×25 kg manifest")
 	main.cargo_manifest.lose_items(3,220.0,0)
 	main.truck.set_cargo(main.cargo_manifest.loaded_mass())
@@ -33,7 +35,7 @@ func _run() -> void:
 	main.truck.cargo_condition=main.cargo_manifest.quality()
 	main.truck.reset_at(main.destination)
 	var expected: Dictionary=main.economy.reward_breakdown(0,main.truck.cargo_condition,main.truck.damage,main.truck.fuel,main.elapsed,float(main.run_rules.reward_multiplier),main.cargo_manifest.receipt())
-	main._action()
+	Help.hand_over(main)
 	check(main.delivery_phase=="complete" and main.last_reward==int(expected.total),"actual shipment paid once with quantity deductions")
 	check(main.last_completion.breakdown.cargo_deduction>0 and main.last_completion.breakdown.manifest.lost==2,"receipt identifies lost cargo deduction")
 	check(main.economy.truck_catalog()[0].wear.suspension>=15.0,"career persisted component condition")
@@ -44,10 +46,10 @@ func _run() -> void:
 	var wear_slow:=0.0;var wear_fast:=0.0
 	for speed: float in [3.0,16.0]:
 		t.setup(main.world,0,{},500.0)
-		t.reset_at(609.5);t.speed_mps=speed
+		t.reset_at(606.0);t.speed_mps=speed # both axles must cross the hole at 610 m
 		t.steering_assist=false
-		for i in range(24):
-			if t.distance_m>611.0:break
+		for i in range(120):
+			if t.distance_m>614.0:break
 			t.step(1.0/30,0.0,0.0,0.0,false)
 		if speed<5.0:wear_slow=float(t.component_wear.suspension)
 		else:wear_fast=float(t.component_wear.suspension)

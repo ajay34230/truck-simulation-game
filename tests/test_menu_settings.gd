@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 const M = preload("res://scenes/main.tscn")
 const S = preload("res://scripts/settings_manager.gd")
 const J = preload("res://scripts/journey_store.gd")
@@ -20,6 +21,7 @@ func click(label: String, layer: Node = null) -> bool:
 			b.pressed.emit(); return true
 	return false
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = M.instantiate(); root.add_child(main); await process_frame
 	main.set_process(false); main.set_physics_process(false)
 	check(click("Drive") and main.delivery_phase=="menu" and main.menu_page=="contracts","DRIVE opens the job list without a valid snapshot")
@@ -61,7 +63,7 @@ func _run() -> void:
 	main._menu_request("navigate",{"page":"contracts"})
 	main._menu_request("start_contract",{"index":0})
 	check(main.delivery_phase=="pickup" and main.run_rules.fuel_sim==false and main.run_rules.reward_multiplier<1.0,"career settings frozen with reduced reward multiplier")
-	main._action()
+	Help.pick_up(main)
 	check(main.delivery_phase=="drive" and main.journeys.has_valid(main.journey_slot),"pickup auto-saved journey")
 	main.truck.reset_at(1000.0); main.truck.fuel=77.0; main.elapsed=63.0
 	var identifier: String = main.journey_id
@@ -80,7 +82,7 @@ func _run() -> void:
 	check(main.run_rules.difficulty==2 and main.run_rules.fuel_sim==false,"mid-run gameplay setting cannot alter locked reward rules")
 	main.truck.reset_at(main.destination); main.truck.fuel=100.0; main.truck.damage=0.0; main.truck.cargo_condition=100.0
 	var prior: int = main.economy.coins
-	main._action()
+	Help.hand_over(main)
 	check(main.delivery_phase=="complete" and main.economy.coins>prior and main.economy.xp>0 and main.economy.has_completed_journey(identifier),"delivery completion rewards XP/coins and records ID")
 	check(not main.journeys.has_valid(0) and not main.journeys.has_valid(1),"completion removes duplicate slot copies")
 	var duplicate: Dictionary = main.economy.complete_detailed(0,100,0,100,63,1.0,2500,identifier)
@@ -101,6 +103,12 @@ func _run() -> void:
 	check(main.economy.coins==prior and main.truck.fuel==100.0 and main.truck.damage==0.0,"Quick Drive cannot earn career coins")
 	main._menu_request("abandon",{})
 	check(main.delivery_phase=="menu","abandon returns to main menu")
+	for own in [3,7]:
+		main.economy.owned[own]=true; main._menu_request("quick_start",{"truck":own,"start":0.0,"cargo_kg":500,"traffic":0,"fuel":false,"damage":false})
+		check(main.delivery_phase=="quick" and int(main.truck.model_id)==own and int(main.quick_config.truck)==own,"every owned truck can drive freely, truck %d"%own)
+		check(main._save_journey(main.journey_slot,false),"and be saved"); main._menu_request("main_menu",{}); main._menu_request("continue",{"slot":main.journey_slot})
+		check(main.delivery_phase=="quick" and int(main.truck.model_id)==own,"and be opened again")
+		main._menu_request("abandon",{}); main.economy.owned[own]=false
 	main._open_page("home")
 	var before_reset: int = main.economy.coins
 	check(click("Settings"),"settings open for new game")

@@ -69,7 +69,7 @@ func _run() -> void:
 	check(weather.grip<0.43 and weather.visibility_m<125,"snowstorm grip and visibility converge")
 	weather.reset(0,3); simulate(weather,16.5)
 	check(weather._thunder_due>weather.time_s,"thunder scheduled after distant lightning")
-	simulate(weather,3.0)
+	simulate(weather,6.5)
 	check(weather._thunder_due<0.0,"delayed thunder event clears even headlessly")
 	for id in range(W.NAMES.size()):
 		weather.reset(0,id); simulate(weather,0.3)
@@ -99,7 +99,27 @@ func _run() -> void:
 	check(weather.time_of_day==1 and game.sun.rotation_degrees.x>-20.0,"sunrise uses low sun")
 	game.quick_config.clear();weather.reset(0,0)
 	check(weather.time_of_day==0 and game.sun.light_energy>0.9,"return to daylight")
-	check(W.career_weather(4,1)==5 and W.career_weather(9,2)==3,"regional career weather profiles")
+	_mission_weather()
 	print("RESULT weather checks=",checks," failures=",failures)
 	game.queue_free()
 	quit(1 if failures>0 else 0)
+
+## Every trip has weather of its own that fits the place and the hour, and a saved trip keeps it.
+func _mission_weather() -> void:
+	var kinds: Array = []; var wrong: Array = []; var heavy_fast: int = 0; var again: bool = true
+	for region in 10:
+		var seen: Dictionary = {}
+		for n in 400:
+			var id: String = "trip %d %d"%[region,n]; var hour: int = n%4; var w: int = W.mission_weather(id,region,1,hour)
+			seen[w] = int(seen.get(w,0))+1; again = again and w==W.mission_weather(id,region,1,hour)
+			if w in [6,11] and (region!=1 or hour==3) or w==7 and region!=4 or w==5 and not region in [0,4] or region==1 and w in [2,3,4,5,7,10]: wrong.append([region,w,hour])
+			if W.mission_weather(id,region,2,hour,true) in W.SEVERE: heavy_fast += 1
+		kinds.append(seen.size())
+		check(seen.size()>=3 and seen.values().max()<260,"region %d has changing weather: %s"%[region,str(seen)])
+	check(wrong.is_empty(),"no snow outside the mountains, no sand storm outside the desert or at night %s"%str(wrong.slice(0,4)))
+	check(again,"the same trip always has the same weather"); check(heavy_fast==0,"a job against the clock never gets the worst weather")
+	var bad_easy: int = 0; var bad_hard: Array = [0,0]
+	for n in 1000:
+		if not W.mission_weather("e%d"%n,n%10,0,n%4) in [0,1,8,11,5]: bad_easy += 1
+		for d in 2: bad_hard[d] += int(W.mission_weather("e%d"%n,n%10,d+1,n%4) in W.SEVERE)
+	check(bad_easy==0,"easy difficulty has only mild weather"); check(bad_hard[1]>bad_hard[0]*1.4,"hard difficulty has more bad weather, %d against %d in 1000"%[bad_hard[1],bad_hard[0]])

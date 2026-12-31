@@ -1,0 +1,85 @@
+# Missions, trucks, money and what happens on the road
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `scripts/missions.gd` | Makes, checks and prices jobs. No nodes. `offers()`, `make()`, `validate()`, `missing()`, `pay()`. |
+| `scripts/fleet.gd` | The eight trucks, their bodies and the style items, with prices. |
+| `scripts/trip_guide.gd` | The way from the truck to the next stop, turns, distance left, closed roads. |
+| `scripts/dock_view.gd` | People, crates and the hose at a stop. `scripts/dock.gd` holds the rules. |
+| `scripts/road_events.gd` | One event or none per mission: broken-down truck, closed road, check post. |
+| `scripts/road_life.gd` | People near places, animals that cross. |
+| `scripts/company.gd` | Hired drivers. |
+| `scripts/extra_coins.gd`, `scripts/test_tools.gd` | Coins for watching (pretend) and test money; test builds only. |
+| `scripts/own_music.gd` | The player's own songs, copied to `user://songs/`. |
+
+## A mission
+
+A plain dictionary: `type, name, cargo, cargo_kg, region, start{region,road,s,side,kind,name},
+stops[{..., action: deliver | collect | reload, items}], distance, reward, difficulty`, and where
+needed `fast, time_limit_s` (time limit), `climb_kmh, stop_m` (mountain load), `body`, `back`
+(second load), `quick`. A save holds the whole job; `validate()` checks and prices it again.
+
+`missing(job, garage)` compares the job with the real numbers of a truck: load, body, speed on the
+steepest part, stopping distance downhill and trip time. A job for later is made for one or two
+levels more engine and brakes than the best truck has now.
+
+## Weather and hour of a trip
+
+`WeatherManager.mission_weather(journey_id, region, difficulty, hour, fast)` picks from `SKIES`, 3 to 6
+kinds a region, some only at certain hours. The kinds in `SEVERE` are kept away from easy and fast jobs.
+The hour comes from `TripRules.time_of_day(journey_id)`. Both follow from the trip's id, so saving and
+loading changes neither (`tests/test_weather.gd`).
+
+## When the next stop lies behind
+
+`trip_guide.behind(heading)` notices it, and once the truck stands still the action button shows
+TURN ROUND. The truck is put facing the other way in its own lane; oncoming traffic is asked to wait first
+(`tests/test_turn_round.gd`).
+
+## Money (tools/measure_economy.gd: always the best offer, no extra coins, no hired drivers)
+
+About 1,900 coins and 17 minutes a trip. New trucks in order of buying:
+
+| Truck | Price | Trips | Hours |
+| --- | --- | --- | --- |
+| Mini Truck | 14,000 | 8 at 12,000, so 9 to 10 | 2.5 |
+| Cargo 4x2 | 16,000 | 17 | 4.8 |
+| Fuel Tanker | 28,000 | 33 | 9.2 |
+| Animal Food Truck | 22,000 | 44 | 12.6 |
+| Dairy Truck | 25,000 | 56 | 16 |
+| Water Truck | 24,000 | 68 | 19 |
+| Summit Hauler | 48,000 | 92 | 26 |
+
+All upgrades cost 12,550 (small trucks), 21,335 (two axles) and 32,630 coins (three axles).
+Quick play missions pay a little less a minute than career missions (87 against 113).
+
+A hired driver brings 30 to 42 percent of a job's pay, about 1,000 coins a trip, and works only
+while the player drives, so the phone's clock cannot be used to cheat.
+
+## Before a public build
+
+`TestTools.on()` must be false: use a release export, or set `TestTools.PUBLIC` to true. Then the
+pretend ads, the coin packs and the test money do not exist (`tests/test_extra_coins.gd`).
+`tools/build_android.sh` sets it by itself for a public build: with `PUBLIC_BUILD=true`, or when the
+build workflow runs with "publish" ticked. It puts the file back afterwards.
+
+## Playing it through without hands
+
+`tools/play_through.gd` drives whole missions with gas, brake, steering and the action button, from
+the menu offer to the pay, and prints one line per mission. `tools/play_career.gd` plays a new career
+(refused job, upgrade, truck, body, driver, roadside help). `tools/play_city.gd` drives for a long time
+in the busy city with automatic graphics on. They are slow; the test suites stay the quick check.
+
+## Models that code still builds
+
+The three open trucks (Trail Pickup, Cargo 4x2, Summit Hauler), the cabin seen from inside, the
+hose at pumps and dairies, a few kinds of goods without a free model
+(tarpaulin, straps, pipes), the houses, trees and rocks of the plain land, road boards, bridge
+signs and the region gate. Everything else is a free model.
+
+## Not tested yet
+
+Nothing here has run on a phone: speed with animals and people, the file window for own songs, and
+whether the phone's music app keeps playing beside the game.

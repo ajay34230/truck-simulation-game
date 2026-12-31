@@ -22,10 +22,10 @@ const HOME_ITEMS := [
 	["contracts","Jobs","jobs"], ["garage","Garage","garage"],
 	["career","Profile","profile"], ["settings","Settings","settings"]
 ]
-const JOB_TABS := [["contracts","Jobs"],["quick_drive","Free drive"],["map","Map"]]
-const PROFILE_TABS := [["career","Career"],["achievements","Awards"],["profile","Driver"]]
+const JOB_TABS := [["contracts","Jobs"],["quick_missions","Quick play"],["quick_drive","Free drive"],["map","Map"]]
+const PROFILE_TABS := [["career","Career"],["company","Company"],["achievements","Awards"],["profile","Driver"]]
 const TRIP_TABS := [["delivery_details","Trip"],["world_map","Map"],["truck_status","Truck"]]
-const GARAGE_TABS := [["upgrade","Upgrade"],["repair","Repair"],["paint","Paint"]]
+const GARAGE_TABS := [["upgrade","Upgrade"],["body","Body"],["repair","Repair"],["paint","Paint"],["extras","Style"]]
 const PAGE_ALIASES := {"quick":"quick_drive","truck_garage":"garage","privacy":"credits"}
 const QUALITY_NAMES := ["Ultra Lite","Low","Medium","High"]
 const COMPONENTS := [
@@ -37,8 +37,12 @@ const PAINT_NAMES := ["Amber","Blue","Clay","Pine","Glacier","Graphite","Rose","
 const PAINT_FALLBACK := ["#e6ab53","#5289af","#b86c51","#587b63","#d7d8d0","#454b54","#8d4957","#d0a44d","#6b79aa"]
 const DIFFICULTIES := ["Easy","Normal","Hard","Simulation"]
 const WEATHER := ["Clear","Light rain","Heavy rain","Thunderstorm","Fog","Snowfall","Dust storm","Snowstorm","Cloudy","Strong wind","Mountain mist","Desert haze"]
+const Ledger = preload("res://scripts/cargo_manifest.gd")
+const Heat = preload("res://scripts/part_heat.gd")
 const RESTRAINTS := ["rope","straps","chains","net","container"]
 
+var trip_gifts: int = 0 # help and detours on the way
+var trip_fines: int = 0 # taken on the way, shown on the receipt
 var kit := Kit.new()
 var _screen: Control
 var _dialog: Control
@@ -52,67 +56,6 @@ var _scroll_memory: Dictionary = {}
 var _main_scroll: ScrollContainer
 var _primary: Button
 var _key_navigation: bool = false
-
-class RouteMap extends Control:
-	var points := PackedVector2Array()
-	var branches: Array = []
-	var stops: Array = []
-	## Share of the road already driven, or -1 when no trip is running.
-	var truck_progress: float = -1.0
-
-	func set_points(value: Variant) -> void:
-		points.clear()
-		if value is Array or value is PackedVector2Array:
-			for item: Variant in value:
-				if item is Vector2:
-					points.append(item)
-				elif item is Vector3:
-					points.append(Vector2(item.x, item.z))
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#142026"))
-		for x: int in range(0, int(size.x), 32):
-			draw_line(Vector2(x,0),Vector2(x,size.y),Color("#1e2d34"),1.0)
-		for y: int in range(0, int(size.y), 32):
-			draw_line(Vector2(0,y),Vector2(size.x,y),Color("#1e2d34"),1.0)
-		if points.size() < 2:
-			return
-		var low := points[0]
-		var high := points[0]
-		for point: Vector2 in points:
-			low = low.min(point)
-			high = high.max(point)
-		for branch in branches:
-			for point: Vector2 in branch:
-				low=low.min(point); high=high.max(point)
-		var ext := high - low
-		ext = Vector2(maxf(1.0,ext.x),maxf(1.0,ext.y))
-		var scale_factor := minf((size.x-60.0)/ext.x,(size.y-60.0)/ext.y)
-		var offset := (size - ext*scale_factor)*0.5
-		var projected := PackedVector2Array()
-		for point: Vector2 in points:
-			projected.append(offset+(point-low)*scale_factor)
-		draw_polyline(projected,Color("#4c5d64"),10.0,true)
-		draw_polyline(projected,Color("#f2b544"),3.0,true)
-		for branch in branches:
-			var alt := PackedVector2Array()
-			for point: Vector2 in branch: alt.append(offset+(point-low)*scale_factor)
-			if alt.size()>1: draw_polyline(alt,Color("#77c3d0"),2.5,true)
-		for number: int in range(stops.size()):
-			var at := _along(projected,float(stops[number].get("progress",0.0)))
-			draw_circle(at,9.0,Color("#f2b544"))
-			draw_circle(at,7.0,Color("#142026"))
-			draw_string(ThemeDB.fallback_font,at+Vector2(-4,5),str(number+1),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#f1f5f2"))
-		if truck_progress >= 0.0:
-			var here := _along(projected,truck_progress)
-			draw_circle(here,11.0,Color("#101619"))
-			draw_circle(here,8.0,Color("#86cf9c"))
-
-	func _along(line: PackedVector2Array, progress: float) -> Vector2:
-		var at := clampf(progress,0.0,1.0)*float(line.size()-1)
-		var index := mini(int(at),line.size()-2)
-		return line[index].lerp(line[index+1],at-float(index))
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -464,20 +407,115 @@ func show_page(page: String, data: Dictionary) -> void:
 		"graphics":
 			_quick_graphics(data)
 			return
+		"load_plan":
+			_show_load_plan(data)
+			return
 	var pages := {
-		"career":[_career,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
-		"contracts":[_contracts_page,JOB_TABS], "quick_drive":[_quick_page,JOB_TABS], "map":[_map_page,JOB_TABS],
+		"career":[_career,PROFILE_TABS], "company":[_company,PROFILE_TABS], "achievements":[_achievements,PROFILE_TABS], "profile":[_profile,PROFILE_TABS],
+		"contracts":[_contracts_page,JOB_TABS], "quick_missions":[_quick_missions,JOB_TABS], "quick_drive":[_quick_page,JOB_TABS], "map":[_map_page,JOB_TABS],
 		"delivery_details":[_delivery_details,TRIP_TABS], "world_map":[_map_page,TRIP_TABS], "truck_status":[_truck_status,TRIP_TABS],
-		"help":[_help,[]], "credits":[_credits,[]]
+		"extra_coins":[_extra_coins,[]], "help":[_help,[]], "credits":[_credits,[]]
 	}
 	if not pages.has(page):
 		# An unknown name can only come from code; never strand the player.
 		show_pause(data) if bool(data.get("in_game",false)) else show_home(data)
 		return
 	_clear(data,page)
-	pages[page][0].call(_shell({"help":"How to drive","credits":"About & privacy"}.get(page,""),pages[page][1]))
+	pages[page][0].call(_shell({"extra_coins":"Extra coins","help":"How to drive","credits":"About & privacy"}.get(page,""),pages[page][1]))
 
 # --- Jobs hub ----------------------------------------------------------------
+
+## Random missions, three to pick from. Used by the job page and by quick play.
+func _offer_cards(rows: BoxContainer, title: String, quick: bool) -> void:
+	var head := kit.box(rows,false,8)
+	var name_of := kit.label(title,17,AMBER)
+	name_of.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kit.grow(name_of)
+	head.add_child(name_of)
+	head.add_child(kit.button("New offers",_send.bind("new_offers",{}),false,Vector2(150,TOUCH)))
+	var offers: Array = _data.get("offers",[])
+	for i: int in range(offers.size()):
+		var job: Dictionary = offers[i]
+		var fits: bool = int(job.get("truck",-1)) >= 0
+		_job_card(rows,str(job.name),"%s · %s · %d kg" % [Kit.t(str(job.place)),_km(float(job.distance)),int(job.cargo_kg)],int(job.reward),fits,i == int(_data.get("chosen_offer",0)),_send.bind("select_offer",{"index":i}),"offer",i,Kit.t(str(job.cargo)))
+
+func _job_card(rows: BoxContainer, title: String, line_two: String, pay_coins: int, fits: bool, chosen: bool, action: Callable, tag: String, index: int, extra: String = "") -> void:
+	var card := kit.button("",action,false,Vector2(0,74))
+	card.set_meta(tag,index)
+	if chosen: card.add_theme_stylebox_override("normal",kit.style(Color("#3a3a24"),AMBER,10,10,2))
+	rows.add_child(card)
+	var line := kit.box(card,false,8)
+	kit.place(line,0,0,1,1,14,8,-14,-8)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var info := kit.box(line,true,0)
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	kit.grow(info)
+	info.add_child(kit.label(Kit.t(title)+(" · "+Kit.t(extra) if not extra.is_empty() else ""),17,INK))
+	info.add_child(kit.label(line_two,14,MUTED if fits else RED))
+	var pay := kit.label(str(pay_coins),20,AMBER)
+	pay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(pay)
+
+## What is missing for a mission, in the player's words.
+func _missing_text(missing: Dictionary) -> String:
+	var parts: Array = []
+	for need: Dictionary in missing.get("lacks",[]):
+		if str(need.part) == "body": parts.append(Kit.t("a "+str(Fleet.BODIES[str(need.body)].name).to_lower()))
+		else: parts.append("%s %s" % [Kit.t({"cargo_capacity":"Cargo capacity","engine":"Engine","brakes":"Brakes","tyres":"Tyres"}.get(str(need.part),str(need.part))),Kit.t("level %d" % int(need.level))])
+	var said: Array = []
+	if not parts.is_empty(): said.append("%s: %s" % [Kit.t(_truck_name(int(missing.truck))),", ".join(parts)])
+	if int(missing.get("buy",-1)) >= 0: said.append("%s %s" % [Kit.t("Buy:"),Kit.t(_truck_name(int(missing.buy)))])
+	return ("\n"+Kit.t("or")+" ").join(said)
+
+func _offer_detail(detail: BoxContainer, quick: bool) -> void:
+	var offers: Array = _data.get("offers",[]); var at: int = int(_data.get("chosen_offer",0))
+	if at < 0 or at >= offers.size(): return
+	var pick: Dictionary = offers[at]
+	var facts := kit.scroll(detail,5)
+	facts.add_child(kit.label(str(pick.name),23,INK,true))
+	facts.add_child(kit.label(str(pick.place),14,MUTED,true))
+	_stat_line(facts,"Cargo",str(pick.cargo))
+	_stat_line(facts,"From",str(pick.start.name))
+	var names: Array = []
+	for stop: Dictionary in pick.stops:
+		if stop.action == "reload" or (stop.action == "collect" and stop.s == pick.start.s and stop.road == pick.start.road): continue
+		names.append(Kit.t(str(stop.name)))
+	_stat_line(facts,"To","%s · %d" % [names[0],names.size()] if names.size() > 1 and names.count(names[0]) == names.size() else ", ".join(names))
+	if pick.has("back"): _stat_line(facts,"On the way back","%s · %d kg" % [Kit.t(str(pick.back.cargo)),int(pick.back.cargo_kg)])
+	_stat_line(facts,"Weight and distance","%d kg · %s" % [int(pick.cargo_kg),_km(float(pick.distance))])
+	_stat_line(facts,"Pay","%d coins" % int(pick.reward),AMBER)
+	if bool(pick.get("fast",false)): _stat_line(facts,"Time limit",_duration(float(pick.time_limit_s)),RED)
+	else: _stat_line(facts,"Takes about",Kit.t("%d min" % int(pick.minutes)))
+	if pick.has("climb_kmh"):
+		_stat_line(facts,"Uphill at least","%d km/h" % int(pick.climb_kmh),RED)
+		_stat_line(facts,"Stop downhill within","%.0f m" % ceilf(float(pick.stop_m)),RED)
+	_stat_line(facts,"Road level","●".repeat(int(pick.difficulty))+"○".repeat(maxi(0,3-int(pick.difficulty))),AMBER)
+	var ready: bool = int(pick.truck) >= 0
+	var truck_row := kit.box(detail,false,8)
+	var truck_text := kit.label("%s\n%s" % [Kit.t("Your truck"),Kit.t(_truck_name(int(pick.truck)))] if ready else "%s\n%s" % [Kit.t("You still need"),_missing_text(pick.missing)],15,INK if ready else RED,true)
+	kit.grow(truck_text)
+	truck_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	truck_row.add_child(truck_text)
+	truck_row.add_child(kit.button("Garage",func():
+		if not ready: _preview_index = int(pick.missing.get("truck",-1)) if int(pick.missing.get("truck",-1)) >= 0 else int(pick.missing.get("buy",0))
+		_go("garage"),not ready,Vector2(120,TOUCH)))
+	if not quick: _field(detail,"Difficulty",kit.stepper(DIFFICULTIES,int(_data.get("difficulty",1)),func(i: int): _send("difficulty",{"index":i}),90),84)
+	var start := kit.start_button("START",_send.bind("start_offer",{"index":at,"quick":quick}),90)
+	start.disabled = not ready
+	detail.add_child(start)
+	if ready: _primary = start
+
+## Quick play: short missions the game makes by itself, for a few coins at any time.
+func _quick_missions(body: BoxContainer) -> void:
+	var columns := kit.box(body,false,12)
+	kit.grow(columns,true,true)
+	var rows := kit.scroll(columns,8)
+	_offer_cards(rows,"Short missions",true)
+	rows.add_child(kit.label("New places and goods every time, like the missions you finished, only shorter.",15,MUTED,true))
+	var side := kit.panel(columns,PANEL,14)
+	side.custom_minimum_size.x = 372
+	_offer_detail(kit.box(side,true,5),true)
 
 func _contracts_page(body: BoxContainer) -> void:
 	var columns := kit.box(body,false,12)
@@ -486,29 +524,18 @@ func _contracts_page(body: BoxContainer) -> void:
 	_remember_scroll(rows)
 	var contracts := _contracts()
 	var truck := int(_data.get("selected_truck",0))
+	var on_offer: bool = int(_data.get("chosen_offer",-1)) >= 0 and not (_data.get("offers",[]) as Array).is_empty()
 	var chosen := clampi(int(_data.get("selected_contract",0)),0,maxi(0,contracts.size()-1))
+	_offer_cards(rows,"Pick one of three",false)
+	rows.add_child(kit.label("Main road jobs",17,AMBER))
 	for i: int in range(contracts.size()):
 		var job: Dictionary = contracts[i]
 		var fits := _capacity(truck) >= int(job.get("cargo_kg",0))
-		var card := kit.button("",_send.bind("select_contract",{"index":i}),false,Vector2(0,74))
-		card.set_meta("job",i)
-		if i == chosen: card.add_theme_stylebox_override("normal",kit.style(Color("#3a3a24"),AMBER,10,10,2))
-		rows.add_child(card)
-		var line := kit.box(card,false,8)
-		kit.place(line,0,0,1,1,14,8,-14,-8)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var info := kit.box(line,true,0)
-		info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		info.alignment = BoxContainer.ALIGNMENT_CENTER
-		kit.grow(info)
-		info.add_child(kit.label(str(job.get("name","Job")),17,INK))
-		info.add_child(kit.label("%s · %d kg" % [_km(float(job.get("distance",0.0))),int(job.get("cargo_kg",0))] if fits else "%s · %d kg · too heavy" % [_km(float(job.get("distance",0.0))),int(job.get("cargo_kg",0))],14,MUTED if fits else RED))
-		var pay := kit.label(str(int(job.get("reward",0))),20,AMBER)
-		pay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		line.add_child(pay)
+		_job_card(rows,str(job.get("name","Job")),("%s · %d kg" if fits else "%s · %d kg · too heavy") % [_km(float(job.get("distance",0.0))),int(job.get("cargo_kg",0))],int(job.get("reward",0)),fits,i == chosen and not on_offer,_send.bind("select_contract",{"index":i}),"job",i)
 	var side := kit.panel(columns,PANEL,14)
 	side.custom_minimum_size.x = 372
 	var detail := kit.box(side,true,5)
+	if on_offer: _offer_detail(detail,false); return
 	if contracts.is_empty(): return
 	var pick: Dictionary = contracts[chosen]
 	# The facts scroll when a language or text size needs more room, so START always stays on screen.
@@ -543,13 +570,12 @@ func _cargo_choices() -> Array[int]:
 func _quick_page(body: BoxContainer) -> void:
 	var regions: Array = _data.get("regions",[])
 	if _quick.is_empty():
-		_quick = {"start":0, "cargo_kg":0, "traffic":1, "weather":0, "time_of_day":0, "fuel":true, "damage":true}
+		_quick = {"start":0, "cargo_kg":0, "traffic":1, "weather":0, "time_of_day":0, "fuel":true, "damage":true, "cargo_type":Ledger.QUICK_LOADS[0]}
 	_quick["region"] = int(_data.get("region_id",0))
 	var trucks: Array[int] = []
 	for i: int in range(_catalog().size()):
 		if _owned(i): trucks.append(i)
 	if not trucks.has(int(_quick.get("truck",-1))): _quick["truck"] = int(_data.get("selected_truck",0))
-	body.add_child(kit.label("Drive anywhere. No pay, no career change.",15,MUTED,true))
 	var columns := kit.box(body,false,24)
 	kit.grow(columns,true,true)
 	var left := kit.box(columns,true,8)
@@ -588,6 +614,8 @@ func _quick_page(body: BoxContainer) -> void:
 		_quick["truck"] = trucks[i]
 		fill_cargo.call()))
 	_field(left,"Cargo",cargo_stepper)
+	left.add_child(kit.label("Drive anywhere. No pay, no career change.",15,MUTED,true))
+	_field(right,"Load",kit.stepper(Ledger.QUICK_LOADS,maxi(0,Ledger.QUICK_LOADS.find(_quick.get("cargo_type",""))),func(i: int): _quick["cargo_type"] = Ledger.QUICK_LOADS[i]))
 	_field(right,"Weather",kit.stepper(WEATHER,int(_quick.weather),func(i: int): _quick["weather"] = i))
 	_field(right,"Time",kit.stepper(["Daylight","Sunrise","Sunset","Night"],int(_quick.time_of_day),func(i: int): _quick["time_of_day"] = i))
 	_field(right,"Traffic",kit.stepper(["None","Light","Medium","Busy"],int(_quick.traffic),func(i: int): _quick["traffic"] = i))
@@ -613,15 +641,20 @@ func _map_page(body: BoxContainer) -> void:
 	var frame := kit.panel(row,PANEL,6)
 	kit.grow(frame,true,true)
 	var stack := kit.box(frame,true,4)
-	var map := RouteMap.new()
-	map.branches = _data.get("route_branches",[])
-	map.stops = _data.get("route_stops",[])
-	if _in_game(): map.truck_progress = _number("distance")/maxf(1.0,length)
-	map.set_points(_data.get("route_points",PackedVector2Array()))
+	var map := NetMap.new()
+	map.setup(int(_data.get("region_id",0)))
+	if _in_game():
+		map.truck = _data.get("truck_point",Vector2.INF)
+		map.way = _data.get("way_points",PackedVector2Array())
+		map.stops = _data.get("map_marks",[])
 	kit.grow(map,true,true)
 	map.custom_minimum_size = Vector2(300,240)
 	stack.add_child(map)
-	stack.add_child(kit.label("Green: your truck · Blue: bypass" if _in_game() else "Yellow: main road · Blue: bypass",14,MUTED))
+	var legend := HFlowContainer.new()
+	legend.add_theme_constant_override("h_separation",10)
+	stack.add_child(legend)
+	for item: Array in [["store","Shops and stores"],["farm","Farms and dairies"],["work","Works"],["fuel","Fuel"],["people","Houses"],["gate","Next region"]]:
+		legend.add_child(kit.label("● "+Kit.t(str(item[1])),12,NetMap.COLORS[item[0]]))
 	var side := kit.panel(row,PANEL,12)
 	side.custom_minimum_size.x = 350
 	var list := kit.box(side,true,8)
@@ -632,17 +665,15 @@ func _map_page(body: BoxContainer) -> void:
 	else:
 		var regions: Array = _data.get("regions",[])
 		list.add_child(kit.stepper(regions.map(func(r): return str(r.name)),int(_data.get("region_id",0)),func(i: int): _send("map_region",{"index":i}),150))
-		_stat_line(list,"Road length",_km(length))
+		_stat_line(list,"All roads",_km(_number("network_length",length)))
 	var stops := kit.scroll(list,6)
-	var number := 0
-	for stop: Dictionary in _data.get("route_stops",[]):
-		number += 1
+	# On a trip the list shows its stops; in the menu every road of the region.
+	for one: Dictionary in _data.get("trip_stops",[]) if _in_game() and not (_data.get("trip_stops",[]) as Array).is_empty() else _data.get("network_roads",[]):
 		var line := kit.box(stops,false,8)
-		var text := kit.label(str(stop.get("name","")),15,INK,true)
+		var text := kit.label(str(one.name),15,GREEN if bool(one.get("next",false)) else INK,true)
 		kit.grow(text)
-		line.add_child(kit.label("%d" % number,15,AMBER))
 		line.add_child(text)
-		line.add_child(kit.label(_km(float(stop.get("distance",0.0))),15,MUTED))
+		line.add_child(kit.label(str(one.get("note","")) if one.has("note") else _km(float(one.get("length",0.0))),15,MUTED))
 	if not _in_game():
 		var drive := kit.button("Drive here",_go.bind("quick_drive"),true)
 		list.add_child(drive)
@@ -655,6 +686,9 @@ func _show_garage(data: Dictionary) -> void:
 	var head := kit.box(_screen,true,0)
 	kit.place(head,0,0,1,0,16,12,-16,76)
 	_header(head,"Garage")
+	if bool(data.get("extra",false)):
+		var more := kit.button("Extra coins",_go.bind("extra_coins"),false,Vector2(150,TOUCH))
+		head.get_child(0).add_child(more); head.get_child(0).move_child(more,2)
 	var count := maxi(1,_catalog().size())
 	var selected := clampi(_preview_index if _preview_index >= 0 else int(data.get("selected_truck",0)),0,count-1)
 	var specs := _truck(selected)
@@ -664,7 +698,7 @@ func _show_garage(data: Dictionary) -> void:
 	var health := clampf(float(specs.get("condition",_at("truck_condition",selected,100.0))),0.0,100.0)
 
 	var bottom := kit.panel(_screen,Color("#1a2328f0"),12)
-	kit.place(bottom,0,1,1,1,16,-172,-386,-12)
+	kit.place(bottom,0,1,1,1,16,-172,-408,-12)
 	var stack := kit.box(bottom,true,8)
 	var picker := kit.box(stack,false,8)
 	var previous := kit.button("",_preview.bind(posmod(selected-1,count)),false,Vector2(TOUCH,TOUCH),"left")
@@ -696,19 +730,21 @@ func _show_garage(data: Dictionary) -> void:
 	actions.add_child(sell)
 
 	var side := kit.panel(_screen,Color("#1a2328f5"),12)
-	kit.place(side,1,0,1,1,-374,86,-16,-12)
+	kit.place(side,1,0,1,1,-396,86,-16,-12)
 	var work := kit.box(side,true,8)
 	var strip := kit.tabs(work,GARAGE_TABS,_garage_tab,func(id: String):
 		_garage_tab = id
 		_show_garage(_data))
 	for tab: Button in strip.get_children():
-		tab.custom_minimum_size = Vector2(0,TOUCH)
+		tab.custom_minimum_size = Vector2(66,TOUCH); tab.add_theme_font_size_override("font_size",kit.scaled(14))
 		kit.grow(tab)
 	if not owned: work.add_child(kit.label("Buy this truck to work on it.",15,AMBER,true))
 	var rows := kit.scroll(work,8)
 	match _garage_tab:
 		"repair": _repair_rows(rows,selected,specs,owned,health)
 		"paint": _paint_rows(rows,selected,specs,owned)
+		"extras": _extra_rows(rows,selected,specs,owned)
+		"body": _body_rows(rows,selected,specs,owned)
 		_: _upgrade_rows(rows,selected,specs,owned)
 	_remember_scroll(rows)
 
@@ -737,6 +773,13 @@ func _upgrade_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: 
 		line.add_child(upgrade)
 
 func _repair_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool, health: float) -> void:
+	var fuel := float(specs.get("fuel",100.0))
+	var tank := kit.box(rows,false,8)
+	var level := kit.label("%s\n%d%%" % [Kit.t("Fuel"),roundi(fuel)],15,INK if fuel > 30.0 else RED,true)
+	kit.grow(level); tank.add_child(level)
+	var fill := kit.button("Full" if fuel > 99.0 else "Fill · %d" % int(specs.get("fuel_price",0)),_send.bind("fill_tank",{"index":selected}),false,Vector2(138,TOUCH))
+	fill.disabled = not owned or fuel > 99.0 or _coins() <= 0
+	tank.add_child(fill)
 	var cost := int(specs.get("repair_price",0))
 	var all := kit.button("Everything is fine" if cost <= 0 else "Fix everything · %d" % cost,_send.bind("repair_truck",{"index":selected}),cost > 0)
 	all.disabled = not owned or cost <= 0 or cost > _coins()
@@ -805,6 +848,35 @@ func _paint_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bo
 		swatch.disabled = not owned
 		palette.add_child(swatch)
 
+## Horn, lights, stripe and something for the dashboard.
+func _extra_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool) -> void:
+	for part: String in Fleet.EXTRAS:
+		rows.add_child(kit.label(str(Fleet.EXTRAS[part].name),18,AMBER))
+		for one: Array in Fleet.EXTRAS[part].list:
+			var line := kit.box(rows,false,8)
+			var text := kit.label(str(one[1]),15,INK,true); kit.grow(text); line.add_child(text)
+			var on: bool = str(specs.get("extras",{}).get(part,"plain")) == str(one[0])
+			var have: bool = int(one[2]) == 0 or specs.get("extras_owned",[]).has(part+"/"+str(one[0]))
+			var press := kit.button("In use" if on else ("Use" if have else "%d coins" % int(one[2])),_send.bind("extra",{"index":selected,"part":part,"id":str(one[0])}),false,Vector2(138,TOUCH))
+			press.disabled = on or not owned or (not have and _coins() < int(one[2]))
+			line.add_child(press)
+
+## Other bodies for the open trucks: a tank or a box costs less than a whole new truck.
+func _body_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool) -> void:
+	if not bool(specs.get("can_change_body",false)):
+		rows.add_child(kit.label("This truck always keeps its body.",15,MUTED,true))
+		return
+	for one: Dictionary in specs.get("bodies",[]):
+		var line := kit.box(rows,false,8)
+		var text := kit.label("%s\n%s" % [Kit.t(str(one.name)),Kit.t("Carries %d kg" % int(one.kg))],15,INK,true)
+		kit.grow(text)
+		line.add_child(text)
+		var key: String = str(one.id)
+		var press := kit.button("In use" if one.on else ("Use" if one.owned else "%d coins" % int(one.price)),_send.bind("fit_body" if one.owned else "buy_body",{"index":selected,"body":key}),not one.on and not one.owned,Vector2(138,TOUCH))
+		press.set_meta("body",key)
+		press.disabled = bool(one.on) or not owned or (not one.owned and _coins() < int(one.price))
+		line.add_child(press)
+
 func _preview(index: int) -> void:
 	_preview_index = index
 	_send("preview_truck",{"index":index})
@@ -834,6 +906,33 @@ func _career(body: BoxContainer) -> void:
 		info.add_child(kit.label(str(_entry(item,["contract","contract_name","name","title"],"Delivery")),16,INK,true))
 		info.add_child(kit.label("%s · %d kg · %s" % [_km(float(_entry(item,["distance_m"],0.0))),int(_entry(item,["cargo_kg"],0)),_duration(float(_entry(item,["elapsed"],0.0)))],14,MUTED,true))
 		line.add_child(kit.label("+%d" % int(_entry(item,["reward","coins"],0)),18,AMBER))
+
+## The trucks the player owns and who drives them.
+func _company(body: BoxContainer) -> void:
+	var list: Array = _data.get("company",[])
+	var metrics := kit.box(body,false,10)
+	_metric(metrics,"Trucks",str(list.size()))
+	_metric(metrics,"Drivers",str(list.filter(func(r: Dictionary) -> bool: return r.has("driver")).size()))
+	_metric(metrics,"Earned by drivers",str(list.reduce(func(sum: int, r: Dictionary) -> int: return sum+int(r.get("earned",0)),0)),AMBER)
+	body.add_child(kit.label("Drivers work with your other trucks while you drive. You get a part of the pay." if bool(_data.get("company_open",false)) else "Drivers come from level 3, when you own two trucks.",15,MUTED,true))
+	var rows := kit.scroll(body,8)
+	_remember_scroll(rows)
+	for r: Dictionary in list:
+		var line := kit.box(kit.panel(rows,PANEL_ALT,10),false,10)
+		var info := kit.box(line,true,0); kit.grow(info)
+		info.add_child(kit.label(str(r.name),17,INK,true))
+		if r.has("driver"):
+			info.add_child(kit.label("%s · %s · %s" % [str(r.driver),Kit.t(str(r.skill)),Kit.t("Trips: %d" % int(r.trips))],14,MUTED,true))
+			info.add_child(kit.label("The truck waits for a repair." if bool(r.worn) else ("%s · %d%%" % [Kit.t(str(r.job)),roundi(float(r.share)*100.0)] if not str(r.job).is_empty() else "Ready for the next job."),14,RED if bool(r.worn) else GREEN,true))
+			line.add_child(kit.label("+%d" % int(r.earned),18,AMBER))
+			line.add_child(kit.button("Let go",func(): _confirm("Let this driver go?","The truck is yours again. The hiring money does not come back.",_send.bind("dismiss_driver",{"index":int(r.truck)}),"Let go"),false,Vector2(120,TOUCH)))
+			continue
+		info.add_child(kit.label("You drive this truck yourself." if bool(r.yours) else "No driver yet.",14,MUTED,true))
+		if bool(r.yours) or not bool(_data.get("company_open",false)): continue
+		for i in Company.SKILLS.size():
+			var s: Dictionary = Company.SKILLS[i]
+			var press := kit.button("%s\n%d" % [Kit.t(str(s.name)),int(s.price)],_send.bind("hire_driver",{"index":int(r.truck),"skill":i}),false,Vector2(140,TOUCH))
+			press.disabled = _coins() < int(s.price); line.add_child(press)
 
 func _achievements(body: BoxContainer) -> void:
 	body.add_child(kit.label("%d of %d awards won" % [int(_data.get("achievements_unlocked",0)),int(_data.get("achievement_total",0))],16,MUTED))
@@ -885,6 +984,7 @@ func _help(body: BoxContainer) -> void:
 		["2. Drive","Right pedal: go. Left pedal: brake. Turn with the wheel, the arrows or by tilting the phone.","Drag an empty part of the screen to look around."],
 		["3. Reverse","Stop first. Press R, then the right pedal to go back. Press D to go forward again.","You can change this to one pedal in Settings, Controls."],
 		["4. Deliver","Stop inside the yellow zone and press DELIVER CARGO. Smooth driving keeps the cargo safe and pays more."],
+		["Loose or wet load?","Rough roads loosen the straps. Stop and press TIGHTEN LOAD.","In rain, stop and press COVER LOAD. You can also do both from Pause, Trip."],
 		["Stuck or rolled over?","Press Recover. It puts the truck back on the road and costs a little cargo condition."],
 		["Bridges","Each bridge has a weight limit. If your truck is too heavy, slow down and press TAKE BYPASS."],
 		["Keyboard","W / S or arrows: go and brake. A / D: turn. X: drive or reverse. Space: handbrake.","C: camera. L: lights. H: horn. R: recover. E: action. Escape: pause."],
@@ -910,6 +1010,8 @@ func _delivery_details(body: BoxContainer) -> void:
 	var trip := kit.box(_grown_panel(columns),true,10)
 	_stat_line(trip,"Cargo",str(_data.get("cargo","")))
 	_stat_line(trip,"Driven","%s / %s" % [_km(_number("distance")),_km(_number("destination",10000.0))],AMBER)
+	if trip_gifts > 0: _stat_line(trip,"Help and detours","+%d" % trip_gifts,GREEN)
+	if trip_fines > 0: _stat_line(trip,"Traffic fines","−%d" % trip_fines,RED)
 	_stat_line(trip,"Time",_duration(_number("elapsed")))
 	_stat_line(trip,"Cargo condition","%.0f%%" % _number("cargo_condition",100.0),GREEN)
 	var manifest: Dictionary = _data.get("cargo_manifest",{})
@@ -923,9 +1025,27 @@ func _delivery_details(body: BoxContainer) -> void:
 	var held := str(manifest.get("securement","straps"))
 	if bool(_data.get("can_secure",false)):
 		_field(rows,"Cargo held with",kit.stepper(RESTRAINTS.map(func(m: String): return m.capitalize()),maxi(0,RESTRAINTS.find(held)),func(i: int): _send("secure_cargo",{"method":RESTRAINTS[i]})),150)
+		if bool(manifest.get("hired_container",false)): rows.add_child(kit.label("Hiring a container takes 8% of the job pay.",14,AMBER,true))
 	else:
 		_stat_line(load_list,"Cargo held with",held.capitalize())
-		rows.add_child(kit.label("You can change how the cargo is held only while stopped at the pickup.",14,MUTED,true))
+	if bool(manifest.get("tank",false)): _stat_line(load_list,"Tank filled","%.0f%%" % (100.0*float(manifest.delivered_kg)/maxf(1.0,float(_capacity(int(_data.get("selected_truck",0)))))))
+	elif Ledger.STRETCH.has(held):
+		var tension := float(manifest.get("tension",1.0))
+		_stat_line(load_list,"Tightness","%.0f%%" % (tension*100.0),GREEN if tension >= Ledger.LOOSE else RED)
+	var moved := roundi(absf(float(manifest.get("shift",0.0)))*100.0)
+	if moved >= 5: _stat_line(load_list,"Load moved","%d cm" % moved,AMBER if moved < 36 else RED)
+	if int(manifest.get("rain_damaged",0)) > 0: _stat_line(load_list,"Damaged by rain",str(manifest.rain_damaged),RED)
+	if not bool(_data.get("can_work",false)):
+		rows.add_child(kit.label("Stop the truck to work on the load.",14,MUTED,true))
+		return
+	var work := kit.box(rows,false,10)
+	var jobs: Array = []
+	if bool(manifest.get("can_tighten",false)): jobs.append(["Tighten load","tighten"])
+	if bool(manifest.get("can_cover",false)): jobs.append(["Take cover off","uncover"] if bool(manifest.get("covered",false)) else ["Cover load","cover"])
+	for item: Array in jobs:
+		var node := kit.button(str(item[0]),_send.bind("cargo_work",{"kind":item[1]}),false,Vector2(0,TOUCH))
+		kit.grow(node)
+		work.add_child(node)
 
 func _grown_panel(parent: Node) -> PanelContainer:
 	var node := kit.panel(parent,PANEL,14)
@@ -940,6 +1060,10 @@ func _truck_status(body: BoxContainer) -> void:
 	body.add_child(kit.label(_truck_name(int(_data.get("selected_truck",0))),20,INK))
 	var rows := kit.scroll(body,8)
 	_main_scroll = rows.get_parent()
+	var heat: Dictionary = _data.get("heat",{})
+	if not heat.is_empty():
+		_stat_line(rows,"Brakes now","%d °C" % roundi(float(heat.brakes)),RED if float(heat.brakes) >= Heat.BRAKE_HOT else INK)
+		_stat_line(rows,"Engine now","%d °C" % roundi(float(heat.engine)),RED if float(heat.engine) >= Heat.ENGINE_HOT else INK)
 	var wear: Dictionary = _data.get("component_wear",{})
 	for component: Variant in wear:
 		var health := 100.0-clampf(float(wear[component]),0.0,100.0)
@@ -989,12 +1113,44 @@ func show_pause(data: Dictionary) -> void:
 		item[0].add_child(node)
 	_feedback_bar(stack)
 
+## Before loading: what goes on the truck and what it means for the road ahead.
+func _show_load_plan(data: Dictionary) -> void:
+	_clear(data,"load_plan",true)
+	var plan: Dictionary = data.get("load_plan",{})
+	var stack := _overlay_card(760,452)
+	var head := kit.box(stack,false,10)
+	var title := kit.label(str(plan.get("name","")),24,INK)
+	kit.grow(title)
+	head.add_child(title)
+	head.add_child(kit.label(_km(float(plan.get("distance",0.0))),16,MUTED))
+	head.add_child(kit.label("%d coins" % int(plan.get("pay",0)),18,AMBER))
+	# The facts scroll in large text, so both buttons always stay on screen.
+	var facts := kit.scroll(stack,6)
+	_stat_line(facts,"Cargo",str(plan.get("cargo","")))
+	_stat_line(facts,"Items and weight","%d · %d kg" % [int(plan.get("items",0)),int(plan.get("kg",0))])
+	var full: bool = int(plan.get("kg",0)) > int(plan.get("capacity",0))*9/10
+	_stat_line(facts,"Your truck carries","%d kg" % int(plan.get("capacity",0)),AMBER if full else INK)
+	_stat_line(facts,"Truck and load together","%.1f t" % (float(plan.get("gross",0))/1000.0))
+	_stat_line(facts,"Held by",str(plan.get("held","")).capitalize())
+	if int(plan.get("stops",1)) > 1: _stat_line(facts,"Stops on the way",str(int(plan.stops)))
+	if int(plan.get("weak_bridges",0)) > 0: _stat_line(facts,"Bridges too weak, take the bypass",str(int(plan.weak_bridges)),RED)
+	if bool(plan.get("fragile",false)): _stat_line(facts,"Handle with care","Fragile",AMBER)
+	if bool(plan.get("keep_dry",false)): _stat_line(facts,"In rain","Cover the load",AMBER)
+	var buttons := kit.box(stack,false,10)
+	buttons.add_child(kit.button("Not now",_send.bind("back",{}),false,Vector2(170,84)))
+	var go := kit.start_button("START LOADING",_send.bind("start_loading",{}),20)
+	go.custom_minimum_size.y = 84
+	kit.grow(go)
+	buttons.add_child(go)
+	_primary = go
+	_feedback_bar(stack)
+
 ## Graphics during a trip: a low bar, so the road above shows every change at once.
 func _quick_graphics(data: Dictionary) -> void:
 	_clear(data,"graphics",true)
 	var now: Dictionary = data.get("graphics",{})
 	var card := kit.panel(_screen,Color("#1a2328f2"),12)
-	kit.place(card,0,1,1,1,16,-190,-16,-12)
+	kit.place(card,0,1,1,1,16,-216,-16,-12)
 	var stack := kit.box(card,true,8)
 	var levels := kit.box(stack,false,8)
 	for i: int in QUALITY_NAMES.size():
@@ -1003,10 +1159,10 @@ func _quick_graphics(data: Dictionary) -> void:
 		kit.grow(node)
 		levels.add_child(node)
 	var extras := kit.box(stack,false,8)
-	for item: Array in [["Shadows","shadows"],["Battery saver","battery_saver"]]:
+	for item: Array in [["Automatic","automatic"],["Shadows","shadows"],["Battery saver","battery_saver"]]:
 		var key: String = item[1]
 		var on: bool = bool(now.get(key,false))
-		var node := kit.button(Kit.t(str(item[0]))+" · "+Kit.t("ON" if on else "OFF"),_send.bind("set_graphics",{"key":key,"value":not on}),false,Vector2(0,72))
+		var node := kit.button(Kit.t(str(item[0]))+" · "+Kit.t("ON" if on else "OFF"),_send.bind("set_graphics",{"key":"auto_optimize" if key == "automatic" else key,"value":not on}),false,Vector2(0,72))
 		node.set_meta("graphics",key)
 		kit.grow(node)
 		extras.add_child(node)
@@ -1016,7 +1172,73 @@ func _quick_graphics(data: Dictionary) -> void:
 	extras.add_child(resume)
 	_primary = resume
 	_feedback_bar(stack)
-	if bool(now.get("lowered",false)): show_feedback("The game lowered this to stay smooth. Your choice here wins.")
+	if bool(now.get("lowered",false)): show_feedback("Automatic draws less right now to stay smooth.")
+
+## Out of fuel or broken down. Two answers only, so nothing can be missed.
+func show_help_call(data: Dictionary) -> void:
+	_clear(_data,"help_call",true)
+	var stack := _overlay_card(620,290 if int(data.price) > int(data.coins) else 262)
+	var fuel: bool = str(data.kind) == "fuel"
+	stack.add_child(kit.label("Out of fuel" if fuel else "The truck broke down",28,AMBER))
+	var text: String = "A helper brings enough fuel to go on." if fuel else "A helper patches the truck so it can go on. Repair it fully in the garage."
+	stack.add_child(kit.label(text,17,INK,true))
+	var price := int(data.price)
+	if price > 0:
+		var chips := kit.box(stack,false,10)
+		_metric(chips,"Price",str(price),AMBER)
+		_metric(chips,"Your coins",str(int(data.coins)))
+		if price > int(data.coins): stack.add_child(kit.label("The rest comes off your next pay.",15,MUTED,true))
+	var buttons := kit.box(stack,false,10)
+	var leave := kit.button("Give up trip",_send.bind("abandon",{}),false,Vector2(0,72))
+	kit.grow(leave); buttons.add_child(leave)
+	if bool(data.get("extra",false)) and price > 0:
+		var ad := kit.button("Watch an ad, free help",_watch.bind("fuel"),false,Vector2(0,72))
+		kit.grow(ad); buttons.add_child(ad)
+	var call := kit.button("Call help",_send.bind("call_help",{}),true,Vector2(0,72))
+	kit.grow(call); buttons.add_child(call); _primary = call
+	_feedback_bar(stack)
+
+var _extra_button: Button
+
+## Shows the pretend advert of the tester's build, then says that it was watched to the end.
+func _watch(place: String) -> void:
+	if ExtraCoins.provider != null: ExtraCoins.provider.call("show",place,_send.bind("extra_done",{"place":place})); return
+	var cover := ColorRect.new()
+	cover.color = Color("#0b1114f2")
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.name = "PretendAd"
+	_screen.add_child(cover)
+	var text := kit.label("Test ad. Nothing is shown or sent.",22,INK,true)
+	text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cover.add_child(text)
+	await get_tree().create_timer(ExtraCoins.PRETEND_SECONDS).timeout
+	if not is_instance_valid(cover): return
+	cover.queue_free()
+	_send("extra_done",{"place":place})
+
+## Only where a provider exists: players see neither this page nor a way to it.
+func _extra_coins(body: BoxContainer) -> void:
+	if not bool(_data.get("extra",false)): return
+	body.add_child(kit.label("Every truck can be earned by driving. This is only a shortcut.",16,MUTED,true))
+	var rows := kit.scroll(body,10)
+	var gift := int(_data.get("garage_gift",0))
+	var line := kit.box(rows,false,10)
+	var text := kit.label("Watch an ad",19,INK,true)
+	kit.grow(text); line.add_child(text)
+	var watch := kit.button("+%d" % ExtraCoins.worth("garage") if gift > 0 else "After the next delivery",_watch.bind("garage"),true,Vector2(230,TOUCH))
+	watch.disabled = gift <= 0
+	line.add_child(watch)
+	for pack: Dictionary in _data.get("packs",[]):
+		var row := kit.box(rows,false,10)
+		var name_of := kit.label("%s\n%s" % [Kit.t(str(pack.name)),Kit.t("%d coins" % int(pack.coins))],19,INK,true)
+		kit.grow(name_of); row.add_child(name_of)
+		row.add_child(kit.button("Test purchase",_watch.bind(str(pack.id)),false,Vector2(230,TOUCH)))
+
+func extra_paid(amount: int, _coins_now: int) -> void:
+	if is_instance_valid(_extra_button): _extra_button.disabled = true
+	show_feedback("%s +%d" % [Kit.t("Extra coins"),amount])
 
 func show_completion(data: Dictionary) -> void:
 	_clear(data,"completion",true)
@@ -1033,6 +1255,9 @@ func show_completion(data: Dictionary) -> void:
 	_metric(metrics,"Coins","+%d" % int(data.get("reward",data.get("last_reward",0))),AMBER if good else MUTED)
 	_metric(metrics,"Experience","+%d XP" % int(data.get("xp_earned",0)),GREEN if good else MUTED)
 	_metric(metrics,"Distance",_km(float(data.get("distance",data.get("distance_m",0.0)))))
+	if int(data.get("extra",0)) > 0:
+		_extra_button = kit.button("%s\n+%d" % [Kit.t("Watch an ad"),int(data.extra)],_watch.bind("delivery"),false,Vector2(170,TOUCH))
+		metrics.add_child(_extra_button)
 	var rows := kit.scroll(stack,6)
 	_main_scroll = rows.get_parent()
 	var columns := kit.box(rows,false,10)
@@ -1040,17 +1265,28 @@ func show_completion(data: Dictionary) -> void:
 	var trip := kit.box(_grown_panel(columns),true,4)
 	var sums: Variant = data.get("breakdown",{})
 	pay.add_child(kit.label("Pay",17,INK))
-	_stat_line(pay,"Job pay",str(int(data.get("base_reward",_entry(sums,["base_reward"],0)))))
-	_stat_line(pay,"Bonus","+%d" % int(data.get("bonus",_entry(sums,["bonus"],0))),GREEN)
-	_stat_line(pay,"Penalty","−%d" % int(data.get("penalties",_entry(sums,["penalties"],0))),RED)
 	var manifest: Variant = _entry(sums,["manifest"],{})
 	var has_items: bool = manifest is Dictionary and int(manifest.get("original",0)) > 0
 	if has_items:
+		# A bill the player can add up: every line below sums to the coins above.
 		_stat_line(pay,"Transport fee",str(int(_entry(sums,["transport_fee"],0))))
-		_stat_line(pay,"Cargo payment",str(int(_entry(sums,["cargo_paid"],0))),GREEN)
-		_stat_line(pay,"Cargo deduction","−%d" % int(_entry(sums,["cargo_deduction"],0)),RED)
+		_stat_line(pay,"Good items · %d" % int(manifest.good),"+%d" % int(_entry(sums,["good_paid"],0)),GREEN)
+		if int(manifest.partial) > 0: _stat_line(pay,"Damaged items, part pay · %d" % int(manifest.partial),"+%d" % int(_entry(sums,["partial_paid"],0)),AMBER)
+		if int(manifest.ruined)+int(manifest.lost) > 0: _stat_line(pay,"Ruined or lost, no pay · %d" % (int(manifest.ruined)+int(manifest.lost)),"0",RED)
+		var truck_cut := int(_entry(sums,["vehicle_deduction"],0))
+		if truck_cut > 0: _stat_line(pay,"Truck damage","−%d" % truck_cut,RED)
+	else:
+		_stat_line(pay,"Job pay",str(int(data.get("base_reward",_entry(sums,["base_reward"],0)))))
+		_stat_line(pay,"Penalty","−%d" % int(data.get("penalties",_entry(sums,["penalties"],0))),RED)
+	_stat_line(pay,"Bonus","+%d" % int(data.get("bonus",_entry(sums,["bonus"],0))),GREEN)
+	var hire := int(_entry(sums,["container_fee"],0))
+	if hire > 0: _stat_line(pay,"Container hire","−%d" % hire,RED)
+	var late := int(_entry(sums,["late_deduction"],0))
+	if late > 0: _stat_line(pay,"Late","−%d" % late,RED)
 	var extra := int(_entry(sums,["multiplier_adjustment"],0))
 	if extra != 0: _stat_line(pay,"Difficulty","%+d" % extra,AMBER)
+	if has_items: _stat_line(pay,"Total","%d" % int(_entry(sums,["total"],0)),AMBER)
+	if int(data.get("help_paid",0)) > 0: _stat_line(pay,"Roadside help, rest","−%d" % int(data.help_paid),RED)
 	trip.add_child(kit.label("Trip",17,INK))
 	_stat_line(trip,"Time",_duration(float(data.get("elapsed",data.get("time",0.0)))))
 	_stat_line(trip,"Fuel used","%.1f%%" % float(data.get("fuel_used",data.get("fuel_consumed",100.0-float(data.get("fuel",100.0))))))
@@ -1062,6 +1298,7 @@ func show_completion(data: Dictionary) -> void:
 		_stat_line(trip,"Good / damaged","%d / %d" % [manifest.good,manifest.partial],GREEN)
 		_stat_line(trip,"Ruined / lost","%d / %d" % [manifest.ruined,manifest.lost],RED if int(manifest.ruined)+int(manifest.lost) > 0 else INK)
 		_stat_line(trip,"Picked up again",str(manifest.recovered))
+		if int(manifest.get("rain_damaged",0)) > 0: _stat_line(trip,"Damaged by rain",str(manifest.rain_damaged),RED)
 	var worn: Array[String] = Parts.due(data.get("component_wear",{}))
 	if not worn.is_empty():
 		_stat_line(trip,"Service due"," · ".join(worn.slice(0,3).map(func(key: String) -> String: return Parts.part_name(key))),AMBER)

@@ -1,3 +1,5 @@
+> **Older page (v0.3 to v0.6), kept for its details.** The present state is in [PROJECT_STATUS.md](PROJECT_STATUS.md), the starting point is [HANDOFF.md](HANDOFF.md).
+
 # Truck Delivery Simulator – Beyond Roads
 ## Current developer handoff: v0.6 A01–A07 physics source checkpoint
 

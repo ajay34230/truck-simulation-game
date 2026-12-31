@@ -44,11 +44,11 @@ func pad_action_for(code: int, current: Dictionary) -> String:
 
 ## Shown first on each settings page. The rest waits under "Advanced".
 const COMMON := [
-	"steering_mode","reverse_mode","steering_sensitivity","left_handed","steering_assist",
-	"preset","battery_saver","brightness","fps_limit",
-	"master_volume","music_volume","mute",
-	"difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
-	"language","text_size","default_camera","minimap_visible","hud_hide"
+	"steering_mode","tilt_pedals","tilt_sensitivity","tilt_pedal_sensitivity","tilt_smooth","tilt_still","reverse_mode","steering_sensitivity","left_handed","steering_assist",
+	"preset","auto_optimize","battery_saver","brightness","fps_limit",
+	"master_volume","music_source","music_volume","mute",
+	"driving_style","difficulty","traffic_density","speed_units","distance_units","autosave","tutorial_hints",
+	"language","text_size","default_camera","minimap_visible","outside_mirrors","hud_hide"
 ]
 
 func is_common(key: String) -> bool:
@@ -61,7 +61,7 @@ func _build_schema() -> void:
 			_bool("battery_saver","Battery saver","Less drawing work, longer play time.",false,true),
 			_slider("brightness","Brightness","How bright the world looks.",1.0,0.65,1.45,0.05,"percent",true),
 			_choice("fps_limit","Frame rate limit","Higher is smoother and uses more battery.",30,[{"value":20,"label":"20 FPS"},{"value":30,"label":"30 FPS"},{"value":45,"label":"45 FPS"},{"value":60,"label":"60 FPS"}],true),
-			_bool("auto_optimize","Lower quality when slow","Drops one quality step if the game slows down.",true),
+			_bool("auto_optimize","Automatic","Draws less when the game slows down: shadows and plants, far view, then traffic. It comes back by itself, and the pay stays the same.",true),
 			_slider("render_scale","3D resolution","Lower is faster and less sharp.",0.85,0.5,1.0,0.05,"percent",true),
 			_slider("view_distance","View distance","How far you can see.",800,300,1500,100,"m",true),
 			_choice("vegetation_density","Trees and rocks","How many stand beside the road.",1,_choices(["Off","Sparse","Full"]),true),
@@ -72,13 +72,17 @@ func _build_schema() -> void:
 		]},
 		{"id":"controls","title":"Controls","description":"Steering, pedals and buttons.","note":"","options":[
 			_choice("steering_mode","Steering","How you turn the truck.",1,_choices(["Buttons","Steering wheel","Tilt phone"])),
+			_bool("tilt_pedals","Gas and brake by tilting","Lean the phone forward to go, towards you to brake. The pedals work too.",true),
+			_slider("tilt_sensitivity","Tilt strength: steering","Higher needs less tilting.",1.0,0.5,2.0,0.05,"percent"),
+			_slider("tilt_pedal_sensitivity","Tilt strength: gas and brake","Higher needs less leaning.",1.0,0.5,2.0,0.05,"percent"),
+			_slider("tilt_smooth","Tilt smoothness","Higher is calmer, lower is quicker.",0.4,0.0,1.0,0.05,"percent"),
+			_slider("tilt_still","Still zone","How far the phone can move before anything happens.",2.5,1.0,8.0,0.5,"°"),
 			_choice("reverse_mode","Going back","D / N / R buttons, or hold the brake pedal.",0,_choices(["D / N / R","Hold brake"])),
 			_slider("steering_sensitivity","Steering strength","Higher turns faster.",1.0,0.5,1.5,0.05,"percent"),
 			_bool("left_handed","Left-handed layout","Pedals on the left, steering on the right.",false),
 			_bool("steering_assist","Auto-steer","The truck follows the road by itself. Hard jobs pay less with it.",false),
 			_slider("brake_sensitivity","Brake strength","How hard the brake pedal works.",1.0,0.5,1.5,0.05,"percent"),
 			_slider("accelerator_sensitivity","Gas strength","How hard the gas pedal works.",1.0,0.5,1.5,0.05,"percent"),
-			_slider("tilt_sensitivity","Tilt strength","Higher needs less tilting.",1.0,0.5,2.0,0.05,"percent"),
 			_bool("invert_steering","Reverse left and right","Swaps the steering direction.",false),
 			_choice("button_size","Button size","Size of the driving controls.",1,_choices(["Small","Normal","Large"])),
 			_choice("button_opacity","Button visibility","How solid the driving controls look.",1,_choices(["45%","70%","100%"])),
@@ -92,13 +96,15 @@ func _build_schema() -> void:
 		]},
 		{"id":"audio","title":"Sound","description":"Volume of the game.","note":"","options":[
 			_slider("master_volume","Main volume","All game sound.",1.0,0.0,1.0,0.05,"percent"),
-			_slider("music_volume","Music","Calm road music, made for this game.",0.5,0.0,1.0,0.05,"percent"),
+			_choice("music_source","Music from","The game, your own songs, or your phone's music app playing by itself.",0,_choices(["Game","My songs","Music app"])),
+			_slider("music_volume","Music","How loud the music is.",0.5,0.0,1.0,0.05,"percent"),
 			_bool("mute","Mute","Turns all sound off.",false),
 			_slider("engine_volume","Engine","Truck motor sound.",0.8,0.0,1.0,0.05,"percent"),
 			_slider("horn_volume","Horn","Truck horn sound.",0.8,0.0,1.0,0.05,"percent"),
 			_slider("ambience_volume","Wind and rain","Sound of the weather and the road wind.",0.6,0.0,1.0,0.05,"percent")
 		]},
 		{"id":"gameplay","title":"Game","description":"Difficulty, units and saving.","note":"Difficulty and simulation rules start with your next trip. Turning a rule off lowers the pay. Simulation difficulty keeps every rule on.","options":[
+			_choice("driving_style","Driving","Easy: more grip and stronger brakes, the truck won't tip over, 10% less pay. Real: every rule of the road.",1,_choices(["Easy","Real"])),
 			_choice("difficulty","Difficulty","Harder jobs pay more.",1,_choices(["Easy","Normal","Hard","Simulation"])),
 			_choice("traffic_density","Traffic","How many other vehicles you meet.",1,_choices(["None","Low","Medium","High"])),
 			_choice("speed_units","Speed","Unit on the speed gauge.",0,_choices(["km/h","mph"])),
@@ -109,8 +115,9 @@ func _build_schema() -> void:
 			_bool("vehicle_damage","Truck damage","Crashes hurt the truck.",true),
 			_bool("cargo_damage","Cargo damage","Rough driving hurts the cargo.",true),
 			_bool("road_condition_sim","Rough roads","Potholes, bumps and soft ground matter.",true),
-			_bool("vehicle_wear","Part wear","Parts wear down and need repair.",true),
+			_bool("vehicle_wear","Part wear","Parts wear down, get hot and need repair.",true),
 			_bool("cargo_movement","Moving cargo","Cargo can slide and fall off.",true),
+			_bool("auto_tie","Tie down by itself","The depot ties your load after loading.",false),
 			_bool("weather_traction","Slippery weather","Rain and snow reduce grip.",true),
 			_bool("wind_sim","Side wind","Strong wind pushes the truck.",true),
 			_bool("driving_warnings","Driving warnings","Tells you about grip, cargo and road dangers.",true),
@@ -121,6 +128,7 @@ func _build_schema() -> void:
 		]},
 		{"id":"hud","title":"Driving screen","description":"What you see while driving.","note":"","options":[
 			_bool("minimap_visible","Small map","Shows the road and your truck.",true),
+			_bool("outside_mirrors","Side mirrors","Two small mirrors in the outside view.",true),
 			_bool("hud_hide","Hide the gauges","Clean view. Buttons and pause stay.",false),
 			_slider("hud_opacity","Gauge visibility","How solid the gauges look.",1.0,0.35,1.0,0.05,"percent"),
 			_bool("fuel_visible","Fuel","Shows the fuel bar.",true),
@@ -139,7 +147,8 @@ func _build_schema() -> void:
 		{"id":"accessibility","title":"Easier to see","description":"Text and motion.","note":"","options":[
 			_choice("text_size","Text size","Size of the words in the game.",1,_choices(["Small","Normal","Large"])),
 			_bool("high_contrast","Strong contrast","Black panels with white edges and brighter text.",false),
-			_bool("reduced_motion","Less motion","Stops camera drift and moving effects.",false)
+			_bool("reduced_motion","Less motion","Stops camera drift, moving effects and flashes.",false),
+			_bool("lightning_flash","Lightning flashes","The sky lights up in a storm. Thunder stays.",true)
 		]},
 		{"id":"info","title":"Help and about","description":"","note":"","options":[]},
 		{"id":"storage","title":"Saved trips","description":"Three slots on this phone.","note":"","options":[]}

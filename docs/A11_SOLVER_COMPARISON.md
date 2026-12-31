@@ -39,4 +39,5 @@ dampers, brake force and 175 kW of drive power.
 ## Limits
 - No phone was measured. Desktop times do not predict phone times.
 - Jolt, trailers, collisions, tyre slip and real rollover dynamics were not compared.
+- 2026-12-31: asked again for small strips beside the road; the solver was widened instead. Reasons: docs/OFF_ROAD.md.
 - Look again at a rigid body only for free off-road driving or a physical rollover after the truck has already tipped.

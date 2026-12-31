@@ -4,9 +4,12 @@ class_name JourneyStore
 ## The exported JSON envelope is portable between local installs. The checksum
 ## detects corruption; it is not authentication or protection from save editing.
 
+const PartTemperature = preload("res://scripts/part_heat.gd")
 const CargoLedger=preload("res://scripts/cargo_manifest.gd")
 const Economy = preload("res://scripts/economy.gd")
 const Regions = preload("res://scripts/region_catalog.gd")
+const Missions = preload("res://scripts/missions.gd")
+const Map = preload("res://scripts/road_map.gd")
 const SLOT_COUNT: int = 3
 const VERSION: int = 1
 const FORMAT: String = "beyond-roads-mountain-journey"
@@ -16,11 +19,13 @@ const CODE_PREFIX: String = "BR1-"
 const EXCHANGE_PREFIX: String = "user://mountain_journey_exchange_"
 const VALID_PHASES: Array[String] = ["pickup","drive","quick","quick_drive"]
 
+var prefix: String = PREFIX # test money keeps its trips in files of its own
+
 func _valid_slot(slot: int) -> bool:
 	return slot >= 0 and slot < SLOT_COUNT
 
 func slot_path(slot: int = 0) -> String:
-	return PREFIX+str(slot+1)+".json" if _valid_slot(slot) else ""
+	return prefix+str(slot+1)+".json" if _valid_slot(slot) else ""
 
 func export_path(slot: int = 0) -> String:
 	return EXCHANGE_PREFIX+str(slot+1)+".json" if _valid_slot(slot) else ""
@@ -67,7 +72,7 @@ func slot_info() -> Array:
 		if valid:
 			for key in ["phase","truck_id","contract_idx","distance_m","elapsed","saved_at","journey_id","destination"]:
 				item[key] = data[key]
-			item["name"] = "Quick Drive" if str(data.phase) in ["quick","quick_drive"] else str(Economy.CONTRACTS[int(data.contract_idx)].name)
+			item["name"] = "Quick Drive" if str(data.phase) in ["quick","quick_drive"] else (str(data.job.name) if data.has("job") else str(Economy.CONTRACTS[int(data.contract_idx)].name))
 			item["truck_name"] = str(Economy.TRUCKS[int(data.truck_id)].name)
 		elif exists:
 			item["name"] = "Invalid snapshot"
@@ -198,7 +203,13 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	var contract: Variant = _read_field(data,"contract_idx",["contract_id","selected_contract","contract"],-1 if quick else null)
 	var id: Variant = _read_field(data,"journey_id",["id"],null)
 	if not _is_integer(truck,0,Economy.TRUCKS.size()-1): return {}
-	if not _is_integer(contract,-1 if quick else 0,Economy.CONTRACTS.size()-1): return {}
+	# A made mission is stored whole and checked again; a fixed job is only its place in the list.
+	var job: Dictionary = {}
+	if data.has("job") and not quick:
+		job = Missions.validate(data.job)
+		if job.is_empty(): return {}
+		contract = -1
+	if not _is_integer(contract,-1 if quick or not job.is_empty() else 0,Economy.CONTRACTS.size()-1): return {}
 	if not id is String or not Economy.valid_journey_id(id): return {}
 	var rules: Variant = data.get("run_rules",null)
 	if not rules is Dictionary or not _safe_primitive(rules): return {}
@@ -208,7 +219,7 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	if not _is_integer(difficulty_value,0,4) and not (difficulty_value is String and not difficulty_value.is_empty() and difficulty_value.length() <= 35): return {}
 	for key in ["fuel_sim","vehicle_damage","cargo_damage"]:
 		if not rules[key] is bool: return {}
-	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim","assist_penalty_applied"]:
+	for key in ["road_condition_sim","vehicle_wear","cargo_movement","weather_traction","wind_sim","assist_penalty_applied","easy_driving"]:
 		if rules.has(key) and not rules[key] is bool:return {}
 	if not _is_integer(rules.traffic_density,0,4): return {}
 	if not rules.steering_assist is bool and not _is_number(rules.steering_assist,0,2): return {}
@@ -216,20 +227,26 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	var quick_config: Variant = data.get("quick_config",{})
 	if not quick_config is Dictionary or not _safe_primitive(quick_config): return {}
 	if quick and not _is_integer(quick_config.get("region",0),0,9): return {}
-	var expected_region: int = int(quick_config.get("region",0)) if quick else int(Economy.CONTRACTS[int(contract)].get("region",0))
+	var plan: Dictionary = job if not job.is_empty() or quick else Economy.CONTRACTS[int(contract)]
+	var expected_region: int = int(quick_config.get("region",0)) if quick else int(plan.get("region",0))
 	var region: Variant = data.get("region_id",expected_region)
-	if not _is_integer(region,0,9) or int(region) != expected_region: return {}
+	if not _is_integer(region,0,9): return {}
+	# Only a trip that knows its road can have driven into another region.
+	var road: Variant = data.get("road_id",0)
+	if not _is_integer(road,0,40) or not Map.of(int(region)).has_road(int(road)): return {}
+	if int(region) != expected_region and not data.has("road_id"): return {}
 	var region_length: float = float(Regions.REGIONS[int(region)].length)
+	var road_length: float = Map.of(int(region)).length(int(road))
 	var branch: Variant = data.get("branch_id",0)
 	if not _is_integer(branch,0,32): return {}
 	var distance: Variant = _read_field(data,"distance_m",["distance","route_distance"],null)
-	if not _is_number(distance,0,region_length): return {}
-	var destination_default: float = region_length if quick else float(Economy.CONTRACTS[int(contract)].distance)
+	if not _is_number(distance,0,road_length): return {}
+	var destination_default: float = float(Regions.REGIONS[expected_region].length) if quick or not job.is_empty() else float(plan.distance)
 	var destination: Variant = data.get("destination",destination_default)
-	if not _is_number(destination,0,region_length): return {}
-	if absf(float(destination)-destination_default)>0.01: return {}
+	if not _is_number(destination,0,40000.0): return {}
+	if job.is_empty() and absf(float(destination)-destination_default)>0.01 and not (quick and absf(float(destination)-region_length)<0.01): return {}
 	var cargo_default: float = 0.0
-	if phase == "drive": cargo_default = float(Economy.CONTRACTS[int(contract)].cargo_kg)
+	if phase == "drive": cargo_default = float(plan.cargo_kg)
 	var numeric_fields: Dictionary = {
 		"lateral_m":[["lateral"],0.0,-18.0,18.0],
 		"speed_mps":[["speed"],0.0,-60.0,60.0],
@@ -240,15 +257,28 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 		"elapsed":[["elapsed_s"],0.0,0.0,604800.0],
 		"active_time":[["active_time_s"],0.0,0.0,604800.0],
 		"heading_error":[["heading"],0.0,-PI,PI],
-		"last_recovery_distance":[["recovery_distance"],0.0,0.0,10000.0],
+		"last_recovery_distance":[["recovery_distance"],0.0,0.0,40000.0],
 		"free_orbit":[[],0.0,-100000.0,100000.0],
 		"simulation_multiplier":[["reward_multiplier"],rules.reward_multiplier,0.25,1.5]
 	}
 	var output: Dictionary = {
-		"phase":str(phase),"truck_id":int(truck),"contract_idx":-1 if quick else int(contract),
+		"phase":str(phase),"truck_id":int(truck),"contract_idx":-1 if quick else int(contract),"road_id":int(road),
 		"journey_id":str(id),"run_rules":rules.duplicate(true),"quick_config":quick_config.duplicate(true),
 		"distance_m":float(distance),"destination":float(destination),"region_id":int(region),"branch_id":int(branch)
 	}
+	var leg: Dictionary = {}
+	if not job.is_empty():
+		output.job = job
+		if job.has("back") and phase == "drive":
+			var first: Variant = data.get("first_bill",{})
+			if not first is Dictionary: return {}
+			if not first.is_empty():
+				for key: String in ["original","good","partial","ruined","lost","delivered_kg","value_factor"]:
+					if not _is_number(first.get(key,null),0.0,20000.0): return {}
+					leg[key] = float(first[key]) if key in ["delivered_kg","value_factor"] else int(first[key])
+				if leg.value_factor > 1.0: return {}
+				plan = job.back; cargo_default = float(plan.cargo_kg)
+		output.first_bill = leg
 	for key in numeric_fields:
 		var field: Array = numeric_fields[key]
 		var value: Variant = _read_field(data,key,field[0],field[1])
@@ -259,10 +289,10 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 	if not manifest is Dictionary:return {}
 	if not manifest.is_empty():
 		if phase=="pickup":return {}
-		var cargo_name: String="Food supplies" if quick else str(Economy.CONTRACTS[int(contract)].cargo)
+		var cargo_name: String=str(quick_config.get("cargo_type","Food supplies")) if quick else str(plan.cargo)
 		var mass: float=float(quick_config.get("cargo_kg",cargo_default)) if quick else cargo_default
-		if not _is_number(mass,0.01,15000.0):return {}
-		var validated: Dictionary=CargoLedger.validate(manifest,cargo_name,mass,region_length)
+		if not _is_number(mass,0.01,15000.0) or (quick and not CargoLedger.QUICK_LOADS.has(cargo_name)):return {}
+		var validated: Dictionary=CargoLedger.validate(manifest,cargo_name,mass,40000.0)
 		if validated.is_empty():return {}
 		var remaining: int=int(validated.good)+int(validated.partial)+int(validated.ruined)
 		if absf(float(remaining)*float(validated.unit_mass)-float(output.cargo_kg))>0.1:return {}
@@ -276,12 +306,16 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 		if not _is_number(v,0.0,100.0):return {}
 		output.component_wear[k]=float(v)
 	if absf(float(output.simulation_multiplier)-float(rules.reward_multiplier)) > 0.001: return {}
-	for key in ["rolled_over","headlights","paused"]:
+	for key in ["rolled_over","headlights","paused","event_done","event_known"]:
 		var value: Variant = data.get(key,false)
 		if not value is bool: return {}
 		output[key] = value
 	var camera: Variant = data.get("camera_mode",0)
 	if not _is_integer(camera,0,4): return {}
 	output["camera_mode"] = int(camera)
+	if data.get("heat",{}) is Dictionary: output["heat"] = PartTemperature.valid(data.get("heat",{}),int(region))
+	var stop: Variant = data.get("stop_index",0)
+	if not _is_integer(stop,0,64): return {}
+	output["stop_index"] = int(stop)
 	output["difficulty"] = difficulty_value
 	return output

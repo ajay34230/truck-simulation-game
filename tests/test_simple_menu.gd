@@ -1,4 +1,5 @@
 extends SceneTree
+const Help=preload("res://tests/dock_help.gd")
 ## Walks the real menu with real button presses: few first choices, nothing
 ## lost, nothing pretended, back works everywhere, Hindi is complete.
 const M = preload("res://scenes/main.tscn")
@@ -6,13 +7,13 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const Hindi = preload("res://scripts/hindi_text.gd")
 const Sounds = preload("res://scripts/game_audio.gd")
 const TAB_PATHS := {
-	"contracts":["Jobs"], "quick_drive":["Jobs","Free drive"], "map":["Jobs","Map"], "garage":["Garage"],
+	"contracts":["Jobs"], "quick_missions":["Jobs","Quick play"], "quick_drive":["Jobs","Free drive"], "map":["Jobs","Map"], "garage":["Garage"],
 	"career":["Profile"], "achievements":["Profile","Awards"], "profile":["Profile","Driver"]
 }
 const TRIP_PATHS := {"world_map":["Map"], "delivery_details":["Trip"], "truck_status":["Truck"]}
 ## Every action of the old menu. new_game is now reset_career in Settings, More.
 const OLD_ACTIONS := ["continue","reset_career","quick_start","map_region","start_contract","difficulty","select_truck","preview_truck","buy_truck","sell_truck","upgrade_component","color_truck","secure_cargo","repair_component","repair_truck","settings","resume","restart_delivery","save_journey","recover","abandon","main_menu","next_contract","garage","exit","navigate","load_journey","delete_journey","export_slot","import_slot","credits","apply","back"]
-const NEW_ACTIONS := ["set_graphics","select_contract","help","copy_code","paste_code"]
+const NEW_ACTIONS := ["set_graphics","select_contract","help","copy_code","paste_code","select_offer","new_offers","start_offer","buy_body","fit_body"]
 const LATIN_OK := ["BEYOND","ROADS","Beyond","Roads","Godot","Engine","MIT","RPM","XP","FPS","KB","Language","English","Ultra","Escape","Space","Start","min","Off","pad","Lite","kmh","mph"]
 var failures: int = 0
 var main
@@ -49,12 +50,16 @@ func note(action: String, payload: Dictionary) -> void:
 	if action == "repair_component": repairs[payload.component] = true
 	if payload.has("color"): colors[payload.color] = true
 func android_back() -> void: main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+## Leaves the random missions and picks the first job of the fixed list.
+func press_main_job() -> void:
+	for button in all_buttons(layer()):
+		if button.has_meta("job") and int(button.get_meta("job")) == main.economy.selected_contract: button.pressed.emit(); return
 func home() -> void:
 	if main.is_settings_open: main.settings_ui.hide_settings(); main.is_settings_open = false
 	main._return_to_menu("home")
 func rich() -> void:
 	main.economy.coins = 90000
-	main.economy.owned = [true,true,false]
+	main.economy.own(2)
 	main.economy.selected_truck = 0
 	for i in 2:
 		main.economy.record_condition(i,30.0)
@@ -79,6 +84,7 @@ func press_all(open: Callable, skip: Array = []) -> void:
 			answers[-1].pressed.emit()
 
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = M.instantiate(); root.add_child(main); root.size = Vector2i(960,540); await process_frame
 	main.set_process(false); main.set_physics_process(false)
 	main.front.request.connect(note); main.settings_ui.request.connect(note)
@@ -118,7 +124,7 @@ func _run() -> void:
 	check(is_instance_valid(main.front._dialog),"back on home asks before exit")
 	android_back()
 	check(not is_instance_valid(main.front._dialog) and main.menu_page == "home","back closes the question")
-	follow(["Jobs","START"]); android_back()
+	press("Jobs"); press_main_job(); press("START"); android_back()
 	check(main.paused and main.menu_page == "pause","back while driving pauses")
 	for page: String in TRIP_PATHS:
 		check(follow(TRIP_PATHS[page]) and main.menu_page == page,"reach "+page+" while paused")
@@ -137,21 +143,26 @@ func _run() -> void:
 	main.front.request.connect(main._menu_request)
 	check(seen.has("exit"),"exit reachable from home")
 	for page: String in TAB_PATHS:
-		for i in (3 if page == "garage" else 1):
+		for i in (4 if page == "garage" else 1):
 			press_all(func():
 				home(); rich(); clear_slots()
 				follow(TAB_PATHS[page])
 				if page == "garage":
-					press(["Upgrade","Repair","Paint"][i]))
+					press(["Upgrade","Body","Repair","Paint"][i]))
 	for truck_index in [1,2]:
 		press_all(func():
 			home(); rich(); clear_slots(); press("Garage"); main.front._preview(truck_index))
+	# The second truck is owned and open, so other bodies can be bought and put on.
+	press_all(func(): home(); rich(); clear_slots(); main.economy.bodies[1] = ["box"]; press("Garage"); main.front._garage_tab = "body"; main.front._preview(1))
 	var start_trip := func():
-		home(); rich(); clear_slots(); follow(["Jobs","START"]); main.truck.reset_at(0.0); main._action()
+		home(); rich(); clear_slots(); press("Jobs"); press_main_job(); press("START"); Help.pick_up(main)
+	var load_plan := func():
+		home(); rich(); clear_slots(); press("Jobs"); press_main_job(); press("START"); main.truck.reset_at(0.0); main._action()
+	press_all(func(): load_plan.call())
 	for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]:
 		press_all(func(): start_trip.call(); main._toggle_pause(); follow(path))
 	press_all(func():
-		start_trip.call(); main.truck.reset_at(main.destination); main._action())
+		start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
 	home(); start_trip.call(); main._save_journey(0,false); home(); press("DRIVE")
 	for tab: Array in main.settings_ui.TABS:
 		var open_tab := func(in_trip: bool):
@@ -172,7 +183,8 @@ func _run() -> void:
 	check(main.unhandled_actions.is_empty(),"no action falls through: "+str(main.unhandled_actions))
 
 	# Every setting has a control, and the control changes the saved value.
-	main._settings_request("apply",{"values":main.settings.default_values()})
+	# The tilt settings show only while tilting is chosen, so it is.
+	main._settings_request("apply",{"values":main.settings.default_values().merged({"steering_mode":2},true)})
 	home(); press("Settings")
 	var found: Dictionary = {}
 	var dead: Array = []
@@ -184,7 +196,7 @@ func _run() -> void:
 			stack.append_array(node.get_children())
 			if node.has_meta("setting"): found[node.get_meta("setting")] = node
 		for key: String in found.keys():
-			if not is_instance_valid(found[key]) or key == "language": continue
+			if not is_instance_valid(found[key]) or key in ["language","steering_mode"]: continue
 			var control: Control = found[key]
 			var spec: Dictionary = main.settings.get_spec(key)
 			var before: Variant = main.settings.values[key]
@@ -204,6 +216,8 @@ func _run() -> void:
 				if node.has_meta("setting") and found.get(node.get_meta("setting"),node) != null: found[node.get_meta("setting")] = node
 	var hidden: Array = main.settings.values.keys().filter(func(k): return not found.has(k))
 	check(hidden.is_empty(),"all %d settings are on a page; hidden: %s" % [main.settings.values.size(),hidden])
+	press("Controls"); main.settings_ui._changed("steering_mode",1); await process_frame; await process_frame
+	check(int(main.settings.values.steering_mode)==1 and main.settings_ui._content.find_children("*","",true,false).all(func(n: Node) -> bool: return not str(n.get_meta("setting","")).begins_with("tilt_")),"with the wheel chosen the tilt settings are away")
 	check(dead.is_empty(),"every setting control saves its value; dead: "+str(dead))
 	main._settings_request("apply",{"values":main.settings.default_values()})
 
@@ -215,8 +229,8 @@ func _run() -> void:
 		check(stops.size() >= 3 and float(stops[-1].distance) >= float(main.world.total_length)-20.0 and stops.any(func(s): return absf(float(s.distance)-float(main.world.bridges()[0].start)) < 0.1),"map stops of region %d come from the world" % id)
 	main._set_region(0)
 	start_trip.call(); main.truck.reset_at(1500.0); main._toggle_pause(); press("Map")
-	var maps: Array = main.front.find_children("*","Control",true,false).filter(func(c): return c is FrontMenu.RouteMap)
-	check(maps.size() == 1 and absf(maps[0].truck_progress-0.15) < 0.001,"trip map shows the truck where it is")
+	var maps: Array = main.front.find_children("*","Control",true,false).filter(func(c): return c is NetMap)
+	check(maps.size() == 1 and maps[0].truck.distance_to(Vector2(main.truck.position.x,main.truck.position.z)) < 0.1,"trip map shows the truck where it is")
 	main._save_journey(0,false)
 	main._settings_request("copy_code",{"slot":0})
 	var code: String = main.last_trip_code
@@ -264,8 +278,8 @@ func _run() -> void:
 
 	# Full slots: the game offers a way on instead of a dead end.
 	home(); clear_slots()
-	for i in 3: follow(["Jobs","START"]); main._menu_request("main_menu",{})
-	follow(["Jobs","START"])
+	for i in 3: press("Jobs"); press_main_job(); press("START"); main._menu_request("main_menu",{})
+	press("Jobs"); press_main_job(); press("START")
 	check(main.delivery_phase == "menu" and is_instance_valid(main.front._dialog) and press("Replace") and main.delivery_phase == "pickup","full trip slots can be replaced on the spot")
 
 	# Honest words, and complete Hindi.
@@ -273,26 +287,28 @@ func _run() -> void:
 	var visit := func(sink: Array[String]):
 		var open_pages: Array[Callable] = [func(): home()]
 		for page: String in TAB_PATHS: open_pages.append(func(): home(); follow(TAB_PATHS[page]))
-		for tab_name in ["Repair","Paint"]: open_pages.append(func(): home(); follow(["Garage",tab_name]))
+		for tab_name in ["Body","Repair","Paint"]: open_pages.append(func(): home(); follow(["Garage",tab_name]))
 		for i in 13: open_pages.append(func(): home(); press("Jobs"); main._select_contract(i))
 		for i in 10: open_pages.append(func(): home(); main._set_region(i); follow(["Jobs","Map"]))
 		for tab: Array in main.settings_ui.TABS: open_pages.append(func(): home(); follow(["Settings",tab[1],"Advanced"]))
 		for title in ["How to drive","About & privacy","New game","Exit game"]: open_pages.append(func(): home(); follow(["Settings","More",title]))
 		for path: Array in [[],["Map"],["Trip"],["Truck"],["Restart"],["Give up job"]]: open_pages.append(func(): start_trip.call(); main._toggle_pause(); follow(path))
-		open_pages.append(func(): start_trip.call(); main.truck.reset_at(main.destination); main._action())
+		open_pages.append(func(): start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
+		open_pages.append(func(): load_plan.call())
 		open_pages.append(func(): start_trip.call(); main._finish_delivery(false,"The truck broke down, the fuel ran out or the cargo was destroyed."))
 		for open in open_pages:
+			await process_frame # so many pages at once would fill the engine's message queue
 			open.call(); texts(layer(),sink)
 			for stepper in layer().find_children("*","HBoxContainer",true,false):
 				if stepper is Kit.Stepper: for item in stepper.items: sink.append(Kit.t(str(item)))
 	clear_slots()
-	visit.call(english)
+	await visit.call(english)
 	var pretend: Array = english.filter(func(t): return t.to_lower().contains("unavailable") or t.to_lower().contains("this trial") or t.contains("not available") or t.contains("%"+"s") or t.contains("%"+"d"))
 	check(pretend.is_empty() and english.size() > 400,"no page says a feature is missing (%d texts read): %s" % [english.size(),pretend])
 	main._settings_request("apply",{"values":{"language":1,"text_size":1}})
 	check(TranslationServer.get_locale() == "hi","Hindi is a real choice")
 	var hindi: Array[String] = []
-	visit.call(hindi)
+	await visit.call(hindi)
 	var word := RegEx.create_from_string("[A-Za-z]{3,}")
 	var untranslated: Dictionary = {}
 	for text in hindi:
@@ -303,7 +319,7 @@ func _run() -> void:
 	for hit in literal.search_all(FileAccess.get_file_as_string("res://scripts/main.gd")):
 		var text: String = (hit.get_string(1)+hit.get_string(2)+hit.get_string(3)).replace("%d","5").replace("%.1f","5.0").replace("%.2f","5.0").replace("%s · ","")
 		if not text.contains("%s") and Kit.t(text) == text: untranslated[text] = true
-	for text in ["Pothole ahead • slow to 18 km/h","Speed Breaker ahead • slow to 25 km/h","Overweight • reverse to bypass junction (8.0 t max)","Overweight • select bypass (7.6 t max)","Single-lane bridge • 22 km/h • 8.0 t max","Low grip • reduce speed","Yield • oncoming traffic crossing the bridge","3 cargo items fell — stop nearby to recover","Bypass • 40 km/h","Slower vehicle ahead • maintain a safe gap"]:
+	for text in ["Pothole ahead • slow to 18 km/h","Speed Breaker ahead • slow to 25 km/h","Overweight • reverse to bypass junction (8.0 t max)","Overweight • select bypass (7.6 t max)","Single-lane bridge • 22 km/h • 8.0 t max","Low grip • reduce speed","Yield • oncoming traffic crossing the bridge","3 cargo items fell — stop nearby to recover","Bypass • 40 km/h","Stuck in soft ground • go back or press Recover","Wheels digging in • easy on the gas","Water • go slowly","Slower vehicle ahead • maintain a safe gap","Fog • keep under 45 km/h","Heavy rain • keep under 45 km/h","Dust storm • keep under 45 km/h","Snow • keep under 45 km/h","Strong gusts • hold the wheel","Brakes fading • stop and let them cool","Brakes hot • go slower, let the engine hold","Engine too hot • ease off the pedal","Stop the truck fully first.","Park nearer the middle of the zone.","Park straight along the road.","The truck moved, so unloading stopped.","TIE DOWN"]:
 		var out: String = Kit.t(text)
 		for hit in word.search_all(out.replace("km/h","")): untranslated[text] = true
 	check(untranslated.is_empty(),"Hindi covers every menu text and driving message; left: "+str(untranslated.keys().slice(0,40)))
@@ -327,7 +343,8 @@ func _run() -> void:
 		var screens: Array[Callable] = []
 		for path: Array in [[]]+TAB_PATHS.values()+[["Garage","Repair"],["Garage","Paint"],["Settings"],["Settings","More"]]: screens.append(func(): home(); follow(path))
 		for path: Array in [[],["Map"],["Trip"],["Truck"],["Graphics"]]: screens.append(func(): start_trip.call(); main._toggle_pause(); follow(path))
-		screens.append(func(): start_trip.call(); main.truck.reset_at(main.destination); main._action())
+		screens.append(func(): load_plan.call())
+		screens.append(func(): start_trip.call(); main.truck.reset_at(main.destination); Help.hand_over(main))
 		for i in screens.size():
 			screens[i].call(); await process_frame; await process_frame
 			for button in all_buttons(layer()):

@@ -1,0 +1,83 @@
+class_name Fleet
+extends RefCounted
+## Every truck and every body in one place: price, size, engine family and what fits on it.
+## frame = the engine, gearbox and spring family (0 pickup, 1 two-axle, 2 three-axle), see
+## truck_powertrain.gd and truck_suspension.gd. Sizes are game estimates, no real brand.
+## The first three trucks keep their numbers, because old saves name trucks by place in the list.
+
+const TRUCKS: Array[Dictionary] = [
+	{"name":"Trail Pickup","description":"Light • agile • ideal for local supplies","price":0,"capacity_kg":600,"color":"#e6ab53","frame":0,"body":"open"},
+	{"name":"Cargo 4×2","description":"Balanced • medium cargo","price":16000,"capacity_kg":2500,"color":"#5289af","frame":1,"body":"open"},
+	{"name":"Summit Hauler","description":"Heavy 6×4 • steep mountain routes","price":48000,"capacity_kg":5500,"color":"#b86c51","frame":2,"body":"open"},
+	{"name":"Fuel Tanker","description":"Fuel tank • from the fuel company to the pumps","price":28000,"capacity_kg":3200,"color":"#d7d8d0","frame":1,"body":"fuel_tank","model":"fuel_tanker_small"},
+	{"name":"Dairy Truck","description":"Cool milk tank • collects from dairies","price":25000,"capacity_kg":3000,"color":"#6b79aa","frame":1,"body":"milk_tank","model":"milk_tanker_small"},
+	{"name":"Animal Food Truck","description":"Closed box • keeps feed and goods dry","price":22000,"capacity_kg":3000,"color":"#587b63","frame":1,"body":"box","model":"box_truck_small"},
+	{"name":"Mini Truck","description":"Small • high sides • the first step up","price":14000,"capacity_kg":1200,"color":"#e8b430","frame":0,"body":"open","model":"mini_truck_yellow"},
+	{"name":"Water Truck","description":"Drinking water tank • camps, schools and villages","price":24000,"capacity_kg":3100,"color":"#5aa0d8","frame":1,"body":"water_tank","model":"water_tanker_small"}
+]
+
+const SPECS: Array[Dictionary] = [
+	{"mass":1800.0,"capacity":600.0,"engine":3.8,"max_speed":25.0,"brake":7.5,"width":1.85,"length":4.3,"wheel":0.43,"base":2.6,"empty_front":0.53,"empty_cg_y":0.78,"cargo_front":0.2,"cargo_cg_y":1.27,"tyre_width":0.25,"front_driven":true,"fuel_rate":0.049,"color":Color("#e6ab53")},
+	{"mass":4700.0,"capacity":2500.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.2,"length":6.0,"wheel":0.55,"base":3.7,"empty_front":0.53,"empty_cg_y":0.98,"cargo_front":0.22,"cargo_cg_y":1.55,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.059,"color":Color("#5289af")},
+	{"mass":8800.0,"capacity":5500.0,"engine":3.3,"max_speed":21.0,"brake":6.75,"width":2.5,"length":7.5,"wheel":0.64,"base":4.6,"empty_front":0.53,"empty_cg_y":1.14,"cargo_front":0.24,"cargo_cg_y":1.86,"tyre_width":0.36,"front_driven":true,"fuel_rate":0.067,"color":Color("#b86c51")},
+	{"mass":5200.0,"capacity":3200.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.6,"wheel":0.55,"base":4.1,"empty_front":0.52,"empty_cg_y":1.02,"cargo_front":0.22,"cargo_cg_y":1.62,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#d7d8d0")},
+	{"mass":5100.0,"capacity":3000.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.5,"wheel":0.55,"base":4.0,"empty_front":0.52,"empty_cg_y":1.02,"cargo_front":0.22,"cargo_cg_y":1.60,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#6b79aa")},
+	{"mass":5000.0,"capacity":3000.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.6,"wheel":0.55,"base":4.1,"empty_front":0.52,"empty_cg_y":1.05,"cargo_front":0.22,"cargo_cg_y":1.60,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#587b63")},
+	{"mass":2300.0,"capacity":1200.0,"engine":3.6,"max_speed":24.0,"brake":7.3,"width":2.0,"length":5.3,"wheel":0.44,"base":3.1,"empty_front":0.53,"empty_cg_y":0.86,"cargo_front":0.2,"cargo_cg_y":1.40,"tyre_width":0.25,"front_driven":true,"fuel_rate":0.052,"color":Color("#e8b430")},
+	{"mass":5200.0,"capacity":3100.0,"engine":3.4,"max_speed":22.0,"brake":7.0,"width":2.25,"length":6.5,"wheel":0.55,"base":4.0,"empty_front":0.52,"empty_cg_y":1.02,"cargo_front":0.22,"cargo_cg_y":1.62,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.060,"color":Color("#5aa0d8")}
+]
+
+## Bodies. A two-axle or three-axle open truck can take another body in the garage, cheaper than
+## a whole truck. room = share of the load that is left with the heavier body on it.
+## model = the free model that shows the truck with this body.
+## Things to make a truck your own. Bought once, they fit every truck.
+const EXTRAS: Dictionary = {
+	"horn":{"name":"Horn","list":[["plain","Standard horn",0],["deep","Deep highway horn",600],["tune","Tune horn",900]]},
+	"lamp":{"name":"Headlights","list":[["plain","Standard lights",0],["fog","Yellow fog lights",500],["bright","Bright white lights",1200]]},
+	"stripe":{"name":"Stripe","list":[["plain","No stripe",0],["white","White stripe",250],["gold","Gold stripe",350],["marigold","Marigold and red stripes",600]]},
+	"dash":{"name":"On the dashboard","list":[["plain","Nothing",0],["milk_churn","Small milk can",200],["market_crate_fruit","Small fruit crate",300],["taxi","Toy taxi",400],["city_bus","Toy bus",400]]}
+}
+
+static func extra_price(part: String, id: String) -> int:
+	for one: Array in EXTRAS.get(part,{}).get("list",[]): if one[0]==id: return int(one[2])
+	return -1
+
+const BODIES: Dictionary = {
+	"open":{"name":"Open bed","room":1.0,"price":0,"model":""},
+	"fuel_tank":{"name":"Fuel tank","room":0.88,"price":9500,"model":"fuel_tanker_small"},
+	"milk_tank":{"name":"Milk tank","room":0.88,"price":8500,"model":"milk_tanker_small"},
+	"box":{"name":"Closed box","room":0.90,"price":7000,"model":"box_truck_small"},
+	"water_tank":{"name":"Water tank","room":0.88,"price":8000,"model":"water_tanker_small"}
+}
+const BODY_PRICE: Array[float] = [0.45,1.0,1.8] # by frame
+
+static func count() -> int: return TRUCKS.size()
+
+## What repairs, service and roadside help are reckoned from: less than the price of a big truck.
+static func care_value(truck: int) -> float: return 900.0+float(TRUCKS[truck].price)*0.25
+
+static func frame(truck: int) -> int: return int(TRUCKS[clampi(truck,0,TRUCKS.size()-1)].frame)
+
+## Trucks sold with an open bed can change bodies, except the smallest ones.
+static func can_change(truck: int) -> bool: return str(TRUCKS[truck].body)=="open" and frame(truck)>0
+
+## The model file that shows this truck, or "" for the three trucks the game draws itself.
+static func model(truck: int, body: String) -> String:
+	return str(TRUCKS[truck].get("model","")) if body==str(TRUCKS[truck].body) else str(BODIES[body].model)
+
+static func body_price(truck: int, body: String) -> int:
+	return roundi(float(BODIES[body].price)*BODY_PRICE[frame(truck)]/50.0)*50 if BODIES.has(body) else 0
+
+## The body a load asks for, or "" when several will do.
+static func body_for(cargo: String) -> String:
+	return {"Fuel":"fuel_tank","Milk":"milk_tank"}.get(cargo,"")
+
+static func carries(body: String, cargo: String, wanted: String = "") -> bool:
+	if wanted!="" and body!=wanted: return false
+	match body:
+		"fuel_tank": return cargo=="Fuel"
+		"milk_tank": return cargo=="Milk"
+		"water_tank": return cargo=="Drinking water"
+	return body_for(cargo)==""
+
+static func is_tank(body: String) -> bool: return body.ends_with("_tank")

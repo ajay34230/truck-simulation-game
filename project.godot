@@ -3,8 +3,8 @@ config_version=5
 
 [application]
 config/name="Truck Simulation Game"
-config/description="Truck Delivery Simulator – Beyond Roads | Driving and Simple Menu v0.6"
-config/version="0.6.1"
+config/description="Truck Delivery Simulator – Beyond Roads | Routes and Missions v0.7"
+config/version="0.7.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://assets/icon.svg"
@@ -28,6 +28,8 @@ anti_aliasing/quality/msaa_3d=0
 
 [input_devices]
 sensors/enable_accelerometer=true
+sensors/enable_gravity=true
+sensors/enable_gyroscope=true
 
 [physics]
 common/physics_ticks_per_second=30

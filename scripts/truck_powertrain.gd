@@ -110,3 +110,12 @@ static func choose_gear(model: int, current: int, speed_mps: float, wheel_radius
 	if wanted<=current and lower_ok and here<resist_n*1.02:
 		if drive_force(model,current-1,speed_mps,wheel_radius)*pull>here*1.05:return current-1
 	return wanted
+
+static func power_share(model: int, rpm: float, throttle: float) -> float:
+	# Power now against the best this engine can give, 0..1. Used for engine heat.
+	var p:Dictionary=profile(model)
+	var best:float=0.0
+	for step: int in 9:
+		var at:float=lerpf(float(p.peak),float(p.redline),float(step)/8.0)
+		best=maxf(best,torque_factor(model,at)*at)
+	return clampf(throttle*torque_factor(model,minf(rpm,float(p.redline)))*rpm/maxf(1.0,best),0.0,1.0)

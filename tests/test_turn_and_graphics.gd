@@ -37,6 +37,7 @@ func steer(gravity: Vector3) -> float:
 	return main.ui.steering
 
 func _run() -> void:
+	load("res://scripts/weather_manager.gd").always = 0 # clear sky: this test is about something else
 	main = M.instantiate(); root.add_child(main); root.size = Vector2i(960,540); await process_frame
 	main.set_process(false); main.set_physics_process(false)
 	for i in 3: main.journeys.delete_slot(i)
@@ -64,9 +65,9 @@ func _run() -> void:
 	# The same hand movement seen by a sensor whose axes did not follow the flip.
 	check(steer(Vector3(-4,8,-3)) > 0.3,"right side down still steers right after a flip")
 	check(steer(Vector3(4,8,-3)) < -0.3,"left side down still steers left after a flip")
-	var held: bool = main.ui._sensor_flipped
+	var held: bool = main.ui.tilt._flipped
 	main.ui.apply_tilt(Vector3(0.2,0.5,-9.7),0.1); main.ui.apply_tilt(Vector3(0.2,-0.5,-9.7),0.1)
-	check(main.ui._sensor_flipped == held,"a phone lying flat does not flicker between the two")
+	check(main.ui.tilt._flipped == held,"a phone lying flat does not flicker between the two")
 	steer(Vector3(0,-9,-3)); check(absf(main.ui.steering) < 0.05,"level phone drives straight")
 
 	# Graphics in the middle of a trip.
@@ -103,18 +104,20 @@ func _run() -> void:
 	main._menu_request("resume",{})
 	check(not main.paused and main.quality == 1 and trip()._speed == before._speed,"resume carries on at the same speed")
 
-	# The game never quietly overrules a choice made on this trip.
-	main._slow_game()
-	check(main.quality == 1 and main._slow_told,"a slow game asks and keeps the player's choice")
-	main._player_graphics = false; main._slow_told = false
-	main._slow_game()
-	check(main.quality == 0 and bool(main._menu_data().graphics.lowered),"without a choice the game lowers it and says so")
+	# With Automatic off the choice stays. With it on, the choice is the most the game draws.
+	main._menu_request("set_graphics",{"key":"auto_optimize","value":false}); main._menu_request("resume",{})
+	for i in 300: main.watch_speed(60.0)
+	check(main.quality == 1 and main.smooth.level == 0 and main._slow_told,"Automatic off: a slow game asks and keeps the player's choice")
+	main._menu_request("set_graphics",{"key":"auto_optimize","value":true}); main._menu_request("resume",{})
+	for i in 300: main.watch_speed(60.0)
+	check(main.smooth.level > 0 and main.quality == 1 and bool(main._menu_data().graphics.lowered),"Automatic on: the game draws less and says so")
 	if not main.paused: main._toggle_pause()
 	press("Graphics")
-	var shown: Array = buttons(main.front).filter(func(b): return b.has_meta("quality") and b.get_theme_stylebox("normal") != buttons(main.front).filter(func(o): return o.has_meta("quality") and o.get_meta("quality") == 3)[0].get_theme_stylebox("normal"))
-	check(shown.size() == 1 and int(shown[0].get_meta("quality")) == 0,"the page shows the level really in use")
-	check(press("Low") and main.quality == 1 and trees() == seen[3],"the level saved before can be picked again")
-	main._slow_game(); check(main.quality == 1,"and it stays")
+	check(buttons(main.front).any(func(b): return str(b.get_meta("graphics","")) == "automatic"),"Automatic can be switched from Pause")
+	for i in 30: await process_frame
+	check(press("Medium") and press("Low") and main.quality == 1,"a level can be picked at any time")
+	for i in 30: await process_frame
+	check(main.smooth.level == 0 and trees() == seen[3],"and it is shown in full at once")
 	for i in 3: main.journeys.delete_slot(i)
 	print("TURN AND GRAPHICS: %d failures" % failures)
 	quit(1 if failures else 0)

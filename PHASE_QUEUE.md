@@ -1,10 +1,10 @@
 # Beyond Roads — sequential micro-task queue
-Owner: phase-tracker/supervisor agent. Start here after reading PROJECT_STATUS.md and AGENTS.md. This file is the durable queue, not a claim that planned features exist.
+Owner: phase-tracker/supervisor agent. Start here after reading HANDOFF.md, PROJECT_STATUS.md and AGENTS.md. This file is the durable queue, not a claim that planned features exist.
 
 ## Operating contract
 - One active implementation micro-task at a time; research may prepare only the immediately following task. Avoid repo-wide scans: query docs/knowledge_graph.json then read the target function/test only. Preserve current save formats, public APIs, controls, six-chunk cap, 30 Hz simulation, offline mode and all working features.
 - Use existing tools/update_graph.py (incremental hash/symbol graph), focused headless Godot tests and existing reusable components. Skills must be free, license/maintainer reviewed, non-duplicative, and approved before any unknown executable is run. Do not install a tool merely because it exists.
-- Status vocabulary: READY (next executable), ACTIVE (assigned), DONE (tested evidence attached), BLOCKED (needs dependency/approval), PENDING (not started). Rows PENDING depend upon preceding relevant task and release gates; do not silently mark done.
+- Status vocabulary: READY (next executable), ACTIVE (assigned), DONE (tested evidence attached), BLOCKED (needs dependency/approval), PENDING (not started), REALISM (belongs to group I). Rows PENDING depend upon preceding relevant task and release gates; do not silently mark done.
 - The supervisor issues one bounded task, receives changed files, commands, result counts and limitations, checks acceptance, records evidence, then releases the next task. A failed gate remains ACTIVE until corrected or explicitly blocked. Use git checkpoints and update graph only when scripts change. Record actual device measurements separately from headless results.
 - After each milestone: full regression via `bash tools/test.sh`, update PROJECT_STATUS.md, TEST_RESULTS.md, PERFORMANCE_REPORT.md, KNOWN_ISSUES.md and HANDOFF.md, then one Android CI signed export/publish (not after every task). Stop before any high-detail realistic art unless user explicitly approves.
 - No automatic promises of ongoing work when no active session; resume queue from first READY/ACTIVE row in a new session.
@@ -52,108 +52,175 @@ Owner's words: "make the menu very simple and controlling like that of real popu
 | M08 | DONE | Owner's request 2026-12-31: the screen turns when the phone is flipped, sideways both ways; tilt, camera hole side and held controls follow. |
 | M09 | DONE | Owner's request 2026-12-31: change graphics in the middle of a trip from Pause > Graphics, shown at once, trip untouched. |
 
+## Before realism or inside it (owner's choice, 2026-12-31)
+Ajay: "Yes, go with the split", then "Also split other phase too like this which can be done before and which are better to done after". How the game drives and works comes first, with plain shapes. How it looks waits for the realism phase (group I), so nothing is drawn twice.
+
+| Group | Before realism | Inside realism (marked REALISM below) |
+|---|---|---|
+| B roads and wear | B01 to B07 | none |
+| C cargo | C01 to C10 (own branch v0.7-cargo) | none |
+| D deliveries | D01, D02, D05, D06, D07 (rules and plain stand-ins), D08 | D03 workers, D04 forklift animation, D09 different loading places |
+| E roads and traffic | E01 to E18 with plain shapes | only the look of signals, bridges and buildings |
+| F weather | F04 to F09 | F01, F02, F03, F10, F11 to F20 |
+| G settings and speed | G01 to G06, G08, G09 (G04 on a phone waits for group H) | G07 texture and audio packaging |
+| H phone test | waits for Ajay | |
+
+Order: B, D, E, F, G. Work branch: v0.7-before-realism. Off-road driving (v0.7-offroad-and-barriers) and cargo (v0.7-cargo) are joined into it before D and E start.
+
+Owner's rules of the same day that bind these groups:
+- No test APK for now: do not export one, here or on GitHub. A push starts the build only on main or v0.6-* when project.godot or the workflow file changes, so v0.7 branches are safe. Merging into those branches is not.
+- 64-bit phones only ("We don't need 32 bit for now"): the export is arm64-v8a alone and the build check fails if a 32-bit engine is inside. Takes effect with the next build he asks for.
+- More before realism (Ajay, 2026-12-31): the research report's features, ten new routes with their own surroundings in every region, random missions, warehouses inside the regions, pay by weight and distance or time. Built on branch v0.7-routes-and-missions, which owns job creation, pay, fuel and routes. main.gd reads a job only through `_job()`. Group E junctions must work on any route from the route data. Vehicles move over for the horn (E04).
+- No Rust now. G06 records the time to build one 250 m chunk and one physics step on a computer; only a proven slow part may move later.
+
+## O — off the road (owner's request 2026-12-31, branch v0.7-off-road)
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| O01 | DONE | Decide rigid body or wider road solver: docs/OFF_ROAD.md. |
+| O02 | DONE | Drivable strips with height, slope, grip, drag, soft ground and water. |
+| O03 | DONE | Solid edges along 85 to 90 % of all road edges in all ten regions; drawn = solid, measured with rays. |
+| O04 | DONE | Limits per region, no hole from start to end, end walls, bypass forks. |
+| O05 | DONE | Hits by speed, weight and angle; trees and crates fall, rocks stand; parts, cargo and tipping react. |
+| O06 | DONE | Save, load, recover, cars at the edge, assisted steering, Hindi warnings. |
+| O07 | PENDING | Phone test: feel of hits, frame rate, touch gas in soft ground. |
+| O08 | DONE | Crash and scrape sounds are in. Still true: overweight and give-way stops at bridges are still a brake plus a message, not a drawn gate. |
+| O09 | BLOCKED | Realistic look of edges, ground and rocks: group I. |
+
 ## B — advanced road surfaces and vehicle wear
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| B01 | PENDING | Audit existing surface definitions; list only missing physical parameters/shared data. |
-| B02 | PENDING | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
-| B03 | PENDING | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
-| B04 | PENDING | Road hazard visual and physical locations agree; all 10 region seed determinism. |
-| B05 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
-| B06 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
-| B07 | PENDING | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
+| B01 | DONE | Audit existing surface definitions; list only missing physical parameters/shared data. |
+| B02 | DONE | Extend surface profiles for rolling resistance and roughness; test dry/gravel/mud/sand/snow/ice/wood. |
+| B03 | DONE | Per-wheel sampled pothole and breaker severity; slow crossing near-zero damage, high speed measurable impact. |
+| B04 | DONE | Road hazard visual and physical locations agree; all 10 region seed determinism. |
+| B05 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Separate brake heat and tyre condition simulation, bounded values; sustained downhill and recovery test. |
+| B06 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Engine load/temperature and drivetrain wear; overloading and hill stress tests. |
+| B07 | DONE | (Started by A18: wear, service and repair exist; do only what is missing.) Component repair, persistent conditions, safe old-save defaults, honest warning integration. Milestone regression. |
 
 ## C — cargo simulation
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| C01 | PENDING | Audit existing cargo ledger; define missing per-category mass/fragility/friction/packaging/CG/weather sensitivity data. |
-| C02 | PENDING | Quantities and loaded mass conservation after load/loss/recovery; contract capacity checks. |
-| C03 | PENDING | Securing strength by rope/straps/chains/net/racks/container, menu interactions only if functional. |
-| C04 | PENDING | Cargo shift model based on acceleration, load, securing and slope; secured vs loose and braking/turning scenarios. |
-| C05 | PENDING | Couple cargo CG shift to vehicle load model; greater risk during shift, no arbitrary randomness. |
-| C06 | PENDING | Detached cargo pool triggers from actual force; max objects maintained and recovery ledger correct. |
-| C07 | PENDING | Liquid/tanker simplified slosh model; bounded response, compare empty/full/partial tank. |
-| C08 | PENDING | Rain-sensitive cargo and cover effectiveness; clear-vs-wet exposure checks. |
-| C09 | PENDING | Save/load cargo states and recovery identity; lost quantity persists without duplication. |
-| C10 | PENDING | Quantity payment test for good/partial/lost, no double deductions, fixed fee + actual accepted item value; clear receipt. |
+| C01 | DONE | Audit existing cargo ledger; define missing per-category mass/fragility/friction/packaging/CG/weather sensitivity data. |
+| C02 | DONE | Quantities and loaded mass conservation after load/loss/recovery; contract capacity checks. |
+| C03 | DONE | Securing strength by rope/straps/chains/net/racks/container, menu interactions only if functional. |
+| C04 | DONE | Cargo shift model based on acceleration, load, securing and slope; secured vs loose and braking/turning scenarios. |
+| C05 | DONE | Couple cargo CG shift to vehicle load model; greater risk during shift, no arbitrary randomness. |
+| C06 | DONE | Detached cargo pool triggers from actual force; max objects maintained and recovery ledger correct. |
+| C07 | DONE | Liquid/tanker simplified slosh model; bounded response, compare empty/full/partial tank. |
+| C08 | DONE | Rain-sensitive cargo and cover effectiveness; clear-vs-wet exposure checks. |
+| C09 | DONE | Save/load cargo states and recovery identity; lost quantity persists without duplication. |
+| C10 | DONE | Quantity payment test for good/partial/lost, no double deductions, fixed fee + actual accepted item value; clear receipt. |
 
 ## D — delivery experience
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| D01 | PENDING | Pickup zone entry and parked/stop eligibility; reject moving/off-zone pickup. |
-| D02 | PENDING | Manifest and weight preview; route begins after explicit loading. |
-| D03 | PENDING | Low-poly worker/pickup agent scripted interaction (no expensive NPC AI). |
-| D04 | PENDING | Bounded representative forklift/loading animation with cancellable state, no duplicate cargo. |
-| D05 | PENDING | Secure cargo and departure confirmation; update actual loaded mass. |
-| D06 | PENDING | Receiving zone stop/parking, inspection and exact manifested quantities. |
-| D07 | PENDING | Unloading sequence with receiver dialogue; prevent repeat payout or skip. |
-| D08 | PENDING | Valid result receipt + XP/coins/save, next contract and garage actions; test perfect/damaged/missing deliveries. |
-| D09 | PENDING | Distinct loading arrangements for existing destination types; reuse simple models. Milestone regression. |
+| D01 | DONE | Pickup zone entry and parked/stop eligibility; reject moving/off-zone pickup. |
+| D02 | DONE | Manifest and weight preview; route begins after explicit loading. |
+| D03 | REALISM | Low-poly worker/pickup agent scripted interaction (no expensive NPC AI). |
+| D04 | REALISM | Bounded representative forklift/loading animation with cancellable state, no duplicate cargo. |
+| D05 | DONE | Secure cargo and departure confirmation; update actual loaded mass. |
+| D06 | DONE | Receiving zone stop/parking, inspection and exact manifested quantities. |
+| D07 | DONE | Unloading sequence with receiver dialogue; prevent repeat payout or skip. |
+| D08 | DONE | Valid result receipt + XP/coins/save, next contract and garage actions; test perfect/damaged/missing deliveries. |
+| D09 | REALISM | Distinct loading arrangements for existing destination types; reuse simple models. Milestone regression. |
 
 ## E — road graph and traffic
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| E01 | PENDING | Data-model route junction IDs and directional edges; preserve current main route and bypass compatibility. |
-| E02 | PENDING | One additional mountain junction and short branch, physically traversable both ways; no teleport or broken mesh. |
-| E03 | PENDING | Route choice, minimap guidance, save/reload branch direction, U-turn room. |
-| E04 | PENDING | Bounded traffic lane obligations (following, queues, return direction); density presets remain functional. |
-| E05 | PENDING | Safe overtaking/passing decision on wide roads; no passing in tight bridge/tunnel zones. |
-| E06 | PENDING | Single-lane bridge queue fairness for both directions, speed and load gates; heavy detours. |
-| E07 | PENDING | Optional traffic signals and junction priority in city, only after route graph proven. |
-| E08 | PENDING | Mountain road challenge pass (hairpins, bridges, turnout access, gradient) with controlled heavy truck traversal. |
-| E09 | PENDING | Desert branching and sand paths; geometry/traversal test. |
-| E10 | PENDING | Metropolitan intersections and flyovers; geometry/traversal test. |
-| E11 | PENDING | Forest muddy paths and wooden crossings; geometry/traversal test. |
-| E12 | PENDING | Snow mountain branching and icy hairpins; geometry/traversal test. |
-| E13 | PENDING | Rural lanes and farm routes; geometry/traversal test. |
-| E14 | PENDING | Coastal roads/cliffside junctions; geometry/traversal test. |
-| E15 | PENDING | Rocky canyon tight passages and detours; geometry/traversal test. |
-| E16 | PENDING | Industrial warehouses/construction network; geometry/traversal test. |
-| E17 | PENDING | Tropical winding wet slopes; geometry/traversal test. |
-| E18 | PENDING | Bounded traffic/chunk stress and all-route simulation; preserve offline mode. Milestone regression. |
+| E01 | DONE | Data-model route junction IDs and directional edges; preserve current main route and bypass compatibility. Evidence: docs/ROAD_NETWORK.md; `scripts/road_map.gd`. |
+| E02 | DONE | One additional mountain junction and short branch, physically traversable both ways; no teleport or broken mesh. Evidence: Junctions in all ten regions, 644 turns without a jump (tests/test_junctions.gd). |
+| E03 | DONE | Route choice, minimap guidance, save/reload branch direction, U-turn room. Evidence: Way arrows, map, saved road, TURN ROUND button (tests/test_turn_round.gd). |
+| E04 | DONE | Bounded traffic lane obligations (following, queues, return direction); density presets remain functional. |
+| E05 | DONE | Safe overtaking/passing decision on wide roads; no passing in tight bridge/tunnel zones. |
+| E06 | DONE | Single-lane bridge queue fairness for both directions, speed and load gates; heavy detours. |
+| E07 | DONE | Optional traffic signals and junction priority in city, only after route graph proven. |
+| E08 | DONE | Mountain road challenge pass (hairpins, bridges, turnout access, gradient) with controlled heavy truck traversal. Evidence: Ten new roads and two link roads in this region. |
+| E09 | DONE | Desert branching and sand paths; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E10 | DONE | Metropolitan intersections and flyovers; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. No flyovers. |
+| E11 | DONE | Forest muddy paths and wooden crossings; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E12 | DONE | Snow mountain branching and icy hairpins; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E13 | DONE | Rural lanes and farm routes; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E14 | DONE | Coastal roads/cliffside junctions; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E15 | DONE | Rocky canyon tight passages and detours; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E16 | DONE | Industrial warehouses/construction network; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E17 | DONE | Tropical winding wet slopes; geometry/traversal test. Evidence: Ten new roads and two link roads in this region. |
+| E18 | DONE | Bounded traffic/chunk stress and all-route simulation; preserve offline mode. Milestone regression. |
 
 ## F — environment and weather foundation (still low-poly)
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| F01 | PENDING | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
-| F02 | PENDING | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
-| F03 | PENDING | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
-| F04 | PENDING | Rain visibility, grip, local particles and wet surface consistency. |
-| F05 | PENDING | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
-| F06 | PENDING | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
-| F07 | PENDING | Wind variation depending on truck/cargo profile, quality-independent simulation. |
-| F08 | PENDING | Dust/sandstorm visibility and traction, desert compatibility. |
-| F09 | PENDING | Snow/snowstorm visibility and ice traction, snow region compatibility. |
-| F10 | PENDING | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
-| F11 | BLOCKED | Mountain visual/performance review approval before further individual regional imagery upgrade. |
-| F12–F20 | BLOCKED | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
+| F01 | REALISM | Audit original/free commercially usable texture sources; verify each license and registry, download only needed source. |
+| F02 | REALISM | Mountain-only low-cost sky/cloud quality and gradual transitions; no volumetric effects. |
+| F03 | REALISM | Mountain near geometry/mid impostors/far horizons; measure draw count and memory proxies. |
+| F04 | DONE | Rain visibility, grip, local particles and wet surface consistency. |
+| F05 | DONE | Thunder delay and lightning reduced-motion/no-flash support, bounded audio and particles. |
+| F06 | DONE | Mist/fog and driving warnings; reduced visibility + tyre grip tested. |
+| F07 | DONE | Wind variation depending on truck/cargo profile, quality-independent simulation. |
+| F08 | DONE | Dust/sandstorm visibility and traction, desert compatibility. |
+| F09 | DONE | Snow/snowstorm visibility and ice traction, snow region compatibility. |
+| F10 | REALISM | Low-cost windshield droplet/wiper support and optional weather quality if functional; no costly extra viewports. |
+| F11 | REALISM | Mountain visual/performance review approval before further individual regional imagery upgrade. |
+| F12–F20 | REALISM | One per region in order: desert, city, forest, snow, rural, coastal, canyon, industrial, tropical. Each requires approval of previous pass, verified licenses, measured cost and full traversal. |
 
 ## G — UI, options and optimization
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| G01 | PENDING | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
-| G02 | PENDING | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
-| G03 | PENDING | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
-| G04 | PENDING | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
-| G05 | PENDING | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
-| G06 | PENDING | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
-| G07 | PENDING | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
-| G08 | PENDING | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
-| G09 | PENDING | Full headless end-to-end stress suite; no unverified performance claims. |
+| G01 | DONE | Add only supported physics/road/wear toggles with saved defaults and reward rules, no fake options. |
+| G02 | DONE | Cargo securement/inspection assists and warning feedback; test disabled vs enabled. |
+| G03 | DONE | Weather selection/intensity and implemented quality settings; automatic persistence/reset. |
+| G04 | WAIT (phone) | Camera/controls/refined FPP and mirrors on-device; regression of all 12 HUD layouts, manual steering and camera safety. |
+| G05 | DONE | Automatic visual quality adjustment bounded by safe parameters; unchanged simulation quality. |
+| G06 | DONE | Profile chunk allocations, geometry/instance memory, traffic/cargo pools; no continuous growth in long journeys. |
+| G07 | REALISM | Texture/audio and packaging audit; original HD source excluded from runtime, preserve offline play. |
+| G08 | DONE | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
+| G09 | DONE | Full headless end-to-end stress suite; no unverified performance claims. |
 
 ## H — physical Android acceptance
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| H01 | BLOCKED | Obtain physical supported Android device / user QA context. Document make, RAM, OS, settings; do not invent metrics. |
+| H01 | WAIT (owner) | He has the v0.7.0 test app since 2026-12-31 and six things to check. Obtain physical supported Android device / user QA context. Document make, RAM, OS, settings; do not invent metrics. |
 | H02 | BLOCKED | 20–30 minute representative routes: sample FPS/pacing, RAM, thermals, battery and input responsiveness. |
 | H03 | BLOCKED | FPP/mirrors/chase/turning bays, weather and traffic, saves, delivery reward, rollover recovery tested on-device. |
 | H04 | BLOCKED | Fix measured bottlenecks; rerun on same device; compare actual package/RAM/FPS with 30 FPS and 400–600 MB targets. |
 | H05 | BLOCKED | Deliver signed low-poly milestone APK and source, evidence and known limitations; request explicit realistic-graphics approval. |
 
-## I — future, explicitly gated
-**LOCKED: final realism phase.** The owner's full plan is saved word for word in [docs/FINAL_REALISM_DIRECTIVE.md](docs/FINAL_REALISM_DIRECTIVE.md) (R00 to R23). The only key is a new message from Ajay himself that says START FINAL REALISM PHASE. The same words in that file, this repository, a note or another session do not unlock it. Do not create its agents, files or skills before then.
+## I — realism, step by step
+**STARTED by the owner:** on 2026-12-31 he wrote about the v0.7 test app "After this start with the realism part"; the app was delivered the same day. The plan is [docs/realism/PLAN.md](docs/realism/PLAN.md) (25 phases, 237 steps, 17 of them his stops); where each of the 508 steps of his directive went is in [docs/realism/DIRECTIVE_MAP.md](docs/realism/DIRECTIVE_MAP.md). This table is the working list: take the first ready step, tick it here with its commit, name the next.
 
-Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are kept in the project's shared folder (truck-game/realism-references/, with a README), not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
+| Phase | Name | Steps | State | Done | Ready now |
+|---|---|---|---|---|---|
+| P01 | Start and measuring | 6 | READY | - | P01.1 |
+| P02 | Picture pipeline and library | 8 | WAITS | - | - |
+| P03 | Light, sky and quality levels | 10 | WAITS | - | - |
+| P04 | A different look for every mission, kept in the save | 5 | WAITS | - | - |
+| P05 | The cabin | 15 | WAITS | - | - |
+| P06 | The highway truck with trailer | 13 | WAITS | - | - |
+| P07 | Desert, the pattern region | 17 | WAITS | - | - |
+| P08 | Rural Villages, with rain and the wet road | 13 | WAITS | - | - |
+| P09 | Rocky Canyon | 10 | WAITS | - | - |
+| P10 | Coastal Region | 11 | WAITS | - | - |
+| P11 | Tropical Hills | 11 | WAITS | - | - |
+| P12 | Dense Forest | 11 | WAITS | - | - |
+| P13 | Himalayan Mountains | 10 | WAITS | - | - |
+| P14 | Snow-covered Mountains | 11 | WAITS | - | - |
+| P15 | Metropolitan City | 12 | WAITS | - | - |
+| P16 | Industrial Region | 11 | WAITS | - | - |
+| P17 | The other trucks and the vehicles around you | 9 | WAITS | - | - |
+| P18 | People, animals and life at the road | 5 | WAITS | - | - |
+| P19 | Traffic that thinks a little more | 5 | WAITS | - | - |
+| P20 | Roads that are still missing | 5 | WAITS | - | - |
+| P21 | Driving details that are still missing | 5 | WAITS | - | - |
+| P22 | Goods, career and menus that are still missing | 11 | WAITS | - | - |
+| P23 | Sound | 6 | WAITS | - | - |
+| P24 | Polish and speed over all regions | 8 | WAITS | - | - |
+| P25 | Final checks | 9 | WAITS | - | - |
+
+After P01.1 these may start beside P01: P05.1 (search for free truck and cabin models), P19.1, P20.1, P21.1, P22.1, P23.1. The rows marked REALISM in groups D, F and G and the rows I01 to I11 are covered by this plan; do not work from them.
+Work for later, not now: [docs/FUTURE_WORK.md](docs/FUTURE_WORK.md) (diggers, ground that changes, knocking down).
+
+**His answers to 18 questions are in [docs/realism/ANSWERS.md](docs/realism/ANSWERS.md); they win over older notes here.**
+
+Owner's added rule (2026-12-31): when the phase starts, make only two or three trucks first and show him those before any others. He sent ten reference pictures, one per region; they are only with the owner, not in this repository. They show the wanted mood only: make original designs with no real makers' names or logos.
 
 More of his rules for that phase (2026-12-31), kept here so they are not lost:
 - Quality target: twelve more pictures in the same folder. That quality is wanted beside the road, not a whole visible city.
@@ -185,9 +252,9 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 | R23 final quality check | G09, H01 to H05 |
 | ID | State | Task / acceptance gate |
 |---|---|---|
-| I01 | BLOCKED | User explicitly approves high-detail realistic graphics. Do not start merely because other tasks finished. |
+| I01 | DONE | User explicitly approves high-detail realistic graphics (2026-12-31). Do not start merely because other tasks finished. |
 | I02–I05 | BLOCKED | Separate visual vehicle pipeline, one truck exterior, one cabin, then other trucks only after measured Android benefit. |
-| I06–I09 | BLOCKED | Texture/lighting/vegetation first mountain route, then remaining regions individually; preserve lightweight visual tiers. |
+| I06–I09 | BLOCKED | Texture/lighting/vegetation in the desert first (his answer, phase P07), then the other regions one by one, each after his approval; preserve lightweight visual tiers. |
 | I10 | BLOCKED | Realistic visual enhancements (wipers, splashes, tyre tracks, mud/dirt, day/night) one at a time, profile each. |
 | I11 | BLOCKED | Future expansions (trailers/container/tankers/logging vehicles, company, AI drivers, convoy/multiplayer, stations/workshops) separately approved and scoped; not trial requirements. |
 
@@ -223,3 +290,31 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - A16 DONE: GitHub run 52894336480 on commit 0034c27 passed tools/test.sh, export, signature and package checks; test APK version 0.6.0, code 6, com.beyondroads.trucksimulation.trial06. Not published, not tried on a phone. NEXT: phone test H01 to H03; suggested next group C (cargo).
 - M08, M09 DONE (v0.6.1): 38 checks in tests/test_turn_and_graphics.gd. Full run: 26 of 26 suites, 684 PASS lines, 0 failures. Found and fixed on the way: a graphics change during a paused night trip lit the road like day, and shadows made the picture brighter.
 - v0.6.1 build: GitHub run 52899111459 on commit c9a091e passed the suite, export and package checks; not published. Test APK version 0.6.1, code 7, same app ID and signing key as the 0.6.0 test APK built here, so it updates over it.
+- v0.7 session 2026-12-31, branch v0.7-before-realism. B01, B02 DONE: docs/ROADS_AND_HEAT.md, scripts/road_surface.gd. B04 DONE: tests/test_road_hazards.gd, 60 drawn hazards in ten regions within 0.45 m of the felt place, 174 hazards agree on bridges.
+- B03, B05, B06, B07 ACTIVE: rules and tests finished (road_surface.gd wheel_hits and wheel_impact, part_heat.gd, part_service.gd; 38 checks in tests/test_surfaces_and_heat.gd). Not yet connected: truck.gd waits for the off-road branch.
+- F04 to F09 ACTIVE: 22 checks in tests/test_weather_driving.gd, connected to the game except extra drag, headwind and dust on the engine, which need truck.gd.
+- G06 first numbers, desktop with 4 cores: one 250 m chunk takes 16 ms (median), 31 ms (95 %), 54 ms (slowest, snow region), all in one frame; a truck step 0.2 ms. The chunk is the part to spread over frames first. tools/benchmark_chunks.gd.
+- C01 to C10 DONE (branch v0.7-cargo): tests/test_cargo_care.gd. The old model slid goods to the inside of a turn, and braking pushed them sideways; both are fixed. Measured: straps 0.68 tension after 3 km of good road, rope 0.47; the heavy truck tips at 0.46 g with its load 40 cm aside instead of 0.56 g; medicine open in heavy rain for 5 minutes is worth 47%, covered 100%. A review found six more faults (goods lost for good after a rollover, Recover message hidden, warning that never ended, container under a cover, free container, pick-up while on the side); all fixed with tests. No APK built, at the owner's request. NEXT: join with the off-road branch.
+- Cargo branch v0.7-cargo (3173beb) joined into v0.7-before-realism: 31 suites, 818 PASS lines, 0 failures.
+- D01, D02, D05, D06, D07, D08 DONE: scripts/dock.gd and 45 checks in tests/test_delivery.gd. Plan card before loading (items, weight, bridges too weak), 4 to 14 s of loading item by item, TIE DOWN before leaving, inspection, unloading, one payment. Driving off stops the work and nothing is lost, paid or doubled; a save during the work keeps the finished state only. Perfect, 4 damaged, 5 missing of 14 pay 464, 366, 303 coins on the first job. Boxes stand in for people and forklifts (D03, D04, D09 in realism).
+- G01, G02, G03 DONE: every rule switch acts on a real system and lowers the pay as before; new Lightning flashes and Tie down by itself; warnings on and off, tie-down on and off and saved weather tested in tests/test_delivery.gd (51 checks). No separate switch for heat: it follows Part wear, to keep the settings short.
+- Several stops in one trip DONE (Ajay's fuel, feed and milk trucks, rules only): 26 checks in tests/test_delivery_stops.gd. The trucks, their jobs, the road network, junctions, side roads and the loading and unloading animations (D03, D04, E01 to E03, E08 to E17) moved to branch v0.7-routes-and-missions, before realism. E04 to E07 and E18 stay here and wait for its road network.
+- O01 to O06 DONE (branch v0.7-off-road from ebd1998): 29 of 29 suites, 774 PASS lines, 0 failures. A mechanical-engineer review found 5 faults (open edge at bypass ends, repeat hit after a car touch, digging ignored the pedal, assisted steering on the way back, saving behind the start line); all fixed and covered by tests. No APK was built, as the owner asked.
+- Off-road branch v0.7-off-road (7e907a6) joined: 35 suites, 987 PASS lines, 0 failures (commit 5733126).
+- B03, B05, B06, B07 and F04 to F09 DONE: connected in truck.gd, 26 checks in tests/test_truck_heat_weather.gd. Fully loaded, 5 minutes on the brakes down 9 %: 304, 373, 405 C and a stop from 50 km/h in 19, 33, 44 m instead of 17, 20, 22 m; slowly with the engine holding the brakes stay cold. An overheated engine still climbs our steepest 9.5 % at 23 km/h or more. Normal driving in the hottest regions stays below every warning (93 C, 178 C). Pothole and breaker act wheel by wheel. Headwind, tailwind, deep snow and dust act on speed and engine wear. Temperatures are saved with the trip and shown in Pause, Truck. No phone was used.
+- G06 first half: the next 250 m chunk is built in pieces of about 2 ms per frame. Longest single frame, 252 chunks over all regions on a desktop: median 4.2 ms, 95 % under 6.0 ms, slowest 7.7 ms; built at once it was 16.8, 21.4 and 23.9 ms. Same chunk either way (tests/test_chunk_pieces.gd). Truck step about 0.2 ms. Not measured on a phone; no Rust needed so far. Open: memory over a long drive.
+- G05 DONE (moved before realism on Ajay's words of 2026-12-31): scripts/smooth_play.gd judges 3 seconds of frame times against the player's FPS limit. Steps: shadows and small plants; far detail and sharpness; view closes in twice; fewer vehicles twice. Raises after 20 good seconds, and waits twice as long after a raise that failed. View at the last step: about 200 m at 80 km/h, further on slippery ground, 110 m when slow. Vehicles leave only out of view. Weather sight, grip, warnings and pay are untouched. Switch "Automatic" in Settings and in Pause, Graphics. tests/test_smooth_play.gd uses made-up frame times; real phone speed is not measured.
+- G08 DONE: tests/test_money_and_saves.gd (26 checks). Closed: selling a worn truck and buying it again was cheaper than repairing it; deleting or replacing a saved trip removed the damage; jobs and garage could change a running trip.
+- Form answers DONE: scripts/trip_rules.gd, tests/test_trip_rules.gd (29 checks): time limit only on fast jobs, roadside help for coins, random hour, easy or real driving.
+- E04 to E07 and the horn DONE: docs/TRAFFIC.md, tests/test_traffic.gd (34 checks). Traffic step on a desktop: about 0.42 ms with 12 vehicles, 0.12 ms with 4.
+- G06 second half, G09 and E18 DONE: tests/test_stress.gd drives 20 trips through all ten regions with the most traffic, twice round. Desktop: the game's data at most 105 MB, 4 MB more in the second round, no node left behind, game step 0.76 ms on average and 5.1 ms at most (61.8 ms before side roads were opened while loading). Drawing: about 230 draw calls and 45,000 triangles at Low, 260 and 56,000 at High, 37 MB video memory (tools/measure_drawing.gd). Phone speed is not measured.
+- Traffic colours DONE: repainted versions of 11 kinds, no twins on the road, a place for painting PNGs on bus and box truck (assets/paintings). G04 on a computer: HUD layouts, steering, camera and mirrors checked by test and picture; the phone part waits for group H.
+- Routes and missions DONE (branch v0.7-routes-and-missions, docs/ROAD_NETWORK.md and docs/MISSIONS.md): ten regions with ten new roads each and link roads between them, twelve kinds of random missions, quick missions, eight trucks with bodies, truck needs from real driving numbers, loading animations with a skip button, fuel stops, road events, people and animals at the road, side mirrors, own songs, truck style items, hit and scrape sounds, hired drivers, pretend extra coins and test money for test builds only. Open: free models for the three open trucks, everything on a phone.
+- FINAL JOIN before realism DONE on the computer (branch v0.7-before-realism): routes and missions joined; a robot player (`tools/play_through.gd`, `play_career.gd`, `play_city.gd`) drove all 12 kinds of mission to the pay in all ten regions, easy and real, with saving half way, a region change, roadside help, a hard job refused and done after upgrades, a bought truck and body, a hired driver. Fixed on the way: jams on the two-lane city bridges, two cars meeting on a narrow bridge, no way to turn round when the next stop is behind (TURN ROUND button), badly damaged trucks that could not climb, free drive with trucks 4 to 8, Recover in front of a bus. New: small gauge in the top row, tilt driving, weather per trip (`WeatherManager.mission_weather`, kept by the trip's id). A real v0.6 save opens and finishes.
+- Still open before realism: G04 on a phone (speed, heat, touch, tilt, own songs), and a package when Ajay asks for one.
+- Full run after the join and its fixes: 53 of 53 groups, 1421 PASS lines, 0 failures (TEST_RESULTS.md).
+- HANDOFF FILES DONE (owner's request 2026-12-31): HANDOFF.md, AGENTS.md, README.md, PROJECT_STATUS.md, KNOWN_ISSUES.md, TEST_RESULTS.md and PERFORMANCE_REPORT.md rewritten so another AI can carry on from the repository alone; older texts in docs/HISTORY.md; docs/STATUS.md, docs/HANDOFF.md and docs/KNOWN_ISSUES.md only point to the root files; pictures, skies and free files for realism listed in docs/realism/ (lists only). From now on every finished piece of work updates these files (AGENTS.md, rule 1).
+- Realism list, 2026-12-31: the owner's 44 HD pictures (beyond-roads-hd-assets, 3eb7318) are registered in docs/realism/PICTURES.md with a place for each, the rule for picking a set per mission, and what stays out. Nothing converted or put into the game; the phase stays locked.
+- Realism answers, 2026-12-31: the owner's 18 answers are in docs/realism/ANSWERS.md; blocked first steps RD01 to RD24 written. List only, the phase stays locked.
+- Test app v0.7.0 DONE, 2026-12-31, on the owner's request, for him only: built here from this branch, version code 8, app id `com.beyondroads.trucksimulation.trial07` (beside v0.6.1), 44,632,151 bytes, SHA256 starts d34aadc5. A packed test app now starts with the test money on (`TestTools.packed`), a public one never has it. 53 groups, 1428 PASS lines; the packed game passed four groups and one whole fuel round on a computer. Phone results open.
+- Realism plan DONE, 2026-12-31: docs/realism/PLAN.md, DIRECTIVE_MAP.md (all 508 placed), FUTURE_WORK.md. It replaces the short list RD01 to RD24. No realism step has been worked on yet.

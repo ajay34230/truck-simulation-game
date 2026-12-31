@@ -52,23 +52,26 @@ static func price(wear: float, truck_price: float) -> int:
 	return maxi(5,ceili(wear*maxf(900.0,truck_price)*0.00042*(REPLACE_PRICE if wear>=REPLACE_AT else 1.0)))
 
 ## Wear % from one step of ordinary use. Every entry grows with what really strains it.
-static func use_wear(metres: float, load_ratio: float, roughness: float, engine_load: float, rev_share: float, brake_work: float, side_g: float, slope: float) -> Dictionary:
+static func use_wear(metres: float, load_ratio: float, roughness: float, engine_load: float, rev_share: float, brake_work: float, side_g: float, slope: float, abrasion: float = 1.0, overload: float = 1.0) -> Dictionary:
+	# abrasion = how hard this ground is on tyres; overload = cargo / allowed cargo.
+	var strain: float=1.0+OVERLOAD_WEAR*clampf(overload-1.0,0.0,1.0)
 	var km: float=metres*0.001
 	var rough: float=1.0+clampf(roughness/0.05,0.0,2.0)
 	var heavy: float=1.0+clampf(load_ratio,0.0,1.5)*0.6
 	return {
-		"tyres":km*0.40*heavy*(0.7+0.3*rough)*(1.0+8.0*side_g*side_g),
+		"tyres":km*0.40*abrasion*strain*heavy*(0.7+0.3*rough)*(1.0+8.0*side_g*side_g),
 		# brake_work = heat put into the brakes per kilogram of empty truck, J/kg.
 		"brakes":brake_work*0.0009,
 		"engine":km*0.13*(0.6+0.9*engine_load)*(1.0+2.0*maxf(0.0,rev_share-0.8)),
-		"transmission":km*0.08*(0.6+0.9*engine_load)*heavy,
-		"suspension":km*0.11*heavy*rough,
+		"transmission":km*0.08*(0.6+0.9*engine_load)*heavy*strain,
+		"suspension":km*0.11*heavy*rough*strain,
 		"steering":km*0.06*rough*(1.0+2.0*absf(side_g)),
-		"chassis":km*0.03*heavy*rough,
+		"chassis":km*0.03*heavy*rough*strain,
 		"bodywork":km*0.015*rough,
 		"fuel_system":km*0.12*(0.7+0.6*engine_load+maxf(0.0,slope)),
 		"cargo_platform":km*0.04*(0.3+load_ratio)*rough,
 	}
+const OVERLOAD_WEAR: float = 2.0 # extra wear share per 100 % above the load limit
 const UNEVEN_TYRES: float = 0.25 # extra tyre wear when the suspension is fully worn
 
 static func worn_grip(health: float, slippery: float) -> float:

@@ -69,6 +69,9 @@ func hide_settings() -> void:
 	_apply_bar = null
 	_preview_label = null
 
+func refresh() -> void:
+	if is_open(): _rebuild()
+
 func update_context(context: Dictionary) -> void:
 	_context = context.duplicate(true)
 	if is_instance_valid(_root) and _tab() == "more": _build_page()
@@ -247,10 +250,12 @@ func _build_page() -> void:
 		elif id == "info": _build_info()
 		for spec: Dictionary in entry.options:
 			resettable = true
+			# Tilt settings show only while tilting is chosen.
+			if str(spec.key).begins_with("tilt_") and int(_draft.steering_mode) != 2: continue
 			if _manager.is_common(str(spec.key)):
 				_build_option(spec)
-				if spec.key == "steering_mode" and int(_draft.steering_mode) == 2 and Input.get_accelerometer() == Vector3.ZERO:
-					_content.add_child(kit.label("No tilt sensor answers on this device. The wheel on the screen works instead.",15,ACCENT,true))
+				if spec.key == "music_source" and int(_draft.music_source) > 0: _build_songs(int(_draft.music_source))
+				if spec.key == "steering_mode" and int(_draft.steering_mode) == 2: _build_tilt_test()
 			else: extra.append(spec)
 		if not str(entry.note).is_empty(): notes.append(str(entry.note))
 	if not extra.is_empty():
@@ -263,6 +268,42 @@ func _build_page() -> void:
 			if _category == "controls": _build_control_preview()
 	for note: String in notes: _content.add_child(kit.label(note,14,MUTED,true))
 	if resettable: _content.add_child(kit.button("Reset this page",reset_category))
+
+## Under "Steering" with tilting chosen: tilt the phone and see at once what the truck gets.
+func _build_tilt_test() -> void:
+	if tilt_source.call()[0].length() < 1.0:
+		_content.add_child(kit.label("No tilt sensor answers on this device. The wheel on the screen works instead.",15,ACCENT,true)); return
+	var row := _option_row("Try it","Tilt the phone. The bars show what the truck gets.")
+	var meter := TiltMeter.new(); meter.owner_ui = self; meter.custom_minimum_size = Vector2(230,64); row.add_child(meter)
+	row.add_child(kit.button("Centre",func(): _tilt.centre()))
+
+var tilt_source: Callable = func() -> Array:
+	var pull: Vector3 = Input.get_gravity()
+	return [pull if pull.length() > 1.0 else Input.get_accelerometer(),Input.get_gyroscope()]
+var _tilt := TiltDrive.new()
+
+class TiltMeter extends Control:
+	var owner_ui: Node
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree(): return
+		var felt: Array = owner_ui.tilt_source.call()
+		owner_ui._tilt.setup(owner_ui._draft); owner_ui._tilt.step(felt[0],felt[1],delta); queue_redraw()
+	func _draw() -> void:
+		var t: TiltDrive = owner_ui._tilt; var mid: float = size.x*0.5
+		for at: float in [12.0,32.0,52.0]: draw_rect(Rect2(0,at-5.0,size.x,10),Color("#2a363b"))
+		draw_rect(Rect2(mid+minf(0.0,t.steer)*mid,7,absf(t.steer)*mid,10),Color("#f2b544"))
+		draw_rect(Rect2(0,27,size.x*t.gas,10),Color("#86cf9c")); draw_rect(Rect2(0,47,size.x*t.brake,10),Color("#d9927b"))
+		draw_line(Vector2(mid,5),Vector2(mid,19),Color("#f1f5f2"),2.0)
+
+## Under "Music from": the songs in the game, or what to do in the phone's music app.
+func _build_songs(source: int) -> void:
+	if source == 2:
+		_content.add_child(kit.label("Start a song in your music app and come back. The game stays without music.",15,ACCENT,true))
+		return
+	var count: int = OwnMusic.list().size()
+	var row := _option_row("My songs","No songs yet. Choose mp3, ogg or wav files." if count == 0 else "%d songs are in the game." % count)
+	row.add_child(kit.button("Choose songs",func(): request.emit("choose_songs",{})))
+	if count > 0: row.add_child(kit.button("Remove",func(): request.emit("remove_songs",{})))
 
 func _option_row(title: String, detail: String) -> BoxContainer:
 	var card := kit.panel(_content,Kit.PANEL_ALT,8)
@@ -320,6 +361,7 @@ func _build_option(spec: Dictionary) -> void:
 
 func _format_slider(spec: Dictionary, value: Variant) -> String:
 	match str(spec.get("unit","")):
+		"°": return "%.1f°" % float(value)
 		"percent": return "%d%%" % int(round(float(value) * 100.0))
 		"m": return "%d m" % int(value)
 		"deg": return "%d°" % int(round(float(value)))
@@ -376,6 +418,13 @@ func _build_info() -> void:
 	var leave := kit.button("Exit game",func(): _show_confirm("Exit game?","Your progress stays saved on this phone.","Exit",func(): request.emit("exit",{})))
 	kit.grow(leave)
 	grid.add_child(leave)
+	if TestTools.on():
+		# The tester's build only: a public build has no such row and no such money.
+		var row := kit.box(_content,false,10)
+		var text := kit.label("Unlimited test money",17,INK,true)
+		kit.grow(text); row.add_child(text)
+		row.add_child(kit.toggle(TestTools.money_wanted(),func(on: bool): request.emit("test_money",{"on":on})))
+		_content.add_child(kit.label("A second career with all the coins you need. Your own career stays as it is.",14,MUTED,true))
 
 func _slot_data(slot: int) -> Dictionary:
 	var slots: Array = _context.get("slots",[])
