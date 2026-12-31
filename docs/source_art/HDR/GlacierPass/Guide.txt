@@ -1,0 +1,7 @@
+BEYOND ROADS  /  SNOW MOUNTAINS  /  GLACIER PASS
+
+Choose Glacier.hdr with Glacier.tres for the 1774 × 887 panorama, or Mobile.hdr with Mobile.tres for the 1024 × 512 mobile version. Copy the pair to res://GlacierPass/ and assign the preset to WorldEnvironment in a test scene. Check for camera overrides.
+
+Rotate the sky to place the turquoise glacier above the approach road. The visible sun is about 32 degrees above the horizon at 76% of the panorama width. Aim the existing directional light down from that position. Avoid a second sun. Check snow highlights from inside the cab. Use 3D terrain for nearby rocks, roadside snow and ground contact.
+
+The source is generated SDR artwork converted to linear RGB with simulated solar radiance, stored as Radiance RGBE HDR. Static clear winter daylight. No measured lighting or Android benchmark.

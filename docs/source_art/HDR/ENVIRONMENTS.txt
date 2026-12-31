@@ -1,0 +1,15 @@
+BEYOND ROADS  /  360° HDR ENVIRONMENTS
+
+Region ID • route • atmosphere • full-size file
+0   Himalayan mountains   Warm dawn and valley fog        HimalayanDawn/Summit.hdr
+1   Desert                Thar sunset and distant mesas   TharSunset/Dunes.hdr
+2   Metropolitan city     Waterfront at blue hour         MetroBlue/Skyline.hdr
+3   Forest                Sunrise above misty cedars      CedarMist/Canopy.hdr
+4   Snow mountains        Clear winter glacier daylight   GlacierPass/Glacier.hdr
+
+Each folder has a 1774 × 887 master, a 1024 × 512 Mobile.hdr, matching .tres Godot presets and Guide.txt. Both resolutions show the same scene. These are generated panoramas with simulated highlight radiance stored in Radiance RGBE. Lighting is artistic. The sun, clouds, mist, buildings and reflections remain fixed at infinity.
+
+The parent source_art folder is excluded from Godot import. These files alone do not alter the game. For future testing, copy one matching .hdr and .tres pair into res://<folder name>/ exactly as shown in its guide. Select Mobile on lower-memory devices and load only the active sky. Use real geometry for close scenery. Check shadows, sky rotation, exposure, frame time and texture memory on Android.
+
+Mission selection
+Each region currently has one matching scene. Randomize among eligible mission and environment pairs. For fixed routes honour region, time and weather. Use the existing sky for unmatched conditions or regions 5–9. Persist the selected scene ID across restarts and resumes. Resolution is a graphics choice, independent of scene selection.

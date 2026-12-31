@@ -1,0 +1,13 @@
+BEYOND ROADS  /  HIMALAYAN DAWN
+
+A 360° sunrise with warm cirrus, layered mist and snowy ridgelines. The background is fixed at infinity. Use 3D terrain and trees in front for movement and depth.
+
+Choose one pair
+Mobile.hdr and Mobile.tres • 1024 × 512 • start here on Android
+Summit.hdr and Summit.tres • 1774 × 887 • full source resolution
+
+Copy your chosen pair into res://HimalayanDawn/ and let Godot 4 import the HDR. Open a duplicate test scene. Assign the .tres to the Environment property of its WorldEnvironment. Use only one active WorldEnvironment. An active camera environment can override it. Rotate Sky Rotation Y to frame the pass. Align a DirectionalLight3D with the painted sun for cast shadows. Reuse an existing light where possible. Adjust exposure if highlights clip. Keep the unused pair outside the Android project to save space.
+
+The sky includes static peaks and a forest below the horizon. Use with matching terrain at dawn. Avoid a second solar disc or clouds that obscure the painted peaks. Verify on a device before enabling by default.
+
+Source • AI-generated 1774 × 887 SDR artwork converted to scene-linear RGB with synthetic solar radiance and a soft glow. RGBE Radiance HDR. Relative brightness, no measured luminance or bracketed captures. The seam and poles were blended. Sun centre near 31% across and 47.5% down. Both files share one scene.

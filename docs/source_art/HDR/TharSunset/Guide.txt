@@ -1,0 +1,13 @@
+BEYOND ROADS  /  THAR SUNSET
+A 360° desert panorama with long dune shadows, sandstone ridges and a distant palm grove.
+
+Select one texture and matching Godot 4 Environment preset.
+Mobile.hdr + Mobile.tres   1024 × 512 for initial Android testing
+Dunes.hdr + Dunes.tres     1774 × 887 for the full source resolution
+
+Copy the selected pair into res://TharSunset/ and let Godot import the texture. Assign the .tres to the existing WorldEnvironment in a test scene. Check for camera environment overrides. Rotate the sky around Y to place the sunset. Align a warm DirectionalLight3D with the sun for cast shadows. The solar disc is baked in at 67% across and 49.8% down. Avoid a second visible disc.
+
+Use actual terrain for the road and nearby sand. The panorama is fixed at infinity. Keep only the selected pair in your export. Test exposure and frame time on your target device.
+
+Source and checks
+AI-generated 1774 × 887 SDR panorama with synthetic solar radiance and glow in linear RGB, saved as Radiance RGBE HDR. Brightness is artistic, not measured. Both presets imported in Godot 4.8 headless. Matching left and right columns verified after import. No Android device test.

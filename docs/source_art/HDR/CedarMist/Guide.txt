@@ -1,0 +1,11 @@
+BEYOND ROADS  /  FOREST  /  CEDAR MIST
+
+Select one matching pair.
+Canopy.hdr and Canopy.tres    1774 × 887
+Mobile.hdr and Mobile.tres    1024 × 512 for Android trials
+
+Copy the pair into res://CedarMist/ and let Godot import the texture. In a test scene, assign the .tres to the Environment property of WorldEnvironment. Check for overrides on the active camera.
+
+Rotate Sky Rotation Y until the valley opens ahead of the road. The sunrise is 37.9% from the left and 44% from the top of the panorama, about 11 degrees above the horizon. Aim a warm DirectionalLight3D down from that direction. Check that tree shadows point away from the sun. Avoid adding a second sun disc. The mist and rays are static. Place actual terrain and roadside trees in front so nearby objects move naturally as the truck passes.
+
+The source is AI-generated SDR artwork with synthetic solar radiance in linear RGB, stored in Radiance RGBE format. Brightness is artistic. Godot 4.8 headless imported both presets with matching edge pixels. Android frame rate and memory remain untested.

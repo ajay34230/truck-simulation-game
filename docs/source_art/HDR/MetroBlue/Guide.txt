@@ -1,0 +1,12 @@
+BEYOND ROADS  /  REGION 2  /  METRO BLUE HOUR
+
+Choose one pair for your Godot 4 project.
+Mobile.hdr + Mobile.tres     1024 × 512 for Android trials
+Skyline.hdr + Skyline.tres   1774 × 887 for full detail
+
+Copy the pair into res://MetroBlue/ and let the textures import. Assign the .tres to your test scene's WorldEnvironment. Check for an overriding camera environment. Adjust Sky Rotation Y from the cab to frame the tower cluster along a bridge approach, or turn toward the sunset for the return route. The tower cluster is about 72% across the panorama and the illuminated bridge about 25%.
+
+Use 3D buildings for nearby streets. The distant buildings, bridge and reflections are fixed artwork. Cover the lower hemisphere with terrain or a water mesh wherever the road approaches the bank. Add headlights and streetlights separately. Check exposure and frame time on target phones.
+
+Source and validation
+AI-generated blue-hour panorama converted from SDR to linear RGB with simulated highlight radiance, saved as Radiance RGBE. No measured lighting data. Both presets were imported in Godot 4.8 headless with matching left and right edge pixels and peak channel 14.0. No Android device test.
