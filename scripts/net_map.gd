@@ -3,8 +3,8 @@ extends Control
 ## The whole road network of a region on one page: every road, the places, the truck and the way.
 const Map = preload("res://scripts/road_map.gd")
 const Guide = preload("res://scripts/trip_guide.gd")
-const COLORS: Dictionary = {"store":Color("#e3b45d"),"farm":Color("#8fc06a"),"work":Color("#c98a5a"),"people":Color("#d9dde0"),"fuel":Color("#e2584a"),"gate":Color("#6fb4e8")}
-const GROUPS: Dictionary = {"pump":"fuel","fuel_co":"fuel","farm":"farm","dairy":"farm","feed_mill":"farm","milk_plant":"farm","factory":"work","mine":"work","quarry":"work","sawmill":"work","power":"work","site":"work","gate":"gate","house":"people","hotel":"people","school":"people","clinic":"people","camp":"people"}
+const COLORS: Dictionary = {"store":Color("#e3b45d"),"farm":Color("#8fc06a"),"work":Color("#c98a5a"),"people":Color("#d9dde0"),"fuel":Color("#e2584a"),"gate":Color("#6fb4e8"),"service":Color("#4fd3c4")}
+const GROUPS: Dictionary = {"service":"service","pump":"fuel","fuel_co":"fuel","farm":"farm","dairy":"farm","feed_mill":"farm","milk_plant":"farm","factory":"work","mine":"work","quarry":"work","sawmill":"work","power":"work","site":"work","gate":"gate","house":"people","hotel":"people","school":"people","clinic":"people","camp":"people"}
 
 var region: int = 0
 var way := PackedVector2Array()

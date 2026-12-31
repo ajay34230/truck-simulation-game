@@ -16,6 +16,8 @@ Real figures are for heavy (Class 8) trucks, so they are only a guide for smalle
 | fuel_capacity | Not found | SnowRunner lists a tank as a frame add-on; the page gives no effect [2] | Range +50 % (0.10) | Keep |
 | cargo_capacity | Not found | Not found | Load +50 % (0.10) | Keep. More load already adds tyre, gearbox, suspension and chassis wear |
 
+Since v0.8 every upgrade also shows on the truck, and the work can be done at a service centre on the road: [SERVICE_CENTRES.md](SERVICE_CENTRES.md).
+
 ## Wearing parts
 
 "Ours" = km until 40 % wear (service) on a smooth level road: half load, half engine load, no cornering, no upgrades.
@@ -66,3 +68,5 @@ Check `truck.gd` first: an effect in 3, 4 or 5 may already exist there.
 ## Decided for v0.6 (coordinator)
 - Taken: brake force 8 % per level (was 11), fuel system wears 0.12 % per km (was 0.05), worn tyres lose half as much grip again on wet or loose ground, worn suspension wears tyres up to 25 % faster.
 - Left for group B: stiffer springs that cut body roll, and permanent wear that service cannot remove.
+
+**Changed 2026-12-31 (v0.8):** on soft or wet ground `worn_grip` never falls below 0.45 (was 0.2; on dry asphalt it still is). With 60 % worn tyres on flat mud the Summit Hauler could not move at all, so it could not reach a service centre.

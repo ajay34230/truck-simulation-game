@@ -175,6 +175,16 @@ Owner's rules of the same day that bind these groups:
 | G08 | DONE | Menu/save/import/export/confirmation/rollback tests and economy exploit checks. |
 | G09 | DONE | Full headless end-to-end stress suite; no unverified performance claims. |
 
+## S — service centres (owner's request 2026-12-31, branch v0.8-service-centres)
+| ID | State | Task / acceptance gate |
+|---|---|---|
+| S01 | DONE | Places on straight, level, free ground in every region, on the map, walls solid. |
+| S02 | DONE | Upgrades and style items show on every truck through named attachment points; free models only. |
+| S03 | DONE | Drive in, door, list, work scene with skip, drive out; loaded truck and running job too. |
+| S04 | DONE | One order = one payment = one save; closing the app inside is safe. |
+| S05 | DONE | Way to the nearest centre, tow truck, Hindi. |
+| S06 | READY | Join into `v0.8-realism`; then finishes, mirrors, wash and sharper models as listed in docs/SERVICE_CENTRES.md. |
+
 ## H — physical Android acceptance
 | ID | State | Task / acceptance gate |
 |---|---|---|
@@ -318,3 +328,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Realism answers, 2026-12-31: the owner's 18 answers are in docs/realism/ANSWERS.md; blocked first steps RD01 to RD24 written. List only, the phase stays locked.
 - Test app v0.7.0 DONE, 2026-12-31, on the owner's request, for him only: built here from this branch, version code 8, app id `com.beyondroads.trucksimulation.trial07` (beside v0.6.1), 44,632,151 bytes, SHA256 starts d34aadc5. A packed test app now starts with the test money on (`TestTools.packed`), a public one never has it. 53 groups, 1428 PASS lines; the packed game passed four groups and one whole fuel round on a computer. Phone results open.
 - Realism plan DONE, 2026-12-31: docs/realism/PLAN.md, DIRECTIVE_MAP.md (all 508 placed), FUTURE_WORK.md. It replaces the short list RD01 to RD24. No realism step has been worked on yet.
+- S01 to S05 DONE, 2026-12-31 (branch v0.8-service-centres): tests/test_service_centres.gd, 95 checks; with `-- all` every one of the 8 trucks in all 10 regions, 80 visits from both sides, no scratch. Prices equal the menu garage, one coin short buys nothing, a kill after paying keeps the work and takes the coins once. Worn tyre grip floor on soft ground 0.2 to 0.45. Full run: 1520 PASS lines in 54 groups, 0 failures. Computer only.

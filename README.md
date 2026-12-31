@@ -1,6 +1,6 @@
 # Truck Simulation Game: Beyond Roads
 
-An original offline truck delivery game for Android, made with Godot 4.8 in a plain low-poly look. Ten regions with ten side roads each, random missions with their own weather and hour, eight trucks, upgrades that really change the driving, Indian traffic, English and Hindi.
+An original offline truck delivery game for Android, made with Godot 4.8 in a plain low-poly look. Ten regions with ten side roads each, random missions with their own weather and hour, eight trucks, upgrades that really change the driving and show on the truck, service centres to drive into, Indian traffic, English and Hindi.
 
 > **Working on it, or using an AI for that? Start with [HANDOFF.md](HANDOFF.md).** Newest work: branch `v0.7-before-realism`, 2026-12-31, finished and tested on a computer; a test app is with the owner, nothing of it is published. Next comes the realistic look, step by step.
 
@@ -24,6 +24,8 @@ Right mouse drag looks around. On a phone: wheel, buttons or tilting the phone (
 ## How a mission goes
 
 Pick one of three offers, drive to the pickup, stop in the marked zone, watch or skip the loading, tie the load down, drive to the stops with the way arrows, unload and get paid for what arrives in good condition. Pay follows weight, distance and time. Empty tank or broken truck: call roadside help for coins. Coins buy trucks, bodies, upgrades, service and hired drivers.
+
+**Service centres:** every region has some beside the road. Drive in, the door closes, pick repairs, tyres, paint or upgrades, and drive out with the work done. Pause, Find service centre shows the way.
 
 ## For developers
 

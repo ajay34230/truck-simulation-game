@@ -16,6 +16,8 @@
 | Drawing at High | 260 draw calls, 56,000 triangles, 37 MB video memory | tools/measure_drawing.gd |
 | Road pieces alive | 6 at most | tests/test_stress.gd |
 
+**v0.8 service centres, same computer:** game step in the stress run 0.55 ms on average, 6.6 ms at most; game data at most 163 MB in that run (with all regions visited). A hall with everything in it has about 9,000 triangles and stands alone beside the road; a truck with every part adds about 200 to 1,150 triangles for each part. Drawing on a phone is not measured.
+
 **When the frame rate drops** (`scripts/smooth_play.gd`, 3 seconds of frame times against the player's limit): first shadows and small plants, then far detail and sharpness, then closer fog in two steps, then fewer vehicles in two steps. It goes back up after 20 good seconds. In the city run it went through all steps from 0 to 6.
 
 No part is slow enough on the computer to move to Rust; measure on a phone first.

@@ -146,7 +146,7 @@ static func _wheels(pivots: Array[Node3D], radius: float, tyre_width: float, wid
 		for old: Node in pivot.get_children(): pivot.remove_child(old); old.queue_free()
 		for side: float in ([signf(x)] if absf(x)>0.2 else [-1.0,1.0]):
 			var hub := Node3D.new(); hub.name = "Wheel"; hub.rotation.y = 0.0 if side>0.0 else PI
-			hub.position.x = 0.0 if absf(x)>0.2 else side*(width*0.5-wide*0.5+0.10); pivot.add_child(hub)
+			hub.position.x = 0.0 if absf(x)>0.2 else side*(width*0.5-wide*0.5+0.15); pivot.add_child(hub)
 			_put(hub,"Tyre",file,Vector3.ZERO,Vector3(wide*0.5/0.40,radius,radius))
 			var flat: bool = str(kind[0])=="rim_spoke"
 			_put(hub,"Rim",str(kind[0]),Vector3(wide*0.32 if flat else 0.0,0,0),Vector3(wide*0.42/0.40 if not flat else radius,radius,radius),Vector3.ZERO,str(kind[1]))

@@ -25,14 +25,14 @@ static func body_price(truck: int, state: Dictionary) -> int:
 static func part_price(truck: int, state: Dictionary, key: String) -> int:
 	return 0 if bool(state.get("free",false)) else Parts.price(float(state.wear.get(key,0.0)),Fleet.care_value(truck))
 
-## [name for the player, price, kind] of every piece of work in the order.
+## [name for the player, price, kind, new level for an upgrade] of every piece of work in the order.
 static func lines(economy: MountainEconomy, truck: int, order: Dictionary, state: Dictionary) -> Array:
 	var out: Array = []
 	if bool(order.body) and float(state.damage) > 0.01: out.append(["Body repair",body_price(truck,state),"weld"])
 	for key: String in order.parts:
 		if float(state.wear.get(key,0.0)) > 0.01: out.append([Parts.part_name(key),part_price(truck,state,key),"wheel" if key == "tyres" else "tool"])
 	for c: String in order.levels:
-		if MountainEconomy.COMPONENTS.has(c) and economy.component_level(truck,c) < MountainEconomy.MAX_LEVEL: out.append([str(MountainEconomy.COMPONENT_NAMES[c]),economy.component_price(truck,c),"wheel" if c == "tyres" else "tool"])
+		if MountainEconomy.COMPONENTS.has(c) and economy.component_level(truck,c) < MountainEconomy.MAX_LEVEL: out.append([str(MountainEconomy.COMPONENT_NAMES[c]),economy.component_price(truck,c),"wheel" if c == "tyres" else "tool",economy.component_level(truck,c)+1])
 	for part: String in order.looks:
 		var id: String = str(order.looks[part]); var price: int = Fleet.extra_price(part,id)
 		if price >= 0 and economy.extra(truck,part) != id: out.append([Fleet.extra_name(part,id),0 if economy.has_extra(part,id) else price,"paint" if part == "stripe" else "tool"])
