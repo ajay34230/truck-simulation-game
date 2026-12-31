@@ -103,7 +103,8 @@ func line(road: int) -> PackedVector3Array:
 
 ## The shortest way between two spots: {"length","legs":[{"road","from","to"}]}, or {} if none.
 ## Legs are in driving order; from > to means driving that road backwards.
-func way(a: Dictionary, b: Dictionary) -> Dictionary:
+## closed = a spot {"road","s"} nobody can pass.
+func way(a: Dictionary, b: Dictionary, closed: Dictionary = {}) -> Dictionary:
 	# Every junction has one node per road that meets there, joined by a turn of no length.
 	var best: Dictionary = {}; var back: Dictionary = {}
 	var open: Array = [[0.0,int(a.road),float(a.s)]]
@@ -120,6 +121,8 @@ func way(a: Dictionary, b: Dictionary) -> Dictionary:
 		var next: Array = [] # [road, s, cost]
 		for stop: float in _stops(road): next.append([road,stop,absf(stop-s)])
 		if road==int(b.road): next.append([road,float(b.s),absf(float(b.s)-s)])
+		if not closed.is_empty() and int(closed.road)==road:
+			next = next.filter(func(n: Array) -> bool: return (float(n[1])-float(closed.s))*(s-float(closed.s))>0.0)
 		next.append_array(_turns(road,s))
 		for n: Array in next:
 			var nid: String = _key(n[0],n[1]); var cost: float = float(here[0])+float(n[2])

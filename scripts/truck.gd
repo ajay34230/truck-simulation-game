@@ -134,6 +134,9 @@ var airborne: bool = false
 var sink: float = 0.0 # 0..1, wheels dug into soft ground
 var water_depth: float = 0.0 # m
 var wet_brakes: float = 0.0 # 0..1
+var barriers: Array = [] # solid lines of a road event, see RoadEvents: [from, to, name]
+var knock: float = 0.0 # damage points of the newest hit, for its sound; the game sets it back
+var rubbing: float = 0.0 # m/s along something solid right now
 var last_hit: Dictionary = {} # newest contact with something solid: kind, severity, broke
 var hits: int = 0
 var _hit_counted: float = 0.0
@@ -474,6 +477,7 @@ func _impact_severity(crash_speed: float) -> float:
 func _take_impact(severity: float, push: Vector2) -> void:
 	# push = direction the truck is shoved, own axes. A shove backward is a hit in front.
 	if severity<=0.0: return
+	knock=maxf(knock,severity)
 	damage=minf(100.0,damage+severity/(1.0+_level("durability","armor")*Parts.ARMOR)/lerpf(1.0,component_health("chassis"),0.5))
 	cargo_condition=maxf(0.0,cargo_condition-severity*0.7/lerpf(1.0,component_health("cargo_platform"),0.5))
 	var front: float=maxf(0.0,-push.x)
@@ -539,6 +543,7 @@ func _follow_wheels(p: Dictionary) -> Dictionary:
 func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 	# Every solid thing near the truck pushes back along its own surface. The impulse turns,
 	# slows and damages the truck by weight, speed and angle; weak things fall instead.
+	rubbing=move_toward(rubbing,0.0,dt*30.0)
 	var half := Vector2(get_vehicle_length()*0.5,get_vehicle_width()*0.5)
 	var mass: float=get_gross_mass_kg()
 	var side: Beside=_roadside()
@@ -546,7 +551,7 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 	if side!=null:
 		var reach: float=half.length()+0.6
 		var junction: bool=_world.has_method("in_junction") and bool(_world.call("in_junction",distance_m))
-		if not junction and absf(lateral_m)+half.length()<float(p.width)*0.5+Beside.EDGE and distance_m>8.0 and distance_m<_route_length()-8.0 and not (branch_id>0 or side._bridge_of.has(int(distance_m/Beside.STEP))): return p
+		if barriers.is_empty() and not junction and absf(lateral_m)+half.length()<float(p.width)*0.5+Beside.EDGE and distance_m>8.0 and distance_m<_route_length()-8.0 and not (branch_id>0 or side._bridge_of.has(int(distance_m/Beside.STEP))): return p
 		for i in range(floori((distance_m-reach)/Beside.STEP)-1,floori((distance_m+reach)/Beside.STEP)+2):
 			var near: Dictionary=side.solids(i)
 			lines.append_array(near.lines); posts.append_array(near.posts)
@@ -556,6 +561,7 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 		for way: float in [-1.0,1.0]:
 			var m: Vector3=c+r*way*(float(p.width)*0.5+Beside.EDGE)
 			lines.append([Vector2(m.x-f.x*20.0,m.z-f.z*20.0),Vector2(m.x+f.x*20.0,m.z+f.z*20.0),"edge"])
+	lines.append_array(barriers)
 	var road_f := Vector2(p.forward.x,p.forward.z).normalized(); var road_r := Vector2(-road_f.y,road_f.x)
 	var at: Vector2=Vector2(p.position.x,p.position.z)+road_r*lateral_m
 	var start: Vector2=at
@@ -574,6 +580,7 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 			var c: Dictionary=Contact.post(Vector2(q.dot(fwd),q.dot(rgt)),float(o.r),half,Vector2(speed_mps,lateral_slip_mps)*dt)
 			if not c.is_empty() and (best.is_empty() or float(c.depth)>float(best.depth)): best=c; strength=float(o.strength); name=str(o.kind); id=int(o.id)
 		if best.is_empty() or float(best.depth)<0.0005: break
+		rubbing=maxf(rubbing,absf(Vector2(speed_mps,lateral_slip_mps).dot(Vector2(-best.n.y,best.n.x)))) # along the wall
 		var hit: Dictionary=Contact.hit(best,Vector2(speed_mps,lateral_slip_mps),_yaw_rate,mass,half,BOUNCE,SCRAPE,strength)
 		if not hit.is_empty():
 			var before: float=absf(speed_mps)
@@ -1122,7 +1129,7 @@ func _build_visual() -> void:
 	_rear_brake_material.emission = Color("#ff4638")
 	_rear_brake_material.emission_energy_multiplier = 1.25
 	var file: String = Models.model(model_id,body)
-	if file!="": _build_from_model(file,source_color,width,length,radius); return
+	if file!="": _build_from_model(file,source_color,width,length,radius); _add_extras(width,length,radius); return
 	var base_y: float = radius * 1.45
 	var body_height: float = 0.54 if frame == 0 else 0.47
 	var cab_z: float = -length * 0.5 + (0.91 if frame == 0 else 0.97)
@@ -1205,6 +1212,21 @@ func _build_visual() -> void:
 			_wheel_piece(pivot, _hub_mesh, _mat_steel)
 	_update_cargo_visual()
 	set_headlights(headlights_on)
+	_add_extras(width,length,radius)
+
+## What the player bought for the look: stripes painted along both sides, other headlights.
+func _add_extras(width: float, length: float, radius: float) -> void:
+	var look: Dictionary = upgrades.get("look",{}) if upgrades.get("look",{}) is Dictionary else {}
+	var lamp: String = str(look.get("lamp","plain"))
+	if lamp!="plain":
+		var tone: Color = Color("#ffd45e") if lamp=="fog" else Color("#eef5ff")
+		_headlight_material.albedo_color = tone; _headlight_material.emission = tone
+		for light: SpotLight3D in _head_lights:
+			light.light_color = tone; light.spot_range = 22.0 if lamp=="fog" else 34.0; light.spot_angle = 42.0 if lamp=="fog" else 33.0; light.light_energy = 1.9 if lamp=="fog" else 2.6
+	var stripes: Array = {"white":["#f3f1ea"],"gold":["#d9a63a"],"marigold":["#ee8a1d","#b3262b"]}.get(str(look.get("stripe","plain")),[])
+	for i in stripes.size():
+		var paint: StandardMaterial3D = _material(Color(str(stripes[i])))
+		for side: float in [-1.0,1.0]: _box(_visual,"Stripe",Vector3(side*(width*0.5+0.012),radius*(2.05 if frame>0 else 1.95)+0.12*float(i),0.0),Vector3(0.012,0.09,length*0.94),paint)
 
 ## The trucks and bodies that come from the free models.
 func _build_from_model(file: String, color: Color, width: float, length: float, radius: float) -> void:

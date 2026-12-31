@@ -25,7 +25,7 @@ const HOME_ITEMS := [
 const JOB_TABS := [["contracts","Jobs"],["quick_missions","Quick play"],["quick_drive","Free drive"],["map","Map"]]
 const PROFILE_TABS := [["career","Career"],["achievements","Awards"],["profile","Driver"]]
 const TRIP_TABS := [["delivery_details","Trip"],["world_map","Map"],["truck_status","Truck"]]
-const GARAGE_TABS := [["upgrade","Upgrade"],["body","Body"],["repair","Repair"],["paint","Paint"]]
+const GARAGE_TABS := [["upgrade","Upgrade"],["body","Body"],["repair","Repair"],["paint","Paint"],["extras","Style"]]
 const PAGE_ALIASES := {"quick":"quick_drive","truck_garage":"garage","privacy":"credits"}
 const QUALITY_NAMES := ["Ultra Lite","Low","Medium","High"]
 const COMPONENTS := [
@@ -41,6 +41,7 @@ const Ledger = preload("res://scripts/cargo_manifest.gd")
 const Heat = preload("res://scripts/part_heat.gd")
 const RESTRAINTS := ["rope","straps","chains","net","container"]
 
+var trip_gifts: int = 0 # help and detours on the way
 var trip_fines: int = 0 # taken on the way, shown on the receipt
 var kit := Kit.new()
 var _screen: Control
@@ -735,13 +736,14 @@ func _show_garage(data: Dictionary) -> void:
 		_garage_tab = id
 		_show_garage(_data))
 	for tab: Button in strip.get_children():
-		tab.custom_minimum_size = Vector2(0,TOUCH)
+		tab.custom_minimum_size = Vector2(0,TOUCH); tab.add_theme_font_size_override("font_size",kit.scaled(14))
 		kit.grow(tab)
 	if not owned: work.add_child(kit.label("Buy this truck to work on it.",15,AMBER,true))
 	var rows := kit.scroll(work,8)
 	match _garage_tab:
 		"repair": _repair_rows(rows,selected,specs,owned,health)
 		"paint": _paint_rows(rows,selected,specs,owned)
+		"extras": _extra_rows(rows,selected,specs,owned)
 		"body": _body_rows(rows,selected,specs,owned)
 		_: _upgrade_rows(rows,selected,specs,owned)
 	_remember_scroll(rows)
@@ -845,6 +847,19 @@ func _paint_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bo
 		for state: String in ["font_color","font_hover_color","font_focus_color","font_disabled_color"]: swatch.add_theme_color_override(state,ink)
 		swatch.disabled = not owned
 		palette.add_child(swatch)
+
+## Horn, lights, stripe and something for the dashboard.
+func _extra_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool) -> void:
+	for part: String in Fleet.EXTRAS:
+		rows.add_child(kit.label(str(Fleet.EXTRAS[part].name),18,AMBER))
+		for one: Array in Fleet.EXTRAS[part].list:
+			var line := kit.box(rows,false,8)
+			var text := kit.label(str(one[1]),15,INK,true); kit.grow(text); line.add_child(text)
+			var on: bool = str(specs.get("extras",{}).get(part,"plain")) == str(one[0])
+			var have: bool = int(one[2]) == 0 or specs.get("extras_owned",[]).has(part+"/"+str(one[0]))
+			var press := kit.button("In use" if on else ("Use" if have else "%d coins" % int(one[2])),_send.bind("extra",{"index":selected,"part":part,"id":str(one[0])}),false,Vector2(138,TOUCH))
+			press.disabled = on or not owned or (not have and _coins() < int(one[2]))
+			line.add_child(press)
 
 ## Other bodies for the open trucks: a tank or a box costs less than a whole new truck.
 func _body_rows(rows: BoxContainer, selected: int, specs: Dictionary, owned: bool) -> void:
@@ -968,6 +983,7 @@ func _delivery_details(body: BoxContainer) -> void:
 	var trip := kit.box(_grown_panel(columns),true,10)
 	_stat_line(trip,"Cargo",str(_data.get("cargo","")))
 	_stat_line(trip,"Driven","%s / %s" % [_km(_number("distance")),_km(_number("destination",10000.0))],AMBER)
+	if trip_gifts > 0: _stat_line(trip,"Help and detours","+%d" % trip_gifts,GREEN)
 	if trip_fines > 0: _stat_line(trip,"Traffic fines","−%d" % trip_fines,RED)
 	_stat_line(trip,"Time",_duration(_number("elapsed")))
 	_stat_line(trip,"Cargo condition","%.0f%%" % _number("cargo_condition",100.0),GREEN)

@@ -79,6 +79,7 @@ var checkpoint: Node3D
 const Dock = preload("res://scripts/dock.gd")
 const Missions = preload("res://scripts/missions.gd")
 const DockView = preload("res://scripts/dock_view.gd")
+const RoadEvents = preload("res://scripts/road_events.gd")
 const RoadLife = preload("res://scripts/road_life.gd")
 const Guide = preload("res://scripts/trip_guide.gd")
 const TestTools = preload("res://scripts/test_tools.gd")
@@ -103,6 +104,7 @@ var quick_offers: Array[Dictionary] = []
 var chosen_offer: int = 0 # place in offers, or -1 when a fixed job is chosen
 var _guide_timer: float = 0.0
 var life: RoadLife
+var happenings: RoadEvents
 var test_money: bool = false
 var _garage_gift: bool = true # the garage advert is open once after every delivery
 var _delivery_gift: int = 0
@@ -151,6 +153,7 @@ func _ready() -> void:
 	add_child(traffic)
 	traffic.setup(world)
 	life = RoadLife.new(); life.name = "RoadLife"; add_child(life); life.setup(world)
+	happenings = RoadEvents.new(); happenings.name = "RoadEvents"; add_child(happenings)
 	truck = TruckScript.new()
 	truck.name = "Truck"
 	add_child(truck)
@@ -643,8 +646,9 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	headlights = int(weather.time_of_day) == 3
 	truck.set_headlights(headlights)
 	delivery_phase = phase
-	trip_fines = 0; front.trip_fines = 0; elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
-	paused = false; message = ""; last_completion = {}; failure_reason = ""
+	happenings.setup(world,created_job if _is_mission() else {},journey_id)
+	trip_fines = 0; front.trip_fines = 0; front.trip_gifts = 0; elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
+	paused = false; message = ""; message_timer = 0.0; truck.knock = 0.0; truck.rubbing = 0.0; last_completion = {}; failure_reason = ""
 	menu_page = "driving"
 	front.hide_menu(); settings_ui.hide_settings(); is_settings_open = false
 	ui.visible = true
@@ -665,7 +669,7 @@ func _snapshot() -> Dictionary:
 	snap.component_wear=truck.component_wear.duplicate()
 	snap.road_id=int(truck.road_id)
 	if _is_mission(): snap.job=created_job.duplicate(true); snap.contract_idx=-1; snap.first_bill=first_bill.duplicate(true)
-	snap.heat=truck.heat.duplicate()
+	snap.heat=truck.heat.duplicate(); snap.event_done=happenings.done; snap.event_known=happenings.known
 	if cargo_manifest.original>0:snap.cargo_manifest=cargo_manifest.snapshot()
 	return snap
 
@@ -742,6 +746,7 @@ func _load_journey(slot: int = -1) -> void:
 	truck.heading_error = wrapf(float(snap.get("heading_error",0.0)),-PI,PI)
 	truck.settle(saved_pose)
 	truck.rolled_over = bool(snap.get("rolled_over",false))
+	happenings.done = bool(snap.get("event_done",false)); happenings.known = bool(snap.get("event_known",false))
 	elapsed = float(snap.elapsed); active_time = float(snap.get("active_time",elapsed))
 	camera_mode = clampi(int(snap.get("camera_mode",0)),0,4)
 	headlights = bool(snap.get("headlights",false)); truck.set_headlights(headlights)
@@ -792,6 +797,12 @@ func _menu_request(action: String, payload: Dictionary) -> void:
 			if delivery_phase == "menu" and at >= 0 and at < list.size(): _start_contract({"job":list[at],"replace_oldest":payload.get("replace_oldest",false)})
 		"buy_body":
 			if delivery_phase == "menu" and economy.buy_body(index,str(payload.get("body",""))): _preview_truck(index); _open_page(menu_page)
+			else: _feedback("Not enough coins")
+		"extra":
+			if economy.fit_extra(index,str(payload.get("part","")),str(payload.get("id",""))):
+				if delivery_phase == "menu": _preview_truck(index)
+				if str(payload.part) == "horn" and not headless: horn_audio.stream = HORNS[economy.extra(index,"horn")]; horn_audio.play()
+				_open_page(menu_page)
 			else: _feedback("Not enough coins")
 		"fit_body":
 			if delivery_phase == "menu" and economy.fit_body(index,str(payload.get("body",""))): _preview_truck(index); _open_page(menu_page)
@@ -997,10 +1008,24 @@ func _settings_request(action: String,payload: Dictionary) -> void:
 		"test_money":
 			if delivery_phase == "menu": _set_test_money(bool(payload.get("on",false))); _preview_truck(economy.selected_truck)
 			_feedback("Test money is on." if test_money else "Your own career is back.") if delivery_phase == "menu" else _feedback("Finish or leave this trip first.")
+		"choose_songs": _choose_songs()
+		"remove_songs": OwnMusic.remove_all(); sounds.choose_music(int(settings_values.get("music_source",0))); settings_ui.refresh(); _feedback("Your songs were removed from the game.")
 		"help","credits","privacy":
 			settings_ui.hide_settings(); is_settings_open=false; _open_page(action)
 		"exit": _menu_request("exit",{})
 		_: unhandled_actions.append(action); push_error("Settings action has no handler: "+action)
+
+## The phone's own file window; the songs are copied into the game.
+func _choose_songs() -> void:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		_feedback("This device cannot open a file window. Use the music app instead."); return
+	DisplayServer.file_dialog_show("Choose songs","","",false,DisplayServer.FILE_DIALOG_MODE_OPEN_FILES,PackedStringArray(["*.mp3,*.ogg,*.wav;Songs;audio/*"]),_songs_chosen)
+
+func _songs_chosen(chosen: bool, paths: PackedStringArray, _filter: int = 0) -> void:
+	if not chosen: return
+	var added: int = OwnMusic.add(paths)
+	sounds.choose_music(int(settings_values.get("music_source",0))); settings_ui.refresh()
+	_feedback("%d songs added." % added if added > 0 else "These files cannot be played.")
 
 func _set_checkpoint(s: float, pickup: bool) -> void:
 	_dock_goods.clear()
@@ -1149,6 +1174,7 @@ func _action() -> void:
 	if not need.is_empty():
 		_start_cargo_work(need); return
 	if dock.busy(): dock.skip(); return
+	if happenings.can_help(truck): happenings.help(); _notify("Helping the driver. Stay stopped.",3.0); return
 	if _at_pump() and _dock_block() in ["away","moving"]:
 		filling = 4.0; _notify("Filling up. Stay stopped.",4.0); return
 	if delivery_phase == "pickup":
@@ -1304,6 +1330,7 @@ func _hand_over() -> void:
 	if cargo_manifest.original > 0: truck.cargo_condition = cargo_manifest.total_quality()
 	last_completion = economy.complete_detailed(economy.selected_contract,truck.cargo_condition,truck.damage,truck.fuel,elapsed,float(run_rules.get("reward_multiplier",1.0)),float(_job().distance) if _is_mission() else float(truck.distance_m),journey_id,_final_bill(),created_job)
 	last_reward = int(last_completion.get("reward",0))
+	if happenings.detour_pay()>0: economy.give_coins(happenings.detour_pay()); front.trip_gifts += happenings.detour_pay()
 	var agent_line: String="Everything is here in excellent condition. Great work!"
 	var bill: Dictionary = _final_bill() if cargo_manifest.original>0 else cargo_manifest.totals()
 	if int(bill.good)+int(bill.partial)<=0:agent_line="Nothing usable arrived, so there is no pay."
@@ -1352,10 +1379,11 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 		if career_info.has(key): result[key] = career_info[key]
 	result.merge({"success":success,"reason":reason,"distance":float(truck.distance_m),"distance_m":float(truck.distance_m),"time":elapsed,"elapsed":elapsed,"cargo_condition":float(truck.cargo_condition),"fuel_used":100.0-float(truck.fuel),"fuel_consumed":100.0-float(truck.fuel),"damage":float(truck.damage),"coins":economy.coins,"total_coins":economy.coins,"level":economy.level(),"xp":economy.xp,"contract":_job().name,"contract_name":_job().name,"fuel":float(truck.fuel),"reward":last_reward},true)
 	result["extra"] = _delivery_gift if success and ExtraCoins.available() else 0
+	if success: sounds.cue("paid",0.7,settings_values)
 	front.show_completion(result)
 
 func _return_to_menu(page: String = "home") -> void:
-	life.clear()
+	life.clear(); happenings.clear()
 	quick_config.clear(); created_job = {}; stops.clear(); stop_index = 0
 	weather.reset(int(world.region_id),0)
 	cargo_manifest=CargoLedger.new()
@@ -1431,9 +1459,25 @@ func _recover() -> void:
 	_update_camera(1.0,true)
 	_notify("Back on the road. The cargo got a little damage.")
 
+const HORNS: Dictionary = {"plain":HORN_SOUND,"deep":preload("res://assets/audio/horn_deep.wav"),"tune":preload("res://assets/audio/horn_tune.wav")}
+
 func _horn() -> void:
+	horn_audio.stream = HORNS[economy.extra(truck.model_id,"horn")]
 	if not headless: horn_audio.play()
 	if delivery_phase in ["drive","quick","pickup"] and not paused: traffic.horn(truck); life.horn(truck)
+
+## A broken-down truck, a closed road or a check post: said at once, coins given or taken.
+func _road_news() -> void:
+	for item: Dictionary in happenings.news:
+		var amount: int = int(item.coins)
+		if amount>0: economy.give_coins(amount); front.trip_gifts += amount
+		elif amount<0: economy.pay_fine(-amount); trip_fines -= amount; front.trip_fines = trip_fines
+		if item.has("tons"): _notify(tr(str(item.text)) % float(item.tons),4.0)
+		elif amount!=0: _notify(tr(str(item.text)) % absi(amount),5.0)
+		elif not str(item.text).is_empty(): _notify(str(item.text),5.0)
+		if item.has("sound"): sounds.cue("hit_plastic",0.7,settings_values)
+		if happenings.known and guide.closed.is_empty(): guide.closed = happenings.closed(); _guide_timer = 0.0
+	happenings.news.clear()
 
 ## Speed limit, red light, a hit: said at once, and a small fine on a paid trip.
 func _traffic_events() -> void:
@@ -1538,6 +1582,7 @@ func _set_journey_assist(enabled: bool) -> void:
 
 func _apply_audio() -> void:
 	if not is_instance_valid(engine_audio): return
+	if is_instance_valid(sounds): sounds.choose_music(int(settings_values.get("music_source",0)))
 	var master: float = float(settings_values.get("master_volume",1.0))
 	if bool(settings_values.get("mute",false)): master=0.0
 	var engine: float = master*float(settings_values.get("engine_volume",1.0))
@@ -1609,6 +1654,7 @@ func _physics_process(delta: float) -> void:
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
 	life.step(delta,truck,traffic,_target_spot() if _is_mission() else {})
+	happenings.step(delta,truck,traffic,delivery_phase=="drive" and cargo_manifest.needs_tightening()); _road_news()
 	_traffic_events()
 	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
 	var impact_factor: float = [0.72,1.0,1.25,1.5][d]
@@ -1677,6 +1723,20 @@ func _call_help(free: bool = false) -> void:
 	_resume(); _autosave_now()
 	_notify("Help came. Drive on carefully.",4.0)
 
+## Hits, scraping along a rail, crates put down and milk or fuel running through the hose.
+func _step_sounds() -> void:
+	var live: bool = not paused and delivery_phase in ["pickup","drive","quick"]
+	if live and float(truck.knock)>0.0: sounds.hit(float(truck.knock),settings_values)
+	truck.knock = 0.0
+	sounds.rubbing = clampf((float(truck.rubbing)-0.6)/9.0,0.0,1.0) if live else 0.0
+	var working: bool = live and dock.busy() and dock.kind in ["load","unload"]
+	var tank: bool = working and CargoLedger.TANKS.has(str(_job().cargo))
+	sounds.pouring = tank or live and filling >= 0.0
+	if working and not tank and dock.moved() != _crates_heard: sounds.cue("crate",0.55,settings_values)
+	_crates_heard = dock.moved() if working else 0
+
+var _crates_heard: int = 0
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera): return
 	if checkpoint is DockView and not paused:
@@ -1689,6 +1749,7 @@ func _process(delta: float) -> void:
 	if _turn_timer <= 0.0:
 		_turn_timer = 0.4
 		if SafeArea.refresh(get_tree()): ui.screen_turned()
+	_step_sounds()
 	sounds.update(delta,settings_values,not paused and delivery_phase in ["pickup","drive","quick"],float(truck.speed_mps),int(weather.target))
 	if not paused and delivery_phase not in ["menu","complete"]:
 		var drag: Vector2 = ui.consume_camera_drag()
@@ -1697,6 +1758,7 @@ func _process(delta: float) -> void:
 			camera_pitch=clampf(camera_pitch-drag.y*0.004,-0.55,0.65)
 		_update_camera(delta,false)
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
+		cockpit.outside = bool(settings_values.get("outside_mirrors",true)) and camera_mode in [0,3] and quality > 0 and smooth.level < 3 and not is_settings_open
 		if not headless: cockpit.update_view(camera_mode==1,truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 		if is_instance_valid(engine_audio):
 			engine_audio.pitch_scale = clampf(0.76 + absf(float(truck.speed_mps)) * 0.035 + float(ui.throttle) * 0.24,0.7,2.0)
@@ -1802,7 +1864,10 @@ func _update_dashboard() -> void:
 	elif delivery_phase == "complete":
 		objective = "Delivery complete"
 		status_text = "DELIVERED"
-	if delivery_phase in ["pickup","drive"] and _is_mission(): objective = _directions(objective)
+	if delivery_phase in ["pickup","drive"] and _is_mission():
+		objective = _directions(objective)
+		var said: String = happenings.words(truck)
+		if not said.is_empty(): objective = said
 	var bridge: Dictionary = _road().bridge_info(float(truck.distance_m))
 	var action_override := ""
 	var need: String = _cargo_need()
@@ -1839,6 +1904,7 @@ func _update_dashboard() -> void:
 	var can_act: bool = not action_override.is_empty()
 	if delivery_phase == "pickup": can_act = _dock_block() in ["","moving","side","crooked"]
 	elif delivery_phase == "drive" and not can_act: can_act = _dock_block() in ["","moving","side","crooked"]
+	if happenings.can_help(truck): can_act = true; action_override = "HELP THE DRIVER"
 	if filling >= 0.0: can_act = false; objective = "Filling up. Stay stopped."
 	elif not can_act and _at_pump():
 		can_act = true; action_override = Kit.t("FILL UP")+" · %d" % _pump_price()
@@ -1879,6 +1945,7 @@ var _legs_after: Array = [] # metres between the later stops of a mission
 
 func _way_left() -> float:
 	if not _is_mission(): return absf(_target()-float(truck.distance_m))
+	guide.closed = happenings.closed()
 	guide.update(int(world.region_id),int(truck.road_id),float(truck.distance_m),_target_spot())
 	return guide.left()
 

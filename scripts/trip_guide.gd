@@ -6,30 +6,32 @@ const Map = preload("res://scripts/road_map.gd")
 
 var way: Dictionary = {}
 var beyond: float = 0.0 # metres in the next region, when the way leads over a gate
+var closed: Dictionary = {} # a spot nobody can pass, see RoadEvents
 var gate: int = -1 # the region the way leads into now, or -1
 var _from: Array = []
 var _goal: String = ""
 
-func clear() -> void: way = {}; _from = []; _goal = ""; beyond = 0.0; gate = -1
+func clear() -> void: way = {}; _from = []; _goal = ""; beyond = 0.0; gate = -1; closed = {}
 
 ## Works the way out again when the target changed or the truck left it.
 func update(region: int, road: int, s: float, target: Dictionary) -> void:
-	var goal: String = "%d %d %d"%[int(target.region),int(target.road),roundi(float(target.s))]
+	var goal: String = "%d %d %d %s"%[int(target.region),int(target.road),roundi(float(target.s)),"" if closed.is_empty() else str(roundi(float(closed.s)))]
 	var map: RoadMap = Map.of(region)
 	if goal==_goal and not _from.is_empty() and int(_from[0])==region and not way.is_empty():
 		var leg: Dictionary = way.legs[0]
 		if int(leg.road)==road and absf(s-float(leg.to))<=absf(float(leg.from)-float(leg.to))+25.0 and absf(s-float(leg.from))<=absf(float(leg.from)-float(leg.to))+25.0:
 			leg.from = s; return
 	var at: Dictionary = {"road":road,"s":s}; beyond = 0.0; gate = -1
-	if int(target.region)==region: way = map.way(at,target)
+	if int(target.region)==region: way = map.way(at,target,closed)
 	else:
 		# Regions stand in a ring; the shorter way round is taken.
 		var turn: int = 1 if posmod(int(target.region)-region,10)<=5 else -1
-		gate = posmod(region+turn,10); way = map.way(at,map.gate_to(gate))
+		gate = posmod(region+turn,10); way = map.way(at,map.gate_to(gate),closed)
 		var r: int = gate
 		while r!=int(target.region): r = posmod(r+turn,10); beyond += 15000.0
 		var entry: Dictionary = Map.of(int(target.region)).gate_to(posmod(int(target.region)-turn,10))
 		beyond += maxf(0.0,Map.of(int(target.region)).distance(entry,target))
+	if way.is_empty() and not closed.is_empty(): way = map.way(at,target if int(target.region)==region else map.gate_to(gate))
 	_goal = goal; _from = [region,road,s]
 
 func left() -> float:

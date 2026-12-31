@@ -42,6 +42,7 @@ var active_count: int = 0
 var events: Array[Dictionary] = [] # {"kind","fine","text"}: main.gd shows them and takes the coins
 ## Automatic graphics lowers this share. The chosen density and the pay stay as they are.
 var share: float = 1.0
+var still: Array = [] # things standing on a road: road, s, lane, length, width, wall, dir
 var clock: float = 0.0
 var _full: int = -1
 var _area: String = "open"
@@ -200,6 +201,8 @@ func _bring(i: int, road: int, tr_s: float, way: int) -> void:
 
 func _out_of_sight(i: int, truck: Node, road: int, tr_s: float) -> bool:
 	if waiting[i]>0.0 or not actors[i].visible: return cooldown[i]<=0.0
+	for thing: Dictionary in still:
+		if bool(thing.wall) and int(thing.road)==roads[i] and speeds[i]<0.5 and actors[i].global_position.distance_to(truck.global_position)>220.0: return true
 	if cooldown[i]>0.0: return false
 	if roads[i]!=road: return actors[i].global_position.distance_to(truck.global_position)>170.0
 	return (positions[i]-tr_s)*float(int(truck.travel_direction()))<-90.0
@@ -313,6 +316,10 @@ func _leader(i: int, truck: Node, truck_here: bool) -> Dictionary:
 		if i==j or waiting[j]>0.0 or roads[j]!=roads[i] or directions[j]!=directions[i]: continue
 		var gap: float=(positions[j]-positions[i])*float(directions[i])-(lengths[i]+lengths[j])*0.5
 		if gap>-0.8 and gap<near and _overlap(i,lanes[j],widths[j],0.25): near=gap; best={"gap":gap,"speed":speeds[j],"lane":lanes[j],"length":lengths[j],"width":widths[j]}
+	for thing: Dictionary in still:
+		if int(thing.road)!=roads[i]: continue
+		var gap: float=(float(thing.s)-positions[i])*float(directions[i])-(lengths[i]+float(thing.length))*0.5
+		if gap>-0.8 and gap<near and _overlap(i,float(thing.lane),float(thing.width),0.25): near=gap; best={"gap":gap,"speed":0.0,"lane":thing.lane,"length":thing.length,"width":thing.width,"thing":true,"wall":thing.wall}
 	if truck_here:
 		var tr_s: float=float(truck.distance_m)
 		var gap: float=(tr_s-positions[i])*float(directions[i])-(lengths[i]+float(truck.get_vehicle_length()))*0.5
@@ -322,6 +329,9 @@ func _leader(i: int, truck: Node, truck_here: bool) -> Dictionary:
 
 ## Free road for overtaking: straight, wide, no bridge, tunnel or junction, nobody coming.
 func _can_pass(i: int, lead: Dictionary, truck: Node, truck_here: bool) -> bool:
+	if bool(lead.get("thing",false)):
+		# Round a broken-down vehicle: everybody may, as soon as nobody comes.
+		return not bool(lead.wall) and float(lead.gap)<14.0 and _nobody_coming(i,110.0,truck,truck_here)
 	if kinds[i] in ["auto","tractor_cane_trailer"] or _area=="city": return false
 	var quick: float=cruise[i]+3.0-float(lead.speed)
 	if quick<4.0 or float(lead.gap)>16.0: return false
@@ -363,6 +373,10 @@ func _step_passing(i: int, lead: Dictionary, truck: Node, truck_here: bool) -> v
 		var gap: float=(float(truck.distance_m)-positions[i])*float(directions[i]); var bodies: float=(lengths[i]+float(truck.get_vehicle_length()))*0.5
 		if gap>-bodies-6.0 and gap<bodies+1.0: alongside=true
 		elif gap>0.0 and gap<bodies+24.0: ahead=true
+	for thing: Dictionary in still:
+		if int(thing.road)!=roads[i] or bool(thing.wall): continue
+		var gap: float=(float(thing.s)-positions[i])*float(directions[i]); var bodies: float=(lengths[i]+float(thing.length))*0.5
+		if gap>-bodies-3.0 and gap<bodies+15.0: alongside=true
 	if not alongside and (not ahead or not _nobody_coming(i,120.0,truck,truck_here)): passing[i]=false
 
 ## Signals, turning off and joining. Returns a place to stop at, or -1.

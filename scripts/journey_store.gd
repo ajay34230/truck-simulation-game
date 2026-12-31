@@ -306,7 +306,7 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 		if not _is_number(v,0.0,100.0):return {}
 		output.component_wear[k]=float(v)
 	if absf(float(output.simulation_multiplier)-float(rules.reward_multiplier)) > 0.001: return {}
-	for key in ["rolled_over","headlights","paused"]:
+	for key in ["rolled_over","headlights","paused","event_done","event_known"]:
 		var value: Variant = data.get(key,false)
 		if not value is bool: return {}
 		output[key] = value

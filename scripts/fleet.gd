@@ -30,6 +30,18 @@ const SPECS: Array[Dictionary] = [
 ## Bodies. A two-axle or three-axle open truck can take another body in the garage, cheaper than
 ## a whole truck. room = share of the load that is left with the heavier body on it.
 ## model = the free model that shows the truck with this body.
+## Things to make a truck your own. Bought once, they fit every truck.
+const EXTRAS: Dictionary = {
+	"horn":{"name":"Horn","list":[["plain","Standard horn",0],["deep","Deep highway horn",600],["tune","Tune horn",900]]},
+	"lamp":{"name":"Headlights","list":[["plain","Standard lights",0],["fog","Yellow fog lights",500],["bright","Bright white lights",1200]]},
+	"stripe":{"name":"Stripe","list":[["plain","No stripe",0],["white","White stripe",250],["gold","Gold stripe",350],["marigold","Marigold and red stripes",600]]},
+	"dash":{"name":"On the dashboard","list":[["plain","Nothing",0],["milk_churn","Small milk can",200],["market_crate_fruit","Small fruit crate",300],["taxi","Toy taxi",400],["city_bus","Toy bus",400]]}
+}
+
+static func extra_price(part: String, id: String) -> int:
+	for one: Array in EXTRAS.get(part,{}).get("list",[]): if one[0]==id: return int(one[2])
+	return -1
+
 const BODIES: Dictionary = {
 	"open":{"name":"Open bed","room":1.0,"price":0,"model":""},
 	"fuel_tank":{"name":"Fuel tank","room":0.88,"price":9500,"model":"fuel_tanker_small"},

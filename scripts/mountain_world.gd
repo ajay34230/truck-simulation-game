@@ -1235,16 +1235,20 @@ func _add_label(parent: Node3D, at: Vector3, text: String, color: Color, size: f
 
 ## A green board before a junction with the name of the road that turns off there.
 func _add_junction_sign(chunk: Node3D, s: float, mouth: Dictionary, way: float) -> void:
-	# way: +1 for a truck that drives with rising metres.
+	# way: +1 for a truck that drives with rising metres. A crossing has both roads on one board.
+	var both: Array = mouths.filter(func(m: Dictionary) -> bool: return absf(float(m.s)-float(mouth.s))<14.0)
+	if both[0]!=mouth: return
 	var side: float = way; var p: Dictionary = pose(s); var f: Vector3 = p.forward
 	var lat: float = -side*(_half_at(s)+2.6) if roadside.strip_at(roundi(s/SAMPLE_STEP),side)!=null else side*(_half_at(s)+2.6)
 	var yaw: float = atan2(-f.x,-f.z)
 	for q: float in [-1.8,1.8]: _add_box(chunk,Vector3(0.14,3.4,0.14),_point(s,lat+q,1.5),_post_material,yaw)
 	_add_box(chunk,Vector3(5.2,1.5,0.14),_point(s,lat,3.3),_sign_material,yaw)
-	var right: bool = float(mouth.side)*way>0.0
-	var name_text: String = str(TranslationServer.translate(str(map.roads[int(mouth.other)].name)))
-	var text: String = (name_text+"  →") if right else ("←  "+name_text)
-	_add_label(chunk,_point(s,lat,3.35)-f*way*0.14,text,Color.WHITE,0.0,-f*way,minf(0.0155,0.25/float(text.length())))
+	for i in both.size():
+		var right: bool = float(both[i].side)*way>0.0
+		var name_text: String = str(TranslationServer.translate(str(map.roads[int(both[i].other)].name)))
+		var text: String = (name_text+"  →") if right else ("←  "+name_text)
+		var most: float = 0.0155 if both.size()==1 else 0.0105
+		_add_label(chunk,_point(s,lat,3.35+(0.0 if both.size()==1 else 0.34-0.68*float(i)))-f*way*0.14,text,Color.WHITE,0.0,-f*way,minf(most,0.25/float(text.length())))
 
 ## Trees, rocks and houses beside one 5 m piece of road.
 func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberGenerator) -> void:
