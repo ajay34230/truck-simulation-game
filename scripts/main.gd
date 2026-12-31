@@ -20,6 +20,7 @@ var _service_timer: float = 0.0
 const SafeArea = preload("res://scripts/safe_area.gd")
 var _turn_timer: float = 0.0
 var _graphics_trial: float = 0.0 # seconds left before new graphics count as safe
+const DEPOT_ACTIONS: Array[String] = ["start_contract","quick_start","select_contract","select_truck","buy_truck","sell_truck","upgrade_component","color_truck","repair_component","repair_truck"]
 var smooth := Smooth.new() # automatic graphics
 var _chosen: Dictionary = {"far":800.0,"scale":0.85,"shadows":false} # what the settings ask for
 var _view_m: float = 800.0
@@ -451,7 +452,7 @@ func _oldest_slot() -> int:
 
 ## True when a slot is free, or was freed because the player agreed to it.
 func _claim_slot(action: String, payload: Dictionary) -> bool:
-	if _free_slot() < 0 and bool(payload.get("replace_oldest",false)): journeys.delete_slot(_oldest_slot())
+	if _free_slot() < 0 and bool(payload.get("replace_oldest",false)): _delete_trip(_oldest_slot())
 	journey_slot = _free_slot()
 	if journey_slot >= 0: return true
 	journey_slot = 0
@@ -666,6 +667,8 @@ func _feedback(value: String) -> void:
 
 func _menu_request(action: String, payload: Dictionary) -> void:
 	var index := int(payload.get("index",economy.selected_truck))
+	# The garage and the job list belong to the depot. They can't change a trip that is running.
+	if action in DEPOT_ACTIONS and delivery_phase in ["pickup","drive","quick"]: _feedback("Finish or leave this trip first."); return
 	match action:
 		"back": _go_back()
 		"set_graphics": _set_graphics(str(payload.get("key","")),payload.get("value",0))
@@ -754,6 +757,14 @@ func _ask_for_service(delta: float) -> void:
 		_notify("%s · %s" % [PartCare.part_name(key),"Service due" if now == "service" else "Worn out, replace it"],4.5)
 		return # one message at a time; the next part waits a second
 
+## A deleted trip leaves its dents and worn parts on the truck, like a trip given up on the road.
+func _delete_trip(slot: int) -> void:
+	var snap: Dictionary = journeys.load_snapshot(slot)
+	if str(snap.get("phase","")) in ["pickup","drive"] and not economy.has_completed_journey(str(snap.get("journey_id",""))) and bool(snap.get("run_rules",{}).get("vehicle_damage",true)):
+		economy.record_condition(int(snap.get("truck_id",-1)),float(snap.get("damage",0.0)))
+		economy.record_component_wear(int(snap.get("truck_id",-1)),snap.get("component_wear",{}))
+	journeys.delete_slot(slot)
+
 func _record_abandoned_condition() -> void:
 	if delivery_phase in ["pickup","drive"] and bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
@@ -820,7 +831,7 @@ func _settings_request(action: String,payload: Dictionary) -> void:
 			_open_page(settings_return_page)
 		"save_journey": _save_journey(slot,true,bool(payload.get("overwrite",false)))
 		"load_journey": _load_journey(slot)
-		"delete_journey": journeys.delete_slot(slot); _refresh_storage(); _feedback("Trip deleted")
+		"delete_journey": _delete_trip(slot); _refresh_storage(); _feedback("Trip deleted")
 		"export_slot": _feedback("Backup made" if journeys.export_slot(slot)==OK else "No trip here")
 		"import_slot":
 			if journeys.has_valid(slot) and not bool(payload.get("overwrite",false)): _feedback("Slot is not empty")

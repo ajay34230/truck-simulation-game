@@ -313,7 +313,10 @@ func buy(i: int) -> bool:
 func resale_price(i: int) -> int:
 	if not _valid_truck(i) or i == 0 or not owned[i]: return 0
 	var value: float = float(TRUCKS[i].price)*0.62+float(upgrade_investments[i])*0.25
-	return maxi(1,roundi(value*(1.0-clampf(float(truck_damage[i]),0.0,100.0)*0.006)))
+	value*=1.0-clampf(float(truck_damage[i]),0.0,100.0)*0.006
+	# Never cheaper to sell a tired truck and buy it again than to repair it.
+	value=minf(value,float(TRUCKS[i].price)-float(repair_price(i)))
+	return maxi(1,roundi(maxf(value,float(TRUCKS[i].price)*0.05)))
 
 func sell(i: int) -> bool:
 	if not _valid_truck(i) or i == 0 or not owned[i]: return false

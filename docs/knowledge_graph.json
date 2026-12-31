@@ -159,7 +159,7 @@
       "public_state": []
     },
     "scripts/economy.gd": {
-      "sha256": "2de69bdeb20abb0a2444b72f855000608a46e7f54b18392d93c7696606fcfa8b",
+      "sha256": "ee3966b358484f8256cabafdb53dab7504fa6f10f9badfd596bd689352d0ded2",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -430,7 +430,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "fab209ae5196297f8e0ef7d03919a2df24a7480d2bcd74f3badd55ce34dc6dfe",
+      "sha256": "97ebcbe2e79955dc1080adc44a77602808ec83e93449917c4f5c878116ec1823",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -467,7 +467,7 @@
       "public_state": []
     },
     "scripts/main.gd": {
-      "sha256": "c26502134cc20df1b628ec94997cfbe948919710153bdbb667f95de15ae99552",
+      "sha256": "b510335488f2c9698e02c0ab1c14ca84a89dab401f81e2a35ffc9998586dabc6",
       "class": null,
       "functions": [
         "_ready",
@@ -513,6 +513,7 @@
         "_truck_has_saved_journey",
         "_reset_career",
         "_ask_for_service",
+        "_delete_trip",
         "_record_abandoned_condition",
         "_restart",
         "_open_settings",
