@@ -187,7 +187,7 @@ func _ready() -> void:
 	ui.headlights_requested.connect(_toggle_headlights); ui.signal_requested.connect(_signal)
 	ui.pause_requested.connect(_toggle_pause)
 	ui.recover_requested.connect(_recover)
-	ui.horn_requested.connect(_horn)
+	ui.horn_requested.connect(_horn); ui.wipers_requested.connect(_wipers)
 	ui.look_home.connect(func() -> void: camera_yaw=0.0; camera_pitch=0.0)
 	ui.truck_selected.connect(_select_truck)
 	ui.contract_selected.connect(_select_contract)
@@ -1564,6 +1564,10 @@ func _recover() -> void:
 	_update_camera(1.0,true)
 	_notify("Back on the road. The cargo got a little damage.")
 
+func _wipers() -> void:
+	cockpit.wipers = (cockpit.wipers+1)%3
+	_notify(["Wipers work by themselves in rain.","Wipers on.","Wipers off."][cockpit.wipers],1.8)
+
 func _horn() -> void:
 	cockpit.horn_s = 0.55
 	sounds.blow(int(truck.model_id),economy.extra(truck.model_id,"horn"),settings_values)
@@ -1927,6 +1931,7 @@ func _process(delta: float) -> void:
 		if not service.look(camera): _update_camera(delta,false)
 		cockpit.show_dash_text = bool(settings_values.get("hud_hide",false))
 		cockpit.sway = 0.0 if bool(settings_values.get("reduced_motion",false)) else 1.0; cockpit.glass = int(settings_values.get("reflections",1))>0 and quality>0 and smooth.level < Smooth.DETAIL; cockpit.dust = (0.55 if int(world.region_id) in [1,4] else 0.25)*(1.0-clampf(float(weather.wetness),0.0,1.0))
+		cockpit.rain = clampf(float(weather.soaking)*(1.0-float(weather.snow_cover)),0.0,1.0)
 		cockpit.wheel_side = 1.0 if int(settings_values.get("wheel_side",0))==0 else -1.0; truck.wheel_side = cockpit.wheel_side; cockpit.show_hands = bool(settings_values.get("driver_hands",true)) and smooth.level < Smooth.DETAIL
 		if not headless: cockpit.update_view(camera_mode==1 and not service.holds(),truck,camera,float(truck.speed_mps)<-0.1 or str(truck.gear)=="R",quality,absf(float(truck.speed_mps))*3.6,str(truck.gear),float(truck.fuel),float(ui.steering))
 	if delivery_phase in ["pickup","drive","quick"] and not paused:
@@ -2094,7 +2099,7 @@ func _update_dashboard() -> void:
 		if CargoLedger.TANKS.has(str(_job().cargo)): objective = "%s %d%%" % [Kit.t("Filling the tank" if dock.kind == "load" else ("Emptying the tank" if dock.kind == "unload" else "Checking the load")),roundi(dock.share()*100.0)]
 		elif dock.kind == "load": objective = "Loading %d of %d. Stay stopped." % [dock.moved(),dock.items]
 		elif dock.kind == "unload" and dock.share() > 0.45: objective = "Unloading %d of %d. Stay stopped." % [dock.moved(),dock.items]
-	ui.update_hud({"signal":int(truck.signal_way),"hazard":bool(truck.hazard),"signal_lit":bool(truck.signal_lit),"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line if service.goal.is_empty() else service.line(),"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
+	ui.update_hud({"wipers":cockpit.wiping(),"wiper_button":camera_mode==1 and cockpit.glass and (float(weather.soaking)>0.06 or cockpit.wipers>0),"signal":int(truck.signal_way),"hazard":bool(truck.hazard),"signal_lit":bool(truck.signal_lit),"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line if service.goal.is_empty() else service.line(),"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
 
 # --- Fuel pumps ---------------------------------------------------------------
 

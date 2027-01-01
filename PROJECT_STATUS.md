@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 1 Jan, 14:54 | Rain: wet roads with puddles that dry slowly, drops on the glass, working wipers, spray |
 | 1 Jan, 14:32 | Settlements beside every road (809 in ten regions) with markets, parts shops, dhabas, homes and people; random traffic |
 | 1 Jan, 14:14 | Posters and wall paintings are part of old plastered walls: faded, torn, stained, bricks showing through |
 | 1 Jan, 13:56 | Picture memory on the lowest level under the limit: desert 89.4 MB (98.7 before), city 79.4 MB (87.1 before). Painted walls in half size there only, his word; the rest costs no visible quality. The long-drive memory test passes again (1.6 MB more, 14 before) |

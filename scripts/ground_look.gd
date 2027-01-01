@@ -40,6 +40,16 @@ void vertex() {
 }
 // Colour of a layer over its mean, so that every surface can take the colour of the place.
 vec3 grain(vec2 p, int k) { return to_light(texture(pic_c, vec3(p / kinds[k].w, float(k))).rgb) / kinds[k].rgb; }
+// What the water shows of a grey sky: little from above, much at a flat angle. Lit like the land, so it is dark at night.
+vec3 sheen(vec3 c, vec3 n_, vec3 eye, float pool, float wet_) {
+	float flat_ = pow(1.0 - clamp(dot(n_, eye), 0.0, 1.0), 2.6);
+	return mix(c, vec3(0.50, 0.54, 0.58), clamp(flat_ * mix(0.42 * wet_, 0.95, pool) + 0.10 * pool, 0.0, 0.9));
+}
+float puddle(float mid, float big, float side, float worn_, float wet_) {
+	float ruts = 1.0 - smoothstep(0.05, 0.20, abs(abs(side - 0.5) - 0.21)); float rim = smoothstep(0.78, 0.96, side) * (1.0 - smoothstep(1.0, 1.04, side));
+	float low = (1.0 - mid) * 1.5 + (1.0 - big) * 0.7 + ruts * 0.16 + rim * 0.22 + worn_ * 0.10;
+	return smoothstep(0.0, 0.10, low - mix(0.80, 0.42, smoothstep(0.15, 1.0, wet_))) * smoothstep(0.05, 0.25, wet_);
+}
 void fragment() {
 	vec3 n = normalize(up); if (!FRONT_FACING) n = -n;
 	vec3 face = abs(normalize(cross(dFdx(at), dFdy(at)))); // the real slope, without the soft shading
@@ -105,12 +115,50 @@ void fragment() {
 			n = normalize(n + push * k * soft);
 		}
 		if (detail > 1 && far < 60.0) shine = mix(texture(pic_orm, vec3(p / kinds[kind].w, float(kind))).rgb, shine, smoothstep(30.0, 60.0, far));
-		ALBEDO = colour * mix(vec3(1.0), is_road ? vec3(0.45, 0.48, 0.52) : vec3(0.72), wet);
-		AO = shine.r; ROUGHNESS = mix(shine.g, is_road ? 0.12 : 0.55, wet); SPECULAR = 0.4;
+		ALBEDO = colour * mix(vec3(1.0), is_road ? vec3(0.64, 0.67, 0.71) : vec3(0.72), wet);
+		AO = shine.r; ROUGHNESS = mix(shine.g, is_road ? 0.22 : 0.55, wet); SPECULAR = 0.4;
+		// Water stands where the road is low and worn; it goes last when the road dries.
+		if (is_road && wet > 0.02) {
+			float pool = puddle(mid, big, abs(UV.x), worn, wet);
+			n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pool * 0.96)); ALBEDO = sheen(ALBEDO, n, normalize(CAMERA_POSITION_WORLD - at), pool, wet); ROUGHNESS = mix(ROUGHNESS, 0.17, pool); SPECULAR = mix(SPECULAR, 0.6, pool); AO = mix(AO, 1.0, pool);
+		}
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }"
 static var _shader: Shader
+## The painted road of a region without real ground: its colours stay, but rain darkens it, makes it shine and leaves puddles.
+const PLAIN_ROAD := "shader_type spatial;
+render_mode cull_disabled;
+uniform float wet = 0.0;
+varying vec3 at;
+float dot_(vec2 c) { c = fract(c * vec2(0.1031, 0.1130)); c += dot(c, c.yx + 33.33); return fract((c.x + c.y) * c.x * 7.0); }
+float lump(vec2 q) { vec2 c = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(dot_(c), dot_(c + vec2(1, 0)), f.x), mix(dot_(c + vec2(0, 1)), dot_(c + vec2(1, 1)), f.x), f.y); }
+// What the water shows of a grey sky: little from above, much at a flat angle. Lit like the land, so it is dark at night.
+vec3 sheen(vec3 c, vec3 n_, vec3 eye, float pool, float wet_) {
+	float flat_ = pow(1.0 - clamp(dot(n_, eye), 0.0, 1.0), 2.6);
+	return mix(c, vec3(0.50, 0.54, 0.58), clamp(flat_ * mix(0.42 * wet_, 0.95, pool) + 0.10 * pool, 0.0, 0.9));
+}
+float puddle(float mid, float big, float side, float worn_, float wet_) {
+	float ruts = 1.0 - smoothstep(0.05, 0.20, abs(abs(side - 0.5) - 0.21)); float rim = smoothstep(0.78, 0.96, side) * (1.0 - smoothstep(1.0, 1.04, side));
+	float low = (1.0 - mid) * 1.5 + (1.0 - big) * 0.7 + ruts * 0.16 + rim * 0.22 + worn_ * 0.10;
+	return smoothstep(0.0, 0.10, low - mix(0.80, 0.42, smoothstep(0.15, 1.0, wet_))) * smoothstep(0.05, 0.25, wet_);
+}
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 c = COLOR.rgb; // this renderer takes painted colours as they are, like the plain material did
+	ALBEDO = c; ROUGHNESS = 1.0;
+	if (wet > 0.02) {
+		float mid = 0.58 + 0.84 * (0.7 * lump(at.xz / 5.5) + 0.3 * lump(at.zx / 1.9)); float big = 0.5 + lump(at.xz / 31.0);
+		float pool = puddle(mid, big, abs(UV.x), 0.5, wet);
+		ALBEDO = c * mix(vec3(1.0), vec3(0.52, 0.55, 0.59), wet);
+		ALBEDO = sheen(ALBEDO, vec3(0.0, 1.0, 0.0), normalize(CAMERA_POSITION_WORLD - at), pool, wet);
+		ROUGHNESS = mix(mix(1.0, 0.36, wet), 0.17, pool); SPECULAR = mix(0.5, 0.65, pool);
+		if (pool > 0.01) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), pool * 0.96));
+	}
+}"
+static func plain_road() -> ShaderMaterial:
+	var mat := ShaderMaterial.new(); mat.shader = Shader.new(); mat.shader.code = PLAIN_ROAD; return mat
+
 static var detail: int = 2
 static var _in_use: Array[WeakRef] = []
 

@@ -136,7 +136,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "d6945df15efc5160961a48fc2db690f282ef9aa1fb88925d6c272494e344144a",
+      "sha256": "621f9138ca67607420098a73ba9c7b2b56454586f38b99c81b0c0f85c5e8f0bb",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -150,6 +150,9 @@
         "_piece",
         "_build_interior",
         "_build_real",
+        "wiping",
+        "wipe_round",
+        "_step_glass",
         "_put_on_dash",
         "_set_quality",
         "set_active",
@@ -168,6 +171,8 @@
         "glass",
         "dust",
         "sway",
+        "rain",
+        "wipers",
         "wheel_side",
         "show_hands",
         "horn_s",
@@ -586,7 +591,7 @@
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "f233a448dce8ea5be24a8f35cd391f0597282d5fe244e68c405118b2d1e8854b",
+      "sha256": "dcca3e16b00204e9595a21893a58b698e840e4a53333347a8523d44113102c98",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -653,6 +658,7 @@
         "pause_requested",
         "recover_requested",
         "horn_requested",
+        "wipers_requested",
         "truck_selected",
         "contract_selected",
         "start_requested",
@@ -691,7 +697,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "93766f0991c30888a51b8715742f940755ef9258c48aa1e703da7f0732c6aff8",
+      "sha256": "02d15336d7f2d3921169f965aaf28cfa873095ae13b661f39d4493d6c0c7a9e8",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -723,7 +729,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "1375ad6e2ed8a635ccc05a69b697b13a30bde6588fc7b95b35b28fab87f46ebc",
+      "sha256": "219e20e417154dbf6a0281eea7ea3d29a6f7b9e2542a5a24fa978e4eb387c5bd",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -827,7 +833,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "df7db2a4a51b51ed83629a70edaaae86ea4da4d0a9d7062ff2dafafa895cb0de",
+      "sha256": "556ca40f6f97096ce3b920e56c05a4dcc7f21cf5870388654ea4f4b787e819d1",
       "class": null,
       "functions": [
         "_ready",
@@ -937,6 +943,7 @@
         "_step_turn",
         "_turn_round",
         "_recover",
+        "_wipers",
         "_horn",
         "_drivers_work",
         "_road_news",
@@ -1213,7 +1220,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "b6e939b56df3b17420e3d364deb54b34ba1b63ab11b6a0de4f677c09b79c489c",
+      "sha256": "0dcbd1736c29a9d07babfcb76ea93cd397fd3ec209f54d9da825a9a7a3c66859",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -2894,7 +2901,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "2cc82949084e0d4a03b08831b354a8bbe4e5d0a21da452c5030e536bda3d21ee",
+      "sha256": "dca2de3db3817d3ed136574f7f16c785fb78fa5b38733a3916c3a3509ee8fa80",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2914,6 +2921,7 @@
         "_apply_fog",
         "_apply_visuals",
         "_make_puffs",
+        "_tint_dust",
         "_blow",
         "lamp_share",
         "_spared",

@@ -9,6 +9,7 @@ signal signal_requested(way: int) # -1 left, 1 right, 0 both sides
 signal pause_requested
 signal recover_requested
 signal horn_requested
+signal wipers_requested
 signal truck_selected(index: int)
 signal contract_selected(index: int)
 signal start_requested
@@ -254,6 +255,9 @@ class DriveButton extends Button:
 				draw_colored_polygon(PackedVector2Array([c+Vector2(-s*0.42,-s*0.15),c+Vector2(-s*0.13,-s*0.15),c+Vector2(s*0.16,-s*0.36),c+Vector2(s*0.16,s*0.36),c+Vector2(-s*0.13,s*0.15),c+Vector2(-s*0.42,s*0.15)]),tint)
 				draw_arc(c+Vector2(s*0.12,0),s*0.30,-PI*0.35,PI*0.35,12,tint,w,true)
 				draw_arc(c+Vector2(s*0.12,0),s*0.46,-PI*0.35,PI*0.35,12,tint,w,true)
+			"wipers":
+				draw_arc(c+Vector2(0,s*0.34),s*0.72,-PI*0.80,-PI*0.20,16,tint,w,true); draw_line(c+Vector2(0,s*0.34),c+Vector2(s*0.30,-s*0.24),tint,w*1.3,true)
+				draw_circle(c+Vector2(0,s*0.34),s*0.07,tint)
 			"centre":
 				draw_arc(c,s*0.12,0,TAU,14,tint,w,true)
 				for way: Vector2 in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]: draw_line(c+way*s*0.24,c+way*s*0.44,tint,w,true)
@@ -1018,6 +1022,8 @@ func _build_hud() -> void:
 		_place(holder,0.5,1,0.5,1,item[3],item[4],int(item[3])+64,int(item[4])+64)
 		_hud[item[0]] = _tap_button(holder,str(item[1]),str(item[0]),str(item[0]),64,func(): signal_requested.emit(int(item[2])))
 
+	var wipe := _box(_screen,true,0); wipe.modulate.a = maxf(alpha,0.6); _ui_blockers.append(wipe); _place(wipe,0.5,1,0.5,1,-220,-372,-156,-308)
+	_hud["wipers"] = _tap_button(wipe,"Wipers","wipers","wipers",64,func(): wipers_requested.emit()); wipe.visible = false # only in the cabin, in rain
 	# Steering in one corner, pedals in the other.
 	var steer := _box(_screen,false,10)
 	steer.modulate.a = alpha
@@ -1147,6 +1153,7 @@ func update_hud(data: Dictionary) -> void:
 	_hud["light_button"].status_on = bool(data.get("headlights",false))
 	var both: bool = bool(data.get("hazard",false)); var way: int = int(data.get("signal",0)); var lit: bool = bool(data.get("signal_lit",false))
 	_hud["signal_left"].status_on = way<0 and lit; _hud["signal_right"].status_on = way>0 and lit; _hud["hazard"].status_on = both and lit
+	_hud["wipers"].get_parent().visible = bool(data.get("wiper_button",false)); _hud["wipers"].status_on = bool(data.get("wipers",false))
 	_hud["hazard"].get_parent().visible = both or float(data.get("speed_kmh",0.0))<8.0
 	for key: String in ["fuel", "cargo_condition", "damage"]:
 		var visible_key: String = "cargo_visible" if key == "cargo_condition" else key+"_visible"

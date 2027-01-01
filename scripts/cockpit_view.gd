@@ -39,6 +39,22 @@ const GLASS := "shader_type spatial;
 render_mode cull_disabled, shadows_disabled, depth_draw_never;
 uniform sampler2DArray grain : repeat_enable, filter_linear_mipmap;
 uniform float dust = 0.4;
+uniform sampler2D drops_light : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D drops_heavy : source_color, filter_linear_mipmap, repeat_enable;
+uniform float rain = 0.0; // 0 dry, 1 a downpour
+uniform float clock = -1.0; // seconds since the wipers set off, below 0: they rest
+uniform float round = 2.0; // seconds from one start to the next
+const float SWEEP = 0.55; // seconds one way
+const float REST = 0.06; const float END = 2.75; // angles of the blade
+float turned(float t) { float x = t < SWEEP ? t / SWEEP : max(0.0, 2.0 - t / SWEEP); return mix(REST, END, x * x * (3.0 - 2.0 * x)); }
+// Seconds since a blade went over this place; 99 where none reaches.
+float since(vec2 q, float there) {
+	float a = clamp((atan(q.y, q.x) - REST) / (END - REST), 0.0, 1.0);
+	float x = 0.5 - sin(asin(1.0 - 2.0 * a) / 3.0); // where the swing is at that angle
+	float one = x * SWEEP; float two = (2.0 - x) * SWEEP;
+	float ago = clock >= two ? clock - two : (clock >= one ? clock - one : clock + round - two);
+	return mix(99.0, ago, there);
+}
 void fragment() {
 	vec2 p = vec2((UV.x - 0.5) * 2.5, 1.0 - UV.y);
 	float left = length(p - vec2(-0.80, -0.16)); float right = length(p - vec2(0.36, -0.16));
@@ -48,10 +64,33 @@ void fragment() {
 	float rim = smoothstep(0.75, 1.30, abs(p.x)) + smoothstep(0.80, 1.0, p.y);
 	ALBEDO = vec3(0.86, 0.74, 0.60); ROUGHNESS = 1.0; SPECULAR = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALPHA = clamp(dust * spots * (mix(0.42, 0.03, wiped) + 0.45 * rim * (1.0 - wiped)), 0.0, 0.7);
+	if (rain > 0.01) {
+		vec2 l = p - vec2(-0.80, -0.16); vec2 r = p - vec2(0.36, -0.16);
+		float ago = clock < 0.0 ? 99.0 : min(since(l, step(left, 0.98) * step(0.06, left)), since(r, step(right, 0.98) * step(0.06, right)));
+		// Drops come one after another: every spot has its own moment.
+		float turn = texture(grain, vec3(p * 1.9 + 0.17, 2.0)).b * 1.3; float full = clamp(ago * mix(0.25, 0.9, rain), 0.0, 1.0);
+		float there = smoothstep(turn - 0.22, turn + 0.05, full * 1.25);
+		vec4 a = texture(drops_light, p * 1.15); vec4 b = texture(drops_heavy, vec2(p.x, p.y) * 0.95 + vec2(0.0, 0.0));
+		vec4 d = mix(a, b, smoothstep(0.45, 0.9, rain));
+		float film = 0.05 * rain * there; float shown = d.a * there * mix(0.55, 0.85, rain);
+		ALBEDO = mix(ALBEDO, mix(vec3(0.55, 0.60, 0.64), d.rgb, 0.7), step(ALPHA, shown + film)); ALPHA = max(ALPHA, shown + film);
+	}
+	// The blades themselves: thin rubber, a little lighter along the arm.
+	if (rain > 0.01 || clock >= 0.0) {
+		float way = clock < 0.0 ? REST : turned(clock); vec2 along = vec2(cos(way), sin(way)); vec2 across = vec2(-along.y, along.x);
+		for (int i = 0; i < 2; i++) {
+			vec2 q = p - vec2(i == 0 ? -0.80 : 0.36, -0.16); float u = dot(q, along); float v = abs(dot(q, across));
+			float blade = step(0.18, u) * step(u, 0.98) * smoothstep(0.011, 0.007, v) + step(0.0, u) * step(u, 0.62) * smoothstep(0.016, 0.011, abs(dot(q, across) + 0.018 * (1.0 - u)));
+			if (blade > 0.0) { ALBEDO = mix(ALBEDO, vec3(0.018), min(blade, 1.0)); ALPHA = max(ALPHA, min(blade, 1.0) * 0.96); }
+		}
+	}
 }"
 var glass: bool = true
 var dust: float = 0.3
 var sway: float = 1.0
+var rain: float = 0.0 # falling on the glass now
+var wipers: int = 0 # 0 by themselves in rain, 1 on, 2 off
+var _wipe: float = -1.0 # seconds in the running swing, -1 at rest
 var _pane: MeshInstance3D
 var _warning: Label3D
 var _number: Label3D
@@ -342,6 +381,22 @@ func _build_real(truck: Node3D) -> void:
 	_put_on_dash(str(truck.get("upgrades").get("look",{}).get("dash","plain")) if "upgrades" in truck else "plain")
 	_interior.hide()
 
+func wiping() -> bool: return wipers==1 or wipers==0 and rain>0.06
+## Seconds from one swing to the next: a pause in light rain, none in a storm.
+func wipe_round() -> float: return 1.15 if wipers==1 and rain<0.06 else lerpf(4.2,1.15,smoothstep(0.1,0.8,rain))
+
+func _step_glass(mat: ShaderMaterial, step: float) -> void:
+	mat.set_shader_parameter("dust",dust); mat.set_shader_parameter("rain",rain if rain>0.01 else 0.0)
+	if rain>0.01 and mat.get_shader_parameter("drops_light")==null:
+		for kind: String in ["A","B"]: mat.set_shader_parameter("drops_light" if kind=="A" else "drops_heavy",load("res://assets/realism/fx/rain_glass_%s.webp"%kind))
+	elif rain<=0.01 and mat.get_shader_parameter("drops_light")!=null: mat.set_shader_parameter("drops_light",null); mat.set_shader_parameter("drops_heavy",null)
+	var every: float = wipe_round()
+	if _wipe>=0.0 or wiping():
+		_wipe = maxf(0.0,_wipe)+step
+		if _wipe>=1.1 and not wiping(): _wipe = -1.0 # a swing that began is finished
+		elif _wipe>=every: _wipe = fposmod(_wipe,every)
+	mat.set_shader_parameter("clock",_wipe); mat.set_shader_parameter("round",every)
+
 ## A free model, made small, stands on the dashboard.
 func _put_on_dash(id: String) -> void:
 	var path: String = "res://assets/%s/%s.glb"%["vehicles" if id in ["taxi","city_bus"] else "models/cargo",id]
@@ -440,7 +495,7 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 		for i in 2:
 			var part: float = clampf(absf(speed_kmh)/120.0,0.0,1.0) if i==0 else clampf(float(truck.get("rpm"))/3200.0,0.0,1.0)
 			_needles[i].rotation.z = lerpf(_needles[i].rotation.z,lerpf(SWEEP,-SWEEP,part),near)
-		_pane.visible = glass; if glass: (_pane.material_override as ShaderMaterial).set_shader_parameter("dust",dust)
+		_pane.visible = glass; if glass: _step_glass(_pane.material_override as ShaderMaterial,step)
 		for i in 2: _arrows[i].visible = truck.has_method("signals") and bool(truck.signal_lit) and bool(truck.signals(-1 if i==0 else 1))
 		var alarm: String = warning(fuel,truck); _warning.visible = alarm!=""; if _warning.text!=alarm: _warning.text = alarm
 		# The cabin gives a little with the springs, the driver's head stays calmer.

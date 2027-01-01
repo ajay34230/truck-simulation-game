@@ -13,6 +13,7 @@ const SOUND: float = 343.0 # m/s
 const EXPOSED = [1.1,1.0,0.6,0.5,1.1,0.85,1.2,0.9,0.7,0.7]
 const DARK = [0.0,0.13,0.35,0.61,0.18,0.18,0.30,0.34,0.28,0.05,0.16,0.04]
 # How fast open goods get wet, 1 = heavy rain. Snow wets them slowly.
+const DRIES: float = 45.0 # seconds
 const SOAK = [0.0,0.45,1.0,1.0,0.0,0.20,0.0,0.30,0.0,0.0,0.0,0.0]
 ## Thin clouds that drift over the sky picture; they thin out towards the edge of the layer.
 ## Real clouds in one strip that turns slowly round the sky, in front of the still sky picture (tools/make_cloud_ring.py).
@@ -70,6 +71,9 @@ var _particles: CPUParticles3D
 var _cloud: MeshInstance3D
 var _horizon: FarRing
 var _dust: WheelDust
+var _sprays: bool = false
+var _dust_colour: Color = Color.WHITE
+var _spray_colour: Color = Color.WHITE
 var _smoke: WheelDust
 var _sand: WheelDust
 var _puffs: int = -1 # weather quality the puffs were made for
@@ -201,7 +205,8 @@ func tick(delta: float) -> void:
 	wind=lerpf(wind,float(WIND[target]),blend)
 	visibility_m=lerpf(visibility_m,float(VISIBILITY[target]),blend)
 	darkness=lerpf(darkness,float(DARK[target]),blend)
-	wetness=lerpf(wetness,0.45 if target==1 else (1.0 if target in [2,3] else 0.0),blend)
+	var water: float=0.45 if target==1 else (1.0 if target in [2,3] else 0.0)
+	wetness=lerpf(wetness,water,blend if water>=wetness else 1.0-exp(-delta/DRIES)) # wet at once, dry slowly: grip and shine use the same value
 	soaking=lerpf(soaking,float(SOAK[target]),blend)
 	snow_cover=lerpf(snow_cover,1.0 if target in [5,7] else 0.0,blend)
 	dust=lerpf(dust,1.0 if target==6 else 0.0,blend)
@@ -411,8 +416,11 @@ func _make_puffs(effects: int) -> void:
 		for d: WheelDust in [_dust,_smoke,_sand]: _game.add_child(d)
 	if _dust==null: return
 	var lit: Color=(Color("d3ddd0") if real==null or not real.on else real.haze(time_of_day)).srgb_to_linear()*lamp_share(); lit=lit.lerp(Color(lit.get_luminance(),lit.get_luminance(),lit.get_luminance()),0.6); var ground: Color=Color(_world._region.earth).srgb_to_linear()
+	if ground.g>ground.r: ground=Color(0.50,0.37,0.24) # grass land: the dust is its soil, not its green
 	ground=ground/maxf(0.05,maxf(ground.r,maxf(ground.g,ground.b))); var bright: float=[3.0,1.6,1.6,1.0][time_of_day]*(1.0-darkness*0.4)
-	_dust.tint(lit*ground.lerp(Color.WHITE,0.55)*bright*1.2,0.85); _smoke.tint(lit*0.75,0.35); _sand.tint(lit*ground.lerp(Color.WHITE,0.2)*bright*0.9,0.55)
+	_dust_colour=lit*ground.lerp(Color.WHITE,0.55)*bright*1.2; _spray_colour=lit*Color(0.92,0.97,1.0)*bright*1.9; _tint_dust(); _smoke.tint(lit*0.75,0.35); _sand.tint(lit*ground.lerp(Color.WHITE,0.2)*bright*0.9,0.55)
+
+func _tint_dust() -> void: _dust.tint(_spray_colour if _sprays else _dust_colour,0.85)
 
 ## Follows the truck: puffs come from both rear wheels and from the exhaust.
 func _blow(active: bool) -> void:
@@ -421,7 +429,10 @@ func _blow(active: bool) -> void:
 	var much: float=WheelDust.raised(float(_truck.road_profile.get("dust",0.0)),float(_truck.speed_mps),wetness+snow_cover)
 	_dust.global_position=by*Vector3(0,0.25,back+0.6); _dust.emission_shape=CPUParticles3D.EMISSION_SHAPE_POINTS
 	var half: Vector3=by.basis*Vector3(float(spec.width)*0.42,0,0); _dust.emission_points=PackedVector3Array([half,-half])
-	_dust.emitting=active and much>0.06; _dust.color.a=0.85*minf(1.0,much); _dust.speed_scale=1.0 if active else 0.0
+	var spray: float=smoothstep(0.25,0.9,wetness)*(1.0-snow_cover)*smoothstep(6.0,20.0,absf(float(_truck.speed_mps))) # water thrown up by the same wheels
+	if (spray>0.05)!=_sprays: _sprays=spray>0.05; _tint_dust()
+	if _sprays: much=spray
+	_dust.emitting=active and much>0.06; _dust.color.a=0.85*minf(1.0,much); _dust.speed_scale=(1.5 if _sprays else 1.0) if active else 0.0
 	var pull: float=float(_truck._torque_build) if float(_truck.speed_mps)<16.0 else 0.0
 	_smoke.global_position=by*Vector3(float(spec.width)*0.40,0.45,float(spec.length)*0.5-0.2); _smoke.emitting=active and pull>0.55; _smoke.speed_scale=_dust.speed_scale
 	_sand.global_position=_camera.global_position+Vector3(-10,0,0); _sand.emitting=active and dust>0.15; _sand.color.a=0.5*dust; _sand.speed_scale=(0.7+wind*0.6) if active else 0.0

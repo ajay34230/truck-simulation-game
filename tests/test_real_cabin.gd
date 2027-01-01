@@ -58,4 +58,11 @@ func _run() -> void:
 	for i in 30: truck.step(0.03,0.0,0.0,0.0,false)
 	check(truck.signal_way==0 and lamps.call()==[false,false],"and goes off when the wheel comes back")
 	truck.set_hazard(true); check(lamps.call()==[true,true],"hazard lights: both sides"); truck.set_hazard(false); check(lamps.call()==[false,false],"a second press ends them")
+	# Wipers: by themselves in rain, quicker in a storm, and a swing that began is finished.
+	var pane := ShaderMaterial.new(); pane.shader = Shader.new(); pane.shader.code = view.GLASS; view.wipers = 0; view.rain = 0.0; view._step_glass(pane,0.1); check(view._wipe<0.0 and pane.get_shader_parameter("drops_heavy")==null,"dry: the wipers rest and the drop pictures are not in memory")
+	view.rain = 0.45; var slow: float = view.wipe_round(); view._step_glass(pane,0.1); check(view._wipe>=0.0 and pane.get_shader_parameter("drops_heavy")!=null,"rain: they start by themselves")
+	view.rain = 1.0; check(view.wipe_round()<slow and view.wipe_round()>=1.1,"quicker in a storm (%.1f s, %.1f s)"%[slow,view.wipe_round()])
+	view.wipers = 2; view._step_glass(pane,0.3); check(view._wipe>0.0,"switched off in the middle: the swing goes on")
+	for i in 12: view._step_glass(pane,0.1)
+	check(view._wipe<0.0,"and ends at rest"); view.wipers = 1; view.rain = 0.0; view._step_glass(pane,0.1); check(view.wiping() and view._wipe>=0.0,"switched on they work in the dry too")
 	print("RESULT %d failed"%failed); quit(1 if failed>0 else 0)

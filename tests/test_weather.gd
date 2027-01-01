@@ -62,6 +62,8 @@ func _run() -> void:
 	weather.set_weather(0); weather.tick(1.0/30.0)
 	check(weather.grip<0.8 and weather.wetness>0.98,"clear transition doesn't instantly dry road")
 	simulate(weather,30.0)
+	check(weather.wetness>0.4 and weather.wetness<0.65 and weather.soaking<0.01,"half a minute after the rain the road still shines (%.2f)"%weather.wetness)
+	simulate(weather,270.0)
 	check(weather.grip>0.99 and ground.wet<0.003 and weather.visibility_m>1500,"road gradually returns to dry clear state")
 	weather.reset(3,9); simulate(weather,25.0)
 	check(weather.wind>0.49 and absf(truck.weather_wind)>0.05 and weather.grip>0.99,"wind affects truck independently of wet grip")

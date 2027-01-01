@@ -111,3 +111,9 @@ Also open:
 
 - Desert, lowest level, busiest traffic: 90.7 MB of pictures (limit 90). It has no parked vehicles, hoist or workbench for that reason. Compressing the vehicle pictures would solve it; ask the owner first.
 - Main roads on the lowest level are still over 90,000 triangles with full traffic: desert 101,000, city 97,000 in the middle of a drive, villages 88,000. Not tried on a phone.
+
+## Rain, 1 January 2027
+
+- No splash when a wheel goes through a puddle yet, and other vehicles throw up no spray (rest of P08.10).
+- On the lowest level the windscreen has no drops and no wipers, to save a see-through surface over the whole picture.
+- The wipers make no sound: a real recording is needed.

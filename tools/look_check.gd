@@ -126,6 +126,7 @@ func _run() -> void:
 				for i in 8:
 					if main.has_method("_follow_view"): main._follow_view(0.05)
 					main.cockpit._next_mirror_ms = 0
+					main.cockpit.glass = preset>0; main.cockpit.rain = float(main.weather.soaking)*(1.0-float(main.weather.snow_cover))
 					main.cockpit.update_view(cab,main.truck,main.camera,false,preset,40.0,"2" if arg.has("shift") and i>2 else "1",80.0,float(arg.get("steer","0"))); await process_frame
 				await RenderingServer.frame_post_draw
 				row.places[name] = [int(_num(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),int(_num(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))]

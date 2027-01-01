@@ -808,7 +808,7 @@ func _ensure_resources() -> void:
 		plain.vertex_color_use_as_albedo = true
 		plain.vertex_color_is_srgb = true
 		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_geometry_material = plain; _road_material = plain.duplicate()
+		_geometry_material = plain; _road_material = GroundLook.plain_road()
 	_wood_material = _material(Color(0.23, 0.16, 0.10))
 	_leaf_material = _material(Color(_region.leaf))
 	_rock_material = _material(Color(_region.rock))
@@ -867,9 +867,9 @@ func set_wetness(wet: float) -> void:
 	if not is_instance_valid(_road_material): return
 	var value:float=clampf(wet,0.0,1.0)
 	if _road_material is ShaderMaterial:
-		_road_material.set_shader_parameter("wet",value); _geometry_material.set_shader_parameter("wet",value); return
-	_road_material.roughness=lerpf(1.0,0.48,value)
-	_road_material.albedo_color=Color.WHITE.lerp(Color(0.66,0.72,0.78),value)
+		_road_material.set_shader_parameter("wet",value)
+		if _geometry_material is ShaderMaterial: _geometry_material.set_shader_parameter("wet",value)
+		else: _geometry_material.albedo_color=Color.WHITE.lerp(Color(0.80,0.83,0.86),value)
 
 func _make_pine_impostor() -> ArrayMesh:
 	var mat:=StandardMaterial3D.new()
