@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 1 Jan, 13:56 | Picture memory on the lowest level under the limit: desert 89.4 MB (98.7 before), city 79.4 MB (87.1 before). Painted walls in half size there only, his word; the rest costs no visible quality. The long-drive memory test passes again (1.6 MB more, 14 before) |
 | 1 Jan, 08:38 | Picture check by an agent in all ten regions, faults fixed: buses, hidden walls, covered hoardings and shop boards, wrong boards, road signs, tunnel boards, kilometre stones. More traffic: city 8, 14 or 20 vehicles (5, 9, 12 before), elsewhere 3, 6 or 9 (1, 2, 4 before), 30 % fewer on the lowest graphics level |
 | 1 Jan, 07:30 | His words: "Do not decrease the quality... and increase the traffic too" |
 | 1 Jan, 06:31 | Desert polish P07.18: bushes and stones beside the side roads, natural dunes, petrol pump lit at night, and lighter side roads: at most 80,510 triangles on the lowest level in 426 views (94,826 before in 220 views, chase view without traffic) |

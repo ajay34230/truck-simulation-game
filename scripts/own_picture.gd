@@ -39,12 +39,27 @@ static func near(start: String, region: int) -> Array[String]:
 static var _stuff: Dictionary = {}
 static func material(name: String) -> StandardMaterial3D:
 	if not _stuff.has(name):
-		var mat := StandardMaterial3D.new(); mat.albedo_texture = get_picture(name); mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; mat.texture_repeat = false
+		var mat := StandardMaterial3D.new(); mat.albedo_texture = _fitting(name); mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; mat.texture_repeat = false
 		mat.roughness = 0.95 if name.begins_with("hoarding") or name.begins_with("poster") or name.begins_with("wall") else (0.45 if name.begins_with("sign") else 0.6)
 		mat.metallic_specular = 0.2 if mat.roughness>0.9 else 0.5
 		if name.begins_with("sign") or name=="poster_fair" or name=="shop_tyre": mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; mat.alpha_scissor_threshold = 0.5
 		_stuff[name] = mat
 	return _stuff[name]
+
+## The lowest graphics level shows the painted walls in half size (folder small/, made from the owner's pictures by
+## tools/make_own_pictures.py); every other level has them in full. Only the size in use is in memory.
+static var _small: bool = false
+static func set_small(on: bool) -> void:
+	if on==_small: return
+	_small = on
+	for name: String in _stuff: if name.begins_with("wall_"): (_stuff[name] as StandardMaterial3D).albedo_texture = _fitting(name)
+static func _fitting(name: String) -> Texture2D:
+	var small: String = FOLDER+"small/"+name+".webp"
+	return load(small) as Texture2D if _small and name.begins_with("wall_") and ResourceLoader.exists(small) else get_picture(name)
+
+## Walls and posters belong to one region, so they leave memory with it; what still stands keeps its own.
+static func forget() -> void:
+	for name: String in _stuff.keys(): if name.begins_with("wall_") or name.begins_with("poster_"): _stuff.erase(name)
 
 static func get_picture(name: String) -> Texture2D:
 	var at: String = path(name); return load(at) as Texture2D if at!="" else null

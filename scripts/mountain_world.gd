@@ -115,6 +115,7 @@ func get_region_info() -> Dictionary:
 	return _region.duplicate(true)
 
 func configure_region(id: int) -> void:
+	if clampi(id,0,Catalog.REGIONS.size()-1)!=region_id: SceneKit.forget() # models and painted walls of the region that is left
 	region_id = clampi(id,0,Catalog.REGIONS.size()-1)
 	_region = Catalog.get_region(region_id)
 	total_length = float(_region.length)
@@ -694,6 +695,7 @@ func _add_far_mountains() -> void:
 func set_quality(index: int) -> void:
 	for other: MountainWorld in _others.values(): other.set_quality(index)
 	_quality_index = clampi(index,0,3)
+	if main_world==null: OwnPicture.set_small(_quality_index==0)
 	for chunk in _active_chunks.values():
 		_apply_chunk_quality(chunk)
 

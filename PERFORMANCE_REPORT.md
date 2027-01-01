@@ -76,6 +76,15 @@ All inside the limits above, the triangles at Low come closest (93 of 180 thousa
 
 `tools/measure_side_roads.gd` makes the first line for any region. No phone numbers.
 
+## Picture memory on the lowest level, 2027-01-01 (computer)
+
+| What | Before | After |
+|---|---|---|
+| Desert, 3 minute cabin drive, most traffic | 98.7 MB | 88.1 to 89.4 MB (3 drives) |
+| City, the same | 87.1 MB | 79.4 MB |
+| City straight after the desert | 92.5 MB | 67.9 MB |
+| Main menu | 63.5 MB | 56.9 MB |
+
 ## More traffic, 2027-01-01 (computer, 3 minute cabin drive, most traffic)
 
 | Place and level | Draws, middle / most | Triangles, middle / most | One game step |

@@ -1190,7 +1190,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "bbad41aeb056e1e59e13b863c6a8fc3aea0d718ba630979fc066aa1b9a319e25",
+      "sha256": "423b202b7a44d58fc53835b937c83ec59d0ed3d464daba688ab3b507e0c4fa79",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1413,7 +1413,7 @@
       "uses": []
     },
     "scripts/own_picture.gd": {
-      "sha256": "205cc89ede28490e58962e79e841e1a0e9dca982434aea158cbd01c2e147f9c2",
+      "sha256": "0cc4bf4e01c14ce22891e0ff6c97d4a2b38065fdc86349b177aaed853ab880aa",
       "class": "OwnPicture",
       "functions": [],
       "signals": [],
@@ -1878,7 +1878,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "8b62de058e716859cfad56dbfcf2235699094f9a6c29dee72afefb68c354a29d",
+      "sha256": "f8386a23c8a7481cee9646297b1c2a9b34e862828a9693b8093ebb51c70a9106",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -2847,7 +2847,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "e9ec066f5eb5d7f09d1f26b95c817359eb5230ba156645ea557db968c51e4c19",
+      "sha256": "2cc82949084e0d4a03b08831b354a8bbe4e5d0a21da452c5030e536bda3d21ee",
       "class": "WeatherManager",
       "functions": [
         "setup",

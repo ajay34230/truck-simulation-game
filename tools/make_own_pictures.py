@@ -73,6 +73,13 @@ def bus_sheet(im, n):
     a, b = (round((z+3.83)/7.66*2048) for z in DOORS); cut = (1024-round(3072*1.14/(DOORS[1]-DOORS[0])))//2; sheet.paste(im.crop((0, max(0, cut), 3072, 1024-max(0, cut))).resize((b-a, 256), Image.LANCZOS), (a, 256)); return sheet
 DOORS = (-2.86, 0.86) # metres along the bus between its front and rear door
 
+def small_walls():
+    """Half-size copies of the painted walls for the lowest graphics level (own_picture.gd). The pictures themselves stay as they are."""
+    here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "realism", "pictures")
+    for f in sorted(os.listdir(here)):
+        if f.startswith("wall_") and f.endswith(".png"):
+            im = Image.open(os.path.join(here, f)).convert("RGB"); im.resize((im.width//2, im.height//2), Image.LANCZOS).save(os.path.join(here, "small", f[:-4]+".webp"), quality=92, method=6)
+
 def make(folder):
     os.makedirs(out, exist_ok=True); have = {os.path.splitext(os.path.basename(f))[0]: f for f in sorted(glob.glob(folder + "/*.png"))}
     for name, f in have.items():
@@ -114,4 +121,6 @@ def settings():
         t = re.sub(r"compress/mode=\d", "compress/mode=2", s).replace("mipmaps/generate=false", "mipmaps/generate=true"); t = re.sub(r"detect_3d/compress_to=\d", "detect_3d/compress_to=0", t)
         if t != s: open(f, "w").write(t); n += 1
     print(n, "changed")
-settings() if "--settings" in sys.argv else make(sys.argv[1])
+if "--small-walls" in sys.argv: small_walls() # after a new wall picture; then import once
+elif "--settings" in sys.argv: settings()
+else: make(sys.argv[1])

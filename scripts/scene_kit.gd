@@ -9,7 +9,7 @@ static var _parts: Dictionary = {}
 static var _lock := Mutex.new() # the next region is made on another core
 
 ## Models that no region uses any more leave memory (region_swap.gd).
-static func forget() -> void: _lock.lock(); _parts.clear(); RealModels.forget(); _lock.unlock()
+static func forget() -> void: _lock.lock(); _parts.clear(); RealModels.forget(); OwnPicture.forget(); _lock.unlock()
 ## Another class that keeps meshes made from these parts waits here as well.
 static func hold(on: bool) -> void:
 	if on: _lock.lock()

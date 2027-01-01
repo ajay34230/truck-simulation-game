@@ -2,6 +2,7 @@ extends "res://tools/look_check.gd"
 ## Every own picture, board and sign as a driver sees it, one of each kind a region, for checking by eye.
 ##   xvfb-run -a -s "-screen 0 800x480x24" godot --path . --rendering-driver opengl3 --resolution 800x480 --script res://tools/shoot_pictures.gd -- <folder> regions=0,1 each=1 time=0
 ##   ... -- <folder> vehicles=1      every truck with its painting and every painted vehicle of the traffic, from three sides
+##   ... preset=0                    the lowest graphics level (default: 2, Medium)
 ##   ... only=wall_,hoarding_        pictures whose names start like that
 ## The eye stands over the road in front of the picture. File names: r<region>_<picture>_<road>_<metre>.
 
@@ -20,7 +21,7 @@ func _run() -> void:
 	main = M.instantiate(); root.add_child(main); eye = Camera3D.new(); eye.far = 1600.0; root.add_child(eye)
 	for i in 4: await process_frame
 	for i in main.economy.owned.size(): main.economy.owned[i] = true
-	main._save_and_apply(main.settings.preset_values(2)); main._save_and_apply({"auto_optimize":false,"reduced_motion":true})
+	main._save_and_apply(main.settings.preset_values(int(arg.get("preset","2")))); main._save_and_apply({"auto_optimize":false,"reduced_motion":true})
 	var each: int = int(arg.get("each","1")); var only: PackedStringArray = str(arg.get("only","")).split(",",false)
 	for r: String in arg.get("regions","0,1,2,3,4,5,6,7,8,9").split(","):
 		for i in 3: main.journeys.delete_slot(i)
