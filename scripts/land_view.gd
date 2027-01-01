@@ -81,15 +81,19 @@ func _color(y: float, steep: float, x: float, z: float) -> Color:
 	return c*shade
 
 func _cells(list: Array[Vector2i], step: int, drop: float) -> ArrayMesh:
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var col := PackedColorArray()
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var col := PackedColorArray(); var ups: Dictionary = {} # round hills: every corner has one normal for all its triangles
 	for c: Vector2i in list:
 		var x: float = land.x0+c.x*RegionLand.CELL; var z: float = land.z0+c.y*RegionLand.CELL; var d: float = RegionLand.CELL*step
 		var a := Vector3(x,_low(c.x,c.y,step)-drop,z); var b := Vector3(x+d,_low(c.x+step,c.y,step)-drop,z)
 		var e := Vector3(x,_low(c.x,c.y+step,step)-drop,z+d); var f := Vector3(x+d,_low(c.x+step,c.y+step,step)-drop,z+d)
-		for t: Array in [[a,b,e],[b,f,e]]:
+		var at: Array[Vector3] = []
+		for q: Vector2i in [c,c+Vector2i(step,0),c+Vector2i(0,step),c+Vector2i(step,step)]:
+			if not ups.has(q): ups[q] = Vector3(land.node(q.x-step,q.y)-land.node(q.x+step,q.y),d*2.0,land.node(q.x,q.y-step)-land.node(q.x,q.y+step)).normalized()
+			at.append(ups[q])
+		for t: Array in [[a,b,e,0,1,2],[b,f,e,1,3,2]]:
 			var up: Vector3 = (t[2]-t[0]).cross(t[1]-t[0]).normalized()
 			var shade: Color = _color((t[0].y+t[1].y+t[2].y)/3.0,sqrt(maxf(0.0,1.0-up.y*up.y))/maxf(0.2,up.y),x+d*0.5,z+d*0.5); shade.a = 0.0 # land, see GroundLook
-			for p: Vector3 in t: v.append(p); n.append(up); col.append(shade)
+			for k in 3: v.append(t[k]); n.append(at[t[3+k]]); col.append(shade)
 	return _mesh(v,n,col)
 
 func _low(i: int, j: int, step: int) -> float:

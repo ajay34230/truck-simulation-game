@@ -84,6 +84,7 @@ static func beside(kit: SceneKit, w: Node, kind: String, s0: float, rng: RandomN
 				while spare>0 and kit.taken.any(func(q: Vector3) -> bool: return Vector2(q.x-at.x,q.z-at.z).length()<(q.y+size)*0.94): spare -= 1; s += 4.0; at = w._point(s,side*(w._half_at(s)+d+size))
 				if spare==0: continue
 			if not free.call(s,at.x,at.z,size): continue
+			if str(r[3])=="boat" and w.land.height(at.x,at.z)>14.0: continue # boats lie near the sea, not on a hill
 			if house: kit.taken.append(Vector3(at.x,size,at.z))
 			at.y = w.land.height(at.x,at.z)-0.15
 			var p: Dictionary = w._main_pose(s)
@@ -235,6 +236,7 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 			for i in 2:
 				k.lean(0,0,0.9,-3.5+i*7,Vector3(17,0.14,3.6),c("#27406e"),Basis(Vector3.RIGHT,-0.5))
 				for q: float in [-7.0,0.0,7.0]: k.pole(q,-0.4,-3.5+i*7,0.2,1.7,c("#a4a8aa"))
+				for q in 9: k.lean(0,-8.0+q*2.0,1.02,-3.5+i*7,Vector3(0.07,0.05,3.6),c("#c3c9cc"),Basis(Vector3.RIGHT,-0.5)) # frames between the panels
 		"marker": k.pole(0,-0.3,0,0.2,3.0,c("#c4463a"))
 		"lighthouse": k.pole(0,-2,0,5.4,9,c("#f1eee6")); k.pole(0,7,0,4.6,6,c("#c4463a")); k.pole(0,13,0,4.0,5,c("#f1eee6")); k.pole(0,18,0,3.0,2.4,c("#f4dc8a")); k.cone(0,20.4,0,4.0,2.0,c("#8a3b2c"))
 		"boat": k.lean(3,0,-0.5,0,Vector3(6.4,1.7,2.1),of(["#2f6f9a","#c4463a","#d9a93c"],pick),Basis.IDENTITY); k.box(0.4,0.8,0,1.8,1.2,1.2,c("#efe9dc")); k.pole(-1.2,0.6,0,0.12,3.6,c("#6d5238"))

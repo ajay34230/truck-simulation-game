@@ -56,7 +56,7 @@ static func build(k: SceneKit, place: Dictionary) -> void:
 	if str(look[0])!="":
 		var file: String = look[0]
 		if kind=="house": file = "buildings/"+["house_roof_terrace","indian_village_house","house_flat_roof","indian_house","mud_house","houses_stacked","small_farmhouse_blue"][pick%7]
-		k.slab(0,-3.2,back+float(look[1]),22,3.15,float(look[1])*2.0,Color("#8d8b84")) # level ground under it
+		k.slab(0,-3.2,back+float(look[1]),22,3.15,minf(20.0,float(look[1])*2.0),Color("#8d8b84")) # level ground under it
 		k.model(file,0,-0.05,back+float(look[1]))
 	match kind:
 		"camp":

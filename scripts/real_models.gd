@@ -139,6 +139,11 @@ static func _all() -> Dictionary:
 		2:_with([GREEN,_trees([["card:gulmohar:4",8.0,0.0,-0.1],["card:tropical_A:1",9.0,0.5,-0.1],["card:gulmohar:7",7.5,0.9,-0.1]],palms),{"shape:shop front":[["facade:11.3:6.4:10.3",1.0,0.0,0.0],["facade:11.3:7.4:10.3",1.0,0.0,0.0]],"shape:tower":TOWERS,"shape:flat block":BLOCKS,"buildings/flats_cream":BLOCKS,"buildings/flats_teal":BLOCKS,"buildings/houses_stacked":[["facade:9:10:9",1.0,0.0,-0.4]],"buildings/house_roof_terrace":[["facade:10:7:9",1.0,0.0,-0.4],["facade:9:10:8",1.0,0.0,-0.4]],"buildings/row_houses":[["facade:13:7:8",1.0,0.0,-0.4]],"buildings/indian_house":[["facade:10:7:9",1.0,0.0,-0.4]],"buildings/house_flat_roof":[["facade:10:7:8",1.0,0.0,-0.4]],"buildings/cargo_shed":WORKS,"buildings/store_depot":WORKS}]),
 		8:_with([GREEN,_trees([["card:tropical_A:1",8.0,0.0,-0.1],["card:gulmohar:8",7.0,0.5,-0.1]],palms),{"shape:warehouse":WORKS,"shape:mill hall":WORKS,"shape:flat block":BLOCKS,"shape:tower":BLOCKS,"buildings/flats_cream":BLOCKS,"buildings/flats_teal":BLOCKS,"buildings/houses_stacked":[["facade:9:10:9",1.0,0.0,-0.4]],"buildings/house_flat_roof":[["facade:10:7:8",1.0,0.0,-0.4]],"buildings/row_houses":[["facade:13:7:8",1.0,0.0,-0.4]],"buildings/cargo_shed":WORKS,"buildings/store_depot":WORKS,"buildings/factory_small":WORKS,"buildings/industrial_silos":[["grain_bin",1.6,0.0,-0.05]],"buildings/power_plant":[["power_plant",0.9,0.0,-0.05]]}]),
 		9:_with([GREEN,_trees(JUNGLE+palms.slice(0,1),palms),_homes([["kutcha_house",1.5,0.0,-0.05],["kerala_style_house",0.9,0.0,-0.05]]),stone.call("rock_moss_set_01",0.9)])}
+	all[7]["shape:slab"] = [["namaqualand_boulder_04",6.0,0.0,-0.25],["namaqualand_boulder_04",4.8,1.3,-0.2]]; all[4]["shape:slab"] = [["rock_moss_set_01",4.6,0.0,-0.15],["rock_moss_set_01",3.8,1.5,-0.15]]; all[0]["shape:slab"] = [["namaqualand_boulder_04",5.0,0.0,-0.25],["namaqualand_boulder_04",3.9,1.3,-0.2]]
+	for id: int in [0,9]: all[id]["shape:terrace"] = [["field:crop",1.0,0.0,0.0],["field:mustard",1.0,0.0,0.0]]
+	for id: int in [0,7]: all[id]["shape:broken wall"] = [["mudbrick_courtyard_wall",1.6,0.0,-0.1]]; all[id]["shape:fort"] = [["indian_haveli_mansion",1.6,0.0,-0.1]]
+	for id: int in [3,9,0]: all[id]["shape:wood cabin"] = [["kutcha_house",1.5,0.0,-0.05]]
+	all[6]["shape:fish house"] = [["kutcha_house",1.5,0.0,-0.05]]
 	for id: int in all: all[id]["bulb"] = [["bulb",1.0,0.0,0.0]]
 	return all
 static var REGIONS: Dictionary = _all()
@@ -189,7 +194,7 @@ static func set_small(on: bool) -> void:
 	for key: String in _sheets: (_sheets[key] as ShaderMaterial).set_shader_parameter("pic",_leaves(key.get_slice("|",0)))
 
 ## A field of 19 by 18 m in the owner's wheat picture: rows along the road, a few across, and straw between them. "field:KIND".
-const FIELDS := {"wheat":[1.15,Color(1.0,0.95,0.85),Color("#8a6a35")],"crop":[0.95,Color(0.78,1.25,0.70),Color("#5d6e2c")],"mustard":[1.15,Color(0.98,1.05,0.42),Color("#7d7a24")],"reeds":[1.9,Color(0.62,0.84,0.48),Color("#4c5628")],"cane":[2.5,Color(0.70,0.98,0.62),Color("#56672a")]}
+const FIELDS := {"wheat":[1.15,Color(1.0,0.95,0.85),Color("#8a6a35")],"crop":[0.95,Color(0.78,1.25,0.70),Color("#5d6e2c")],"mustard":[1.15,Color(0.84,0.84,0.40),Color("#7d7a24")],"reeds":[1.9,Color(0.62,0.84,0.48),Color("#4c5628")],"cane":[2.5,Color(0.70,0.98,0.62),Color("#56672a")]}
 static func field(path: String) -> Array:
 	var row: Array = FIELDS[path.get_slice(":",1)]; var tall: float = row[0]; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var lines: Array = []
 	if path=="field:reeds":
@@ -239,7 +244,7 @@ static func dress(file: String, parts: Array) -> void:
 			for part: Array in parts:
 				for k in (part[0] as Mesh).get_surface_count():
 					var skin: StandardMaterial3D = (part[0] as Mesh).surface_get_material(k)
-					skin.metallic_specular = 0.12; skin.roughness = 1.0; skin.albedo_color = Color(1.9,1.55,1.25) if region in [1,7] else (Color(1.25,1.75,2.7) if region==4 else Color(1.25,1.32,1.40))
+					skin.metallic_specular = 0.12; skin.roughness = 1.0; skin.albedo_color = Color(1.9,1.55,1.25) if region==1 else Color(1.65,1.12,0.84) if region==7 else (Color(1.25,1.75,2.7) if region==4 else Color(1.25,1.32,1.40))
 		return
 	if _shader==null: _shader = Shader.new(); _shader.code = CODE
 	var mat := ShaderMaterial.new(); mat.shader = _shader; mat.set_shader_parameter("surface_albedo",load(KIT+"kit_c.webp")); mat.set_shader_parameter("surface_normal_rough",load(KIT+"kit_n.webp")); mat.set_shader_parameter("shade",load(shade))

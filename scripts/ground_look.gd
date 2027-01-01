@@ -96,7 +96,7 @@ void fragment() {
 			float lane = abs(side - 0.5); float rolled = 1.0 - smoothstep(0.05, 0.17, abs(lane - 0.21));
 			colour = road_colour * g * (1.0 - 0.13 * rolled) * mix(1.0, mid, 0.25) * (1.0 - 0.22 * old);
 			// Sand blown in from both edges and lying in thin veils.
-			float veil = loose * clamp(smoothstep(0.80, 1.05, side + (mid - 1.04) * 1.15 + (grain(p, land.y).r - 1.0) * 0.22) * 0.95 + smoothstep(1.12, 1.45, big) * 0.22 * (1.0 - rolled), 0.0, 0.95);
+			float veil = loose * clamp(smoothstep(0.88, 1.05, side + (mid - 1.04) * 1.15 + (grain(p, land.y).r - 1.0) * 0.22) * 0.95 + smoothstep(1.12, 1.45, big) * 0.22 * (1.0 - rolled), 0.0, 0.95);
 			colour = mix(colour, earth * grain(p, land.y), veil);
 			if (veil > 0.6) kind = land.y;
 			soft = smoothstep(0.0, 0.25, abs(veil - 0.6));

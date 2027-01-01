@@ -1003,7 +1003,7 @@ func _strip_color(strip: Roadside.Strip, layer: int, mid: float) -> Color:
 	return Color(_region.rock).lerp(Color(_region.earth),0.35) if layer==3 and str(roadside.style.face)=="rock" else Color(_region.earth)
 
 ## Ditches and rivers that are part of the land mesh: brown-green beside real ground.
-func _painted_water(plain: Color) -> Color: return Color("#3a5148") if GroundLook.has(region_id) else plain
+func _painted_water(plain: Color) -> Color: return Color("#718b80") if GroundLook.has(region_id) else plain
 
 func _road_color(s: float) -> Color:
 	var color_value: Color = Color(_region.road)
