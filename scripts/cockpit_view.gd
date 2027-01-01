@@ -26,10 +26,15 @@ const FEED := "shader_type spatial;
 render_mode unshaded, shadows_disabled;
 uniform sampler2D picture : source_color, filter_linear;
 uniform float share = 0.75;
+uniform float live = 0.0; // 0 at rest: plain glass, or a dark screen
+uniform vec3 sky = vec3(0.0);
 void fragment() {
-	ALBEDO = texture(picture, UV).rgb * share;
+	float up = UV.y; vec3 rest = sky * mix(0.95, 0.38, smoothstep(0.38, 0.62, up));
+	ALBEDO = mix(rest, texture(picture, UV).rgb * share, live);
 }"
 var _real: Node3D
+var _seats: Array[Node3D] = []
+var _feed_skins: Array[ShaderMaterial] = [] # left mirror, rear screen, right mirror
 ## Middles of the two dials for the wheel on the right, and the needles: speed left, engine speed right.
 const DIALS := [Vector3(0.3876,0.7345,-0.3865),Vector3(0.6188,0.7345,-0.3865)]
 const SWEEP := deg_to_rad(118.0)
@@ -120,8 +125,8 @@ var show_dash_text: bool = false
 ## one picture is drawn, at the speed of the game; while reversing all three take turns, one of them per frame.
 const STAYS_MS: int = 1000
 const FEED_MS: int = 30 # not more often than this for one picture
-const SCREEN_MS: int = 250 # rear screen while driving on, never beside a live mirror
-const REST_MS: int = 9000 # so that a resting mirror does not show yesterday's light
+## Owner, 1 January 2027: the rear view plays only in reverse gear, a door mirror only while its indicator is on. At rest nothing is drawn for them.
+var _shine: Array[float] = [0.0,0.0,0.0] # how far each picture has faded in
 var _live_until: Array[int] = [0,0,0]
 const SMALL_LAYER: int = 12 # bushes, stones and other small things: not drawn in mirrors
 var _fed: Array[int] = [0,0,0]
@@ -347,6 +352,10 @@ static func has_real() -> bool: return ResourceLoader.exists(REAL%"right")
 func _build_real(truck: Node3D) -> void:
 	_built_side = wheel_side; _hands = null
 	_real = (load(REAL%("right" if wheel_side>0.0 else "left")) as PackedScene).instantiate(); _real.name = "ClosedCabin"; _real.position = -EYE; _interior.add_child(_real)
+	_seats.clear()
+	for behind: String in ["driver_seat","passenger_seat"]:
+		var seat: Node = _real.find_child(behind,true,false)
+		if seat is Node3D: _seats.append(seat as Node3D)
 	for m: Node in _real.find_children("*","MeshInstance3D",true,false):
 		(m as MeshInstance3D).layers = CABIN_MASK; (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shell: MeshInstance3D = _real.find_child("cabin_shell",true,false); var skin := ShaderMaterial.new(); skin.shader = Shader.new(); skin.shader.code = SHELL
@@ -374,12 +383,17 @@ func _build_real(truck: Node3D) -> void:
 	_pane = MeshInstance3D.new(); _pane.name = "Windscreen"; var quad := QuadMesh.new(); quad.size = Vector2(2.12,0.76); _pane.mesh = quad; _pane.position = Vector3(0,1.41,-0.74); _pane.rotation.x = deg_to_rad(-17.0); _pane.layers = CABIN_MASK; _pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var dirt := ShaderMaterial.new(); dirt.shader = Shader.new(); dirt.shader.code = GLASS; dirt.set_shader_parameter("grain",load(RealModels.KIT+"kit_c.webp")); _pane.material_override = dirt; _real.add_child(_pane)
 	# The rear camera is a screen in the dashboard, the side views are the glass of the door mirrors.
-	var shader := Shader.new(); shader.code = FEED
+	var shader := Shader.new(); shader.code = FEED; _feed_skins.clear()
 	for i in 3:
 		var glass: MeshInstance3D = _real.find_child(["mirror_glass_left","rear_screen","mirror_glass_right"][i],true,false)
-		var mat := ShaderMaterial.new(); mat.shader = shader; mat.set_shader_parameter("picture",_views[i].get_texture()); glass.material_override = mat
+		var mat := ShaderMaterial.new(); mat.shader = shader; mat.set_shader_parameter("picture",_views[i].get_texture()); glass.material_override = mat; _feed_skins.append(mat)
 	_put_on_dash(str(truck.get("upgrades").get("look",{}).get("dash","plain")) if "upgrades" in truck else "plain")
 	_interior.hide()
+
+## The seats cost 7,000 triangles and are out of the picture while the driver looks ahead. They come back as soon as the head turns or looks down, or with a wide view.
+func sees_seats(truck: Node3D, camera: Camera3D) -> bool:
+	var look: Vector3 = truck.global_basis.orthonormalized().inverse()*-camera.global_basis.z
+	return absf(atan2(-look.x,-look.z)-deg_to_rad(5.0)*wheel_side)>0.24 or asin(clampf(look.y,-1.0,1.0))<deg_to_rad(-13.0) or camera.fov>68.0
 
 func wiping() -> bool: return wipers==1 or wipers==0 and rain>0.06
 ## Seconds from one swing to the next: a pause in light rain, none in a storm.
@@ -484,7 +498,8 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	camera.set_cull_mask_value(CABIN_LAYER,true)
 	var offset: Vector3 = truck.call("get_cab_camera_offset") if truck.has_method("get_cab_camera_offset") else Vector3(0,2.4,-2.0)
 	_interior.position = Vector3(0,offset.y,offset.z)
-	_interior.visible = true
+	_interior.visible = true; var seats: bool = sees_seats(truck,camera)
+	for seat: Node3D in _seats: seat.visible = seats
 	_steering_wheel.rotation.z = -clampf(steering,-1.0,1.0)*1.8
 	var ms: int = Time.get_ticks_msec(); var step: float = clampf((ms-_last_ms)/1000.0,0.0,0.1); _last_ms = ms; horn_s = maxf(0.0,horn_s-step)
 	if _hands!=null:
@@ -519,7 +534,7 @@ func update_view(active: bool, truck: Node3D, camera: Camera3D, reversing: bool,
 	# At most one auxiliary render per main frame.
 	var now: int = Time.get_ticks_msec()
 	if _shape==1:
-		_fit_feeds(now); var turn: int = _next_feed(_pace(truck,reversing,now),now)
+		_fit_feeds(now); var pace: Array[int] = _pace(truck,reversing,now); var turn: int = _next_feed(pace,now); _fade_feeds(pace,step,camera)
 		if turn>=0: _fed[turn] = now; _render_feed(turn,truck)
 	elif reversing and now >= _next_reverse_ms:
 		_render_feed(3,truck)
@@ -535,7 +550,14 @@ func _pace(truck: Node, reversing: bool, now: int) -> Array[int]:
 	if reversing or way<0: _live_until[0] = now+STAYS_MS
 	if reversing or way>0: _live_until[2] = now+STAYS_MS
 	var left: bool = now<_live_until[0]; var right: bool = now<_live_until[2]
-	return [FEED_MS if left else REST_MS,FEED_MS if reversing else (0 if left or right else SCREEN_MS),FEED_MS if right else REST_MS]
+	return [FEED_MS if left else 0,FEED_MS if reversing else 0,FEED_MS if right else 0]
+
+func _fade_feeds(pace: Array[int], step: float, camera: Camera3D) -> void:
+	var haze: Color = camera.get_world_3d().environment.fog_light_color.srgb_to_linear() if camera.get_world_3d().environment!=null else Color(0.4,0.45,0.5)
+	for i in 3:
+		if pace[i]==0: _fed[i] = 0 # the next one starts with a fresh picture
+		_shine[i] = move_toward(_shine[i],1.0 if pace[i]>0 and _fed[i]>0 else 0.0,step*5.0)
+		if _feed_skins.size()==3: _feed_skins[i].set_shader_parameter("live",_shine[i]); _feed_skins[i].set_shader_parameter("sky",Vector3.ONE*0.006 if i==1 else Vector3(haze.r,haze.g,haze.b)*0.8)
 
 func _next_feed(pace: Array[int], now: int) -> int:
 	var best: int = -1; var most: float = 0.0

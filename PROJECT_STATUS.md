@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 1 Jan, 21:03 | Rear screen only in reverse, door mirror only with its indicator, a glance to the far mirror, cheaper cabin and far land |
 | 1 Jan, 20:02 | City and industry in the realistic look, lit windows, lay-bys at settlements, stall lamps, less picture memory |
 | 1 Jan, 16:33 | Canyon, coast, tropical hills, forest, Himalaya and snow in the realistic look |
 | 1 Jan, 15:39 | Villages in the realistic look: grass, soil, fields, real houses and the owner's own trees |

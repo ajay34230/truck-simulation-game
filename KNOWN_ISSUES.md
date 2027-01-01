@@ -132,7 +132,8 @@ Also open:
 
 ## All ten regions, 1 January 2027, 20:30
 
-- Triangles on the lowest level with full traffic: 94,000 to 106,000 in the middle of a drive (limit 90,000). `tools/measure_triangles.gd`: the world without truck view costs 39,000 to 54,000 (far land 9,000, road 9,000 to 19,000, fence posts 5,000). The rest belongs to cabin, truck, mirrors and vehicles: look there first.
+- Triangles on the lowest level, cabin view, full traffic (`tools/measure_drive_parts.gd`, middle / most of a drive): city 72,000 / 102,000 and Himalaya 67,000 / 97,000 with the mirrors at rest; with one mirror live 92,000 / 131,000 and 80,000 / 109,000. The limit is 90,000, so the busiest places and live mirrors are still above it. The other eight regions are not measured since the speed step.
 - Picture memory is inside the limit everywhere it was measured: 73 to 80 MB (Himalaya, desert, city, villages, canyon, industry).
 - From the look check, still open: containers, gantries and wagons are plain blocks; the coast's horizon is not level in one picture; city towers of the sky picture appear only at night; windows of village houses stay dark.
 - Lay-bys end at a low wall, so the player can stop at a market but not drive in.
+- The Left button on the screen covers part of the rear screen in the dashboard while reversing.

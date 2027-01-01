@@ -6,6 +6,7 @@ extends Node3D
 
 const TILE: int = 10 # cells
 const REACH: float = 430.0 # tiles nearer than this are drawn
+const PIECE: float = 1000.0 # metres, size of one piece of the far land
 const FAR: int = 5 # cells per far cell
 
 var land: RegionLand
@@ -191,7 +192,10 @@ func _make_far() -> void:
 	var list: Array[Vector2i] = []
 	for i in range(0,land.w-1-FAR,FAR):
 		for j in range(0,land.h-1-FAR,FAR): list.append(Vector2i(i,j))
-	_shape(_cells(list,FAR,7.0),"FarLand",self)
+	# In pieces, so that only what lies in front of the camera (or in a mirror) is drawn.
+	var fields: Dictionary = {}
+	for c: Vector2i in list: fields.get_or_add(Vector2i(floori(float(c.x)*RegionLand.CELL/PIECE),floori(float(c.y)*RegionLand.CELL/PIECE)),[] as Array[Vector2i]).append(c)
+	for key: Vector2i in fields: _shape(_cells(fields[key],FAR,7.0),"FarLand",self)
 
 func _make_water() -> void:
 	var mats: Array[ShaderMaterial] = [WaterLook.material(0),WaterLook.material(1),WaterLook.material(2)]

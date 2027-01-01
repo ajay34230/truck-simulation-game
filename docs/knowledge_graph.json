@@ -136,7 +136,7 @@
       "uses": []
     },
     "scripts/cockpit_view.gd": {
-      "sha256": "621f9138ca67607420098a73ba9c7b2b56454586f38b99c81b0c0f85c5e8f0bb",
+      "sha256": "c7e397a692152a81bd018691f4c223554f6c66e521578af43bcc60e3684d0475",
       "class": "CockpitView",
       "functions": [
         "_ready",
@@ -150,6 +150,7 @@
         "_piece",
         "_build_interior",
         "_build_real",
+        "sees_seats",
         "wiping",
         "wipe_round",
         "_step_glass",
@@ -159,6 +160,7 @@
         "_render_feed",
         "update_view",
         "_pace",
+        "_fade_feeds",
         "_next_feed",
         "_fit_feeds",
         "_exit_tree"
@@ -783,7 +785,7 @@
       ]
     },
     "scripts/land_view.gd": {
-      "sha256": "84f40c69c5b53c8a445e6f02b843becb93de72ec45b1d5104c974a7d60dd7a56",
+      "sha256": "60cf33dfe2d25c01ca8152c5af47d19cedfedad73e1668684fffcffed17afee8",
       "class": "LandView",
       "functions": [
         "setup",
@@ -833,7 +835,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "556ca40f6f97096ce3b920e56c05a4dcc7f21cf5870388654ea4f4b787e819d1",
+      "sha256": "29a91432fe9f58ff1d872cb2f0f71a478aa3c5c6e9a9c3e667fff39ec3d3fe90",
       "class": null,
       "functions": [
         "_ready",

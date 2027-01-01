@@ -72,6 +72,8 @@ var ui
 var camera: Camera3D
 var cockpit
 var camera_yaw: float = 0.0
+const GLANCE: float = 0.18 # radians, about ten degrees
+var _glance: float = 0.0
 var camera_pitch: float = 0.0
 var last_region: int = 0
 var sun: DirectionalLight3D
@@ -1968,7 +1970,10 @@ func _update_camera(delta: float, snap: bool) -> void:
 			wanted = xform * (truck.get_cab_camera_offset()+Vector3(0.0,float(settings_values.get("seat_height",0.0)),float(settings_values.get("seat_back",0.0)))*0.01)
 			# In the real cabin the driver looks a little down and to the middle, so dials, screen and mirror are in view.
 			var real_cab: bool = CockpitView.has_real()
-			var look: Vector3 = ahead.rotated(Vector3.UP,camera_yaw+(deg_to_rad(5.0)*float(truck.wheel_side) if real_cab else 0.0))
+			# The mirror of the far side is beyond the edge of the picture: the driver glances at it while its indicator is on.
+			var glance: float = GLANCE*float(truck.wheel_side) if real_cab and int(truck.signal_way)==-int(truck.wheel_side) and not bool(settings_values.get("reduced_motion",false)) else 0.0
+			_glance = glance if snap else lerpf(_glance,glance,1.0-exp(-4.0*delta))
+			var look: Vector3 = ahead.rotated(Vector3.UP,camera_yaw+_glance+(deg_to_rad(5.0)*float(truck.wheel_side) if real_cab else 0.0))
 			look = look.rotated(look.cross(Vector3.UP).normalized(),camera_pitch-(deg_to_rad(11.0) if real_cab else 0.0))
 			target = wanted + look * 22.0
 		2:
