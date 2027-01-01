@@ -365,3 +365,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - OLD WALLS DONE 2027-01-01, 14:14. NEXT without waiting (his word): livelier roads and random traffic, then P08.
 - LIVELIER ROADS DONE 2027-01-01, 14:32. NEXT without waiting: P08, villages with rain and wet roads.
 - P08.8, P08.9, P08.10 DONE 2027-01-01, 14:54. P08.1 to P08.7 wait for the owner: files and network access. Without them, steps that need no new files can go on.
+- P08.1 to P08.7 DONE 2027-01-01, 15:39: realism_files 36, hamlets 20, roadside 42, chunk_pieces 24, stress 8, own_pictures 55 pass. NEXT: P08.11 check by a separate agent, then the other regions.

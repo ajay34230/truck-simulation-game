@@ -117,3 +117,8 @@ Also open:
 - No splash when a wheel goes through a puddle yet, and other vehicles throw up no spray (rest of P08.10).
 - On the lowest level the windscreen has no drops and no wipers, to save a see-through surface over the whole picture.
 - The wipers make no sound: a real recording is needed.
+
+## Villages, 1 January 2027
+
+- Lowest level, full traffic: 93,000 to 97,000 triangles in the middle of a drive (limit 90,000), 89.9 MB of pictures. Medium: 146,000 triangles, 129 MB. Not tried on a phone.
+- School, temples, bus shelter and the distant white blocks keep their plain models: no realistic free one is in the repository yet.

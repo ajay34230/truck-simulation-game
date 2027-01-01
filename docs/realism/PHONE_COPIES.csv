@@ -274,3 +274,9 @@ pictures/wall_warli_motif.png,picture,2048,main:assets/indian_png_zip_batches/wa
 models/namaqualand_boulder_04_far.glb,model,0,approved:v0.8-free-models,"Jenelle van Heerden",https://polyhaven.com/a/namaqualand_boulder_04,CC0
 models/namaqualand_boulder_04_small.glb,model,0,approved:v0.8-free-models,"Jenelle van Heerden",https://polyhaven.com/a/namaqualand_boulder_04,CC0
 models/boulder_01_far.glb,model,0,approved:v0.8-free-models,"Rico Cilliers",https://polyhaven.com/a/boulder_01,CC0
+surfaces/meadow,surface,1024,github:TokisanGames/Terrain3D,"Lennart Demes (ambientCG)",https://ambientcg.com/view?id=Ground037,CC0
+surfaces/grey_cliff,surface,1024,github:TokisanGames/Terrain3D,"Lennart Demes (ambientCG)",https://ambientcg.com/view?id=Rock023,CC0
+surfaces/grass_soil,surface,1024,github:Zylann/godot_hterrain_demo,"Lennart Demes (ambientCG)",https://github.com/Zylann/godot_hterrain_demo,CC0
+surfaces/field_soil,surface,1024,github:Zylann/godot_hterrain_demo,"Lennart Demes (ambientCG)",https://github.com/Zylann/godot_hterrain_demo,CC0
+trees/wheat,plants,1024,main:docs/source_art/09_plants_wheat/plants_wheat.png,"Ajay, owner of this game",-,his own
+ground/villages,ground,1024,tools/make_ground_set.py: the seven villages surfaces above in one picture,"Poly Haven: Dario Barresi, Charlotte Baglioni, Dimitrios Savva, Amal Kumar, Rob Tuytel, Rico Cilliers",https://polyhaven.com/textures,CC0

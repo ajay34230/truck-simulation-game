@@ -697,7 +697,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "02d15336d7f2d3921169f965aaf28cfa873095ae13b661f39d4493d6c0c7a9e8",
+      "sha256": "87a1e3c024bd889b40be2ef4f2c9f47d81e397578a617be15755708f28543a58",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -1220,7 +1220,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "0dcbd1736c29a9d07babfcb76ea93cd397fd3ec209f54d9da825a9a7a3c66859",
+      "sha256": "74a1c12de6db3836e31fe5625522837207f570c00cd480494b48ea360f8deb0d",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1516,7 +1516,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "4a999205e4c3cc8d7c5f97649bbac1ebf6103ae2c87692749afa955b07ecfd5c",
+      "sha256": "e295554e3d0be778df6409aa43cfc65e371707f9041e065460d9702c0ee3ea37",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1927,7 +1927,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "d5dc996aad6c5c32501d43440876e9e9a812fc519114865c4e8e649b63ffa343",
+      "sha256": "dad88e93e61fc825ebc1390289d38edde732d12106f5f72e614cc366d6b7df8f",
       "class": "SceneKit",
       "functions": [
         "old_wall",

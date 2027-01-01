@@ -117,6 +117,7 @@ func get_region_info() -> Dictionary:
 func configure_region(id: int) -> void:
 	if clampi(id,0,Catalog.REGIONS.size()-1)!=region_id: SceneKit.forget() # models and painted walls of the region that is left
 	region_id = clampi(id,0,Catalog.REGIONS.size()-1)
+	if main_world==null: RealModels.region = region_id
 	_region = Catalog.get_region(region_id)
 	total_length = float(_region.length)
 	for other: Node in _others.values(): other.queue_free()
@@ -695,7 +696,7 @@ func _add_far_mountains() -> void:
 func set_quality(index: int) -> void:
 	for other: MountainWorld in _others.values(): other.set_quality(index)
 	_quality_index = clampi(index,0,3)
-	if main_world==null: OwnPicture.set_small(_quality_index==0)
+	if main_world==null: OwnPicture.set_small(_quality_index==0); RealModels.set_small(_quality_index==0)
 	for chunk in _active_chunks.values():
 		_apply_chunk_quality(chunk)
 
@@ -1134,7 +1135,8 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 	var rocks: Array[Transform3D] = []
 	var structures: Array[Transform3D] = []
 	var roofs: Array[Transform3D] = []
-	var near_batches: Dictionary = {"trees":trees,"trunks":trunks,"rocks":rocks,"structures":structures,"roofs":roofs}
+	var homes := SceneKit.new(); homes.real = RealModels.table(region_id)
+	var near_batches: Dictionary = {"trees":trees,"trunks":trunks,"rocks":rocks,"structures":structures,"roofs":roofs,"homes":homes}
 	var ends: Array[Transform3D] = []
 	var edges: SurfaceTool = geometry
 	if _real_road: edges = SurfaceTool.new(); edges.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1301,7 +1303,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		await _slice
 		if not _building.has(ticket): return
 	_add_multimesh(chunk,"RegionalStructures",_prop_mesh,structures)
-	_add_multimesh(chunk,"StructureRoofs",_roof_mesh,roofs)
+	_add_multimesh(chunk,"StructureRoofs",_roof_mesh,roofs); homes.flush(chunk,"Homes",360.0)
 	for bridge: Dictionary in _bridges:
 		for mark in [float(bridge.branch_start)-45.0,float(bridge.start)-45.0,float(bridge.branch_end)-35.0]:
 			if float(mark)>=start and float(mark)<end: _add_bridge_sign(chunk,float(mark),bridge)
@@ -1416,7 +1418,7 @@ func _add_junction_sign(chunk: Node3D, s: float, mouth: Dictionary, way: float) 
 ## Trees, rocks and houses beside one 5 m piece of road.
 func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberGenerator) -> void:
 	var trees: Array[Transform3D] = out.trees; var trunks: Array[Transform3D] = out.trunks; var rocks: Array[Transform3D] = out.rocks
-	var structures: Array[Transform3D] = out.structures; var roofs: Array[Transform3D] = out.roofs
+	var homes: SceneKit = out.homes; var structures: Array[Transform3D] = out.structures; var roofs: Array[Transform3D] = out.roofs
 	var i0: int = roundi(s0/SAMPLE_STEP); var p0: Dictionary = pose(s0)
 	var turning_bay: Dictionary = _turning_bay_at(mid); var branch: Dictionary = _branch_at(mid)
 	# Sparse deterministic scenery instance batches; no individual scene nodes.
@@ -1437,6 +1439,8 @@ func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberG
 				var dims: Vector3=Vector3(rng.randf_range(8,15),rng.randf_range(14,32) if region_id==2 else rng.randf_range(5,10),rng.randf_range(8,19))
 				if region_id==5: dims=Vector3(5.5,3.7,6.5)
 				if region_id==8: dims=Vector3(13.0,5.5,19.0)
+				if region_id==5 and _real_road:
+					homes.spot(building_pos,Vector3(p0.right)*side); homes.model("buildings/indian_village_house",rng.randf_range(-3.0,3.0),0,0,rng.randf_range(-0.25,0.25)); homes.model("nature/broadleaf_tree",7.5,0,2.0); continue
 				var angle: float=atan2(-Vector3(p0.forward).x,-Vector3(p0.forward).z)
 				structures.append(Transform3D(Basis(Vector3.UP,angle).scaled(dims),building_pos+Vector3.UP*dims.y*0.48))
 				roofs.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(dims.x*1.08,0.4,dims.z*1.08)),building_pos+Vector3.UP*dims.y))

@@ -102,6 +102,7 @@ func standing(name: String, x: float, z: float, wide: float, foot: float = 2.2) 
 static func parts(path: String) -> Array: # [mesh, transform] of a model file
 	_lock.lock()
 	if not _parts.has(path):
+		if path.begins_with("real:card:") or path.begins_with("real:field:"): _parts[path] = RealModels.card(path.trim_prefix("real:")) if path.begins_with("real:card:") else RealModels.field(path.trim_prefix("real:")); var made: Array = _parts[path]; _lock.unlock(); return made
 		var list: Array = []; var root: Node = load("res://assets/vehicles/%s.glb"%path.trim_prefix("vehicle:") if path.begins_with("vehicle:") else ("res://assets/models/%s.glb"%path if not path.begins_with("real:") else RealModels.FOLDER+path.trim_prefix("real:")+".glb")).instantiate()
 		for node: Node in [root]+root.find_children("*","MeshInstance3D",true,false):
 			if not node is MeshInstance3D: continue
@@ -173,7 +174,7 @@ static func _face() -> QuadMesh:
 func _batch_real(parent: Node3D, prefix: String, path: String, reach: float) -> void:
 	var name: String = path.trim_prefix("real:"); var n: int = 0; var light: bool = not name.ends_with("_far") and ResourceLoader.exists(RealModels.FOLDER+name+"_far.glb")
 	for part: Array in parts(path):
-		_batch(parent,"%s_%s%d"%[prefix,name,n],part[0],part[1],models[path],RealModels.FAR if light else reach,null,false); n += 1
+		_batch(parent,"%s_%s%d"%[prefix,name.replace(":","_"),n],part[0],part[1],models[path],RealModels.FAR if light else reach,null,false); n += 1
 		if light and name in RealModels.LEAN: parent.get_child(-1).set_meta("lean","near")
 	if not light: return
 	for part: Array in parts(path+"_far"):

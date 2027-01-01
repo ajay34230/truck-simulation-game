@@ -7,9 +7,11 @@ const FOLDER := "res://assets/realism/ground/"
 ## Layers in the order of tools/make_ground_set.py: name, metres one picture covers, mean colour in light.
 const DESERT := [["asphalt",3.5,Vector3(0.101,0.081,0.062)],["asphalt_worn",5.0,Vector3(0.068,0.041,0.027)],["gravel_road",3.5,Vector3(0.192,0.099,0.051)],
 	["sandy_gravel",4.0,Vector3(0.325,0.174,0.087)],["sand",7.0,Vector3(0.227,0.174,0.110)],["cracked_earth",5.0,Vector3(0.634,0.405,0.225)],["red_rock",9.0,Vector3(0.232,0.146,0.084)]]
+const VILLAGES := [["asphalt",3.5,Vector3(0.101,0.081,0.062)],["asphalt_worn",5.0,Vector3(0.068,0.041,0.027)],["gravel_road",3.5,Vector3(0.192,0.099,0.051)],["meadow",4.0,Vector3(0.345,0.321,0.120)],["grass_soil",3.0,Vector3(0.238,0.218,0.079)],["field_soil",4.0,Vector3(0.154,0.125,0.079)],["grey_cliff",7.0,Vector3(0.274,0.270,0.260)]]
 ## By region: file, layers, land (most of it, between, patches, steep), how much the old colour still tints it,
 ## colour of the land in light, and how much loose sand lies on the road.
-const SETS := {1:{"file":"desert","layers":DESERT,"land":["sandy_gravel","sand","cracked_earth","red_rock"],"tint":0.18,"earth":Vector3(0.56,0.405,0.280),"rock":Vector3(0.50,0.315,0.205),"loose":1.0}}
+const SETS := {1:{"file":"desert","layers":DESERT,"land":["sandy_gravel","sand","cracked_earth","red_rock"],"tint":0.18,"earth":Vector3(0.56,0.405,0.280),"rock":Vector3(0.50,0.315,0.205),"loose":1.0},
+	5:{"file":"villages","layers":VILLAGES,"land":["meadow","grass_soil","field_soil","grey_cliff"],"tint":0.46,"earth":Vector3(0.360,0.345,0.225),"rock":Vector3(0.340,0.300,0.240),"loose":0.45,"roads":{"dirt":["gravel_road",Vector3(0.400,0.325,0.250),0.0,0.6],"gravel":["gravel_road",Vector3(0.300,0.255,0.210),0.0,0.5]}}}
 ## What each driving surface looks like: the layer, its colour in light, how much of it is worn, and how much sand lies on it.
 const ROADS := {"asphalt":["asphalt",Vector3(0.330,0.318,0.300),0.35,0.6],"damaged_asphalt":["asphalt_worn",Vector3(0.300,0.284,0.262),1.0,0.8],"sand":["asphalt",Vector3(0.340,0.312,0.272),0.55,1.3],
 	"concrete":["asphalt",Vector3(0.440,0.420,0.385),0.15,0.5],"gravel":["gravel_road",Vector3(0.360,0.262,0.180),0.0,0.7],"dirt":["gravel_road",Vector3(0.420,0.285,0.180),0.0,0.8],"rocky":["gravel_road",Vector3(0.340,0.245,0.170),0.0,0.5]}
@@ -81,7 +83,7 @@ void fragment() {
 			colour = mix(colour, earth * grain(p, land.y), veil);
 			if (veil > 0.6) kind = land.y;
 			soft = smoothstep(0.0, 0.25, abs(veil - 0.6));
-		} else if (paint.a > 0.25 + (mid - 1.0) * 0.45 + (grain(p, land.x).r - 1.0) * 0.12) {
+		} else if (paint.a > max(0.10, 0.25 + (mid - 1.0) * 0.45 + (grain(p, land.x).r - 1.0) * 0.12)) {
 			kind = 2; colour = road_colour * grain(p, 2) * mix(0.85, 1.15, clamp(mid - 0.5, 0.0, 1.0));
 			colour = mix(colour, earth * grain(p, land.x), smoothstep(1.0, 1.25, big + (mid - 1.0) * 0.4) * 0.8);
 		} else {
@@ -179,9 +181,9 @@ static func material(region: int, road_surface: String = "") -> ShaderMaterial:
 	for l: Array in set.layers: kinds.append(Vector4(l[2].x,l[2].y,l[2].z,l[1]))
 	while kinds.size()<8: kinds.append(Vector4(1,1,1,4))
 	mat.set_shader_parameter("kinds",kinds); mat.set_shader_parameter("land",Vector4i(names.find(set.land[0]),names.find(set.land[1]),names.find(set.land[2]),names.find(set.land[3])))
-	mat.set_shader_parameter("earth",set.earth); mat.set_shader_parameter("rock",set.rock); mat.set_shader_parameter("tint",set.tint); mat.set_shader_parameter("road_colour",ROADS.gravel[1])
+	mat.set_shader_parameter("earth",set.earth); mat.set_shader_parameter("rock",set.rock); mat.set_shader_parameter("tint",set.tint); mat.set_shader_parameter("road_colour",set.get("roads",ROADS).gravel[1])
 	if not road_surface.is_empty():
-		var road: Array = ROADS.get(road_surface,ROADS.asphalt)
+		var road: Array = set.get("roads",{}).get(road_surface,ROADS.get(road_surface,ROADS.asphalt))
 		mat.set_shader_parameter("is_road",true); mat.set_shader_parameter("road",maxi(0,names.find(road[0]))); mat.set_shader_parameter("road_colour",road[1]); mat.set_shader_parameter("worn",road[2]); mat.set_shader_parameter("loose",float(set.loose)*float(road[3]))
 	return mat
 

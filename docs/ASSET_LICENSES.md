@@ -147,3 +147,11 @@ Text files in `.claude/skills/`, not part of the app, copied unchanged with thei
 |---|---|---|
 | using-superpowers, writing-plans, executing-plans, systematic-debugging, verification-before-completion, dispatching-parallel-agents | Jesse Vincent, https://github.com/obra/superpowers | MIT |
 | caveman | Julius Brussee, https://github.com/JuliusBrussee/caveman | Apache 2.0, with an MIT licence file and a NOTICE |
+
+## Ground of the villages (P08, 1 January 2027)
+
+| Files | Maker | Where from | Licence |
+|---|---|---|---|
+| surfaces/meadow, surfaces/grey_cliff | ambientCG (Ground037, Rock023) | https://github.com/TokisanGames/Terrain3D, project/demo/assets/textures, asset_licenses.txt | CC0 1.0 |
+| surfaces/grass_soil, surfaces/field_soil | cc0textures.com, now ambientCG | https://github.com/Zylann/godot_hterrain_demo, README.md names the source | CC0 1.0 |
+| trees/wheat | Ajay | docs/source_art/09_plants_wheat/plants_wheat.png on main, unchanged there | his own |

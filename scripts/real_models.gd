@@ -30,11 +30,66 @@ const DESERT := {
 	"shape:turbine":[["wind_turbine",2.6,0.0,-0.3]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],
 	"shape:tent":[["desert_nomad_tent",1.2,0.0,-0.05]],"shape:broken wall":[["mudbrick_courtyard_wall",1.6,0.0,-0.1]]
 }
-const REGIONS := {1:DESERT}
+const TREES := [["card:gulmohar:4",8.5,0.0,-0.1],["card:tropical_A:1",9.0,0.5,-0.1],["card:gulmohar:7",7.5,0.9,-0.1],["card:tropical_B:2",8.0,0.3,-0.1],["card:coconut:0",10.0,0.0,-0.1]]
+const VILLAGES := {
+	"nature/broadleaf_tree":TREES,"nature/broadleaf_tree_large":[["card:tropical_A:1",11.0,0.0,-0.1],["card:gulmohar:8",9.5,0.5,-0.1],["card:tropical_B:2",10.0,0.0,-0.1]],"nature/tropical_tree":[["card:tropical_A:0",12.0,0.0,-0.1],["card:tropical_B:0",12.0,0.0,-0.1]],
+	"nature/pine_tree":[["card:tropical_A:1",9.0,0.0,-0.1],["card:tropical_B:2",8.0,0.0,-0.1]],"nature/coconut_palm":[["card:coconut:1",10.0,0.0,-0.1],["card:coconut:7",9.0,0.0,-0.1]],"nature/palm_tree":[["card:coconut:5",10.0,0.0,-0.1],["card:coconut:3",11.0,0.0,-0.1]],
+	"nature/bush_green":[["searsia_lucida_a",0.9,0.0,-0.03],["searsia_lucida_b",1.0,1.0,-0.03]],"nature/bush_dry":[["wild_rooibos_bush_c",3.0,0.0,-0.02]],"nature/rock_large":[["namaqualand_boulder_04",0.8,0.0,-0.15]],
+	"roadside/market_stall":[["market_stall",1.0,0.0,0.0],["bazaar_awning_stall",1.0,0.0,0.0]],
+	"buildings/mud_house":[["mudbrick_house",1.35,0.0,-0.05],["pakistani_village_house",1.1,0.0,-0.05]],"buildings/indian_village_house":[["pakistani_village_house",1.2,0.0,-0.05],["mudbrick_house",1.4,0.0,-0.05]],"buildings/house_flat_roof":[["adobe_house",1.0,0.0,-0.05],["pakistani_village_house",1.2,0.0,-0.05]],
+	"buildings/small_farmhouse":[["pakistani_village_house",1.15,0.0,-0.05]],"buildings/small_farmhouse_blue":[["mudbrick_house",1.4,0.0,-0.05]],"buildings/indian_house":[["town_house",1.0,0.0,-0.05]],"buildings/houses_stacked":[["town_house",1.0,0.0,-0.05]],"buildings/house_roof_terrace":[["town_house",1.0,0.0,-0.05]],
+	"buildings/row_houses":[["adobe_house",1.2,0.0,-0.05]],"buildings/tin_shed":[["industrial_metal_warehouse",0.75,0.0,-0.05]],"buildings/fuel_station":[["petrol_pump_station",1.45,0.0,-0.05]],"buildings/dairy_farm_yard":[["dairy_cow_shed",1.6,0.0,-0.05]],
+	"buildings/industrial_silos":[["grain_bin",1.6,0.0,-0.05]],"buildings/old_general_store":[["roadside_dhaba_restaurant",1.35,0.0,-0.05]],"buildings/indian_grocery_shop":[["roadside_dhaba_restaurant",0.7,0.0,-0.05]],
+	"roadside/power_pole_wood":[["power_pole",0.95,0.0,-0.1]],"buildings/power_line_tower":[["power_line_tower",1.3,0.0,-0.2]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["pakistani_village_house",1.1,0.0,-0.05]],
+	"shape:crop":[["field:wheat",1.0,0.0,0.0],["field:crop",1.0,0.0,0.0]],"shape:mustard crop":[["field:mustard",1.0,0.0,0.0]],"shape:cane crop":[["field:cane",1.0,0.0,0.0]],"shape:round":TREES
+}
+const REGIONS := {1:DESERT,5:VILLAGES}
+
+## The owner's tree pictures as four standing sheets that cross in the trunk: nothing turns with the camera. "card:SHEET:NUMBER", one metre high.
+static func card(path: String) -> Array:
+	var sheet: String = path.get_slice(":",1); var file: String = "res://assets/realism/trees/"+sheet; var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file+".json"))
+	var tree: Dictionary = info.trees.values()[int(path.get_slice(":",2))]; var full: float = float(info.size); var a := Vector2(float(tree.at[0])+1.0,float(tree.at[1])+1.0)/full; var b := a+Vector2(float(tree.at[2])-2.0,float(tree.at[3])-2.0)/full
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var wide: float = float(tree.shape); var left: float = -float(tree.trunk)*wide
+	for k in 4:
+		var way := Vector3(cos(PI*0.25*k),0,sin(PI*0.25*k)); var turned: bool = k%2==1
+		for q: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+			var p: Vector3 = way*(left+q.x*wide)*(-1.0 if turned else 1.0)+Vector3.UP*q.y
+			st.set_normal((Vector3.UP*0.8+p*Vector3(0.9,0.0,0.9)).normalized()); st.set_uv(Vector2(lerpf(a.x,b.x,q.x),lerpf(b.y,a.y,q.y))); st.add_vertex(p)
+	st.set_material(_sheet(sheet)); return [[st.commit(),Transform3D.IDENTITY]]
+static var _sheets: Dictionary = {}
+static var _small: bool = false
+static func _leaves(sheet: String) -> Texture2D:
+	var small: String = "res://assets/realism/trees/small/%s.webp"%sheet
+	return load(small if _small and ResourceLoader.exists(small) else "res://assets/realism/trees/%s.webp"%sheet)
+static func _sheet(sheet: String, paint: Color = Color.WHITE) -> StandardMaterial3D:
+	var key: String = sheet+"|"+paint.to_html()
+	if not _sheets.has(key):
+		var mat := StandardMaterial3D.new(); mat.albedo_texture = _leaves(sheet); mat.albedo_color = paint; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; mat.alpha_scissor_threshold = 0.38; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; mat.roughness = 1.0; mat.metallic_specular = 0.1; _sheets[key] = mat
+	return _sheets[key]
+## The lowest graphics level has tree sheets of half the size.
+static func set_small(on: bool) -> void:
+	if on==_small: return
+	_small = on
+	for key: String in _sheets: (_sheets[key] as StandardMaterial3D).albedo_texture = _leaves(key.get_slice("|",0))
+
+## A field of 19 by 18 m in the owner's wheat picture: rows along the road, a few across, and straw between them. "field:KIND".
+const FIELDS := {"wheat":[1.15,Color(1.0,0.95,0.85),Color("#8a6a35")],"crop":[0.95,Color(0.78,1.25,0.70),Color("#5d6e2c")],"mustard":[1.15,Color(0.98,1.05,0.42),Color("#7d7a24")],"cane":[2.7,Color(0.72,1.15,0.66),Color("#56672a")]}
+static func field(path: String) -> Array:
+	var row: Array = FIELDS[path.get_slice(":",1)]; var tall: float = row[0]; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var lines: Array = []
+	for i in 9: lines.append([Vector3(-9.5,0,-8.4+i*2.1),Vector3(9.5,0,-8.4+i*2.1+0.25*sin(i*2.3)),i*0.37])
+	for i in 4: lines.append([Vector3(-9.4+i*6.27,0,-8.6),Vector3(-9.4+i*6.27,0,8.6),i*0.41])
+	for l: Array in lines:
+		var a: Vector3 = l[0]; var b: Vector3 = l[1]; var long: float = a.distance_to(b)/(tall*4.6)
+		for q: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+			st.set_normal(Vector3.UP); st.set_uv(Vector2(float(l[2])+q.x*long,0.99-q.y*0.98)); st.add_vertex(a.lerp(b,q.x)+Vector3.UP*(q.y*tall-0.05))
+	st.set_material(_sheet("wheat",row[1]))
+	var floor_ := BoxMesh.new(); floor_.size = Vector3(18.3,tall*0.45+0.5,16.4); var straw := StandardMaterial3D.new(); straw.albedo_color = row[2]; straw.roughness = 1.0; straw.metallic_specular = 0.0; floor_.material = straw
+	return [[st.commit(),Transform3D.IDENTITY],[floor_,Transform3D(Basis.IDENTITY,Vector3.UP*(tall*0.225-0.25))]]
 ## More or less sand on a model than the usual 0.35, how high up it lies, and its colour there.
 const SANDY := {"bridge":[0.75,11.0],"dead_tree":[0.25,2.0],"date_palm_tree":[0.3,1.0]}
 const DUST := Vector3(0.70,0.50,0.35)
 static var _shader: Shader
+static var region: int = 1 # stones take the colour of its land
 
 static func table(region: int) -> Dictionary: return REGIONS.get(region,{})
 
@@ -56,7 +111,7 @@ static func dress(file: String, parts: Array) -> void:
 			for part: Array in parts:
 				for k in (part[0] as Mesh).get_surface_count():
 					var skin: StandardMaterial3D = (part[0] as Mesh).surface_get_material(k)
-					skin.metallic_specular = 0.12; skin.roughness = 1.0; skin.albedo_color = Color(1.9,1.55,1.25)
+					skin.metallic_specular = 0.12; skin.roughness = 1.0; skin.albedo_color = Color(1.9,1.55,1.25) if region==1 else Color(1.25,1.32,1.40)
 		return
 	if _shader==null: _shader = Shader.new(); _shader.code = CODE
 	var mat := ShaderMaterial.new(); mat.shader = _shader; mat.set_shader_parameter("surface_albedo",load(KIT+"kit_c.webp")); mat.set_shader_parameter("surface_normal_rough",load(KIT+"kit_n.webp")); mat.set_shader_parameter("shade",load(shade))
@@ -69,14 +124,16 @@ static func dress(file: String, parts: Array) -> void:
 
 ## What grows and lies in loose groups beside the side roads (side_road.gd `_fill_land`), on top of their own scenery: batch -> [file, its part
 ## (1: only the leaves, the stems are not seen from the road), smallest and largest size, height of its foot, how often].
-const FILL := {1:{"FillBush":["wild_rooibos_bush_c",1,1.6,3.8,-0.03,0.30],"FillBushWide":["wild_rooibos_bush_a",1,1.4,3.2,-0.03,0.20],"FillShrub":["searsia_lucida_b",1,0.35,0.95,-0.05,0.07],"FillStone":["namaqualand_boulder_04_small",0,0.12,0.52,-0.12,0.43]}}
+const FILL := {1:{"FillBush":["wild_rooibos_bush_c",1,1.6,3.8,-0.03,0.30],"FillBushWide":["wild_rooibos_bush_a",1,1.4,3.2,-0.03,0.20],"FillShrub":["searsia_lucida_b",1,0.35,0.95,-0.05,0.07],"FillStone":["namaqualand_boulder_04_small",0,0.12,0.52,-0.12,0.43]},
+	5:{"FillBush":["searsia_lucida_b",1,0.35,0.9,-0.05,0.16],"FillLow":["wild_rooibos_bush_c",1,1.2,2.6,-0.03,0.62],"FillStone":["namaqualand_boulder_04_small",0,0.10,0.30,-0.10,0.22]}}
 ## Models that the lowest graphics level always shows in their light version, also near by; every other level keeps the full one.
 const LEAN: Array[String] = ["wind_turbine"]
 ## Share of the small plants at the road's edge that is drawn: photo bushes cost more than the plain tufts they replace.
 const TUFTS: float = 0.35
 
 ## Small things of the road strip (mountain_world.gd): what -> [file, size, height of its foot, part of the file: first if left out, -1 all].
-const STRIP := {1:{"rock":["namaqualand_boulder_04",0.62,-0.40],"rock_light":["namaqualand_boulder_04_far",0.62,-0.40],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["island_tree_02",1.35,-2.45,-1]}}
+const STRIP := {1:{"rock":["namaqualand_boulder_04",0.62,-0.40],"rock_light":["namaqualand_boulder_04_far",0.62,-0.40],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["island_tree_02",1.35,-2.45,-1]},
+	5:{"rock":["namaqualand_boulder_04",0.5,-0.36],"rock_light":["namaqualand_boulder_04_far",0.5,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["card:tropical_A:1",6.6,-2.55]}}
 
 ## Bridges of the main roads: region -> [file, how many in a row, height scale, top of its wall in the file, share of its length without the slanted ends]. Only
 ## the look: the road on it, its solid edges and its width stay the game's own.
@@ -126,7 +183,7 @@ static func fill_mesh(file: String, part: int) -> Mesh:
 static func _dry(skin: Material) -> Material:
 	if not skin is StandardMaterial3D: return skin
 	var own: StandardMaterial3D = skin.duplicate(); own.albedo_color = Color(1.75,1.72,1.45); own.metallic_specular = 0.15; return own
-static func forget() -> void: _fills.clear()
+static func forget() -> void: _fills.clear(); _sheets.clear()
 
 ## Surfaces of the photo kit that the road itself uses.
 const STEEL: int = 1

@@ -11,7 +11,8 @@ from PIL import Image
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FROM = os.path.join(HERE, "assets", "realism", "surfaces")
 TO = os.path.join(HERE, "assets", "realism", "ground")
-SETS = {"desert": ["asphalt", "asphalt_worn", "gravel_road", "sandy_gravel", "sand", "cracked_earth", "red_rock"]}
+SETS = {"desert": ["asphalt", "asphalt_worn", "gravel_road", "sandy_gravel", "sand", "cracked_earth", "red_rock"],
+        "villages": ["asphalt", "asphalt_worn", "gravel_road", "meadow", "grass_soil", "field_soil", "grey_cliff"]}
 SIZE = 1024
 IMPORT = """[remap]
 
@@ -52,6 +53,6 @@ for name, layers in SETS.items():
                 m = linear(np.asarray(pic, float)).reshape(-1, 3).mean(0)
                 print('%s: Vector3(%.3f,%.3f,%.3f)' % (layer, *m))
         file = "%s_%s.webp" % (name, part)
-        sheet.save(os.path.join(TO, file), quality=90, method=6)
+        sheet.save(os.path.join(TO, file), quality=86 if part == "n" and name != "desert" else 90, method=6)
         with open(os.path.join(TO, file + ".import"), "w") as f: f.write(IMPORT % (file, len(layers)))
         print(file, os.path.getsize(os.path.join(TO, file)) // 1024, "KB")
