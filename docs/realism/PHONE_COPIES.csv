@@ -280,3 +280,40 @@ surfaces/grass_soil,surface,1024,github:Zylann/godot_hterrain_demo,"Lennart Deme
 surfaces/field_soil,surface,1024,github:Zylann/godot_hterrain_demo,"Lennart Demes (ambientCG)",https://github.com/Zylann/godot_hterrain_demo,CC0
 trees/wheat,plants,1024,main:docs/source_art/09_plants_wheat/plants_wheat.png,"Ajay, owner of this game",-,his own
 ground/villages,ground,1024,tools/make_ground_set.py: the seven villages surfaces above in one picture,"Poly Haven: Dario Barresi, Charlotte Baglioni, Dimitrios Savva, Amal Kumar, Rob Tuytel, Rico Cilliers",https://polyhaven.com/textures,CC0
+surfaces/snow,surface,1024,github:zuujis-cc0 mirror,"Rob Tuytel (Poly Haven)",https://polyhaven.com/a/snow_02,CC0
+surfaces/beach,surface,1024,github:zuujis-cc0 mirror,"Rob Tuytel (Poly Haven)",https://polyhaven.com/a/aerial_beach_01,CC0
+surfaces/coast_ground,surface,1024,github:zuujis-cc0 mirror,"Rob Tuytel (Poly Haven)",https://polyhaven.com/a/coast_sand_01,CC0
+surfaces/forest_floor,surface,1024,github:zuujis-cc0 mirror,"Rob Tuytel (Poly Haven)",https://polyhaven.com/a/forrest_ground_01,CC0
+surfaces/red_laterite,surface,1024,github:zuujis-cc0 mirror,"Amal Kumar (Poly Haven)",https://polyhaven.com/a/red_laterite_soil_stones,CC0
+surfaces/red_mud,surface,1024,github:zuujis-cc0 mirror,"Rob Tuytel (Poly Haven)",https://polyhaven.com/a/red_mud_stones,CC0
+surfaces/cliff_brown,surface,1024,github:zuujis-cc0 mirror,"Dario Barresi, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/rock_face_03,CC0
+surfaces/rock_pale,surface,1024,github:zuujis-cc0 mirror,"Dimitrios Savva, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/rock_boulder_dry,CC0
+surfaces/old_concrete,surface,1024,github:zuujis-cc0 mirror,"Rob Tuytel (Poly Haven)",https://polyhaven.com/a/concrete_floor_02,CC0
+surfaces/grey_slabs,surface,1024,github:zuujis-cc0 mirror,"Rob Tuytel (Poly Haven)",https://polyhaven.com/a/large_grey_tiles,CC0
+surfaces/snow_soil,surface,1024,github:zuujis-cc0 mirror,"Lennart Demes (ambientCG)",https://ambientcg.com/view?id=Snow012,CC0
+surfaces/clover,surface,1024,github:zuujis-cc0 mirror,"Lennart Demes (ambientCG)",https://ambientcg.com/view?id=Grass007,CC0
+ground/canyon,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+ground/coast,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+ground/hills,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+ground/forest,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+ground/himalaya,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+ground/snow,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+trees/snowy_conifers,plants,1024,main:docs/source_art/07_plants_snowy_conifers/plants_snowy_conifers.png|3,"Ajay, owner of this game",-,his own
+models/pine_tree_01_a_far.glb,model,0,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/pine_tree_01,CC0
+models/pine_tree_01_b_far.glb,model,0,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/pine_tree_01,CC0
+models/pine_tree_01_c_far.glb,model,0,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/pine_tree_01,CC0
+models/fir_tree_01_a_far.glb,model,0,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/fir_tree_01,CC0
+models/fir_tree_01_b_far.glb,model,0,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/fir_tree_01,CC0
+models/tree_small_02_far.glb,model,0,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/tree_small_02,CC0
+models/jacaranda_tree_far.glb,model,0,approved:v0.8-free-models,"Rob Tuytel, Rico Cilliers (Poly Haven)",https://polyhaven.com/a/jacaranda_tree,CC0
+models/rock_moss_set_01.glb,model,0,approved:v0.8-free-models,Kless Gyzen (Poly Haven),https://polyhaven.com/a/rock_moss_set_01,CC0
+models/south_indian_hindu_temple.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/south-indian-hindu-temple,CC0
+models/indian_apartment_building.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/indian-apartment-building,CC0
+models/indian_tea_stall.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/indian-tea-stall,CC0
+models/bus_stop_shelter.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/bus-stop-shelter,CC0
+models/cast_iron_hand_pump.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/cast-iron-hand-pump,CC0
+models/kerala_style_house.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/kerala-style-house,CC0
+models/kutcha_house.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/kutcha-house,CC0
+models/bangladeshi_village_house.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/bangladeshi-village-house,CC0
+models/indian_kirana_grocery_shop.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/indian-kirana-grocery-shop,CC0
+models/car_mechanic_workshop.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/car-mechanic-workshop,CC0

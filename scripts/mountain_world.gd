@@ -1002,6 +1002,9 @@ func _strip_color(strip: Roadside.Strip, layer: int, mid: float) -> Color:
 		return Color(_region.rock).darkened(0.10)
 	return Color(_region.rock).lerp(Color(_region.earth),0.35) if layer==3 and str(roadside.style.face)=="rock" else Color(_region.earth)
 
+## Ditches and rivers that are part of the land mesh: brown-green beside real ground.
+func _painted_water(plain: Color) -> Color: return Color("#3a5148") if GroundLook.has(region_id) else plain
+
 func _road_color(s: float) -> Color:
 	var color_value: Color = Color(_region.road)
 	var variation: float = sin(s/87.0)+0.6*sin(s/31.0)
@@ -1052,7 +1055,7 @@ func _add_river_section(st: SurfaceTool,s0: float,s1: float,bridge: Dictionary) 
 	var a: float=-side*92.0; var b: float=side*52.0
 	var bank: Color = Color(_region.rock)
 	if GroundLook.has(region_id): bank = GroundLook.land(Color(_region.shoulder))
-	_quad(st,_point(s0,a,water_y),_point(s0,b,water_y),_point(s1,a,water_y),_point(s1,b,water_y),Color("#467e94"))
+	_quad(st,_point(s0,a,water_y),_point(s0,b,water_y),_point(s1,a,water_y),_point(s1,b,water_y),_painted_water(Color("#467e94")))
 	_quad(st,_point(s0,a,water_y),_point(s0,a*1.2,-5.0),_point(s1,a,water_y),_point(s1,a*1.2,-5.0),bank)
 	_quad(st,_point(s0,b,water_y),_point(s0,b+side*16.0,-5.0),_point(s1,b,water_y),_point(s1,b+side*16.0,-5.0),bank)
 
@@ -1277,7 +1280,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		if not _building.has(ticket): return
 	_add_multimesh(chunk, "GuardPosts", _post_mesh, posts)
 	_add_multimesh(chunk, "Trees", _foliage_mesh, trees)
-	_add_multimesh(chunk, "TreeTrunks", _trunk_mesh, trunks)
+	if not RealModels.STRIP.has(region_id): _add_multimesh(chunk, "TreeTrunks", _trunk_mesh, trunks) # real trees bring their own
 	if region_id==0 and not trees.is_empty():
 		_add_multimesh(chunk,"PineImpostors",_pine_impostor,trees)
 		# Chunk-local visibility ranges avoid per-tree processing.
@@ -1524,7 +1527,7 @@ func _add_strip_details(st: SurfaceTool, ends: Array[Transform3D], tufts: Array[
 		_quad(st,_point(s0,side*(w0+a[3].x+0.32),a[3].y),_point(s0,side*(w0+a[3].x+0.32),a[3].y-2.8),_point(s1,side*(w1+b[3].x+0.32),b[3].y),_point(s1,side*(w1+b[3].x+0.32),b[3].y-2.8),cap.darkened(0.25))
 	if strip.water and minf(a[2].y,b[2].y)<Roadside.WATER_LEVEL:
 		var y: float = Roadside.WATER_LEVEL
-		_quad(st,_point(s0,side*(w0+0.8),y),_point(s0,side*(w0+a[2].x),y),_point(s1,side*(w1+0.8),y),_point(s1,side*(w1+b[2].x),y),Color("#4f93a8"))
+		_quad(st,_point(s0,side*(w0+0.8),y),_point(s0,side*(w0+a[2].x),y),_point(s1,side*(w1+0.8),y),_point(s1,side*(w1+b[2].x),y),_painted_water(Color("#4f93a8")))
 	elif not strip.yard and region_id not in [2,8]:
 		for k in (2 if region_id in [1,4,7] else 6):
 			var u: float = rng.randf(); var s: float = s0+u*SAMPLE_STEP*0.98
@@ -1574,7 +1577,8 @@ func _add_strip_things(chunk: Node3D, first: int, last: int) -> void:
 				"tree": where[id]=trunks.size(); trunks.append(parts[0]); crowns.append(parts[1])
 				"crate": where[id]=crates.size(); crates.append(parts[0])
 				_: where[id]=rocks.size(); rocks.append(parts[0])
-	_add_multimesh(chunk,"StripTrunks",_trunk_mesh,trunks); _add_multimesh(chunk,"StripCrowns",_foliage_mesh,crowns)
+	if not RealModels.STRIP.has(region_id): _add_multimesh(chunk,"StripTrunks",_trunk_mesh,trunks)
+	_add_multimesh(chunk,"StripCrowns",_foliage_mesh,crowns)
 	_add_multimesh(chunk,"StripRocks",_rock_mesh,rocks); _add_multimesh(chunk,"StripCrates",_crate_mesh,crates)
 	chunk.set_meta("things",where)
 

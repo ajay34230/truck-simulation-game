@@ -19,7 +19,7 @@ func _run()->void:
 	for density in [0,2]:
 		w.set_vegetation_density(density);w.set_quality(density);var c:int=0
 		for chunk in w._active_chunks.values():
-			for name in ["StripTrunks","StripRocks","StripCrates"]:
+			for name in ["StripTrunks","StripCrowns","StripRocks","StripCrates"]:
 				var node=chunk.get_node_or_null(name)
 				if node:c+=node.multimesh.instance_count if node.multimesh.visible_instance_count<0 else node.multimesh.visible_instance_count
 		shown.append(c)

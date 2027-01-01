@@ -46,7 +46,7 @@ func _run() -> void:
 	check(heavy.is_empty(),"no file over the size for its kind: %s"%[heavy])
 	check(names.is_empty(),"plain file names: %s"%[names])
 	check(wide.is_empty(),"no master-size picture inside the app: %s"%[wide])
-	check(total<180_000_000,"all copies together %d MB, under 180 (77 of it are the full-size PNG files the owner wants kept as they are)"%(total/1_000_000))
+	check(total<225_000_000,"all copies together %d MB, under 225, 25 of them (surfaces) stay out of the app (77 of it are the full-size PNG files the owner wants kept as they are)"%(total/1_000_000))
 	# A sky for every region, hour and weather, the same one for the same mission.
 	var none: Array = []; var wrong: Array = []
 	for region in 10:
@@ -103,5 +103,10 @@ func _run() -> void:
 			if not old.begins_with("shape:") and not ResourceLoader.exists("res://assets/models/%s.glb"%old): lost.append(old)
 		for what: String in RealModels.STRIP[region]: if RealModels.strip(region,what)==null: lost.append(what)
 	check(lost.is_empty(),"every plain model that is replaced has its realistic one: %s"%[lost]); SceneKit.forget()
-	check(GroundLook.material(0)==null and GroundLook.land(Color.RED).a==0.0,"other regions stay plain, land is marked")
+	# What the game shows must be in the app: nothing that is used may stand in the list of files left out.
+	var preset := ConfigFile.new(); preset.load("res://export_presets.cfg"); var left_out: PackedStringArray = str(preset.get_value("preset.0","exclude_filter","")).split(","); var missing: Array = []
+	for used: String in ["assets/realism/trees/gulmohar.webp","assets/realism/trees/wheat.webp","assets/realism/trees/small/coconut.webp","assets/realism/fx/rain_glass_A.webp","assets/realism/fx/dust_smoke_1.webp","assets/realism/ground/snow_c.webp","assets/realism/models/pine_tree_01_a_far.glb"]:
+		for rule: String in left_out: if used.match(rule.strip_edges()): missing.append(used)
+	check(missing.is_empty() and str(preset.get_value("preset.0","include_filter","")).contains(".json"),"trees, rain and ground are part of the app: %s"%[missing])
+	check(GroundLook.material(2)==null and GroundLook.land(Color.RED).a==0.0,"other regions stay plain, land is marked")
 	print("RESULT %d failed"%failed); quit(1 if failed>0 else 0)

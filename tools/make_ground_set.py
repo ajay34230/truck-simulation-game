@@ -12,7 +12,13 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FROM = os.path.join(HERE, "assets", "realism", "surfaces")
 TO = os.path.join(HERE, "assets", "realism", "ground")
 SETS = {"desert": ["asphalt", "asphalt_worn", "gravel_road", "sandy_gravel", "sand", "cracked_earth", "red_rock"],
-        "villages": ["asphalt", "asphalt_worn", "gravel_road", "meadow", "grass_soil", "field_soil", "grey_cliff"]}
+        "villages": ["asphalt", "asphalt_worn", "gravel_road", "meadow", "grass_soil", "field_soil", "grey_cliff"],
+        "canyon": ["asphalt", "asphalt_worn", "gravel_road", "red_laterite", "red_mud", "sandy_gravel", "red_rock"],
+        "coast": ["asphalt", "asphalt_worn", "gravel_road", "meadow", "coast_ground", "beach", "rock_pale"],
+        "hills": ["asphalt", "asphalt_worn", "gravel_road", "clover", "forest_floor", "red_laterite", "grey_cliff"],
+        "forest": ["asphalt", "asphalt_worn", "gravel_road", "forest_floor", "clover", "field_soil", "grey_cliff"],
+        "himalaya": ["asphalt", "asphalt_worn", "gravel_road", "meadow", "forest_floor", "sandy_gravel", "cliff_brown"],
+        "snow": ["asphalt", "asphalt_worn", "gravel_road", "snow", "snow_soil", "rock_pale"]}
 SIZE = 1024
 IMPORT = """[remap]
 
@@ -45,6 +51,7 @@ def linear(a):
 os.makedirs(TO, exist_ok=True)
 for name, layers in SETS.items():
     for part in ["c", "n", "orm"]:
+        SIZE = 512 if part == "orm" and name not in ("desert", "villages") else 1024
         sheet = Image.new("RGB", (SIZE, SIZE * len(layers)))
         for i, layer in enumerate(layers):
             pic = Image.open(os.path.join(FROM, "%s_%s.webp" % (layer, part))).convert("RGB")

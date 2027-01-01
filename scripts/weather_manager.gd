@@ -380,7 +380,7 @@ func _apply_visuals() -> void:
 	if _headless or not is_instance_valid(_particles): return
 	var lit: Color=horizon if real==null or not real.on else real.haze(time_of_day)
 	_horizon.show_region(_region); _horizon.light(lit,lamp_share(),clampf((minf(sight_m,visibility_m)-250.0)/1100.0,0.0,1.0)*(1.0-darkness*0.5))
-	var tops: Color=_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)).srgb_to_linear(); _cloud_mat.set_shader_parameter("colour",Vector3(tops.r,tops.g,tops.b)*(4.2 if time_of_day==0 else (2.4 if time_of_day!=3 else 1.4)))
+	var tops: Color=_spared((lit.lerp(Color.WHITE,0.45) if time_of_day!=3 else lit)*(1.0-darkness*.4)).srgb_to_linear(); _cloud_mat.set_shader_parameter("colour",Vector3(tops.r,tops.g,tops.b)*(4.2 if time_of_day==0 else (2.4 if time_of_day!=3 else 1.4))*lerpf(1.0,0.34,clampf(wetness*1.6,0.0,1.0)))
 	_make_puffs(effects)
 	var kind: int=1 if target in [1,2,3] else (2 if target in [5,7] else (3 if target==6 else 0))
 	var budget: int=0 if effects==0 else ([0,80,150][effects] if target in [1,5] else [0,150,280][effects])

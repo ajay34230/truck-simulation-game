@@ -122,3 +122,10 @@ Also open:
 
 - Lowest level, full traffic: 93,000 to 97,000 triangles in the middle of a drive (limit 90,000), 89.9 MB of pictures. Medium: 146,000 triangles, 129 MB. Not tried on a phone.
 - School, temples, bus shelter and the distant white blocks keep their plain models: no realistic free one is in the repository yet.
+
+## Six realistic regions, 1 January 2027
+
+- Lowest level, full traffic: 96,000 to 101,000 triangles in the middle of a drive (limit 90,000), pictures 80 to 90 MB (limit 90). Not tried on a phone.
+- From the village check, still open: no gates in the walls at settlements, no lit windows at night, brick kilns are plain boxes, white speckle on the wet road.
+- Still plain beside real ground: fishing boats, cliffs and mesas of the canyon, school, some stops.
+- The app grows by about 30 MB of pictures; not measured, no test app was built.

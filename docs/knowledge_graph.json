@@ -697,7 +697,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "87a1e3c024bd889b40be2ef4f2c9f47d81e397578a617be15755708f28543a58",
+      "sha256": "c6d532094199d0372cd2ce6b9e1038d8e517a31394a018e99362604606cf3cb9",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -1220,7 +1220,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "74a1c12de6db3836e31fe5625522837207f570c00cd480494b48ea360f8deb0d",
+      "sha256": "ed61a762ec3893d73898d7dc1aed2293cf192fe25b4b9f56220ecfee4e0c450c",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1306,6 +1306,7 @@
         "_strip_row",
         "_natural_point",
         "_strip_color",
+        "_painted_water",
         "_road_color",
         "_terrain_color",
         "_add_bypass_section",
@@ -1516,7 +1517,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "e295554e3d0be778df6409aa43cfc65e371707f9041e065460d9702c0ee3ea37",
+      "sha256": "eddd24a05f9f05c7d55cc0a6a2f713d578a7e8078e749eb5ae9983e589b6fe1c",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1973,7 +1974,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "52f357519850bb47d347ede8c16282e793a7cd0fa9435c9509f2ce6a90ff5dd7",
+      "sha256": "0c878daff6508d67e39aa5ee2ee3cfab77d18670212b033afa9ead248cf3699c",
       "class": "Scenery",
       "functions": [],
       "signals": [],
@@ -2901,7 +2902,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "dca2de3db3817d3ed136574f7f16c785fb78fa5b38733a3916c3a3509ee8fa80",
+      "sha256": "c2bd120dd19f0be8488198f283363af66cac50ce9342c52fc90c6c9a544a1118",
       "class": "WeatherManager",
       "functions": [
         "setup",

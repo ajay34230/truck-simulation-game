@@ -1,0 +1,38 @@
+{
+ "size": 1024,
+ "trees": {
+  "plants_snowy_conifers_1": {
+   "at": [
+    4,
+    4,
+    314,
+    663
+   ],
+   "shape": 0.474,
+   "trunk": 0.361,
+   "trunk_width": 0.135
+  },
+  "plants_snowy_conifers_2": {
+   "at": [
+    324,
+    4,
+    343,
+    592
+   ],
+   "shape": 0.579,
+   "trunk": 0.519,
+   "trunk_width": 0.079
+  },
+  "plants_snowy_conifers_3": {
+   "at": [
+    673,
+    4,
+    344,
+    565
+   ],
+   "shape": 0.608,
+   "trunk": 0.51,
+   "trunk_width": 0.092
+  }
+ }
+}

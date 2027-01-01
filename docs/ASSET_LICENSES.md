@@ -155,3 +155,7 @@ Text files in `.claude/skills/`, not part of the app, copied unchanged with thei
 | surfaces/meadow, surfaces/grey_cliff | ambientCG (Ground037, Rock023) | https://github.com/TokisanGames/Terrain3D, project/demo/assets/textures, asset_licenses.txt | CC0 1.0 |
 | surfaces/grass_soil, surfaces/field_soil | cc0textures.com, now ambientCG | https://github.com/Zylann/godot_hterrain_demo, README.md names the source | CC0 1.0 |
 | trees/wheat | Ajay | docs/source_art/09_plants_wheat/plants_wheat.png on main, unchanged there | his own |
+
+## Ground of the other regions and more free models (1 January 2027)
+
+Surfaces from Poly Haven and ambientCG, all CC0 1.0, by way of the public mirrors github.com/zuujis-cc0 (each README: "dedicated to the public domain under CC0 ... Use them in any game, free or paid"). Names, makers and pages: docs/realism/PHONE_COPIES.csv. Models from branch v0.8-free-models (Mint and Poly Haven, CC0), list in the same file. trees/snowy_conifers: Ajay's own picture.

@@ -23,6 +23,6 @@ if len(sys.argv) > 1:
     gold = rgb[alpha > 200].mean(0); rgb = np.where((alpha < 40)[..., None], gold, rgb)                                    # no white creeps in from behind
     out = os.path.join(T, "wheat.webp"); Image.fromarray(np.dstack([rgb, alpha]).astype("uint8")).resize((1024, 256), Image.LANCZOS).save(out, quality=90, exact=True); settings(out)
 os.makedirs(os.path.join(T, "small"), exist_ok=True)
-for name in ["gulmohar", "coconut", "tropical_A", "tropical_B"]:
+for name in ["gulmohar", "coconut", "tropical_A", "tropical_B", "snowy_conifers"]:
     im = Image.open(os.path.join(T, name + ".webp")); out = os.path.join(T, "small", name + ".webp")
     im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(out, quality=90, exact=True); settings(out)

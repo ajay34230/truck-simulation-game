@@ -133,7 +133,7 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 			var rock: Color = {"snow rock":c("#dfe8ea"),"ice block":c("#b7dbe8")}[what]
 			k.lean(3 if what!="ice block" else 0,0,-0.6,0,Vector3(2.6*u,2.0*u,2.2*u),rock,Basis(Vector3.UP,pick*3.0)*Basis(Vector3.RIGHT,0.3)); k.ball(1.6,-0.4,0.6,1.4*u,1.1*u,1.3*u,rock.darkened(0.08))
 		"slab":
-			for i in 3: k.lean(0,(i-1)*4.5,-3.0,rng.randf_range(-1.0,1.5),Vector3(5.2,rng.randf_range(9.0,17.0)*u,5.0),c("#7d7466").darkened(i*0.05),Basis(Vector3.UP,rng.randf_range(-0.3,0.3))*Basis(Vector3.RIGHT,0.08))
+			for i in 3: k.lean(0,(i-1)*4.5,-3.0,rng.randf_range(-1.0,1.5),Vector3(5.2,rng.randf_range(9.0,17.0)*u,5.0),(c("#7d7466") if RealModels.region!=7 else c("#9c5a3c")).darkened(i*0.05),Basis(Vector3.UP,rng.randf_range(-0.3,0.3))*Basis(Vector3.RIGHT,0.08))
 		"mesa": k.pole(0,-6,0,30*u,16*u,c("#a5603f")); k.pole(0,-6+16*u,0,28*u,3.0,c("#b8724c")); k.cone(0,-9,0,46*u,14,c("#99583b"))
 		"arch": k.box(-6,-3,0,4.5,13,4.5,c("#a9623f")); k.box(6,-3,0,4.0,12,4.0,c("#a05b3b")); k.box(0,8.4,0,17,3.4,4.2,c("#b46b45"))
 		"dune": k.mound(0,-7.5,0,38*u,13,23*u,c("#d6b679"),true); k.mound(10,-5.6,5,24*u,8.6,17,c("#cfae70"),true)

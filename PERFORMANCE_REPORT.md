@@ -218,3 +218,15 @@ Lowest level, three minutes of driving, traffic at its highest setting. Draw cal
 | Villages | 260 / 294 | 87,853 / 143,426 | 79.9 MB | 0.60 ms |
 
 Before: desert 97,357 / 148,220 and 89.9 MB; city 94,449 / 149,104 and 80.1 MB.
+
+## Realistic regions, lowest level, full traffic, 1 January 2027
+
+| Region | Draw calls middle / most | Triangles middle / most | Pictures |
+|---|---|---|---|
+| Himalaya | 258 / 319 | 101,102 / 149,808 | 86.1 MB |
+| Forest | 265 / 315 | 100,619 / 163,903 | 84.2 MB |
+| Snow | 266 / 328 | 100,633 / 160,183 | 80.3 MB |
+| Villages | 271 / 316 | 95,864 / 152,846 | 89.6 MB |
+| Coast | 254 / 310 | 96,298 / 149,458 | 85.2 MB |
+| Canyon | 264 / 317 | 99,850 / 144,075 | 82.7 MB |
+| Tropical hills | 247 / 328 | 97,290 / 139,167 | 85.7 MB |
