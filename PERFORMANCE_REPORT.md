@@ -230,3 +230,12 @@ Before: desert 97,357 / 148,220 and 89.9 MB; city 94,449 / 149,104 and 80.1 MB.
 | Coast | 254 / 310 | 96,298 / 149,458 | 85.2 MB |
 | Canyon | 264 / 317 | 99,850 / 144,075 | 82.7 MB |
 | Tropical hills | 247 / 328 | 97,290 / 139,167 | 85.7 MB |
+
+## After city, industry and compressed pictures, lowest level, full traffic, 1 January 2027
+
+| Region | Draw calls middle / most | Triangles middle / most | Pictures |
+|---|---|---|---|
+| City | 267 / 344 | 96,207 / 162,780 | 78.8 MB (93.4 before compression) |
+| Desert | 259 / 301 | 96,647 / 147,384 | 79.8 MB (89.4) |
+| Villages | 270 / 317 | 96,777 / 171,936 | 77.5 MB (90.3) |
+| Industry | 266 / 336 | 96,765 / 150,928 | 88.8 MB before compression, not measured since |

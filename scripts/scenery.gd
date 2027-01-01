@@ -170,6 +170,7 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 		"shop":
 			var h2: float = 4.2+floorf(pick*3.0)*3.0
 			house(k,11,h2,10,of(["#d9c9ad","#c6d3d8","#e0b99a","#cfcbbf"],pick),c("#6d6f72"),true)
+			if k.real.has("shape:shop front") and h2>5.0: k.model("shape:shop front",0,4.2) # flats above the shop
 			k.box(0,2.7,-5.6,10.6,0.25,1.6,of(["#c4463a","#2f7fa8","#d99a2b","#3f8f5a"],pick)); var tall: float = 1.48 if h2>5.0 else 1.05 # a one-storey shop has a smaller board, under its roof
 			k.box(0,3.0,-5.1,tall*4.0+0.1,tall+0.04,0.2,c("#4a4d4f"))
 			var shops: Array[String] = OwnPicture.named("shop_") # four kinds in one part of the city, so that few batches are drawn

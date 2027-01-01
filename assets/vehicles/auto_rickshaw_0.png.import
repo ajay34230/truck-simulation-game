@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dukn4y8u85wlq"
-path="res://.godot/imported/auto_rickshaw_0.png-9c90f9a5feb1cef239f57ecdef76235e.ctex"
+path.s3tc="res://.godot/imported/auto_rickshaw_0.png-9c90f9a5feb1cef239f57ecdef76235e.s3tc.ctex"
+path.etc2="res://.godot/imported/auto_rickshaw_0.png-9c90f9a5feb1cef239f57ecdef76235e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d9cfc79b5e1ba4e3065126196358be5c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/auto_rickshaw_0.png"
-dest_files=["res://.godot/imported/auto_rickshaw_0.png-9c90f9a5feb1cef239f57ecdef76235e.ctex"]
+dest_files=["res://.godot/imported/auto_rickshaw_0.png-9c90f9a5feb1cef239f57ecdef76235e.s3tc.ctex", "res://.godot/imported/auto_rickshaw_0.png-9c90f9a5feb1cef239f57ecdef76235e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

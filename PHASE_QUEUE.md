@@ -368,3 +368,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P08.1 to P08.7 DONE 2027-01-01, 15:39: realism_files 36, hamlets 20, roadside 42, chunk_pieces 24, stress 8, own_pictures 55 pass. NEXT: P08.11 check by a separate agent, then the other regions.
 - P08.11 DONE: a separate agent named 12 faults in the villages; fixed: gas depot, white house, tree and field light, blue ditches, smeared banks, tents, reeds, clouds in rain.
 - P09 to P14, steps 2 to 5 DONE 2027-01-01, 16:33. Full run: 63 of 66 groups passed, the other three (realism_files, roadside, room_for_later) were corrected and pass. NEXT: gates in the walls at settlements, lit windows at night, kilns; then P15 city and P16 industry; then a separate check of all regions.
+- P15 and P16, steps 2 to 5 and 8 in part, DONE 2027-01-01, 20:02. All groups: 65 of 66, off_road corrected and passes. NEXT: a separate agent checks all ten regions, then speed work on triangles.

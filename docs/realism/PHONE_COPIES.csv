@@ -317,3 +317,8 @@ models/kutcha_house.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/f
 models/bangladeshi_village_house.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/bangladeshi-village-house,CC0
 models/indian_kirana_grocery_shop.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/indian-kirana-grocery-shop,CC0
 models/car_mechanic_workshop.glb,model,0,approved:v0.8-free-models,Mint,https://mint.gg/free-3d-models/car-mechanic-workshop,CC0
+ground/city,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+ground/industry,ground,1024,tools/make_ground_set.py: its surfaces above in one picture,"Poly Haven and ambientCG, makers above",https://polyhaven.com/textures,CC0
+ground/facade_c,front,1024,tools/make_facades.py from github:zuujis-cc0 mirror,"Lennart Demes (ambientCG), Facade018 to Facade022",https://ambientcg.com/view?id=Facade018A,CC0
+ground/facade_lit,front,1024,tools/make_facades.py from github:zuujis-cc0 mirror,"Lennart Demes (ambientCG), Facade018 to Facade022",https://ambientcg.com/view?id=Facade018A,CC0
+ground/facade_small,front,512,tools/make_facades.py from github:zuujis-cc0 mirror,"Lennart Demes (ambientCG), Facade018 to Facade022",https://ambientcg.com/view?id=Facade018A,CC0

@@ -102,6 +102,7 @@ func standing(name: String, x: float, z: float, wide: float, foot: float = 2.2) 
 static func parts(path: String) -> Array: # [mesh, transform] of a model file
 	_lock.lock()
 	if not _parts.has(path):
+		if path.begins_with("real:facade:") or path=="real:bulb": _parts[path] = RealModels.facade(path) if path!="real:bulb" else RealModels.bulb(); var flat: Array = _parts[path]; _lock.unlock(); return flat
 		if path.begins_with("real:card:") or path.begins_with("real:field:"): _parts[path] = RealModels.card(path.trim_prefix("real:")) if path.begins_with("real:card:") else RealModels.field(path.trim_prefix("real:")); var made: Array = _parts[path]; _lock.unlock(); return made
 		var list: Array = []; var root: Node = load("res://assets/vehicles/%s.glb"%path.trim_prefix("vehicle:") if path.begins_with("vehicle:") else ("res://assets/models/%s.glb"%path if not path.begins_with("real:") else RealModels.FOLDER+path.trim_prefix("real:")+".glb")).instantiate()
 		for node: Node in [root]+root.find_children("*","MeshInstance3D",true,false):
@@ -140,9 +141,34 @@ func log(x: float, y: float, z: float, d: float, length: float, c: Color, side: 
 	lists[1].append(Transform3D(basis*turn*Basis.IDENTITY.scaled(Vector3(d,length,d)),origin+basis*Vector3(x,y,z))); lists[1].append(color)
 func lean(k: int, x: float, y: float, z: float, size: Vector3, c: Color, turn: Basis) -> void: _put(k,x,y,z,size,c,turn)
 
+## Plain shapes of a realistic region wear photographed brick, plaster, steel or stone; their own colour stays.
+const WEAR := "shader_type spatial;
+render_mode cull_back;
+uniform sampler2DArray kit : source_color, repeat_enable, filter_linear_mipmap;
+uniform bool rocky = false;
+varying vec3 at;
+varying vec3 face;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; face = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void fragment() {
+	vec3 a = abs(face); vec2 p = a.y > 0.7 ? at.xz : (a.x > a.z ? at.zy : at.xy); p.y = -p.y;
+	vec3 c = COLOR.rgb; float red = c.r - max(c.g, c.b); float high = max(c.r, max(c.g, c.b)); float grey = high - min(c.r, min(c.g, c.b));
+	vec3 g;
+	if (rocky && red > 0.04) g = mix(texture(kit, vec3(p / 9.0, 18.0)).rgb, texture(kit, vec3(p / 3.1, 18.0)).rgb, 0.4) / vec3(0.327,0.327,0.323);
+	else if (red > 0.10 && c.g < 0.48) g = texture(kit, vec3(p / 2.6, 6.0)).rgb / vec3(0.325,0.325,0.323);
+	else if (grey < 0.09 && c.b >= c.r) g = texture(kit, vec3(p / 2.2, 1.0)).rgb / vec3(0.325,0.325,0.325);
+	else g = texture(kit, vec3(p / 3.4, 5.0)).rgb / vec3(0.324,0.325,0.323);
+	float dirt = texture(kit, vec3(p / 13.0, 5.0)).g / vec3(0.324,0.325,0.323).g;
+	vec3 own = pow(c, vec3(2.0)); own = mix(vec3(dot(own, vec3(0.34, 0.50, 0.16))), own, 0.52) * 0.60; // sun-bleached, like the land around
+	ALBEDO = own * clamp(mix(vec3(1.0), pow(g, vec3(1.5)), 0.95), 0.2, 1.8) * clamp(mix(1.0, dirt, 0.6), 0.6, 1.25); ROUGHNESS = 0.92; SPECULAR = 0.25;
+}"
+static var _wear: ShaderMaterial
+static func wear() -> ShaderMaterial:
+	if _wear==null: _wear = ShaderMaterial.new(); _wear.shader = Shader.new(); _wear.shader.code = WEAR; _wear.set_shader_parameter("kit",load(RealModels.KIT+"kit_c.webp"))
+	_wear.set_shader_parameter("rocky",RealModels.region in [1,7]); return _wear
+
 func flush(parent: Node3D, prefix: String, reach: float) -> void:
 	var shapes: Array[Mesh] = meshes()
-	for k in lists.size(): _batch(parent,prefix+NAMES[k],shapes[k],Transform3D.IDENTITY,lists[k],reach,ground if k>=5 else null)
+	for k in lists.size(): _batch(parent,prefix+NAMES[k],shapes[k],Transform3D.IDENTITY,lists[k],reach,ground if k>=5 else (wear() if not real.is_empty() else null))
 	for path: String in models:
 		var n: int = 0
 		if path.begins_with("real:"): _batch_real(parent,prefix,path,reach); continue

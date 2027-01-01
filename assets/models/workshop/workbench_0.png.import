@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buivf4bnju3cw"
-path="res://.godot/imported/workbench_0.png-c9a680293bb07f7ba7950ab1e49d904f.ctex"
+path.s3tc="res://.godot/imported/workbench_0.png-c9a680293bb07f7ba7950ab1e49d904f.s3tc.ctex"
+path.etc2="res://.godot/imported/workbench_0.png-c9a680293bb07f7ba7950ab1e49d904f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b9ab4e8c1df3eca7e7b3c6eea560674d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/workshop/workbench_0.png"
-dest_files=["res://.godot/imported/workbench_0.png-c9a680293bb07f7ba7950ab1e49d904f.ctex"]
+dest_files=["res://.godot/imported/workbench_0.png-c9a680293bb07f7ba7950ab1e49d904f.s3tc.ctex", "res://.godot/imported/workbench_0.png-c9a680293bb07f7ba7950ab1e49d904f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

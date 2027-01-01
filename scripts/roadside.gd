@@ -50,6 +50,8 @@ const NOTHING: Dictionary = {"h":0.0,"kind":"","depth":0.0}
 const WATER_LEVEL: float = -0.42 # below the paved edge
 const WATER_BED: float = -0.95
 
+const MARKET: float = 4.6 # metres from the road to the kerb in front of the stalls
+
 class Strip extends RefCounted:
 	var side: float
 	var first: int # stations; the limit is back at EDGE on both of them
@@ -58,6 +60,7 @@ class Strip extends RefCounted:
 	var water: bool
 	var yard: bool
 	var walk: bool
+	var market: bool # open ground in front of a settlement: a low wall, nothing in the way
 	var slope: float
 	var things: Array[Dictionary] = []
 
@@ -143,6 +146,10 @@ func _place_strips() -> void:
 	for y: Array in world.yard_spans(): _try_strip(float(y[0]),int(y[1]),int(y[2]),float(y[3]) if y.size()>3 else YARD_DEPTH,true)
 	_place_halls()
 	if has_walks(): _place_walks(); return
+	for h: Dictionary in world.hamlets():
+		for side_: float in [-1.0,1.0]:
+			var mid: int = roundi(float(h.s)/STEP)
+			if _try_strip(side_,mid-6,mid+6,MARKET,false): strips[-1].market = true
 	var rng := RandomNumberGenerator.new(); rng.seed = 77003+int(world.region_id)*9173+int(world.road_id)*611953
 	var length: float = float(_count-1)*STEP
 	var wanted: float = length*float(style.share)
@@ -256,6 +263,7 @@ func _clear_of_other_roads(i: int, side: float, reach: float) -> bool:
 
 func _fill_strip(n: int, rng: RandomNumberGenerator) -> void:
 	var strip: Strip = strips[n]
+	if strip.market: return
 	strip.water = bool(style.water) and not strip.yard and n%3==1
 	strip.slope = 0.0 if strip.yard else rng.randf_range(-0.07,0.07)
 	if strip.yard or strip.water: return
@@ -330,7 +338,7 @@ func row(i: int, side: float, natural_near: float, natural_far: float) -> Packed
 		var h: float = kerb_height(i,side); return PackedVector2Array([Vector2(KERB_D.x,0.0),Vector2(KERB_D.y,h),Vector2(w,h),Vector2(w+0.30,minf(h-0.05,natural_near)),Vector2(w+11.3,natural_near),Vector2(100.0,natural_far)])
 	var d0: float = minf(SHOULDER,w)
 	var face: float = _face_height(i,strip,w)
-	var run: float = 0.12 if str(style.face) in ["wall","stone"] or strip.yard else FACE_RUN
+	var run: float = 0.12 if str(style.face) in ["wall","stone"] or strip.yard or strip.market else FACE_RUN
 	var toe: float = _strip_height(i,strip,w,w)
 	var top: float = toe+face
 	var back: float = maxf(natural_near,top) if natural_near>top*0.6 else natural_near
@@ -339,6 +347,7 @@ func row(i: int, side: float, natural_near: float, natural_far: float) -> Packed
 
 func _face_height(i: int, strip: Strip, w: float) -> float:
 	if strip.yard: return 1.1
+	if strip.market: return MIN_FACE # low enough to see the stalls over it, high enough to be seen
 	var full: float = float(style.height)
 	# A cut hillside is high, the lip above a drop is a low ridge.
 	if str(style.face)=="rock" and world._hill(float(i)*STEP,strip.side)<0.12: full = minf(full,1.5)

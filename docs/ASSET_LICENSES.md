@@ -159,3 +159,5 @@ Text files in `.claude/skills/`, not part of the app, copied unchanged with thei
 ## Ground of the other regions and more free models (1 January 2027)
 
 Surfaces from Poly Haven and ambientCG, all CC0 1.0, by way of the public mirrors github.com/zuujis-cc0 (each README: "dedicated to the public domain under CC0 ... Use them in any game, free or paid"). Names, makers and pages: docs/realism/PHONE_COPIES.csv. Models from branch v0.8-free-models (Mint and Poly Haven, CC0), list in the same file. trees/snowy_conifers: Ajay's own picture.
+
+House fronts of the city: ambientCG Facade018 to Facade022, CC0 1.0, from github.com/zuujis-cc0/ambientcg-materials-facade.

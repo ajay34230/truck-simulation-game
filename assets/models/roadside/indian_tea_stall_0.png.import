@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7rwmntiufhje"
-path="res://.godot/imported/indian_tea_stall_0.png-3f45cceedb672d98e41afdc3cc819e51.ctex"
+path.s3tc="res://.godot/imported/indian_tea_stall_0.png-3f45cceedb672d98e41afdc3cc819e51.s3tc.ctex"
+path.etc2="res://.godot/imported/indian_tea_stall_0.png-3f45cceedb672d98e41afdc3cc819e51.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "26cdc76f5da4257cf4e0b272c055bb8f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/roadside/indian_tea_stall_0.png"
-dest_files=["res://.godot/imported/indian_tea_stall_0.png-3f45cceedb672d98e41afdc3cc819e51.ctex"]
+dest_files=["res://.godot/imported/indian_tea_stall_0.png-3f45cceedb672d98e41afdc3cc819e51.s3tc.ctex", "res://.godot/imported/indian_tea_stall_0.png-3f45cceedb672d98e41afdc3cc819e51.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

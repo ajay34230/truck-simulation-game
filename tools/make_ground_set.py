@@ -18,6 +18,8 @@ SETS = {"desert": ["asphalt", "asphalt_worn", "gravel_road", "sandy_gravel", "sa
         "hills": ["asphalt", "asphalt_worn", "gravel_road", "clover", "forest_floor", "red_laterite", "grey_cliff"],
         "forest": ["asphalt", "asphalt_worn", "gravel_road", "forest_floor", "clover", "field_soil", "grey_cliff"],
         "himalaya": ["asphalt", "asphalt_worn", "gravel_road", "meadow", "forest_floor", "sandy_gravel", "cliff_brown"],
+        "city": ["asphalt", "asphalt_worn", "gravel_road", "old_concrete", "grey_slabs", "field_soil", "grey_cliff"],
+        "industry": ["asphalt", "asphalt_worn", "gravel_road", "old_concrete", "sandy_gravel", "field_soil", "grey_cliff"],
         "snow": ["asphalt", "asphalt_worn", "gravel_road", "snow", "snow_soil", "rock_pale"]}
 SIZE = 1024
 IMPORT = """[remap]

@@ -9,7 +9,8 @@ func _run()->void:
 		for x in strips("dry")+strips("water"):widest=maxf(widest,x.width)
 		table.append("%d: %d strips, %.0f%% of the road, %.0f%% of edges open, widest %.1f m"%[id,w.roadside.strips.size()-2,share.x*100.0,share.y*100.0,widest])
 		if w.roadside.has_walks(): check(share.x<0.05,"region %d: footpaths instead of open strips"%id)
-		else: check(strips("dry").size()>=5 and share.x>0.10 and share.x<0.36 and share.y<0.19 and widest<8.6,"region "+table[-1])
+		# A lay-by in front of every settlement adds up to a tenth.
+		else: check(strips("dry").size()>=5 and share.x>0.10 and share.x<0.46 and share.y<0.28 and widest<8.6,"region "+table[-1])
 		_closed_line(id)
 		await _drawn_is_solid(id)
 	var t=make(2,5000.0)

@@ -22,11 +22,14 @@ func _run()->void:
 	check(hurt>runs*0.9,"%d of %d of those hits damaged the truck"%[hurt,runs])
 	# Closed edges, all trucks, empty and loaded, from gentle to straight on.
 	w.configure_region(0);worst=-9.0;var steep_damage:Array=[]
+	var shut:int=60 # a stretch of 60 m with a road edge on both sides, no lay-by
+	while not range(shut-3,shut+10).all(func(i:int)->bool:return w.roadside.has_edge(i,1.0) and w.roadside.has_edge(i,-1.0)):shut+=1
+	w.update_stream(float(shut)*5.0)
 	for m in 3:
 		for kg in [0.0,float(T.SPECS[m].capacity)]:
 			var t=make(m,kg);var row:Array=[]
 			for angle in [5.0,25.0,60.0,90.0]:
-				put(t,300.0,1.6,deg_to_rad(angle),12.0)
+				put(t,float(shut)*5.0,1.6,deg_to_rad(angle),12.0)
 				var slowest:float=99.0
 				for i in 90:
 					t.step(DT,0.0,0,0,false);worst=maxf(worst,corners_out(t));slowest=minf(slowest,absf(t.speed_mps))

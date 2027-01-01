@@ -376,7 +376,7 @@ func _apply_visuals() -> void:
 			real.light(_env,_sun,time_of_day,darkness,float(settings.get("brightness",1.0)),(REAL_SHADOW_LIGHT if time_of_day!=3 else 0.6) if _sun.shadow_enabled else 1.0); real.reflect(_env,int(settings.get("reflections",1)))
 			_sun.light_energy+=flash_light(_flash,settings)*RealSky.SPARE; _apply_fog()
 	if is_instance_valid(_truck) and _truck.has_method("set_lamp_share"): _truck.set_lamp_share(lamp_share())
-	PumpLight.set_night(PumpLight.need(time_of_day,darkness),lamp_share())
+	PumpLight.set_night(PumpLight.need(time_of_day,darkness),lamp_share()); RealModels.set_night(PumpLight.need(time_of_day,darkness),lamp_share())
 	if _headless or not is_instance_valid(_particles): return
 	var lit: Color=horizon if real==null or not real.on else real.haze(time_of_day)
 	_horizon.show_region(_region); _horizon.light(lit,lamp_share(),clampf((minf(sight_m,visibility_m)-250.0)/1100.0,0.0,1.0)*(1.0-darkness*0.5))

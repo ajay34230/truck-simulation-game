@@ -79,6 +79,7 @@ func _put(model: String, along: float, out: float, room: float, yaw: float = 0.0
 	if room>3.0 and high-low>0.25: kit.box(0,-2.6,0,room*1.75,2.62,room*1.6,Color("#8d8475")) # a plinth on sloping land
 	if board!="": kit.standing(board,0,0,wide)
 	elif model!="": kit.model(model,0,0,0,yaw,size)
+	if not kit.real.is_empty() and (model.contains("stall") or model.contains("food_cart") or model.contains("bus_shelter")): kit.model("bulb",0,0,-1.1) # a lamp under the front of its roof
 	return true
 
 func _house(along: float, out: float) -> void:

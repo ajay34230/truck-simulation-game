@@ -1236,7 +1236,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 			for k in range(5):
 				var stripe: float=-w0+0.4+float(k)*w0*0.4
 				_quad(geometry,_point(s0,stripe,0.04),_point(s0,stripe+0.45,0.04),_point(s1,stripe,0.04),_point(s1,stripe+0.45,0.04),Color("#cbcfcb"))
-			for side_value in [-1.0,1.0]:
+			for side_value in ([] if _real_road else [-1.0,1.0]): # a painted lane that led nowhere
 				var side: float=float(side_value)
 				if roadside.strip_at(i0,side)!=null or roadside.strip_at(i0+1,side)!=null: continue
 				_quad(geometry,_point(s0,side*w0,-0.01),_point(s0,side*(w0+27.0),-0.14),_point(s1+4.0,side*w1,-0.01),_point(s1+4.0,side*(w1+27.0),-0.14),Color(_region.road))
@@ -1444,6 +1444,8 @@ func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberG
 				if region_id==8: dims=Vector3(13.0,5.5,19.0)
 				if region_id==5 and _real_road:
 					homes.spot(building_pos,Vector3(p0.right)*side); homes.model("buildings/indian_village_house",rng.randf_range(-3.0,3.0),0,0,rng.randf_range(-0.25,0.25)); homes.model("nature/broadleaf_tree",7.5,0,2.0); continue
+				if _real_road:
+					homes.spot(building_pos-Vector3.UP*0.6,Vector3(p0.right)*side); homes.model("shape:tower" if region_id==2 else "shape:warehouse",rng.randf_range(-2.0,2.0),0,5.0); continue
 				var angle: float=atan2(-Vector3(p0.forward).x,-Vector3(p0.forward).z)
 				structures.append(Transform3D(Basis(Vector3.UP,angle).scaled(dims),building_pos+Vector3.UP*dims.y*0.48))
 				roofs.append(Transform3D(Basis(Vector3.UP,angle).scaled(Vector3(dims.x*1.08,0.4,dims.z*1.08)),building_pos+Vector3.UP*dims.y))
@@ -1537,7 +1539,7 @@ func _add_strip_details(st: SurfaceTool, ends: Array[Transform3D], tufts: Array[
 			tufts.append(Transform3D(Basis(Vector3.UP,rng.randf_range(0.0,TAU)).scaled(Vector3.ONE*rng.randf_range(0.8,1.7)),_point(s,lat,float(roadside.ground(s,lat).h)-0.02)))
 
 const KERB_PAINT: Array[Color] = [Color("#e0b02c"),Color("#2b2b2c")]
-const WALLS_PAINT: Array[Color] = [Color("#d8cfb8"),Color("#a8664c"),Color("#c9d2cf"),Color("#d3b98a"),Color("#9fae94"),Color("#b9b4aa")]
+const WALLS_PAINT: Array[Color] = [Color("#d8cfb8"),Color("#c9a794"),Color("#c9d2cf"),Color("#d9c6a0"),Color("#bcc4b2"),Color("#b9b4aa")]
 
 ## One 5 m piece of a city footpath: painted kerb stones, slabs and the compound wall behind them.
 func _add_walk(st: SurfaceTool, _strip: Roadside.Strip, i: int, side: float) -> void:

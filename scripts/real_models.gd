@@ -59,6 +59,62 @@ const PINES := [["pine_tree_01_b_far",0.62,0.0,-0.1],["pine_tree_01_c_far",0.55,
 const JUNGLE := [["card:tropical_B:2",13.0,0.0,-0.1],["card:tropical_A:1",11.0,0.5,-0.1],["card:tropical_B:1",12.0,0.3,-0.1]]
 const SNOWY := [["card:snowy_conifers:0",10.0,0.0,-0.1],["card:snowy_conifers:1",8.5,0.5,-0.1],["card:snowy_conifers:2",8.5,0.9,-0.1]]
 const HILL_HOMES := [["bangladeshi_village_house",1.25,0.0,-0.05],["kerala_style_house",0.85,0.0,-0.05]]
+const TOWERS := [["facade:14:32:14",1.0,0.0,-1.0],["facade:15:45:13",1.0,0.0,-1.0],["facade:12:26:15",1.0,0.0,-1.0],["facade:16:38:12",1.0,0.0,-1.0]]
+const BLOCKS := [["facade:12:16:11",1.0,0.0,-0.6],["facade:14:13:11",1.0,0.0,-0.6],["facade:11:19:11",1.0,0.0,-0.6]]
+const WORKS := [["industrial_metal_warehouse",1.0,0.0,-0.05],["industrial_metal_warehouse",0.8,0.0,-0.05]]
+
+## A block of flats or offices: photographed front on all four sides, windows lit after dark. "real:facade:WIDE:HIGH:DEEP" in metres.
+static var _front: ShaderMaterial
+static var _bulb: StandardMaterial3D
+static var _pool: StandardMaterial3D
+static var _night: float = 0.0
+const FRONT := "shader_type spatial;
+uniform sampler2DArray day : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray lit : source_color, repeat_enable, filter_linear_mipmap;
+uniform float night = 0.0;
+varying flat vec3 size;
+varying flat float pick;
+varying vec3 here;
+varying vec3 side;
+void vertex() {
+	size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)); here = VERTEX + vec3(0.5, 0.5, 0.5); side = NORMAL;
+	vec3 o = MODEL_MATRIX[3].xyz; pick = fract(sin(dot(floor(o.xz + 0.5), vec2(12.9898, 78.233))) * 43758.5453);
+}
+void fragment() {
+	float kind = floor(pick * 4.999); float cells = kind < 3.0 ? 6.0 : 12.0; // windows across one picture, floors up one picture
+	float across = abs(side.x) > 0.5 ? here.z * size.z : here.x * size.x; float wide = abs(side.x) > 0.5 ? size.z : size.x; float cell = kind < 3.0 ? 3.0 : 2.0;
+	vec2 uv = vec2(across / wide * max(2.0, floor(wide / cell + 0.5)), (1.0 - here.y) * max(2.0, floor(size.y / 3.2 + 0.5))) / cells + vec2(kind < 3.0 ? 0.0 : 0.0, floor(pick * 31.0) / cells);
+	float own = fract(pick * 17.0); vec3 paint = own < 0.24 ? vec3(0.80, 0.72, 0.56) : (own < 0.42 ? vec3(0.62, 0.70, 0.72) : (own < 0.60 ? vec3(0.78, 0.60, 0.48) : (own < 0.78 ? vec3(0.66, 0.72, 0.58) : vec3(0.82, 0.80, 0.75))));
+	vec3 c = texture(day, vec3(uv, kind)).rgb; float l = dot(c, vec3(0.30, 0.55, 0.15)); float warm = clamp((c.r - c.b) * 14.0, 0.0, 1.0);
+	c = mix(c, paint * clamp(l * 3.1, 0.15, 1.1), 0.80 * max(warm, smoothstep(0.20, 0.34, l)));
+	if (side.y > 0.5) c = vec3(0.24, 0.23, 0.21); // flat roof
+	else {
+		float up = here.y * size.y; c *= mix(0.72, 1.0, smoothstep(0.0, 5.0, up)); if (size.y - up < 0.9) c = paint * 0.55;
+		EMISSION = texture(lit, vec3(uv, kind)).rgb * night * step(0.9, size.y - up) * 1.7;
+	}
+	ALBEDO = c; ROUGHNESS = 0.8; SPECULAR = 0.3;
+}"
+static func facade(path: String) -> Array:
+	if _front==null: _front = ShaderMaterial.new(); _front.shader = Shader.new(); _front.shader.code = FRONT; _front.set_shader_parameter("day",load(KIT+("facade_small.webp" if _small else "facade_c.webp"))); _front.set_shader_parameter("lit",load(KIT+"facade_lit.webp")); _front.set_shader_parameter("night",_night)
+	var of: PackedStringArray = path.split(":"); var box := BoxMesh.new(); box.material = _front
+	var size := Vector3(float(of[2]),float(of[3]),float(of[4])); return [[box,Transform3D(Basis.from_scale(size),Vector3.UP*size.y*0.5)]]
+
+## A bare lamp on its wire and the light it throws on the ground; pale and lightless by day.
+static func bulb() -> Array:
+	if _bulb==null:
+		_bulb = StandardMaterial3D.new(); _bulb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var fade := GradientTexture2D.new(); fade.width = 64; fade.height = 64; fade.fill = GradientTexture2D.FILL_RADIAL; fade.fill_from = Vector2(0.5,0.5); fade.fill_to = Vector2(1.0,0.5); fade.gradient = Gradient.new(); fade.gradient.set_color(0,Color.WHITE); fade.gradient.set_color(1,Color.BLACK); fade.gradient.add_point(0.45,Color(0.28,0.28,0.28))
+		_pool = StandardMaterial3D.new(); _pool.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _pool.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _pool.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; _pool.albedo_texture = fade; _pool.no_depth_test = false
+	_light_bulbs(); var ball := SphereMesh.new(); ball.radius = 0.06; ball.height = 0.12; ball.radial_segments = 8; ball.rings = 4; ball.material = _bulb
+	var disc := PlaneMesh.new(); disc.size = Vector2(9,9); disc.material = _pool
+	return [[ball,Transform3D(Basis.IDENTITY,Vector3.UP*2.05)],[disc,Transform3D(Basis.IDENTITY,Vector3.UP*0.14)]]
+static func _light_bulbs() -> void:
+	if _bulb!=null: _bulb.albedo_color = Color(0.72,0.72,0.68).lerp(Color(1.0,0.86,0.60),_night); _pool.albedo_color = Color(0.95,0.66,0.32)*_night
+static func set_night(amount: float, share: float) -> void:
+	if is_equal_approx(_night,amount*share): return
+	_night = amount*share; _light_bulbs()
+	if _front!=null: _front.set_shader_parameter("night",_night)
+
 static func _homes(list: Array) -> Dictionary:
 	var out: Dictionary = {}
 	for old: String in ["mud_house","indian_village_house","house_flat_roof","small_farmhouse","small_farmhouse_blue","thatched_hut","house_on_slope","indian_house"]: out["buildings/"+old] = list
@@ -75,12 +131,16 @@ static func _with(parts: Array) -> Dictionary:
 static func _all() -> Dictionary:
 	var palms: Array = [["card:coconut:0",10.0,0.0,-0.1],["card:coconut:1",9.0,0.4,-0.1],["card:coconut:7",10.0,0.0,-0.1]]; var stone := func(file: String, size: float) -> Dictionary: return {"nature/rock_large":[[file,size,0.0,-0.15]],"nature/rock_snowy":[[file,size*0.6,0.0,-0.1]]}
 	var dry: Dictionary = DESERT.duplicate(); dry.erase("shape:camels"); dry.merge({"buildings/thatched_hut":[["desert_adobe_house",1.2,0.0,-0.05]],"roadside/bus_shelter":[["bus_stop_shelter",1.0,0.0,0.0]]})
-	return {1:DESERT,5:VILLAGES,7:dry,
+	var all: Dictionary = {1:DESERT.duplicate(),5:VILLAGES.duplicate(),7:dry,
 		0:_with([GREEN,_trees(PINES),_homes(HILL_HOMES),{"buildings/house_on_slope":[["kerala_style_house",0.85,0.0,-0.05]]}]),
 		3:_with([GREEN,_trees(JUNGLE+[["tree_small_02_far",2.2,0.0,-0.1]]),_homes([["kutcha_house",1.5,0.0,-0.05],["bangladeshi_village_house",1.2,0.0,-0.05]]),{"nature/pine_tree":PINES,"nature/pine_tree_tall":PINES}]),
 		4:_with([GREEN,_trees(SNOWY),_homes(HILL_HOMES),stone.call("rock_moss_set_01",0.9)]),
 		6:_with([GREEN,_trees([["card:tropical_A:1",9.0,0.0,-0.1],["card:tropical_B:1",10.0,0.0,-0.1]],palms),_homes([["kerala_style_house",0.9,0.0,-0.05],["kutcha_house",1.5,0.0,-0.05]])]),
+		2:_with([GREEN,_trees([["card:gulmohar:4",8.0,0.0,-0.1],["card:tropical_A:1",9.0,0.5,-0.1],["card:gulmohar:7",7.5,0.9,-0.1]],palms),{"shape:shop front":[["facade:11.3:6.4:10.3",1.0,0.0,0.0],["facade:11.3:7.4:10.3",1.0,0.0,0.0]],"shape:tower":TOWERS,"shape:flat block":BLOCKS,"buildings/flats_cream":BLOCKS,"buildings/flats_teal":BLOCKS,"buildings/houses_stacked":[["facade:9:10:9",1.0,0.0,-0.4]],"buildings/house_roof_terrace":[["facade:10:7:9",1.0,0.0,-0.4],["facade:9:10:8",1.0,0.0,-0.4]],"buildings/row_houses":[["facade:13:7:8",1.0,0.0,-0.4]],"buildings/indian_house":[["facade:10:7:9",1.0,0.0,-0.4]],"buildings/house_flat_roof":[["facade:10:7:8",1.0,0.0,-0.4]],"buildings/cargo_shed":WORKS,"buildings/store_depot":WORKS}]),
+		8:_with([GREEN,_trees([["card:tropical_A:1",8.0,0.0,-0.1],["card:gulmohar:8",7.0,0.5,-0.1]],palms),{"shape:warehouse":WORKS,"shape:mill hall":WORKS,"shape:flat block":BLOCKS,"shape:tower":BLOCKS,"buildings/flats_cream":BLOCKS,"buildings/flats_teal":BLOCKS,"buildings/houses_stacked":[["facade:9:10:9",1.0,0.0,-0.4]],"buildings/house_flat_roof":[["facade:10:7:8",1.0,0.0,-0.4]],"buildings/row_houses":[["facade:13:7:8",1.0,0.0,-0.4]],"buildings/cargo_shed":WORKS,"buildings/store_depot":WORKS,"buildings/factory_small":WORKS,"buildings/industrial_silos":[["grain_bin",1.6,0.0,-0.05]],"buildings/power_plant":[["power_plant",0.9,0.0,-0.05]]}]),
 		9:_with([GREEN,_trees(JUNGLE+palms.slice(0,1),palms),_homes([["kutcha_house",1.5,0.0,-0.05],["kerala_style_house",0.9,0.0,-0.05]]),stone.call("rock_moss_set_01",0.9)])}
+	for id: int in all: all[id]["bulb"] = [["bulb",1.0,0.0,0.0]]
+	return all
 static var REGIONS: Dictionary = _all()
 
 ## The owner's tree pictures as four standing sheets that cross in the trunk: nothing turns with the camera. "card:SHEET:NUMBER", one metre high.
@@ -125,6 +185,7 @@ void fragment() {
 static func set_small(on: bool) -> void:
 	if on==_small: return
 	_small = on
+	if _front!=null: _front.set_shader_parameter("day",load(KIT+("facade_small.webp" if _small else "facade_c.webp")))
 	for key: String in _sheets: (_sheets[key] as ShaderMaterial).set_shader_parameter("pic",_leaves(key.get_slice("|",0)))
 
 ## A field of 19 by 18 m in the owner's wheat picture: rows along the road, a few across, and straw between them. "field:KIND".
@@ -198,6 +259,8 @@ const FILL := {1:{"FillBush":["wild_rooibos_bush_c",1,1.6,3.8,-0.03,0.30],"FillB
 	6:{"FillBush":["searsia_lucida_b",1,0.35,0.9,-0.05,0.22],"FillLow":["wild_rooibos_bush_c",1,1.2,2.6,-0.03,0.60],"FillStone":["namaqualand_boulder_04_small",0,0.10,0.34,-0.10,0.18]},
 	9:{"FillBush":["searsia_lucida_b",1,0.35,0.9,-0.05,0.22],"FillLow":["wild_rooibos_bush_c",1,1.2,2.6,-0.03,0.60],"FillStone":["namaqualand_boulder_04_small",0,0.10,0.34,-0.10,0.18]},
 	4:{"FillLow":["wild_rooibos_bush_c",1,1.0,2.0,-0.03,0.4],"FillStone":["namaqualand_boulder_04_small",0,0.12,0.5,-0.10,0.6]},
+	2:{"FillLow":["wild_rooibos_bush_c",1,1.0,2.2,-0.03,0.5],"FillStone":["namaqualand_boulder_04_small",0,0.08,0.26,-0.08,0.5]},
+	8:{"FillLow":["wild_rooibos_bush_c",1,1.0,2.2,-0.03,0.5],"FillStone":["namaqualand_boulder_04_small",0,0.08,0.26,-0.08,0.5]},
 	7:{"FillBush":["wild_rooibos_bush_c",1,1.6,3.8,-0.03,0.3],"FillShrub":["searsia_lucida_b",1,0.35,0.95,-0.05,0.1],"FillStone":["namaqualand_boulder_04_small",0,0.14,0.7,-0.12,0.6]}}
 ## Models that the lowest graphics level always shows in their light version, also near by; every other level keeps the full one.
 const LEAN: Array[String] = ["wind_turbine"]
@@ -210,6 +273,8 @@ const STRIP := {1:{"rock":["namaqualand_boulder_04",0.62,-0.40],"rock_light":["n
 	0:{"rock":["namaqualand_boulder_04",0.55,-0.36],"rock_light":["namaqualand_boulder_04_far",0.55,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["pine_tree_01_b_far",0.50,-2.55]},
 	3:{"rock":["namaqualand_boulder_04",0.55,-0.36],"rock_light":["namaqualand_boulder_04_far",0.55,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["card:tropical_B:2",8.5,-2.55]},
 	4:{"rock":["namaqualand_boulder_04",0.55,-0.36],"rock_light":["namaqualand_boulder_04_far",0.55,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["card:snowy_conifers:1",7.0,-2.55]},
+	2:{"rock":["namaqualand_boulder_04",0.45,-0.36],"rock_light":["namaqualand_boulder_04_far",0.45,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["card:gulmohar:4",6.6,-2.55]},
+	8:{"rock":["namaqualand_boulder_04",0.45,-0.36],"rock_light":["namaqualand_boulder_04_far",0.45,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["card:tropical_A:1",6.6,-2.55]},
 	6:{"rock":["namaqualand_boulder_04",0.55,-0.36],"rock_light":["namaqualand_boulder_04_far",0.55,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["card:coconut:0",8.0,-2.55]},
 	7:{"rock":["namaqualand_boulder_04",0.55,-0.36],"rock_light":["namaqualand_boulder_04_far",0.55,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["island_tree_02",1.35,-2.45,-1]},
 	9:{"rock":["namaqualand_boulder_04",0.55,-0.36],"rock_light":["namaqualand_boulder_04_far",0.55,-0.36],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["card:tropical_A:0",8.5,-2.55]}}
@@ -262,7 +327,7 @@ static func fill_mesh(file: String, part: int) -> Mesh:
 static func _dry(skin: Material) -> Material:
 	if not skin is StandardMaterial3D: return skin
 	var own: StandardMaterial3D = skin.duplicate(); own.albedo_color = Color(1.75,1.72,1.45) if region in [1,7] else (Color(1.9,2.0,2.1) if region==4 else Color(1.15,1.75,0.85)); own.metallic_specular = 0.15; return own
-static func forget() -> void: _fills.clear(); _sheets.clear()
+static func forget() -> void: _front = null; _bulb = null; _pool = null; _fills.clear(); _sheets.clear()
 
 ## Surfaces of the photo kit that the road itself uses.
 const STEEL: int = 1

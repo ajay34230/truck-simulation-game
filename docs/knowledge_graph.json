@@ -697,7 +697,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "c6d532094199d0372cd2ce6b9e1038d8e517a31394a018e99362604606cf3cb9",
+      "sha256": "a7a57fe80f223b84814d74bd79b84fe0ae8363ed80ec65a10ec5a7d6a5f55123",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -706,7 +706,7 @@
       "uses": []
     },
     "scripts/hamlets.gd": {
-      "sha256": "b027fbd4e737a50860081306e7a5da08b083de92822a163eaf0106572bcdac2a",
+      "sha256": "c41a709b3618e9e7fa9f240fec09b0f1764b7dc667bfa34dce91f7bf2eea86ce",
       "class": "Hamlets",
       "functions": [
         "_put",
@@ -1220,7 +1220,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "ed61a762ec3893d73898d7dc1aed2293cf192fe25b4b9f56220ecfee4e0c450c",
+      "sha256": "6e491583e2de4f1b66c779f014597f92ed1fc28d46074444b7c29d67fc53f123",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1517,7 +1517,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "eddd24a05f9f05c7d55cc0a6a2f713d578a7e8078e749eb5ae9983e589b6fe1c",
+      "sha256": "bcad34c3c6e57b767afa2a83edde2926b83749c4d6b3b9a128de6cd5bed3fe2b",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1860,7 +1860,7 @@
       ]
     },
     "scripts/roadside.gd": {
-      "sha256": "8b87b43f448f0674427e802448b9ede18edfc6a1dbbbbf4724ae189364fd4092",
+      "sha256": "02f585402cfff5e30838088a5bd83ab028e36676a3bc41c3fde412065f4c974e",
       "class": "Roadside",
       "functions": [
         "_init",
@@ -1928,7 +1928,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "dad88e93e61fc825ebc1390289d38edde732d12106f5f72e614cc366d6b7df8f",
+      "sha256": "2acab6552164549fc9344b535af5a1cde5a8f2bf6cb389617df2a6a3c1d054d5",
       "class": "SceneKit",
       "functions": [
         "old_wall",
@@ -1974,7 +1974,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "0c878daff6508d67e39aa5ee2ee3cfab77d18670212b033afa9ead248cf3699c",
+      "sha256": "9dfc74843bdcf2ee4b2697eab032d629c5542fecff227bd6b5ce6a030c1e3641",
       "class": "Scenery",
       "functions": [],
       "signals": [],
@@ -2902,7 +2902,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "c2bd120dd19f0be8488198f283363af66cac50ce9342c52fc90c6c9a544a1118",
+      "sha256": "f6aa8da8438f024387f029c1cd72580d03971342309ab3fe15784262e0a877dd",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2952,6 +2952,7 @@
         "FarRing",
         "LookCatalogue",
         "PumpLight",
+        "RealModels",
         "RealSky",
         "WheelDust"
       ]
