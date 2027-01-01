@@ -5,9 +5,10 @@ class_name MountainTraffic
 ## turn off, and move over for the horn. Contact with the truck is a two-body impulse.
 ## docs/TRAFFIC.md describes the rules.
 const Fleet = preload("res://scripts/traffic_fleet.gd")
-const POOL: int = 12
-const BUSY: Array[int] = [0,5,9,12] # city, by the player's traffic setting
-const LIGHT: Array[int] = [0,1,2,4] # everywhere else
+const POOL: int = 20
+const BUSY: Array[int] = [0,8,14,20] # city, by the player's traffic setting
+const LIGHT: Array[int] = [0,3,6,9] # everywhere else
+const LOWEST: float = 0.7 # share of these on the lowest graphics level, still more than the 5, 9, 12 and 1, 2, 4 of before
 const VISIBLE: float = 420.0
 
 var world: Node
@@ -37,6 +38,7 @@ var waiting: Array[float] = [] # > 0: not on the road, seconds until the next tr
 var _blend: Array[float] = [] # 1 = on its road, less = on its way round a corner
 var _from: Array[Transform3D] = []
 var density: int = 2
+var _level: int = 2 # graphics level, as step() gets it
 var status: String = ""
 var upcoming_bridge_status: String = ""
 var bridge_locks: Dictionary = {}
@@ -162,7 +164,7 @@ func reset(s: float, road: int = 0) -> void:
 	status=""
 	upcoming_bridge_status=""
 	_look_at_road(road)
-	var gap: float=46.0 if _area=="city" else 83.0
+	var gap: float=34.0 if _area=="city" else 58.0
 	for i in range(actors.size()):
 		directions[i]=-1 if i%2==0 else 1
 		var candidate: float=s+135.0+float(i)*gap
@@ -251,7 +253,7 @@ func _out_of_sight(i: int, truck: Node, road: int, tr_s: float) -> bool:
 ## them, and come only from out of sight.
 func _keep_count(truck: Node, road: int, tr_s: float) -> void:
 	_look_at_road(road)
-	var full: int=mini(actors.size(),(BUSY if _area=="city" else LIGHT)[clampi(density,0,3)])
+	var full: int=mini(actors.size(),ceili(float((BUSY if _area=="city" else LIGHT)[clampi(density,0,3)])*(LOWEST if _level==0 else 1.0)))
 	if _full<0: active_count=full
 	_full=full
 	var wanted: int=mini(actors.size(),ceili(float(full)*share))
@@ -267,7 +269,7 @@ func _keep_count(truck: Node, road: int, tr_s: float) -> void:
 
 func _swap(i: int, j: int) -> void:
 	if i==j: return
-	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from]:
+	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from,struck,_touching]:
 		var kept: Variant=list[i]; list[i]=list[j]; list[j]=kept
 
 # --- Narrow bridges ----------------------------------------------------------------
@@ -796,7 +798,7 @@ func _slide(i: int, dt: float, truck: Node) -> void:
 		h.roll=move_toward(float(h.roll),0.0,dt*1.6); h.yaw=move_toward(float(h.yaw),0.0,dt*0.8)
 		if absf(float(h.roll))<0.01 and absf(float(h.yaw))<0.02:
 			var rider: Node3D=actors[i].find_child("Rider",true,false)
-			if rider!=null: rider.top_level=false; rider.transform=h.seat
+			if rider!=null and h.has("seat"): rider.top_level=false; rider.transform=h.seat
 			struck[i]={}; speeds[i]=0.0
 
 ## How far a vehicle can get to each side here.
@@ -825,6 +827,7 @@ func step(dt: float, truck: Node, quality: int) -> void:
 	var tr_s: float=float(truck.distance_m)
 	var road: int=int(truck.get("road_id") if "road_id" in truck else 0)
 	var way: int=int(truck.travel_direction())
+	_level=quality
 	_keep_count(truck,road,tr_s)
 	var on_branch: bool=bool(truck.is_on_detour())
 	_collect_bridge_locks(truck,active_count,on_branch,delta)

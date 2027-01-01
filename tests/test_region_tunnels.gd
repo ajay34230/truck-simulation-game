@@ -180,7 +180,7 @@ func _slow() -> void:
 	RegionSwap.slow_ms = 2600; start(8,9,20.0); var t: Node = main.truck; t.speed_mps = 25.0
 	# Three seconds of loading while the steps run about as fast as real time.
 	var least: float = 1.0e9; var passed: bool = true; var shut: bool = false
-	for n in 3000:
+	for n in 7000:
 		main.truck.speed_mps = maxf(main.truck.speed_mps,0.0)
 		await drive(func() -> bool: return false,25.0,1)
 		least = minf(least,t.speed_mps) if main.tunnels.depth()>400.0 else least

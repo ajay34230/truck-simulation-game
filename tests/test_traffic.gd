@@ -119,7 +119,7 @@ func _flow()->void:
 		_open(2);c._rng.seed=seed;t.reset_at(500.0);c.density=3;c.reset(500.0);var more:=_sim(100.0,34.0);turned+=more.turned
 		check(more.crash==0 and more.twins==0 and more.jump<0.45 and more.popped==0 and more.still<60.0,"city again, other vehicles %d: %s"%[seed,str(more)])
 	_open(2);t.reset_at(500.0);c.density=3;c.reset(500.0);var city:=_sim(150.0,30.0);print("   city ",city)
-	check(c._full==12 and city.most>=7,"busy in the city (%d in sight)"%city.most)
+	check(c._full==20 and city.most>=11,"busy in the city (%d in sight)"%city.most)
 	check(city.popped==0,"nobody appears out of nothing in the city (%d)"%city.popped)
 	check(city.twins==0,"never the same vehicle in the same colour twice (%d)"%city.twins)
 	check(city.crash==0,"city vehicles never drive into each other (%d)"%city.crash)
@@ -127,13 +127,13 @@ func _flow()->void:
 	turned+=city.turned;check(turned>0,"some turn off or join at junctions (%d)"%turned)
 	check(city.still<45.0,"nobody waits for ever (%.0f s)"%city.still)
 	_open(0);t.reset_at(500.0);c.density=3;c.reset(500.0);var open:=_sim(120.0,45.0);print("   mountain ",open)
-	check(c._full==4 and open.most<=4,"light traffic elsewhere (%d in sight)"%open.most)
+	check(c._full==9 and open.most>=3 and open.most<=9,"more than the four of before elsewhere, and less than in the city (%d in sight)"%open.most)
 	check(open.popped==0 and open.crash==0 and open.jump<0.45,"and just as orderly (%d, %d, %.2f m)"%[open.popped,open.crash,open.jump])
 	check(city.usec<1500 and open.usec<900,"cheap: %d and %d microseconds a step on this computer"%[city.usec,open.usec])
 ## Only the named vehicles are on the road, everything else waits.
 func _alone(cars:Array)->void:
-	c.density=3;c.reset(t.distance_m);c.active_count=12;c._full=12;c.share=3.0
-	for i in 12: c._hide(i,9999.0)
+	c.density=3;c.reset(t.distance_m);c.active_count=c.actors.size();c._full=c.active_count;c.share=3.0
+	for i in c.actors.size(): c._hide(i,9999.0)
 	for i in cars.size():
 		var a:Dictionary=cars[i];c._dress(i,a.kind);c.roads[i]=0;c.directions[i]=a.dir;c.positions[i]=a.s;c.waiting[i]=0.0;c.lanes[i]=c._lane_at(a.s,a.dir,i);c.cruise[i]=a.v;c.speeds[i]=a.get("at",a.v);c.passing[i]=false;c.give_way[i]=0.0;c._blend[i]=1.0;c.asked[i]=-1.0;c.turning[i]={}
 func _bridge()->void:

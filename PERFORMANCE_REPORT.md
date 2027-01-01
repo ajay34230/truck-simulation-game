@@ -76,6 +76,19 @@ All inside the limits above, the triangles at Low come closest (93 of 180 thousa
 
 `tools/measure_side_roads.gd` makes the first line for any region. No phone numbers.
 
+## More traffic, 2027-01-01 (computer, 3 minute cabin drive, most traffic)
+
+| Place and level | Draws, middle / most | Triangles, middle / most | One game step |
+|---|---|---|---|
+| City, lowest, old traffic (12) | 255 / 312 | 92,524 / 148,555 | 0.92 ms |
+| City, lowest, new (14) | 253 / 313 | 93,857 / 153,566 | 1.01 ms |
+| City, Medium, old (12) | 282 / 328 | 131,803 / 173,466 | 0.92 ms |
+| City, Medium, new (20) | 285 / 346 | 136,471 / 190,303 | 1.26 ms |
+| Desert, lowest, old (4) | 253 / 297 | 92,443 / 141,097 | 0.59 ms |
+| Desert, lowest, new (7) | 253 / 300 | 95,734 / 139,279 | 0.72 ms |
+
+Drives in the tables above this one had no traffic (`tools/look_check.gd`, `traffic=3` adds it).
+
 ## The owner's 34 pictures, 2026-12-31 (computer, lowest level, chase view at 2 places on every second road)
 
 | Region | Draws more because of the pictures | Most draws | Picture memory at most |

@@ -48,5 +48,6 @@ static func _material(mesh: Mesh, painting: Texture2D) -> ShaderMaterial:
 		mat.set_shader_parameter("has_picture", picture != null); mat.set_shader_parameter("model_picture", picture)
 		mat.set_shader_parameter("has_painting", painting != null); mat.set_shader_parameter("painting", painting)
 		if painting != null and painting.resource_path.get_file().begins_with("box_truck"): mat.set_shader_parameter("back",Vector4(3.02,0.98,0.72,2.62))
+		if painting != null and painting.resource_path.get_file().begins_with("city_bus"): mat.set_shader_parameter("bus",Vector3(3.83,0.51,1.65))
 		_materials[key] = mat
 	return _materials[key]

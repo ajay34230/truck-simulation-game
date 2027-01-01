@@ -2,6 +2,7 @@ extends SceneTree
 ## Realism look check (P01.2, P01.3): the same six pictures of every region, one 3 minute drive, and the numbers.
 ##   xvfb-run -a -s "-screen 0 1280x640x24" godot --path . --rendering-driver opengl3 --resolution 1280x640 \
 ##     --script res://tools/look_check.gd -- <folder> regions=0,1 preset=1 weather=0 time=0 truck=1 drive=1 shots=1 id=look places=cabin,chase steer=-0.4 shift=1
+## traffic=3 puts the most vehicles on the road (default: none).
 ## Places: cabin, cabin_side, chase, roadside, bridge, stop. Same input, same pictures: no traffic, animals or clock.
 ## Writes <folder>/look_<preset>.jsonl, one line per region. Frame time on a computer without a graphics
 ## card says nothing about a phone; draw calls, triangles and picture memory do.
@@ -104,7 +105,7 @@ func _run() -> void:
 		seed(7)
 		var row: Dictionary = {"region":int(r),"preset":preset}
 		var a: int = Time.get_ticks_usec()
-		main._start_quick({"truck":int(arg.get("truck","1")),"region":int(r),"start":START,"traffic":0,"weather":int(arg.get("weather","0")),"time_of_day":int(arg.get("time","0"))})
+		main._start_quick({"truck":int(arg.get("truck","1")),"region":int(r),"start":START,"traffic":int(arg.get("traffic","0")),"weather":int(arg.get("weather","0")),"time_of_day":int(arg.get("time","0"))})
 		main.set_physics_process(false)
 		main.calm.step(); await process_frame # the 3D world wakes up from the menu
 		row.load_ms = roundi((Time.get_ticks_usec()-a)/1000.0)

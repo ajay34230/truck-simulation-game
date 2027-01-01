@@ -76,15 +76,22 @@ static func beside(kit: SceneKit, w: Node, kind: String, s0: float, rng: RandomN
 			var tint: float = rng.randf_range(0.90,1.08); var pick: float = rng.randf()
 			if go>float(r[0]): continue
 			var size: float = REACH.get(r[3],3.0)
+			if str(r[3])=="shop" and pick<0.3: size = 9.0 # the long row of shops
 			if str(r[3])=="lamp" and w.roadside!=null and w.roadside.has_walks(): continue # they stand on the footpath, mountain_world.gd _add_walk_things
-			var at: Vector3 = w._point(s,side*(w._half_at(s)+d+size))
+			var at: Vector3 = w._point(s,side*(w._half_at(s)+d+size)); var house: bool = str(r[3]) in HOUSES
+			if house: # never two houses in each other: look for room a little further along
+				var spare: int = 4
+				while spare>0 and kit.taken.any(func(q: Vector3) -> bool: return Vector2(q.x-at.x,q.z-at.z).length()<(q.y+size)*0.94): spare -= 1; s += 4.0; at = w._point(s,side*(w._half_at(s)+d+size))
+				if spare==0: continue
 			if not free.call(s,at.x,at.z,size): continue
+			if house: kit.taken.append(Vector3(at.x,size,at.z))
 			at.y = w.land.height(at.x,at.z)-0.15
 			var p: Dictionary = w._main_pose(s)
 			kit.spot(at,Vector3(p.right)*side); kit.shade = tint
 			shape(kit,str(r[3]),pick,rng)
 	kit.shade = 1.0
 
+const HOUSES := ["temple","bus stand","farmhouse","shop","small shop","flat block","tower","half built","old house","villa","village house","mud house","warehouse","mill hall","wood cabin","ski house","fish house","kiln","barn"]
 ## Half the room a shape needs; everything else needs 3 m.
 const REACH: Dictionary = {"temple":6.0,"bus stand":5.0,"farmhouse":6.0,"fort":12.0,"terrace":10.0,"waterfall":10.0,"slab":7.0,"monastery":13.0,"dune":14.0,"mud house":5.0,"solar":9.0,"turbine":4.0,"shop":6.5,"flat block":6.5,"tower":10.0,"half built":9.0,"crane":5.0,"old house":7.0,"dome":9.0,"villa":5.0,"containers":7.5,"gantry":9.0,"wood cabin":5.0,"ski house":6.0,"crop":10.0,"mustard crop":10.0,"cane crop":9.0,"tea rows":10.0,"village house":5.0,"kiln":8.0,"barn":8.0,"big wheel":11.0,"fish house":5.0,"lighthouse":5.0,"tank":7.0,"mesa":17.0,"arch":10.0,"headframe":6.0,"dam wall":20.0,"warehouse":11.0,"wagons":9.0,"mill hall":11.0,"cooling tower":15.0,"scrap heap":6.0,"crusher":7.0,"gravel heap":6.0,"fruit row":10.0,"lift":5.0,"tall chimney":3.0,"pipes":6.0,"stupa":5.0,"fence":10.0,"lamp":0.5,"flags":6.0}
 
@@ -163,9 +170,10 @@ static func shape(k: SceneKit, what: String, pick: float, rng: RandomNumberGener
 		"shop":
 			var h2: float = 4.2+floorf(pick*3.0)*3.0
 			house(k,11,h2,10,of(["#d9c9ad","#c6d3d8","#e0b99a","#cfcbbf"],pick),c("#6d6f72"),true)
-			k.box(0,2.7,-5.6,10.6,0.25,1.6,of(["#c4463a","#2f7fa8","#d99a2b","#3f8f5a"],pick)); k.box(0,3.0,-5.1,6.0,1.5,0.2,c("#4a4d4f"))
+			k.box(0,2.7,-5.6,10.6,0.25,1.6,of(["#c4463a","#2f7fa8","#d99a2b","#3f8f5a"],pick)); var tall: float = 1.48 if h2>5.0 else 1.05 # a one-storey shop has a smaller board, under its roof
+			k.box(0,3.0,-5.1,tall*4.0+0.1,tall+0.04,0.2,c("#4a4d4f"))
 			var shops: Array[String] = OwnPicture.named("shop_") # four kinds in one part of the city, so that few batches are drawn
-			if not shops.is_empty(): k.picture(shops[posmod((floori(k.origin.x/220.0)+floori(k.origin.z/220.0))*4+rng.randi()%4,shops.size())],0,3.75,-5.22,5.9,1.47)
+			if not shops.is_empty(): k.picture(shops[posmod((floori(k.origin.x/220.0)+floori(k.origin.z/220.0))*4+k.shops%4,shops.size())],0,3.02+tall*0.5,-5.22,tall*4.0,tall); k.shops += 1
 			var sheets: Array[String] = OwnPicture.near("poster_",2)
 			if pick>0.7 and not sheets.is_empty(): k.picture(sheets[rng.randi()%sheets.size()],4.7,1.35,-5.03,1.0,1.5)
 		"flat block": k.model("buildings/"+("flats_cream" if pick<0.5 else "flats_teal"))

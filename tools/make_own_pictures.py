@@ -63,10 +63,15 @@ def side(im, shape, size):
 TRUCKS = [["assam_rhino", "safe_journey"], ["deccan_monsoon", "drive_safe"], ["desert_camel", "horn_floral"], ["himachal_snow", "keep_distance_eagle"], ["jaipur_peacock", "dipper_moon"], ["kerala_backwaters", "sound_horn"],
     ["kolkata_alpana", "dipper_moon"], ["kutch_mirrorwork", "safe_journey"], ["mumbai_sea", "keep_distance_eagle"], ["odisha_sunwheel", "horn_floral"], ["punjab_phulkari", "drive_safe"]]
 BUSES = ["aravali", "sahyadri"] # sheets 3 and 4
-DOWN = {1: 0.28, 2: 0.155} # how far each bus design moves down, by its number; others 0.28
-def below_windows(im, n):
-    """A bus has its windows where the name is written: the design moves down, so that the name stands under them."""
-    w, h = im.size; d = int(h*DOWN.get(n, 0.28)); out = Image.new("RGB", im.size); out.paste(im.crop((0, 0, w, 4)).resize((w, d)), (0, 0)); out.paste(im, (0, d)); return out
+NAMES = {1: 274, 2: 375, 3: 496, 4: 488} # height of the middle of the name in each bus picture of 3072 x 1024
+def bus_sheet(im, n):
+    """Two strips for the free band under the windows, 7.66 x 1.14 m: above the side without doors, the band of the picture that holds
+    the name; below the side with doors, the whole picture between the two doors and plain paint beside them."""
+    im = im.convert("RGB").resize((3072, 1024), Image.LANCZOS) if im.size != (3072, 1024) else im.convert("RGB"); tall = round(3072*1.14/7.66)
+    top = max(0, min(1024-tall, NAMES.get(n, 512)-tall//2)); small = im.resize((96, 32)).quantize(6).convert("RGB"); plain = max(small.getcolors(), key=lambda c: c[0])[1]
+    sheet = Image.new("RGB", (2048, 512), plain); sheet.paste(im.crop((0, top, 3072, top+tall)).resize((2048, 256), Image.LANCZOS), (0, 0))
+    a, b = (round((z+3.83)/7.66*2048) for z in DOORS); cut = (1024-round(3072*1.14/(DOORS[1]-DOORS[0])))//2; sheet.paste(im.crop((0, max(0, cut), 3072, 1024-max(0, cut))).resize((b-a, 256), Image.LANCZOS), (a, 256)); return sheet
+DOORS = (-2.86, 0.86) # metres along the bus between its front and rear door
 
 def make(folder):
     os.makedirs(out, exist_ok=True); have = {os.path.splitext(os.path.basename(f))[0]: f for f in sorted(glob.glob(folder + "/*.png"))}
@@ -93,8 +98,7 @@ def make(folder):
             s = Image.open(have[f"truck_side_{n}"]).convert("RGB").resize((1, 1), Image.BOX).resize((1024, 1024)); s.paste(side(Image.open(have[f"truck_side_{n}"]), 1.9, (1024, 512)), (0, 0))
             if f"truck_back_{n}" in have: s.paste(side(Image.open(have[f"truck_back_{n}"]), 1.0, (512, 512)), (0, 512))
             s.save(os.path.join(paint, f"box_truck_small_{n}.webp"), quality=88, method=6)
-        if f"bus_side_{n}" in have:
-            s = Image.open(have[f"bus_side_{n}"]).convert("RGB").resize((1, 1), Image.BOX).resize((1024, 1024)); s.paste(side(below_windows(Image.open(have[f"bus_side_{n}"]).convert("RGB"), n), 3.5, (1024, 512)), (0, 0)); s.save(os.path.join(paint, f"city_bus_{n}.webp"), quality=88, method=6)
+        if f"bus_side_{n}" in have: bus_sheet(Image.open(have[f"bus_side_{n}"]), n).save(os.path.join(paint, f"city_bus_{n}.webp"), quality=92, method=6)
     # App icon: the whole picture inside the part every phone shows, its own colours running on to the edge.
     if "app_icon_1" in have:
         im = Image.open(have["app_icon_1"]).convert("RGB"); d = os.path.join(root, "assets/icon"); os.makedirs(d, exist_ok=True); im.resize((512, 512), Image.LANCZOS).save(d+"/icon.png"); im.resize((192, 192), Image.LANCZOS).save(d+"/launcher.png")

@@ -24,8 +24,10 @@ Not true rigid bodies: hit vehicles slide with friction on the road's own coordi
 - With the full-size walls and posters the picture memory on the lowest level is 103 MB in the desert and 90.4 MB in the city (limit 90). If a 4 GB phone struggles, halve `process/size_limit` of the wall_ files first.
 - The click of the indicator has no sound.
 - **Test group `stress` fails** (found 1 January 2027): after a second round through all ten regions the game keeps about 14 MB more (limit 12). The version before P07.18 (2370325) fails the same way, so it came with an earlier step. Look at it together with the picture memory.
-- **Main road of the desert, lowest level, cabin view with the driving screen and traffic:** up to 125,000 triangles in the 3 minute drive, 90,000 in the middle (limit 90,000). It was 141,000 before P07.18. Not looked into yet: cabin, mirrors and traffic come on top of the land there.
+- **Main road of the desert, lowest level, cabin view with the driving screen:** up to 134,000 triangles in the 3 minute drive without traffic, 91,000 in the middle (limit 90,000). It was 141,000 before P07.18. With the new traffic up to about 139,000; the city reaches 154,000 (149,000 with the old traffic). Not looked into yet.
 - The land beside the desert's main road is still emptier than beside its side roads; `RealModels.FILL` is only used by `side_road.gd`.
+- **More traffic was never on a phone.** Automatic graphics still takes vehicles away when the game is slow. A slow vehicle ahead holds the truck up more often than before.
+- **Pictures, small rests of the check of 1 January 2027:** thin door lines run through the paintings of the box trucks; the painted board over the windscreen is a narrow strip of the side painting and looks blurred; Cargo 4x2 has smeared colours of its own on the cab; goods crates stick through the yard wall at some markets; the carpet stall has no board.
 - The pump lamps are only on realistic pumps, so for now only in the desert.
 
 ## Highway truck, open points (31 December 2026)

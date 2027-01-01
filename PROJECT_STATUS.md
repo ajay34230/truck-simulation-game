@@ -10,8 +10,10 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 1 Jan, 08:38 | Picture check by an agent in all ten regions, faults fixed: buses, hidden walls, covered hoardings and shop boards, wrong boards, road signs, tunnel boards, kilometre stones. More traffic: city 8, 14 or 20 vehicles (5, 9, 12 before), elsewhere 3, 6 or 9 (1, 2, 4 before), 30 % fewer on the lowest graphics level |
+| 1 Jan, 07:30 | His words: "Do not decrease the quality... and increase the traffic too" |
 | 1 Jan, 06:31 | Desert polish P07.18: bushes and stones beside the side roads, natural dunes, petrol pump lit at night, and lighter side roads: at most 80,510 triangles on the lowest level in 426 views (94,826 before in 220 views, chase view without traffic) |
-| 1 Jan, 06:06 | Wish: "put an agent to check graphics and paintings, hoardings and all that may look unnatural...and fix them". Its own step, not started |
+| 1 Jan, 06:06 | Wish: "put an agent to check graphics and paintings, hoardings and all that may look unnatural...and fix them". Done the same morning |
 | 22:45 | His words (22:23): "Download every ZIP from assets/indian_png_zip_batches, extract all PNGs ... Preserve filenames, dimensions, transparency". 22 new pictures are in at full size: 15 painted walls and 3 posters by region, 4 city shops; 7 of the 29 were exact repeats and stay out. The app grows by about 24 MB |
 | 22:30 | Small look-around stick above the steering: the only way to turn the view on a phone, the view stays where it is left, a double tap looks at the road again; same in the cabin and outside, moves to the other side for left-handed players |
 | 22:20 | Paintings on the truck itself: roof, wall behind the cab, cab sides and cab roof, and a painted board over the windscreen; every truck can wear one, eight trucks come with one, put back for free |
@@ -77,7 +79,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 | **Service centres** | 34 on the roads, two to five in each region. Drive in, the door closes, pick repairs, upgrades, paint and style, watch or skip the work, drive out. Paid once, also when the app closes. Every upgrade shows on the truck. The menu garage stays. |
 | **Driving** | Engine through a real gearbox, four springs, tyre grip, brakes that get hot, rollover, easy or real driving. Narrow strips beside the road can be driven; solid edges stop the truck. Roadside help for coins. |
 | **Goods** | Loads shift, straps loosen, covers keep rain out, tanks surge. Loading and unloading are shown and can be skipped. |
-| **Traffic** | Up to 12 vehicles, mostly Indian: buses, trucks, tipper, auto-rickshaws, scooters. Signals, overtaking, horn, one-lane bridges, small fines, no two alike on the road. People and animals near the road. Events: broken-down truck, closed road, check post. |
+| **Traffic** | Up to 20 vehicles, mostly Indian: buses, trucks, tipper, auto-rickshaws, scooters. Signals, overtaking, horn, one-lane bridges, small fines, no two alike on the road. People and animals near the road. Events: broken-down truck, closed road, check post. |
 | **Screen and controls** | Small gauge in the top row. Wheel, buttons, controller or tilt: right and left steers, away from you is gas, towards you is brake, with settings for sensitivity, smoothing and the still zone, and a Centre button. |
 | **Automatic graphics** | When the frame rate drops: less shadow and small plants, then less far detail, then closer fog, then less traffic. |
 | **Menus** | Five choices on the first page, everything else behind them. English and Hindi. |

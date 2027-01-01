@@ -20,6 +20,8 @@ var basis: Basis # x along, y up, z away
 var shade: float = 1.0
 var models: Dictionary = {} # file -> [Transform3D, Color, ...]
 var ground: Material # what a mound of this region's own soil wears; none: its plain colour
+var taken: Array[Vector3] = [] # x, room, z of the buildings that stand here already (scenery.gd)
+var shops: int = 0 # boards in turn, so that neighbours differ
 var real: Dictionary = {} # old model -> realistic ones (real_models.gd); empty where the region is still plain
 var pictures: Dictionary = {} # name of an own picture -> [Transform3D, ...]
 var lists: Array = [[],[],[],[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
@@ -77,8 +79,8 @@ func model(path: String, x: float = 0.0, y: float = 0.0, z: float = 0.0, yaw: fl
 	if not models.has(path): models[path] = []
 	models[path].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw).scaled(Vector3.ONE*size),origin+basis*Vector3(x,y,z))); models[path].append(color)
 
-const BOARDS := {"buildings/indian_grocery_shop":[["shop_general_store","shop_ganga_provisions","shop_sundar_fruits","shop_gulab_mithai","shop_udaan_mobile"],3.25,1.50,3.4],"real:roadside_dhaba_restaurant":[["shop_dhaba","shop_safar_dhaba","shop_malabar_cafe"],3.05,2.80,5.6],
-	"roadside/indian_tea_stall":[["shop_tea","shop_nukkad_chai"],2.45,1.02,2.3],"real:bazaar_awning_stall":[["shop_tea","shop_sundar_fruits","shop_nukkad_chai"],2.45,1.02,2.6]}
+const BOARDS := {"buildings/indian_grocery_shop":[["shop_general_store","shop_ganga_provisions","shop_gulab_mithai"],3.25,1.50,3.4],"real:roadside_dhaba_restaurant":[["shop_dhaba","shop_safar_dhaba","shop_malabar_cafe"],3.05,2.80,5.6],
+	"roadside/indian_tea_stall":[["shop_tea","shop_nukkad_chai"],2.45,1.02,2.3]} # the carpet stall has no board: none of the pictures sells carpets
 
 ## One of the owner's pictures as a flat face towards the road: middle x, y, z, width and height.
 func picture(name: String, x: float, y: float, z: float, wide: float, high: float, yaw: float = 0.0) -> void:
@@ -157,9 +159,13 @@ static func _face() -> QuadMesh:
 ## A building shows its light version from afar; small things are light already.
 func _batch_real(parent: Node3D, prefix: String, path: String, reach: float) -> void:
 	var name: String = path.trim_prefix("real:"); var n: int = 0; var light: bool = not name.ends_with("_far") and ResourceLoader.exists(RealModels.FOLDER+name+"_far.glb")
-	for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,name,n],part[0],part[1],models[path],RealModels.FAR if light else reach,null,false); n += 1
+	for part: Array in parts(path):
+		_batch(parent,"%s_%s%d"%[prefix,name,n],part[0],part[1],models[path],RealModels.FAR if light else reach,null,false); n += 1
+		if light and name in RealModels.LEAN: parent.get_child(-1).set_meta("lean","near")
 	if not light: return
-	for part: Array in parts(path+"_far"): _batch(parent,"%s_%s_far%d"%[prefix,name,n],part[0],part[1],models[path],reach,null,false,RealModels.FAR); n += 1
+	for part: Array in parts(path+"_far"):
+		_batch(parent,"%s_%s_far%d"%[prefix,name,n],part[0],part[1],models[path],reach,null,false,RealModels.FAR); n += 1
+		if name in RealModels.LEAN: parent.get_child(-1).set_meta("lean","far")
 
 func _batch(parent: Node3D, label: String, mesh: Mesh, inner: Transform3D, list: Array, reach: float, wear: Material = null, tinted: bool = true, from: float = 0.0) -> void:
 	if list.is_empty(): return

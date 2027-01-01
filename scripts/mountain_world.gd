@@ -83,6 +83,7 @@ var slowest_slice_usec: int = 0
 var _slice_start: int = 0
 var _building: Dictionary = {}
 var _quality_index: int = 1
+var _rock_light: Mesh # the same stone for the lowest level; null: there is none
 var _density_override: int = -1
 var _geometry_material: Material
 var _road_material: Material
@@ -725,6 +726,10 @@ func _apply_chunk_quality(chunk: Node3D) -> void:
 	var density: float = [0.38,0.68,1.0,1.0][_quality_index]
 	if _density_override >= 0: density = float([0.0,0.45,1.0][_density_override])
 	for node in chunk.get_children():
+		if node.has_meta("lean"): # RealModels.LEAN
+			if str(node.get_meta("lean"))=="near": node.visible = _quality_index>0
+			else: node.visibility_range_begin = RealModels.FAR if _quality_index>0 else 0.0
+		if _rock_light!=null and str(node.name) in ["StripRocks","RockInstances"]: node.multimesh.mesh = _rock_mesh if _quality_index>0 else _rock_light
 		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors","GrassTufts"] or node is MultiMeshInstance3D and str(node.name).begins_with("Fill"):
 			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density*(RealModels.TUFTS if str(node.name)=="GrassTufts" and RealModels.STRIP.has(region_id) else 1.0)*([1.0,0.35,0.2][_thinning] if str(node.name)=="GrassTufts" or str(node.name).begins_with("Fill") else [1.0,1.0,0.55][_thinning]))
 	_update_chunk_camera_collider(chunk)
@@ -842,7 +847,7 @@ func _ensure_resources() -> void:
 	if _real_road:
 		_post_mesh = RealModels.blocks("post",[[Vector3(0.11,0.91,0.12),Vector3.ZERO,Color("#9c9f9c"),RealModels.STEEL,3]])
 		_end_mesh = RealModels.blocks("end",[[Vector3.ONE,Vector3.ZERO,Color("#d9a93c"),RealModels.CONCRETE,2]])
-	if RealModels.STRIP.has(region_id): _rock_mesh = RealModels.strip(region_id,"rock"); _tuft_mesh = RealModels.strip(region_id,"tuft"); _foliage_mesh = RealModels.strip(region_id,"tree")
+	if RealModels.STRIP.has(region_id): _rock_mesh = RealModels.strip(region_id,"rock"); _rock_light = RealModels.strip(region_id,"rock_light"); _tuft_mesh = RealModels.strip(region_id,"tuft"); _foliage_mesh = RealModels.strip(region_id,"tree")
 
 func _make_tuft_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1420,6 +1425,7 @@ func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberG
 			if not branch.is_empty() and side==float(branch.detour_side): continue
 			if region_id==6 and side>0.0: continue
 			if region_id in [2,8,5] and i%(4 if region_id!=5 else 8)==0:
+				if _near_picture(mid,24.0): continue
 				var building_pos: Vector3=_natural_point(_main_pose(mid),mid,side,3)
 				var dims: Vector3=Vector3(rng.randf_range(8,15),rng.randf_range(14,32) if region_id==2 else rng.randf_range(5,10),rng.randf_range(8,19))
 				if region_id==5: dims=Vector3(5.5,3.7,6.5)
@@ -1722,6 +1728,8 @@ func _add_small_signs(chunk: Node3D, start: float, end: float) -> void:
 
 func _small_sign(chunk: Node3D, what: String, s: float, way: float) -> void:
 	if _put_off(_small_sign.bind(chunk,what,s,way)): return
+	for k in 4: # earlier, not in front of a painting or a hoarding
+		if _near_picture(s,3.0): s -= way*13.0
 	if s<15.0 or s>total_length-15.0 or _is_bridge(s) or _is_tunnel(s) or not mouth_near(s,14.0).is_empty(): return
 	var it: Node3D = RoadSign.small(what)
 	if it==null: return
@@ -1746,17 +1754,25 @@ func _add_pictures(chunk: Node3D, start: float, end: float) -> void:
 		for n in range(ceili((start-290.0)/360.0),ceili((end-290.0)/360.0)):
 			var at: Dictionary = _picture_place(290.0+360.0*float(n),n+shift+1,8.5,4.5)
 			if at.is_empty(): continue
+			var high: float = _lift(290.0+360.0*float(n),float(at.turn),8.5,Vector3(at.at).y+0.05)
+			if high>1.7: # hidden behind a bank on this side: the other one, or none
+				at = _picture_place(290.0+360.0*float(n),n+shift,8.5,4.5)
+				if at.is_empty(): continue
+				high = _lift(290.0+360.0*float(n),float(at.turn),8.5,Vector3(at.at).y+0.05)
+				if high>1.7: continue
 			# Behind a footpath's compound wall the paintings stand higher, so that the driver sees all of them.
-			var path: Roadside.Strip = roadside.strip_at(int((290.0+360.0*float(n))/SAMPLE_STEP),float(at.turn)); var up: float = 1.15 if path!=null and path.walk else 0.0
-			kit.spot(at.at+Vector3.UP*up,at.away); if up>0.0: kit.box(0,-1.9,0.15,8.4,1.2,0.24,Color("#a8916f"))
+			var path: Roadside.Strip = roadside.strip_at(int((290.0+360.0*float(n))/SAMPLE_STEP),float(at.turn)); var up: float = maxf(1.15 if path!=null and path.walk else 0.0,high)
+			kit.spot(at.at+Vector3.UP*up,at.away); if up>0.0: kit.box(0,-0.8-up-0.4,0.15,8.4,up+0.5,0.24,Color("#a8916f"))
 			kit.box(0,-0.8,0.15,8.4,3.1,0.24,Color("#b79f7c") if n%2==0 else Color("#c9b48f")); kit.box(0,2.3,0.15,8.6,0.10,0.36,Color("#8f7b5e"))
 			kit.picture(walls[posmod(n+shift,walls.size())],-1.3,1.12,0.02,4.3,2.15)
 			for q in 2: if not posters.is_empty(): kit.picture(posters[posmod(n+shift+q,posters.size())],1.95+1.25*float(q),1.15,0.02,0.95,1.42)
-	if roadside.has_walks(): _add_walk_things(kit,start,end)
+	if roadside.has_walks(): _add_walk_things(kit,start,end,chunk)
 	kit.flush(chunk,"Own",340.0)
 
 ## Street lamps on the footpath in turn left and right, and street trees that look over the compound walls.
-func _add_walk_things(kit: SceneKit, start: float, end: float) -> void:
+func _add_walk_things(kit: SceneKit, start: float, end: float, chunk: Node3D) -> void:
+	var boards: Array[Vector3] = [] # shops whose names a tree would hide
+	for item: Node in chunk.find_children("*_picture_shop*","MultiMeshInstance3D",true,false): for x: Transform3D in item.get_meta("places"): boards.append(x.origin)
 	for n in range(ceili(start/20.0),ceili(end/20.0)):
 		for side: float in [-1.0,1.0]:
 			var s: float = float(n)*20.0; var lamp: bool = posmod(n,4)==(1 if side>0.0 else 3)
@@ -1764,6 +1780,9 @@ func _add_walk_things(kit: SceneKit, start: float, end: float) -> void:
 			if not lamp: s += 6.0*sin(float(n)*2.3+side)
 			var i: int = int(s/SAMPLE_STEP); var strip: Roadside.Strip = roadside.strip_at(i,side)
 			if strip==null or not strip.walk or i-strip.first<2 or strip.last-i<3: continue
+			var stand: Vector3 = _point(s,side*(_half_at(s)+(2.55 if lamp else 4.7)))
+			var ahead: Vector3 = _main_pose(s).forward
+			if boards.any(func(b: Vector3) -> bool: return Vector2(b.x-stand.x,b.z-stand.z).length()<17.0 and absf((b-stand).dot(ahead))<(5.5 if lamp else 8.0)) or lamp and _near_picture(s): continue
 			if not lamp and (_near_picture(s) or absf(roadside._half[i]*2.0-float(_region.width))>2.0): continue
 			kit.spot(_point(s,side*(_half_at(s)+(2.55 if lamp else 4.7)),Roadside.KERB if lamp else -0.2),Vector3(_main_pose(s).right)*side); kit.shade = 1.0
 			if lamp: kit.model("roadside/street_lamp",0,0,0,PI*0.5)
@@ -1772,7 +1791,8 @@ func _add_walk_things(kit: SceneKit, start: float, end: float) -> void:
 const HOARDING := Vector3(0.28,5.12,0.74) # middle, height and front of the free model's board
 
 ## True where a hoarding or a painted wall may stand, so that no tree or rock hides it.
-func _near_picture(s: float) -> bool: return absf(fposmod(s-130.0+HOARDING_STEP*0.5,HOARDING_STEP)-HOARDING_STEP*0.5)<11.0 or absf(fposmod(s-290.0+180.0,360.0)-180.0)<9.0
+## `wide`: more metres each way, for buildings, which would cover a board seen from far down the road.
+func _near_picture(s: float, wide: float = 0.0) -> bool: return absf(fposmod(s-130.0+HOARDING_STEP*0.5,HOARDING_STEP)-HOARDING_STEP*0.5)<11.0+wide or absf(fposmod(s-290.0+180.0,360.0)-180.0)<9.0+wide
 
 ## A free spot beside the road, or {}: away from bridges, tunnels, junctions, stops and steep land.
 func _picture_place(s: float, turn: int, out: float, reach: float) -> Dictionary:
@@ -1787,6 +1807,18 @@ func _picture_place(s: float, turn: int, out: float, reach: float) -> Dictionary
 		if at.y-level>-3.2 and at.y-level<4.5 and wide<1.8 and not _in_water(at,reach): return {"at":at,"away":Vector3(p.right)*side,"turn":side}
 		side = -side
 	return {}
+
+## How far a picture `out` metres beside the road has to be lifted so that a driver sees its foot over banks, walls and the ground before it.
+func _lift(s: float, side: float, out: float, foot: float) -> float:
+	var need: float = 0.0
+	for step: float in [-15.0,-10.0,-5.0,0.0,5.0,10.0,15.0]:
+		var i: int = clampi(roundi((s+step)/SAMPLE_STEP),1,_widths.size()-2); var p: Dictionary = _main_pose(float(i)*SAMPLE_STEP); var road: float = Vector3(p.position).y; var half: float = float(p.width)*0.5
+		for k in 5:
+			var point: Vector3 = _terrain_point(float(i)*SAMPLE_STEP,side,k); var d: float = Vector2(point.x-Vector3(p.position).x,point.z-Vector3(p.position).z).length()
+			if d>half+out-0.3: continue
+			# The line from the eye, 2 m over the middle of the road, over this point to the picture.
+			need = maxf(need,road+2.0+(point.y+0.06-road-2.0)*(half+out)/maxf(d,1.0)-foot)
+	return need
 
 func _in_water(at: Vector3, reach: float) -> bool:
 	for w: Array in land.water:

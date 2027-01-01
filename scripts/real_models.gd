@@ -27,7 +27,7 @@ const DESERT := {
 	"buildings/fuel_depot_tanks":[["factory_liquid_tank_pair",4.0,0.0,-0.05]],"buildings/gas_depot":[["factory_liquid_tank_pair",4.6,1.57,-0.05]],
 	"shape:fort":[["indian_haveli_mansion",1.6,0.0,-0.1]],"roadside/indian_food_cart":[["market_stall",0.8,0.0,0.0]],"buildings/indian_grocery_shop":[["roadside_dhaba_restaurant",0.7,0.0,-0.05]],
 	"shape:camels":[["dromedary_camel",1.0,0.0,-0.03]],
-	"shape:turbine":[["wind_turbine_far",2.6,0.0,-0.3]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],
+	"shape:turbine":[["wind_turbine",2.6,0.0,-0.3]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],
 	"shape:tent":[["desert_nomad_tent",1.2,0.0,-0.05]],"shape:broken wall":[["mudbrick_courtyard_wall",1.6,0.0,-0.1]]
 }
 const REGIONS := {1:DESERT}
@@ -70,11 +70,13 @@ static func dress(file: String, parts: Array) -> void:
 ## What grows and lies in loose groups beside the side roads (side_road.gd `_fill_land`), on top of their own scenery: batch -> [file, its part
 ## (1: only the leaves, the stems are not seen from the road), smallest and largest size, height of its foot, how often].
 const FILL := {1:{"FillBush":["wild_rooibos_bush_c",1,1.6,3.8,-0.03,0.30],"FillBushWide":["wild_rooibos_bush_a",1,1.4,3.2,-0.03,0.20],"FillShrub":["searsia_lucida_b",1,0.35,0.95,-0.05,0.07],"FillStone":["namaqualand_boulder_04_small",0,0.12,0.52,-0.12,0.43]}}
+## Models that the lowest graphics level always shows in their light version, also near by; every other level keeps the full one.
+const LEAN: Array[String] = ["wind_turbine"]
 ## Share of the small plants at the road's edge that is drawn: photo bushes cost more than the plain tufts they replace.
 const TUFTS: float = 0.35
 
 ## Small things of the road strip (mountain_world.gd): what -> [file, size, height of its foot, part of the file: first if left out, -1 all].
-const STRIP := {1:{"rock":["namaqualand_boulder_04_far",0.62,-0.40],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["island_tree_02",1.35,-2.45,-1]}}
+const STRIP := {1:{"rock":["namaqualand_boulder_04",0.62,-0.40],"rock_light":["namaqualand_boulder_04_far",0.62,-0.40],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["island_tree_02",1.35,-2.45,-1]}}
 
 ## Bridges of the main roads: region -> [file, how many in a row, height scale, top of its wall in the file, share of its length without the slanted ends]. Only
 ## the look: the road on it, its solid edges and its width stay the game's own.

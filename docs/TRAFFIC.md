@@ -1,6 +1,6 @@
 # Traffic
 
-`scripts/traffic.gd` moves up to 12 vehicles, `traffic_fleet.gd` knows the kinds and their models,
+`scripts/traffic.gd` moves up to 20 vehicles, `traffic_fleet.gd` knows the kinds and their models,
 `traffic_rules.gd` holds speed limits, signals and fines. Test: `tests/test_traffic.gd`.
 
 - **How many:** city 5, 9 or 12 by the player's setting, everywhere else 1, 2 or 4. City means the

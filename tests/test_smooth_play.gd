@@ -51,9 +51,9 @@ func _game()->void:
 	main._start_quick({"truck":0,"region":0,"traffic":3})
 	for i in 3: await process_frame
 	var t=main.traffic;var w=main.weather
-	check(main.sun.shadow_enabled and t.active_count==4 or t.active_count==0,"starts as chosen")
+	check(main.sun.shadow_enabled and t.active_count==9 or t.active_count==0,"starts as chosen")
 	main.truck.reset_at(400.0);t.reset(400.0);t.step(0.03,main.truck,3)
-	check(t.active_count==4,"four vehicles at High traffic outside the city")
+	check(t.active_count==9,"nine vehicles at High traffic outside the city")
 	var pay:float=float(main.run_rules.reward_multiplier);var sight:float=w.sight_m;var grip:float=float(main.truck.weather_grip)
 	play(33.4,7);play(50.0,4)
 	check(main.smooth.level==Smooth.CLOUDS and main.sun.shadow_enabled and w.cloud_goal()==0.0,"first the moving clouds, nothing else")
@@ -76,7 +76,7 @@ func _game()->void:
 		for k in range(t.active_count,before):
 			if seen[t.actors[k]]: popped=true
 		fewest=mini(fewest,t.active_count)
-	check(not popped and fewest==2,"vehicles leave only out of view (%d left)"%fewest)
+	check(not popped and fewest==3,"vehicles leave only out of view (%d left)"%fewest)
 	check(is_equal_approx(float(main.run_rules.reward_multiplier),pay) and int(main.run_rules.traffic_density)==3,"pay follows the chosen traffic")
 	# Paused time doesn't count, and a choice by hand is shown at once.
 	main.paused=true;play(33.4,200);check(main.smooth.level==Smooth.LAST,"the pause menu isn't measured");main.paused=false

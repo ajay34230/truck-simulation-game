@@ -1190,7 +1190,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "fe5d72b2edcb27d59c8d5936c9541b011449af4f82bd7ee378984ee2b4873cf2",
+      "sha256": "bbad41aeb056e1e59e13b863c6a8fc3aea0d718ba630979fc066aa1b9a319e25",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1329,6 +1329,7 @@
         "_add_walk_things",
         "_near_picture",
         "_picture_place",
+        "_lift",
         "_in_water",
         "_add_turning_bay_sign",
         "_add_depot"
@@ -1468,7 +1469,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "94c7be0f590c458a81a23f55fae0523ce5e8e88b3645a0be4e8efa85c2d945b2",
+      "sha256": "4a999205e4c3cc8d7c5f97649bbac1ebf6103ae2c87692749afa955b07ecfd5c",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1743,7 +1744,7 @@
       ]
     },
     "scripts/road_sign.gd": {
-      "sha256": "ebbfbb41638bc0453d95d8218ceac00c376e93f462f5d4e8f97d4cdb08ed261c",
+      "sha256": "771302f789c9c31fb6844d2823f992d67cf1efe5eae5f16d90830f277f77bbe1",
       "class": "RoadSign",
       "functions": [
         "_notification",
@@ -1877,7 +1878,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "0fce73abe303528bef523dd68c13768fb5d5ee4ffabc12ebe8806bfad95e41ff",
+      "sha256": "8b62de058e716859cfad56dbfcf2235699094f9a6c29dee72afefb68c354a29d",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -1906,6 +1907,8 @@
         "shade",
         "models",
         "ground",
+        "taken",
+        "shops",
         "real",
         "pictures",
         "lists"
@@ -1918,7 +1921,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "96fa3ba3d2ef46796e6a1bf38cb0154845711944fa704bb2f59ff941d1d406dc",
+      "sha256": "52f357519850bb47d347ede8c16282e793a7cd0fa9435c9509f2ce6a90ff5dd7",
       "class": "Scenery",
       "functions": [],
       "signals": [],
@@ -2279,7 +2282,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "edc85c4219698d16861fe0f526e9f4f496b8193e5a3ff30abab115ee16e89adf",
+      "sha256": "2d22797478a61a3a0bb282ad144cdc57bfdef824544810fb52c0f49c905f7b23",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -2826,7 +2829,7 @@
       "uses": []
     },
     "scripts/vehicle_paint.gd": {
-      "sha256": "82cff24ba246a6e4a13981d6902be6e377d3c763f4f47978b01e23ea12dac1cf",
+      "sha256": "0c07e3d662ac20db354ecb5389b3341fe893a6aa427ef24d4078d7a3e93602e7",
       "class": "VehiclePaint",
       "functions": [],
       "signals": [],
