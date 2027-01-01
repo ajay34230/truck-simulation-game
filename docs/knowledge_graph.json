@@ -1190,7 +1190,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "423b202b7a44d58fc53835b937c83ec59d0ed3d464daba688ab3b507e0c4fa79",
+      "sha256": "3f7f992bf19033e95f0784a84dc96a9b2a9704baa767253a9da4781b610aa0f8",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1362,6 +1362,7 @@
         "CockpitView",
         "GroundLook",
         "LandView",
+        "OldWall",
         "OwnPicture",
         "Places",
         "PumpLight",
@@ -1403,6 +1404,17 @@
         "TripGuide"
       ]
     },
+    "scripts/old_wall.gd": {
+      "sha256": "c4d5389e96e45cf5b02bf1581e671cea26551f8335c0ed02cff9b6f32591bc75",
+      "class": "OldWall",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": [
+        "RealModels"
+      ]
+    },
     "scripts/own_music.gd": {
       "sha256": "c46845bcf05d5c439821de87b30defcd1a248dfa070896544fca32d90c79bbfd",
       "class": "OwnMusic",
@@ -1413,13 +1425,15 @@
       "uses": []
     },
     "scripts/own_picture.gd": {
-      "sha256": "0cc4bf4e01c14ce22891e0ff6c97d4a2b38065fdc86349b177aaed853ab880aa",
+      "sha256": "ebd3fee583cdb9b8bc9593f265827a46ab19a0e7aeded9ff4db8494d9b252cb3",
       "class": "OwnPicture",
       "functions": [],
       "signals": [],
       "preloads": [],
       "public_state": [],
-      "uses": []
+      "uses": [
+        "OldWall"
+      ]
     },
     "scripts/part_heat.gd": {
       "sha256": "9f02aa25e65acbb57f9328a8d1b2004861daecba22b09c7307a2a6354da0cd99",
@@ -1878,9 +1892,10 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "f8386a23c8a7481cee9646297b1c2a9b34e862828a9693b8093ebb51c70a9106",
+      "sha256": "2d3d5e775114e5d0e086d128d0b3d66898cd6577d7e1a5f5a93c530a1302fc85",
       "class": "SceneKit",
       "functions": [
+        "old_wall",
         "spot",
         "model",
         "picture",
@@ -1908,6 +1923,7 @@
         "models",
         "ground",
         "taken",
+        "walls",
         "shops",
         "real",
         "pictures",
@@ -1916,6 +1932,7 @@
       "uses": [
         "CockpitView",
         "GroundLook",
+        "OldWall",
         "OwnPicture",
         "RealModels"
       ]

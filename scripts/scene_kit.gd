@@ -21,6 +21,9 @@ var shade: float = 1.0
 var models: Dictionary = {} # file -> [Transform3D, Color, ...]
 var ground: Material # what a mound of this region's own soil wears; none: its plain colour
 var taken: Array[Vector3] = [] # x, room, z of the buildings that stand here already (scenery.gd)
+var walls: Array[Transform3D] = [] # old_wall.gd
+## An old plastered wall along the road, 8.4 m long, for paintings and posters.
+func old_wall() -> void: walls.append(Transform3D(basis,origin))
 var shops: int = 0 # boards in turn, so that neighbours differ
 var real: Dictionary = {} # old model -> realistic ones (real_models.gd); empty where the region is still plain
 var pictures: Dictionary = {} # name of an own picture -> [Transform3D, ...]
@@ -83,10 +86,10 @@ const BOARDS := {"buildings/indian_grocery_shop":[["shop_general_store","shop_ga
 	"roadside/indian_tea_stall":[["shop_tea","shop_nukkad_chai"],2.45,1.02,2.3]} # the carpet stall has no board: none of the pictures sells carpets
 
 ## One of the owner's pictures as a flat face towards the road: middle x, y, z, width and height.
-func picture(name: String, x: float, y: float, z: float, wide: float, high: float, yaw: float = 0.0) -> void:
+func picture(name: String, x: float, y: float, z: float, wide: float, high: float, yaw: float = 0.0, lean_by: float = 0.0) -> void:
 	if OwnPicture.path(name)=="": return
 	if not pictures.has(name): pictures[name] = []
-	pictures[name].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw)*Basis.from_scale(Vector3(wide,high,1.0)),origin+basis*Vector3(x,y,z)))
+	pictures[name].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw)*Basis(Vector3.BACK,lean_by)*Basis.from_scale(Vector3(wide,high,1.0)),origin+basis*Vector3(x,y,z)))
 
 ## A board on two posts at the edge of a yard.
 func standing(name: String, x: float, z: float, wide: float, foot: float = 2.2) -> void:
@@ -144,6 +147,10 @@ func flush(parent: Node3D, prefix: String, reach: float) -> void:
 		# The detailed models (about 2500 triangles) end sooner; small ones are not seen far away.
 		var far: float = minf(reach,140.0 if path.begins_with("roadside/indian") or path.ends_with("grocery_shop") else (230.0 if path.contains("/indian_") else reach))
 		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],far); n += 1
+	if not walls.is_empty():
+		var row := MultiMesh.new(); row.transform_format = MultiMesh.TRANSFORM_3D; row.mesh = OldWall.mesh(); row.instance_count = walls.size()
+		for i in walls.size(): row.set_instance_transform(i,walls[i])
+		var stand := MultiMeshInstance3D.new(); stand.name = prefix+"_old_walls"; stand.multimesh = row; stand.visibility_range_end = reach; parent.add_child(stand); walls.clear()
 	for name: String in pictures:
 		var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = _face(); many.instance_count = pictures[name].size()
 		for i in pictures[name].size(): many.set_instance_transform(i,pictures[name][i])

@@ -1764,10 +1764,10 @@ func _add_pictures(chunk: Node3D, start: float, end: float) -> void:
 				if high>1.7: continue
 			# Behind a footpath's compound wall the paintings stand higher, so that the driver sees all of them.
 			var path: Roadside.Strip = roadside.strip_at(int((290.0+360.0*float(n))/SAMPLE_STEP),float(at.turn)); var up: float = maxf(1.15 if path!=null and path.walk else 0.0,high)
-			kit.spot(at.at+Vector3.UP*up,at.away); if up>0.0: kit.box(0,-0.8-up-0.4,0.15,8.4,up+0.5,0.24,Color("#a8916f"))
-			kit.box(0,-0.8,0.15,8.4,3.1,0.24,Color("#b79f7c") if n%2==0 else Color("#c9b48f")); kit.box(0,2.3,0.15,8.6,0.10,0.36,Color("#8f7b5e"))
-			kit.picture(walls[posmod(n+shift,walls.size())],-1.3,1.12,0.02,4.3,2.15)
-			for q in 2: if not posters.is_empty(): kit.picture(posters[posmod(n+shift+q,posters.size())],1.95+1.25*float(q),1.15,0.02,0.95,1.42)
+			kit.spot(at.at+Vector3.UP*up,at.away); kit.old_wall(); var p: Rect2 = OldWall.PAINTING
+			kit.picture(walls[posmod(n+shift,walls.size())],p.position.x,p.position.y,0.022,p.size.x,p.size.y)
+			for q in 2: # glued on by hand: never quite straight nor quite level
+				if not posters.is_empty(): kit.picture(posters[posmod(n+shift+q,posters.size())],1.95+1.22*float(q),1.15+0.09*sin(float(n)*2.7+float(q)*2.1),0.020-0.004*float(q),0.95,1.42,0.0,0.05*sin(float(n)*1.9+float(q)*4.0))
 	if roadside.has_walks(): _add_walk_things(kit,start,end,chunk)
 	kit.flush(chunk,"Own",340.0)
 

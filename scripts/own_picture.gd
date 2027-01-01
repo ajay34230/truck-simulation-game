@@ -37,7 +37,8 @@ static func near(start: String, region: int) -> Array[String]:
 
 ## Paint shines a little, sheet metal more, printed cloth and paper not at all.
 static var _stuff: Dictionary = {}
-static func material(name: String) -> StandardMaterial3D:
+static func material(name: String) -> Material:
+	if not _stuff.has(name) and OldWall.takes(name): _stuff[name] = OldWall.material(name,_fitting(name)) # part of an old wall
 	if not _stuff.has(name):
 		var mat := StandardMaterial3D.new(); mat.albedo_texture = _fitting(name); mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; mat.texture_repeat = false
 		mat.roughness = 0.95 if name.begins_with("hoarding") or name.begins_with("poster") or name.begins_with("wall") else (0.45 if name.begins_with("sign") else 0.6)
@@ -52,7 +53,7 @@ static var _small: bool = false
 static func set_small(on: bool) -> void:
 	if on==_small: return
 	_small = on
-	for name: String in _stuff: if name.begins_with("wall_"): (_stuff[name] as StandardMaterial3D).albedo_texture = _fitting(name)
+	for name: String in _stuff: if name.begins_with("wall_"): (_stuff[name] as ShaderMaterial).set_shader_parameter("pic",_fitting(name))
 static func _fitting(name: String) -> Texture2D:
 	var small: String = FOLDER+"small/"+name+".webp"
 	return load(small) as Texture2D if _small and name.begins_with("wall_") and ResourceLoader.exists(small) else get_picture(name)
