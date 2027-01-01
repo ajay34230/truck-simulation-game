@@ -1519,7 +1519,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "a85a0613e1c9dcdc8dfc9083da0891caf0733ed22ea16c799d5c2258cc163f4a",
+      "sha256": "17d923de36484c0d20ac04a8c21b75f28ccf1e50a8be6177cfea18e4f9195ea5",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -2286,7 +2286,7 @@
       "uses": []
     },
     "scripts/sound_bank.gd": {
-      "sha256": "82aac2e3adc673c232e2412f5af0d19dcff39729b024cd1c2370fa018a7f16f2",
+      "sha256": "a54d27af49ecaff00acf90b9c3ead44f33b9695a1a23de1fd030b2a4b8a3babb",
       "class": "SoundBank",
       "functions": [
         "sound",
@@ -2337,7 +2337,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "205f67a4452092bef6f9b60eae736df39ed3bd1b0e16425a1e7994548043641e",
+      "sha256": "96aead885ab529a9c77038867b17ee1cc6551959a01f433a59c846def68f82b8",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -2394,6 +2394,7 @@
         "_free",
         "_show_struck",
         "step",
+        "_signal_of",
         "_place",
         "_show_signals",
         "_make_post",
@@ -2426,6 +2427,8 @@
         "cruise",
         "give_way",
         "passing",
+        "braking",
+        "corner_way",
         "turning",
         "asked",
         "waiting",
@@ -2442,14 +2445,17 @@
         "mood"
       ],
       "uses": [
+        "RealModels",
         "TrafficRules",
         "TunnelShape"
       ]
     },
     "scripts/traffic_fleet.gd": {
-      "sha256": "7121410b76fd91d1985b123bd4fc661101b0b42db8073ff6ef8ab5436b153efb",
+      "sha256": "bfbf72b3b247f6930e1014a507334fe957974623ded721d41d830c53e9a67a41",
       "class": null,
       "functions": [
+        "_lamps",
+        "_quad",
         "_parts",
         "warm",
         "here",
@@ -2457,7 +2463,9 @@
         "build"
       ],
       "signals": [],
-      "preloads": [],
+      "preloads": [
+        "scripts/traffic_lamps.gdshader"
+      ],
       "public_state": [
         "paintings",
         "region"
@@ -2761,7 +2769,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "8f5cb95ad644f6d34d6979a03c724f5f8be9d0336c01386c6d09cbb00af9c704",
+      "sha256": "c658f8b42feba60a88ddecf923b0dda3476b3258919a204dfba54707ac7bea55",
       "class": "TruckModel",
       "functions": [],
       "signals": [],
@@ -2886,7 +2894,7 @@
       "uses": []
     },
     "scripts/vehicle_paint.gd": {
-      "sha256": "0c07e3d662ac20db354ecb5389b3341fe893a6aa427ef24d4078d7a3e93602e7",
+      "sha256": "816e21e52441a00e20f496e50cae36eea8e7e62381330823c8283525dcdbfa7c",
       "class": "VehiclePaint",
       "functions": [],
       "signals": [],

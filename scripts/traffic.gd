@@ -34,6 +34,8 @@ var _touching: Array[float] = [] # s since the truck touched it: pushing on is n
 var cruise: Array[float] = []
 var give_way: Array[float] = [] # seconds left of moving over for the horn
 var passing: Array[bool] = []
+var braking: Array[bool] = []
+var corner_way: Array[int] = [] # indicator while it goes round a corner
 var turning: Array[Dictionary] = [] # the mouth this vehicle will turn into, {} = straight on
 var asked: Array[float] = [] # metres of the last mouth it decided about
 var waiting: Array[float] = [] # > 0: not on the road, seconds until the next try
@@ -79,7 +81,7 @@ func setup(w: Node) -> void:
 		if is_instance_valid(actor): remove_child(actor); actor.queue_free()
 	for post: Node3D in _signals: remove_child(post); post.queue_free()
 	_signals.clear(); _signal_at=Vector2(-1,-1)
-	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from]: list.clear()
+	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,braking,corner_way,turning,asked,waiting,_blend,_from]: list.clear()
 	bridge_locks.clear(); _bridge_wait.clear(); _bridge_hold.clear()
 	_area_road=-1; _areas.clear()
 	_rng.seed=7919+int(world.get("region_id") if "region_id" in world else 0)*131
@@ -91,7 +93,7 @@ func setup(w: Node) -> void:
 		actors.append(actor); positions.append(0.0); cooldown.append(0.0); speeds.append(0.0)
 		directions.append(-1 if i%2==0 else 1); lanes.append(0.0); lane_rates.append(0.0)
 		roads.append(0); kinds.append(""); colours.append(0); lengths.append(3.8); widths.append(1.65); masses.append(1450.0); struck.append({}); _touching.append(0.0); cruise.append(12.0)
-		give_way.append(0.0); passing.append(false); turning.append({}); asked.append(-1.0); waiting.append(0.0); _blend.append(1.0); _from.append(Transform3D.IDENTITY)
+		give_way.append(0.0); passing.append(false); braking.append(false); corner_way.append(0); turning.append({}); asked.append(-1.0); waiting.append(0.0); _blend.append(1.0); _from.append(Transform3D.IDENTITY)
 		actor.visible=false
 	fleet.warm()
 	reset(0.0)
@@ -295,7 +297,7 @@ func _change_mood() -> void:
 func _swap(i: int, j: int) -> void:
 	if i==j: return
 	if int(_convoy.get("i",-1)) in [i,j]: _convoy={}
-	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from,struck,_touching]:
+	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,braking,corner_way,turning,asked,waiting,_blend,_from,struck,_touching]:
 		var kept: Variant=list[i]; list[i]=list[j]; list[j]=kept
 
 # --- Narrow bridges ----------------------------------------------------------------
@@ -529,6 +531,8 @@ func _corner(i: int) -> void:
 
 func _after_corner(i: int) -> void:
 	lanes[i]=_lane_at(positions[i],directions[i],i); lane_rates[i]=0.0
+	var onto: Vector3=Vector3(_road(roads[i]).pose(positions[i]).forward)*float(directions[i]); var turn: float=-_from[i].basis.z.cross(onto).y
+	corner_way[i]=0 if absf(turn)<0.25 else -1 if turn>0.0 else 1 # positive = round to the left
 
 func _actor_target(i: int, truck: Node, truck_road: int, truck_on_branch: bool) -> Dictionary:
 	var s: float=positions[i]
@@ -836,6 +840,7 @@ func _show_struck(i: int, sight: float, truck: Node) -> void:
 	var car: Node3D=actors[i]; var h: Dictionary=struck[i]; var p: Dictionary=_road(roads[i]).pose(positions[i])
 	var at: Vector3=Vector3(p.position)+Vector3(p.right)*lanes[i]
 	car.visible=at.distance_to(truck.global_position)<=sight
+	if car.get_child_count()>0: Fleet.shine(car.get_child(0),RealModels.dark,false,2) # hazard lights after a crash
 	var nose: Vector3=(Vector3(p.forward)*float(directions[i])).normalized(); var up: Vector3=Vector3(p.right).cross(Vector3(p.forward)).normalized()
 	nose=nose.rotated(up,-float(h.yaw)); var right: Vector3=nose.cross(up).normalized()
 	car.global_transform=Transform3D(Basis(right,up,-nose),at).rotated_local(Vector3.BACK,-float(h.roll))
@@ -853,7 +858,7 @@ func step(dt: float, truck: Node, quality: int) -> void:
 	var tr_s: float=float(truck.distance_m)
 	var road: int=int(truck.get("road_id") if "road_id" in truck else 0)
 	var way: int=int(truck.travel_direction())
-	_level=quality
+	_level=quality; Fleet.near_real=13.0 if quality==0 else Fleet.NEAR_REAL
 	_keep_count(truck,road,tr_s)
 	var on_branch: bool=bool(truck.is_on_detour())
 	_collect_bridge_locks(truck,active_count,on_branch,delta)
@@ -885,6 +890,7 @@ func step(dt: float, truck: Node, quality: int) -> void:
 		var dir: int=directions[i]
 		var w: Node=_road(roads[i])
 		var length: float=float(w.total_length)
+		braking[i]=float(target.speed)<speeds[i]-0.25 or speeds[i]<0.3
 		speeds[i]=move_toward(speeds[i],float(target.speed),(2.0 if float(target.speed)>speeds[i] else 4.2)*delta)
 		var old_lane: float=lanes[i]
 		lanes[i]=move_toward(lanes[i],float(target.lane),(2.4 if passing[i] else 1.6)*delta*clampf(speeds[i]/4.0,0.0,1.0))
@@ -901,6 +907,13 @@ func step(dt: float, truck: Node, quality: int) -> void:
 	_player_constraint(truck,road,on_branch)
 	_watch_player(delta,truck,road)
 	_show_signals(truck,road,tr_s)
+
+## Which indicator a vehicle shows: before and in a corner, and to the right while it overtakes, to the left when it comes back.
+func _signal_of(i: int) -> int:
+	if not turning[i].is_empty(): return 1 if float(turning[i].side)*float(directions[i])>0.0 else -1
+	if _blend[i]<1.0: return corner_way[i]
+	if passing[i]: return 1
+	return -1 if lane_rates[i]*float(directions[i])<-0.5 and speeds[i]>4.0 else 0
 
 func _place(i: int, w: Node, sight: float, truck: Node, delta: float) -> void:
 	var car: Node3D=actors[i]
@@ -922,6 +935,7 @@ func _place(i: int, w: Node, sight: float, truck: Node, delta: float) -> void:
 	car.position=at
 	car.look_at(at+fwd,Vector3.UP)
 	car.visible=true
+	if car.get_child_count()>0: Fleet.shine(car.get_child(0),RealModels.dark,braking[i],_signal_of(i))
 	if far<Fleet.NEAR and car.get_child_count()>0:
 		for wheel: Array in car.get_child(0).get_meta("wheels",[]): (wheel[0] as Node3D).rotate_object_local(Vector3.RIGHT,-speeds[i]*delta/float(wheel[1]))
 

@@ -215,7 +215,7 @@ Owner's rules of the same day that bind these groups:
 | P14 | Snow-covered Mountains | 11 | WAITS | - | - |
 | P15 | Metropolitan City | 12 | WAITS | - | - |
 | P16 | Industrial Region | 11 | WAITS | - | - |
-| P17 | The other trucks and the vehicles around you | 9 | WAITS | - | - |
+| P17 | The other trucks and the vehicles around you | 9 | IN PROGRESS: 6, 8, 9 done | - | - |
 | P17B | Service centres in the realistic look | 5 | WAITS | - | after P07.17 |
 | P18 | People, animals and life at the road | 5 | WAITS | - | - |
 | P19 | Traffic that thinks a little more | 5 | WAITS | - | - |
@@ -371,3 +371,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - P15 and P16, steps 2 to 5 and 8 in part, DONE 2027-01-01, 20:02. All groups: 65 of 66, off_road corrected and passes. NEXT: a separate agent checks all ten regions, then speed work on triangles.
 - Look check of nine regions by a separate agent DONE 2027-01-01, 20:30: 12 faults, 10 worked on. NEXT: speed step (cabin, truck, mirrors, vehicles), then P17 by docs/realism/PLAN.md.
 - Speed step and mirror rule DONE 2027-01-01, 21:03. The rear screen plays only in reverse, a door mirror only with its indicator (and in reverse), nothing is drawn for them at rest. Seats are left out while they cannot be seen, the far land is drawn in pieces. Groups real_cabin 48, cabin_hands 16, smooth_play 35, turn_and_graphics 38, chunk_pieces 24, region_tunnels 37, stress 8 passed. NEXT: P17 by docs/realism/PLAN.md.
+- P17 steps 6, 8 and 9 DONE 2027-01-01, 22:01: 13 new real vehicles in the traffic, head, tail and brake lamps and indicators, his bus paintings on the new minibus. All 66 groups passed. Lowest level, full traffic (middle / most of a drive): city 67,500 / 122,900 triangles, 80.9 MB; villages 63,200 / 129,900, 80.0 MB. NEXT: P17.3 tipper and P17.4 off-road truck for the player, P17.7 garage cards, then P17B.

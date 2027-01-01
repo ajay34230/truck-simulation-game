@@ -110,7 +110,9 @@ static func bulb() -> Array:
 	return [[ball,Transform3D(Basis.IDENTITY,Vector3.UP*2.05)],[disc,Transform3D(Basis.IDENTITY,Vector3.UP*0.14)]]
 static func _light_bulbs() -> void:
 	if _bulb!=null: _bulb.albedo_color = Color(0.72,0.72,0.68).lerp(Color(1.0,0.86,0.60),_night); _pool.albedo_color = Color(0.95,0.66,0.32)*_night
+static var dark: float = 0.0 # 0 by day, 1 when the traffic has its lamps on
 static func set_night(amount: float, share: float) -> void:
+	dark = clampf(amount*1.7,0.0,1.0)
 	if is_equal_approx(_night,amount*share): return
 	_night = amount*share; _light_bulbs()
 	if _front!=null: _front.set_shader_parameter("night",_night)

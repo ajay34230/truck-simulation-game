@@ -42,7 +42,7 @@ func _fleet()->void:
 			n.free()
 	check(looks.size()==sets and sets>150,"%d colour versions, all different"%sets)
 	check(shapes.size()==Fleet.TYPES.size(),"one shape per kind for every colour (%d)"%shapes.size())
-	check(materials.size()<=28 and bad.is_empty(),"one material per picture and painting for all of them (%d)"%materials.size())
+	check(materials.size()<=40 and bad.is_empty(),"one material per picture and painting for all of them (%d)"%materials.size())
 	var marks:=true
 	for kind:String in Fleet.TYPES:
 		var n:Node3D=f.build(kind);var arrays:Array=n.get_node("Far").mesh.surface_get_arrays(0)
@@ -54,11 +54,21 @@ func _fleet()->void:
 			if body==0 or kept==0: marks=false;print("   no paint area: ",kind)
 		n.free()
 	check(marks,"glass, tyres and lamps are never painted, also far away")
+	# Lamps: a small mesh that is drawn only when something shines, and shows what the vehicle does.
+	var dark:=[]
+	for kind:String in Fleet.TYPES:
+		var n:Node3D=f.build(kind);root.add_child(n);var l:MeshInstance3D=n.get_node("Lamps")
+		if l.visible or l.mesh.get_faces().size()/3>20: dark.append(kind)
+		Fleet.shine(n,1.0,false,0);if not l.visible or l.get_instance_shader_parameter("state")!=Vector4(1,0,0,0): dark.append(kind)
+		Fleet.shine(n,0.0,true,-1);if l.get_instance_shader_parameter("state")!=Vector4(0,1,1,0): dark.append(kind)
+		Fleet.shine(n,0.0,false,0);if l.visible: dark.append(kind)
+		n.free()
+	check(dark.is_empty(),"every vehicle has head, tail and brake lamps and indicators; by day at rest they cost nothing %s"%str(dark))
 	# A painting from Ajay: one more material, shared by the vehicles that carry it.
 	var sheet:=ImageTexture.create_from_image(Image.create(8,8,true,Image.FORMAT_RGBA8));f.paintings["city_bus"]=[sheet]
 	var carried:={}
 	for i in 30:
-		var n:Node3D=f.build("city_bus",i);carried[(n.get_node("Far").material_override as ShaderMaterial).get_shader_parameter("painting")]=true;n.free()
+		var n:Node3D=f.build("city_bus",i);carried[(n.get_node("Far").material_override as ShaderMaterial).get_shader_parameter("art")]=true;n.free()
 	check(carried.has(sheet) and carried.size()==2,"some buses carry a painting, others only paint")
 	var seen:={}
 	for i in 400: seen[Fleet.pick("city",i/400.0)]=seen.get(Fleet.pick("city",i/400.0),0)+1

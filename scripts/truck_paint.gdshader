@@ -13,6 +13,8 @@ instance uniform vec4 dirt = vec4(0.45, 0.36, 0.26, 0.0); // colour of the dirt,
 uniform bool has_art = false;
 uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_disable; // sides above, back below left (tools/make_own_pictures.py)
 uniform vec4 panel = vec4(0.0); // along the length from, to, bottom, top
+uniform vec4 band = vec4(0.0); // strip under the windows of a bus: along the length from, to, bottom, top; shows the upper half of the sheet
+uniform vec2 panes = vec2(0.0); // height of a row of windows, from, to: no body paint there
 uniform vec4 cab = vec4(0.0); // painted part of the cab: along the length from, to, bottom, top; only where body paint is
 varying vec3 place;
 varying vec3 out_way;
@@ -24,8 +26,13 @@ void fragment() {
 	bool behind = place.z > split; vec4 coat = behind ? paint_2 : paint_1;
 	float light = dot(c, vec3(0.2126, 0.7152, 0.0722)) / (behind ? mean_2 : mean);
 	float body = smoothstep(0.35, 0.75, orm.r) * coat.a;
+	if (place.y > panes.x && place.y < panes.y) body = 0.0;
 	c = mix(c, coat.rgb * clamp(mix(1.0, light, 0.65), 0.25, 1.5), body);
 	float drawn = 0.0;
+	if (has_art && band.y > band.x && abs(out_way.x) > 0.7 && abs(place.x) > 0.9 && place.z > band.x && place.z < band.y && place.y > band.z && place.y < band.w) {
+		float along = (place.z - band.x) / (band.y - band.x); along = out_way.x > 0.0 ? 1.0 - along : along;
+		c = texture(art, vec2(clamp(along, 0.003, 0.997), clamp((band.w - place.y) / (band.w - band.z), 0.01, 0.99) * 0.5)).rgb * clamp(mix(1.0, light, 0.5), 0.35, 1.2); drawn = 1.0;
+	}
 	if (has_art) {
 		float high = (place.y - panel.z) / (panel.w - panel.z); vec2 at = vec2(-1.0);
 		if (abs(out_way.x) > 0.8 && abs(place.x) > 1.08 && place.z > panel.x && place.z < panel.y) {

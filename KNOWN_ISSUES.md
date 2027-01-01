@@ -47,13 +47,13 @@ Small polish step P07.18, after the cabin (seen in the six pictures sent to the 
 Also open:
 
 - Still plain there: solar panels, the farm's red barn, the clinic's cross, the round huts. The palms' leaves look thin from near by.
-- The other eight trucks and all traffic are still the simple ones; the approved ones come with P17.
+- Still the simple models in traffic: auto-rickshaw, scooter, tipper, tractor with trailer. The approved dump truck has its bed raised, so it does not fit as a tipper.
 - Never run on a phone: speed, heat and loading time of the new desert are unknown until the owner's test.
 
 ## Cabin, open points (31 December 2026)
 
 - The windscreen has dirt but no reflection; the side windows have no glass; rain on the glass and wipers come with P08.9.
-- The indicators have no click sound: only recordings the owner approved go in. Traffic itself has no indicators yet (P17.9).
+- The indicators have no click sound: only recordings the owner approved go in.
 - All eight trucks share this one cabin; the off-road truck gets its own with P17.4.
 - Three live pictures cost speed: one is drawn at a time, smaller on lower levels. Not measured on a phone.
 
@@ -137,3 +137,4 @@ Also open:
 - From the look check, still open: containers, gantries and wagons are plain blocks; the coast's horizon is not level in one picture; city towers of the sky picture appear only at night; windows of village houses stay dark.
 - Lay-bys end at a low wall, so the player can stop at a market but not drive in.
 - The Left button on the screen covers part of the rear screen in the dashboard while reversing.
+- Traffic lamps follow the time of day and dark weather, not the inside of a tunnel. The long sleeper coach and low-floor bus turn as one stiff body.

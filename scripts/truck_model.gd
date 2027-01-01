@@ -22,7 +22,11 @@ const REAL: Dictionary = {
 		"points":{"roof":1.86,"front_top":-1.42,"cab_half":0.68,"cab_back":-0.5,"nose":-2.1}},
 	"refrigerated_truck":{"own":true,"mean":0.713,"split":-1.62,"lamps":[Vector3(0.84,0.97,-3.38)],"signal":Vector3(0.97,0.99,-3.25),"cab":Vector4(-3.4,-1.62,0.75,2.42),"panel":Vector4(-1.58,3.40,0.92,3.20),
 		"points":{"roof":2.38,"front_top":-3.0,"cab_half":0.95,"cab_back":-1.72,"nose":-3.46}},
-	"red_cargo_truck":{"own":true,"mean":0.064}, # traffic only
+	# Traffic only. band = free strip under the windows of a bus for his paintings: from, to along the length, bottom, top.
+	"red_cargo_truck":{"own":true,"mean":0.064},"blue_hatchback_car":{"own":true,"mean":0.0541},"1990s_family_sedan":{"own":true,"mean":0.099},"compact_suv":{"own":true,"mean":0.0279},
+	"classic_indian_sedan_car":{"own":true,"mean":0.6014},"brown_suv":{"own":true,"mean":0.1532},"city_transit_bus":{"own":true,"mean":0.2072},"luxury_sleeper_bus":{"own":true,"mean":0.3402},
+	"passenger_minibus":{"own":true,"mean":0.6903,"band":Vector4(-3.35,3.42,0.62,1.46),"panes":Vector2(1.46,2.36)},"retro_microvan":{"own":true,"mean":0.5508},"cargo_auto_rickshaw":{"own":true,"mean":0.208},
+	"red_commuter_motorcycle":{"own":true,"mean":0.1554},"concrete_mixer_truck":{"own":true,"mean":0.2988},"pakistani_decorated_truck":{"own":true,"mean":0.2},
 	"water_tanker":{"file":"water_tanker_truck"},
 	"milk_tanker":{"file":"water_tanker_truck","second":Color("#f2f4f0")},
 	"fuel_tanker":{"file":"water_tanker_truck","second":Color("#d8652a")},
@@ -51,7 +55,7 @@ static func traffic_coat(file: String, art: Texture2D) -> ShaderMaterial:
 	if not _traffic.has(key):
 		var m := ShaderMaterial.new(); m.shader = PAINT; var what: Dictionary = REAL[file]; m.set_shader_parameter("mean",what.mean); m.set_shader_parameter("mean_2",what.get("mean_2",what.mean)); m.set_shader_parameter("split",what.get("split",1000.0))
 		m.set_shader_parameter("colour_map",load(REAL_FOLDER+file+"_t_c.jpg")); m.set_shader_parameter("orm_map",load(REAL_FOLDER+file+"_t_orm.jpg"))
-		m.set_shader_parameter("has_art",art!=null); m.set_shader_parameter("art",art); m.set_shader_parameter("panel",what.get("panel",Vector4.ZERO))
+		m.set_shader_parameter("has_art",art!=null); m.set_shader_parameter("art",art); m.set_shader_parameter("panel",what.get("panel",Vector4.ZERO)); m.set_shader_parameter("band",what.get("band",Vector4.ZERO)); m.set_shader_parameter("panes",what.get("panes",Vector2.ZERO))
 		_traffic[key] = m
 	return _traffic[key]
 

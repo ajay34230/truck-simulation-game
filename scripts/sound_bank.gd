@@ -27,7 +27,8 @@ const VEHICLES: Dictionary = {
 	"pickup_white":["traffic/motor_van","horn_car"],"mini_truck_orange":["traffic/motor_van","horn_car"],"mini_truck_yellow":["traffic/motor_van","horn_car"],
 	"city_bus":["traffic/bus","horn_bus"],"indian_bus":["traffic/bus","horn_bus"],
 	"box_truck_small":["traffic/truck","horn_truck"],"water_tanker_small":["traffic/truck","horn_truck"],"indian_truck":["traffic/truck","horn_truck"],
-	"tipper_truck":["traffic/truck","horn_truck"],"garbage_truck":["traffic/truck","horn_truck"],"tractor_cane_trailer":["traffic/tractor","horn_tractor"]
+	"tipper_truck":["traffic/truck","horn_truck"],"mixer_truck":["traffic/truck","horn_truck"],"painted_truck":["traffic/truck","horn_truck"],
+	"car_suv":["traffic/car","horn_car"],"van_small":["traffic/motor_van","horn_car"],"motorbike":["traffic/scooter","horn_scooter"],"cargo_rickshaw":["traffic/auto","horn_auto"],"low_floor_bus":["traffic/bus","horn_bus"],"sleeper_bus":["traffic/bus","horn_bus"],"tractor_cane_trailer":["traffic/tractor","horn_tractor"]
 }
 ## What a place sounds like, by region (region_catalog.gd): 0 Himalaya, 1 desert, 2 city, 3 forest,
 ## 4 snow, 5 villages, 6 coast, 7 canyon, 8 industry, 9 tropical hills. A town on the way uses "city" or "village".
