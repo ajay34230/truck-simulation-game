@@ -697,7 +697,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "a7a57fe80f223b84814d74bd79b84fe0ae8363ed80ec65a10ec5a7d6a5f55123",
+      "sha256": "dfbe202bc5eb1f9947e6c983687a590c315f4a53f7190b69b66597e8b28ff632",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -783,7 +783,7 @@
       ]
     },
     "scripts/land_view.gd": {
-      "sha256": "b7eec9a51f3dd3695ee574f5dd288b3d826c21a219b3a4955cc50260ffaaf925",
+      "sha256": "84f40c69c5b53c8a445e6f02b843becb93de72ec45b1d5104c974a7d60dd7a56",
       "class": "LandView",
       "functions": [
         "setup",
@@ -1220,7 +1220,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "6e491583e2de4f1b66c779f014597f92ed1fc28d46074444b7c29d67fc53f123",
+      "sha256": "b4a636fa6bd104afd7cdb2ce75e9ee8923d116c398c526a9a531549bb19c3adc",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1488,7 +1488,7 @@
       "uses": []
     },
     "scripts/places.gd": {
-      "sha256": "8606bdd8eb1c89676a43b188ea5512e398ff7eabb5bb725af8b379cd248830c1",
+      "sha256": "1a2bb951ae000bcc845562415f27667079c71cd5e3605c1617ce75786e2cac34",
       "class": "Places",
       "functions": [],
       "signals": [],
@@ -1517,7 +1517,7 @@
       ]
     },
     "scripts/real_models.gd": {
-      "sha256": "bcad34c3c6e57b767afa2a83edde2926b83749c4d6b3b9a128de6cd5bed3fe2b",
+      "sha256": "a85a0613e1c9dcdc8dfc9083da0891caf0733ed22ea16c799d5c2258cc163f4a",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1974,7 +1974,7 @@
       ]
     },
     "scripts/scenery.gd": {
-      "sha256": "9dfc74843bdcf2ee4b2697eab032d629c5542fecff227bd6b5ce6a030c1e3641",
+      "sha256": "8eb2eb3f943e7f7b8f695182d3b5ab8fd905d6aeff4b1a1c0346aa3426e7a3dd",
       "class": "Scenery",
       "functions": [],
       "signals": [],

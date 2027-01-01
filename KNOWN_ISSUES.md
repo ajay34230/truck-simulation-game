@@ -129,3 +129,10 @@ Also open:
 - From the village check, still open: no gates in the walls at settlements, no lit windows at night, brick kilns are plain boxes, white speckle on the wet road.
 - Still plain beside real ground: fishing boats, cliffs and mesas of the canyon, school, some stops.
 - The app grows by about 30 MB of pictures; not measured, no test app was built.
+
+## All ten regions, 1 January 2027, 20:30
+
+- Triangles on the lowest level with full traffic: 94,000 to 106,000 in the middle of a drive (limit 90,000). `tools/measure_triangles.gd`: the world without truck view costs 39,000 to 54,000 (far land 9,000, road 9,000 to 19,000, fence posts 5,000). The rest belongs to cabin, truck, mirrors and vehicles: look there first.
+- Picture memory is inside the limit everywhere it was measured: 73 to 80 MB (Himalaya, desert, city, villages, canyon, industry).
+- From the look check, still open: containers, gantries and wagons are plain blocks; the coast's horizon is not level in one picture; city towers of the sky picture appear only at night; windows of village houses stay dark.
+- Lay-bys end at a low wall, so the player can stop at a market but not drive in.
