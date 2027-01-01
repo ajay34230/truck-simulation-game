@@ -229,6 +229,49 @@ func _surroundings(chunk: Node3D, start: float, end: float) -> void:
 	while s<end:
 		Scenery.beside(kit,self,str(info.scenery),s,rng,clear); s += step
 	kit.flush(chunk,"Scene",420.0)
+	if RealModels.FILL.has(region_id): _fill_land(chunk,start,end,clear)
+
+## Bushes and stones in loose groups, thick in some places and thin in others, as wind and dry water leave them. One batch a kind and
+## road piece; lower levels draw fewer of each (MountainWorld._apply_chunk_quality).
+const FILL_STEP: float = 9.0
+const FILL_NEAR: float = 9.5 # from the road's edge; nearer ones are the tufts of the strip
+func _fill_land(chunk: Node3D, start: float, end: float, clear: Callable) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE+road_id*4421+int(start)*29+region_id*70001
+	var kinds: Dictionary = RealModels.FILL[region_id]; var lists: Dictionary = {}
+	for name_value: String in kinds: lists[name_value] = [] as Array[Transform3D]
+	var s: float = start
+	while s<end-1.0:
+		for side: float in [-1.0,1.0]:
+			var thick: float = 0.5+0.5*sin(s*0.019+side*1.7+road_id)*cos(s*0.0071+side*0.6)
+			var out: float = FILL_NEAR+pow(rng.randf(),1.6)*34.0; var at: Vector3 = _point(minf(s+rng.randf()*FILL_STEP,end-0.5),side*(_half_at(s)+out)); var spread: float = rng.randf_range(1.6,5.0)
+			for i in rng.randi_range(1,3+roundi(5.0*thick)):
+				var a: float = rng.randf()*TAU; var d: float = spread*sqrt(rng.randf()); var p := Vector3(at.x+cos(a)*d,0,at.z+sin(a)*d)
+				var go: float = rng.randf(); var turn: float = rng.randf()*TAU; var big: float = rng.randf(); var kind: String = ""
+				for name_value: String in kinds:
+					kind = name_value; go -= float(kinds[name_value][5])
+					if go<=0.0: break
+				if not clear.call(s,p.x,p.z,1.0): continue
+				var row: Array = kinds[kind]; var size: float = lerpf(float(row[2]),float(row[3]),big*big)
+				p.y = land.height(p.x,p.z)+float(row[4])*size-0.04
+				lists[kind].append(Transform3D(Basis(Vector3.UP,turn).scaled(Vector3(size,size*rng.randf_range(0.8,1.1),size)),p))
+		s += FILL_STEP
+	# Behind the railing the same kinds come closer, on the two rows of land that the road piece itself draws.
+	for i in range(int(start/SAMPLE_STEP),int(end/SAMPLE_STEP)):
+		var here: float = float(i)*SAMPLE_STEP
+		if here<30.0 or here>drawn_length()-40.0 or _near_picture(here) or not mouth_near(here,50.0).is_empty() or not _bridge.is_empty() and absf(here-float(info.bridge))<50.0: continue
+		for side: float in [-1.0,1.0]:
+			var thick: float = 0.5+0.5*sin(here*0.019+side*1.7+road_id)*cos(here*0.0071+side*0.6)
+			for n in 2:
+				var go: float = rng.randf(); var across: float = rng.randf(); var turn: float = rng.randf()*TAU; var big: float = rng.randf(); var pick: float = rng.randf()
+				if go>0.25+0.5*thick or roadside.strip_at(i,side)!=null or roadside.strip_at(i+1,side)!=null: continue
+				var kind: String = "FillStone" if pick<0.5 else ("FillBush" if pick<0.8 else "FillBushWide")
+				if not kinds.has(kind): continue
+				var row: Array = kinds[kind]; var size: float = lerpf(float(row[2]),float(row[3]),big*big*0.7)
+				lists[kind].append(Transform3D(Basis(Vector3.UP,turn).scaled(Vector3.ONE*size),_terrain_point(here,side,1).lerp(_terrain_point(here,side,2),across)+Vector3.UP*(float(row[4])*size-0.03)))
+	for name_value: String in kinds:
+		_add_multimesh(chunk,name_value,RealModels.fill_mesh(kinds[name_value][0],int(kinds[name_value][1])),mixed(lists[name_value]))
+		var batch: GeometryInstance3D = chunk.get_node_or_null(name_value)
+		if batch!=null: batch.visibility_range_end = 280.0
 
 ## Points (x, keep-out, z) of every road and stop that things here must stay clear of.
 func _roads_near(start: float, end: float) -> Array[Vector3]:

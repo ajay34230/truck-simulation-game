@@ -1,6 +1,6 @@
 # Status
 
-Brought up to date: 2026-12-31, branch `v0.8-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
+Brought up to date: 2027-01-01, branch `v0.8-realism`. New here? Read [HANDOFF.md](HANDOFF.md) first. Older texts are in [docs/HISTORY.md](docs/HISTORY.md).
 
 **In one line:** the whole game before realism is finished and tested on a computer; the realism phase is under way on branch `v0.8-realism`. Real sky, light, quality levels, sounds, tunnels and service centres are in, the driver's hands move, and the desert is complete and waits for his look. Nothing of it has run on a phone; the phone results of test app v0.7.0 are still open.
 
@@ -10,6 +10,8 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 1 Jan, 06:31 | Desert polish P07.18: bushes and stones beside the side roads, natural dunes, petrol pump lit at night, and lighter side roads: at most 80,510 triangles on the lowest level in 426 views (94,826 before in 220 views, chase view without traffic) |
+| 1 Jan, 06:06 | Wish: "put an agent to check graphics and paintings, hoardings and all that may look unnatural...and fix them". Its own step, not started |
 | 22:45 | His words (22:23): "Download every ZIP from assets/indian_png_zip_batches, extract all PNGs ... Preserve filenames, dimensions, transparency". 22 new pictures are in at full size: 15 painted walls and 3 posters by region, 4 city shops; 7 of the 29 were exact repeats and stay out. The app grows by about 24 MB |
 | 22:30 | Small look-around stick above the steering: the only way to turn the view on a phone, the view stays where it is left, a double tap looks at the road again; same in the cabin and outside, moves to the other side for left-handed players |
 | 22:20 | Paintings on the truck itself: roof, wall behind the cab, cab sides and cab roof, and a painted board over the windscreen; every truck can wear one, eight trucks come with one, put back for free |

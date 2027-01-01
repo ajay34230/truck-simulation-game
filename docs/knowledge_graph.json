@@ -1190,7 +1190,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "f7ef90e323869e6afe42c9f2414b57e76312cba340199c3ca96a7dd1cf476ea2",
+      "sha256": "fe5d72b2edcb27d59c8d5936c9541b011449af4f82bd7ee378984ee2b4873cf2",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1363,6 +1363,7 @@
         "LandView",
         "OwnPicture",
         "Places",
+        "PumpLight",
         "RealModels",
         "RegionCatalog",
         "RegionLand",
@@ -1450,8 +1451,24 @@
         "ServiceHall"
       ]
     },
+    "scripts/pump_light.gd": {
+      "sha256": "74dac5a24c512cf560e376045186dbc1737bff4c8a15dc3de593010a797634e6",
+      "class": "PumpLight",
+      "functions": [
+        "_enter_tree",
+        "_exit_tree",
+        "_show"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": [
+        "CockpitView",
+        "OwnPicture"
+      ]
+    },
     "scripts/real_models.gd": {
-      "sha256": "10daf7a7bab00a044d5208fc7331cda547b54a702320b03c559a6ab7143c1b24",
+      "sha256": "94c7be0f590c458a81a23f55fae0523ce5e8e88b3645a0be4e8efa85c2d945b2",
       "class": "RealModels",
       "functions": [],
       "signals": [],
@@ -1860,7 +1877,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "18148a5e3220159bc9b2403df4e617377df14c819725f20c5a910bd28d3b8e01",
+      "sha256": "0fce73abe303528bef523dd68c13768fb5d5ee4ffabc12ebe8806bfad95e41ff",
       "class": "SceneKit",
       "functions": [
         "spot",
@@ -2136,7 +2153,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "17c8d7a99a6dddcf5496d61de9e752297d54510936cea8bf84b61ca9b783b79a",
+      "sha256": "7766c41ae6efff86c1b58f85dd35cbf8c1bceb1001315a82b81fc874f1eebebb",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -2164,6 +2181,7 @@
         "_near_s",
         "_scatter",
         "_surroundings",
+        "_fill_land",
         "_roads_near"
       ],
       "signals": [],
@@ -2826,7 +2844,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "914ecac322e364f6d39ce019bc668f64c8105069ebdf706ea7d7f74679c58d9f",
+      "sha256": "e9ec066f5eb5d7f09d1f26b95c817359eb5230ba156645ea557db968c51e4c19",
       "class": "WeatherManager",
       "functions": [
         "setup",
@@ -2874,6 +2892,7 @@
       "uses": [
         "FarRing",
         "LookCatalogue",
+        "PumpLight",
         "RealSky",
         "WheelDust"
       ]

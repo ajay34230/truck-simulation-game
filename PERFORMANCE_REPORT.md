@@ -65,6 +65,17 @@ All four are far inside the limits above, so there is room for the real surfaces
 
 All inside the limits above, the triangles at Low come closest (93 of 180 thousand, without traffic). Pictures of new models are compressed for phones since this step, which saved about 25 MB. No number from a phone yet.
 
+## Desert after P07.18, 2027-01-01 (computer, software renderer, lowest level)
+
+| What | Before | After |
+|---|---|---|
+| Side roads, chase view without traffic, heaviest view | 94,826 triangles (220 views) | 80,510 triangles, 98 draws (426 views) |
+| Same place, road 1 at 960 m | 92,630 triangles, 89 draws | 65,648 triangles, 89 draws |
+| Main road, 3 minute cabin drive with driving screen, middle / most | 90,111 / 140,913 triangles, 246 / 288 draws | 90,007 / 125,257 triangles, 251 / 292 draws |
+| Picture memory in that drive | 98.6 MB | 100.0 MB |
+
+`tools/measure_side_roads.gd` makes the first line for any region. No phone numbers.
+
 ## The owner's 34 pictures, 2026-12-31 (computer, lowest level, chase view at 2 places on every second road)
 
 | Region | Draws more because of the pictures | Most draws | Picture memory at most |

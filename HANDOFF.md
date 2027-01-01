@@ -1,6 +1,6 @@
 # Handoff: carry on from here
 
-Last brought up to date: 2026-12-31. Written so that a person or any AI can carry on with only this repository.
+Last brought up to date: 2027-01-01. Written so that a person or any AI can carry on with only this repository.
 
 Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Compatibility renderer). The desert, the cabin and all trucks have their realistic look; the other nine regions still have the plain low-poly one. The work is split in two: **how the game works** (finished on a computer) and **how it looks** (the realism phase, in work on this branch, `v0.8-realism`).
 
@@ -20,7 +20,9 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 - **Paintings on the truck itself (22:20):** `scripts/truck_paint.gdshader` lays the owner's picture on roof, front wall and cab (`cab` box per model in `scripts/truck_model.gd` REAL), `truck_parts.gd` `_crown` is the board over the windscreen, `scripts/fleet.gd` FIRST_ART says which painting a truck comes with. Tests: `own_pictures`, `truck_extras`.
 - **Look-around stick (22:30):** `LookStick` in `scripts/game_ui.gd` (`look_push`, `look_home`), used in `scripts/main.gd` where `camera_yaw` is set. A finger on the empty screen turns nothing any more. Test: `hud_controls`.
 - **22 pictures from his ZIP files (22:45)** lie unchanged as PNG in `assets/realism/pictures`, compressed for the phone on import. `scripts/own_picture.gd` WALLS and POSTERS say which region shows which; a new wall_ or poster_ file that no region names is used everywhere. **Still missing from him:** all 20 hoardings, all 10 road_signs and shop_meghalaya_food.
-- **Nothing is half done.** The work stopped here on purpose: "Finish credit here first", "25 dollar left" (his words, 22:10). Start with the first point of section 4 when he says so. No new app without his word.
+- **Desert polish P07.18 (1 January 2027, 06:31):** bushes and stones in loose groups beside the side roads (`RealModels.FILL`, `side_road.gd` `_fill_land`, batches named Fill...), new dune shape (`scene_kit.gd` `_dune`), light stones (`*_far`, `*_small` files without pictures wear those of the full model, `RealModels.dress`), the petrol pump lit from dusk to dawn (`scripts/pump_light.gd`, switched by `weather_manager.gd`). Measure with `tools/measure_side_roads.gd`. Test: `desert_land`. Left out because he did not name them: smaller bridge lamps and a dry river bed.
+- **Asked for by him, not started (1 January 2027):** one agent looks at game pictures of all ten regions for paintings, hoardings, walls, posters, shop boards and signs that look unnatural (stretched, mirrored, cut off, floating, wrong size, too often the same), then the faults are fixed. His original PNG files stay unchanged. Wait for his word.
+- **Nothing is half done.** Stop after each step and wait for his word. No new app without his word.
 - **Then:** the villages with rain (P08), a stop with pictures, and so on region by region. Desert polish (P07.18) on the way.
 - **Money is short (25 dollars on 31 December, 22:11):** stopped after the joystick. The owner carries on in Claude Code from this file.
 - **Bridges 196 to 200 approved** ("All 5 bridges"), light files on `v0.8-free-models`; the cable bridge 198 looks like plastic close up: better surface or keep it far. Place each with the region that needs it.
@@ -101,8 +103,8 @@ Open, in this order:
 
 1. **The realism phase.** [docs/realism/PLAN.md](docs/realism/PLAN.md) holds 26 phases in 246 small steps, with files, inputs, check, role and what each waits for; PHASE_QUEUE.md, group I, holds the state.
    - **Done:** P01 but for the phone numbers (P01.6), P02 but for P02.7, all of P03 (real skies, light, night, reflections, four levels). 
-   - **Also done:** the desert (P07, but P07.18), the cabin (P05), the highway truck and all small trucks (P06), his 34 + 29 pictures, the city footpaths, paintings on roof and cab, the look-around stick.
-   - **Next, in this order:** P07.18 (natural land beside the desert's side roads, the petrol pump lit at night), then P08, the villages with rain, a stop with pictures for him, then region by region.
+   - **Also done:** the desert (P07 with P07.18), the cabin (P05), the highway truck and all small trucks (P06), his 34 + 29 pictures, the city footpaths, paintings on roof and cab, the look-around stick.
+   - **Next, in this order:** the picture check he asked for (see "Where it stands"), picture memory on the lowest level (KNOWN_ISSUES.md), then P08, the villages with rain, a stop with pictures for him, then region by region.
    - **Waits for him:** a phone test of the newest state (needs his word for a new app) and 31 pictures that are still missing (20 hoardings, 10 road_signs, shop_meghalaya_food; the files on `main` are cut at 600 KB, ZIP files work). `tools/make_own_pictures.py FOLDER` takes them by name.
    - **Models:** he approved 38, listed with licence and credit in [docs/realism/ASSET_SHORTLIST.md](docs/realism/ASSET_SHORTLIST.md). Anything else is shown to him before it goes in. On the same day he approved 132 more, all CC0; they are being made light enough for a phone.
    - Also there: his answers [ANSWERS.md](docs/realism/ANSWERS.md), pictures, skies, free files, [RENDERER.md](docs/realism/RENDERER.md). Numbers and limits: PERFORMANCE_REPORT.md.

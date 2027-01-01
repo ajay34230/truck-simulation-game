@@ -27,7 +27,7 @@ const DESERT := {
 	"buildings/fuel_depot_tanks":[["factory_liquid_tank_pair",4.0,0.0,-0.05]],"buildings/gas_depot":[["factory_liquid_tank_pair",4.6,1.57,-0.05]],
 	"shape:fort":[["indian_haveli_mansion",1.6,0.0,-0.1]],"roadside/indian_food_cart":[["market_stall",0.8,0.0,0.0]],"buildings/indian_grocery_shop":[["roadside_dhaba_restaurant",0.7,0.0,-0.05]],
 	"shape:camels":[["dromedary_camel",1.0,0.0,-0.03]],
-	"shape:turbine":[["wind_turbine",2.6,0.0,-0.3]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],
+	"shape:turbine":[["wind_turbine_far",2.6,0.0,-0.3]],"shape:pylon":[["power_line_tower",1.3,0.0,-0.2]],"shape:mud house":[["mudbrick_house",1.25,0.0,-0.05],["desert_adobe_house",1.2,0.0,-0.05]],
 	"shape:tent":[["desert_nomad_tent",1.2,0.0,-0.05]],"shape:broken wall":[["mudbrick_courtyard_wall",1.6,0.0,-0.1]]
 }
 const REGIONS := {1:DESERT}
@@ -43,6 +43,13 @@ static func pick(list: Array, at: Vector3) -> Array: return list[posmod(roundi(a
 
 ## Gives the meshes of a model their surfaces. Files that bring their own pictures stay as they are.
 static func dress(file: String, parts: Array) -> void:
+	var base: String = file.trim_suffix("_far").trim_suffix("_small")
+	if base!=file and not ResourceLoader.exists(FOLDER+base+"_shade.png"): # a light version without pictures wears those of the full model
+		var full: Array = []; var root: Node = load(FOLDER+base+".glb").instantiate()
+		for node: Node in [root]+root.find_children("*","MeshInstance3D",true,false): if node is MeshInstance3D: full.append([node.mesh,Transform3D.IDENTITY])
+		dress(base,full)
+		for i in parts.size(): (parts[i][0] as Mesh).surface_set_material(0,(full[mini(i,full.size()-1)][0] as Mesh).surface_get_material(0))
+		root.free(); return
 	var shade: String = FOLDER+file.trim_suffix("_far")+"_shade.png"
 	if not ResourceLoader.exists(shade):
 		if file.contains("boulder"): # dry stone: no shine, and as bright as the land round it
@@ -60,8 +67,14 @@ static func dress(file: String, parts: Array) -> void:
 			var own: Material = mesh.surface_get_material(k)
 			if own==null or own.resource_name!="world_glass": mesh.surface_set_material(k,mat)
 
-## Small things of the road strip (mountain_world.gd): what -> [file, size, height of its foot].
-const STRIP := {1:{"rock":["namaqualand_boulder_04",0.62,-0.40],"tuft":["wild_rooibos_bush_a",1.9,-0.02],"tree":["island_tree_02",1.35,-2.45]}}
+## What grows and lies in loose groups beside the side roads (side_road.gd `_fill_land`), on top of their own scenery: batch -> [file, its part
+## (1: only the leaves, the stems are not seen from the road), smallest and largest size, height of its foot, how often].
+const FILL := {1:{"FillBush":["wild_rooibos_bush_c",1,1.6,3.8,-0.03,0.30],"FillBushWide":["wild_rooibos_bush_a",1,1.4,3.2,-0.03,0.20],"FillShrub":["searsia_lucida_b",1,0.35,0.95,-0.05,0.07],"FillStone":["namaqualand_boulder_04_small",0,0.12,0.52,-0.12,0.43]}}
+## Share of the small plants at the road's edge that is drawn: photo bushes cost more than the plain tufts they replace.
+const TUFTS: float = 0.35
+
+## Small things of the road strip (mountain_world.gd): what -> [file, size, height of its foot, part of the file: first if left out, -1 all].
+const STRIP := {1:{"rock":["namaqualand_boulder_04_far",0.62,-0.40],"tuft":["wild_rooibos_bush_c",1.9,-0.02,1],"tree":["island_tree_02",1.35,-2.45,-1]}}
 
 ## Bridges of the main roads: region -> [file, how many in a row, height scale, top of its wall in the file, share of its length without the slanted ends]. Only
 ## the look: the road on it, its solid edges and its width stay the game's own.
@@ -85,10 +98,33 @@ static func bridge(region: int, from: Vector3, to: Vector3) -> Node3D:
 ## One mesh at the size of the plain thing it replaces, so that all places and sizes stay. Null: no real one yet.
 static func strip(region: int, what: String) -> Mesh:
 	if not STRIP.has(region): return null
-	var v: Array = STRIP[region][what]; var part: Array = SceneKit.parts("real:"+str(v[0]))[0]; var source: Mesh = part[0]
-	var to: Transform3D = Transform3D(Basis.from_scale(Vector3.ONE*float(v[1])),Vector3(0,float(v[2]),0))*Transform3D(part[1])
-	var arrays: Array = source.surface_get_arrays(0); var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]; arrays[Mesh.ARRAY_VERTEX] = to*points
-	var made := ArrayMesh.new(); made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays); made.surface_set_material(0,source.surface_get_material(0)); return made
+	var v: Array = STRIP[region][what]; var all: Array = SceneKit.parts("real:"+str(v[0])); var which: int = int(v[3]) if v.size()>3 else 0
+	var made: ArrayMesh = _joined(all if which<0 else [all[which]],Transform3D(Basis.from_scale(Vector3.ONE*float(v[1])),Vector3(0,float(v[2]),0)))
+	if what=="tuft": made.surface_set_material(0,_dry(made.surface_get_material(0)))
+	return made
+
+## Parts of a model as one mesh, each part with its own surface.
+static func _joined(list: Array, place: Transform3D) -> ArrayMesh:
+	var made := ArrayMesh.new()
+	for part: Array in list:
+		var source: Mesh = part[0]; var arrays: Array = source.surface_get_arrays(0); var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]; arrays[Mesh.ARRAY_VERTEX] = place*Transform3D(part[1])*points
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays); made.surface_set_material(made.get_surface_count()-1,source.surface_get_material(0))
+	return made
+
+static var _fills: Dictionary = {}
+static func fill_mesh(file: String, part: int) -> Mesh:
+	var key: String = "%s|%d"%[file,part]
+	SceneKit.hold(true)
+	if not _fills.has(key):
+		var made: ArrayMesh = _joined([SceneKit.parts("real:"+file)[part]],Transform3D.IDENTITY); var skin: Material = made.surface_get_material(0)
+		if file.begins_with("wild_rooibos"): made.surface_set_material(0,_dry(skin))
+		_fills[key] = made
+	var found: Mesh = _fills[key]; SceneKit.hold(false); return found
+## Dry leaves, grey-green instead of nearly black.
+static func _dry(skin: Material) -> Material:
+	if not skin is StandardMaterial3D: return skin
+	var own: StandardMaterial3D = skin.duplicate(); own.albedo_color = Color(1.75,1.72,1.45); own.metallic_specular = 0.15; return own
+static func forget() -> void: _fills.clear()
 
 ## Surfaces of the photo kit that the road itself uses.
 const STEEL: int = 1

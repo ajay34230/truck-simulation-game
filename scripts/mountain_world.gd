@@ -725,8 +725,8 @@ func _apply_chunk_quality(chunk: Node3D) -> void:
 	var density: float = [0.38,0.68,1.0,1.0][_quality_index]
 	if _density_override >= 0: density = float([0.0,0.45,1.0][_density_override])
 	for node in chunk.get_children():
-		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors","GrassTufts"]:
-			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density*([1.0,0.35,0.2][_thinning] if str(node.name)=="GrassTufts" else [1.0,1.0,0.55][_thinning]))
+		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors","GrassTufts"] or node is MultiMeshInstance3D and str(node.name).begins_with("Fill"):
+			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density*(RealModels.TUFTS if str(node.name)=="GrassTufts" and RealModels.STRIP.has(region_id) else 1.0)*([1.0,0.35,0.2][_thinning] if str(node.name)=="GrassTufts" or str(node.name).begins_with("Fill") else [1.0,1.0,0.55][_thinning]))
 	_update_chunk_camera_collider(chunk)
 
 ## Ray-only collision for the camera: one shape for terrain, road, barriers and boxes, one for
@@ -1283,7 +1283,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		if not _building.has(ticket): return
 	_add_multimesh(chunk, "RockInstances", _rock_mesh, rocks)
 	_add_multimesh(chunk,"EdgeEnds",_end_mesh,ends)
-	_add_multimesh(chunk,"GrassTufts",_tuft_mesh,tufts)
+	_add_multimesh(chunk,"GrassTufts",_tuft_mesh,mixed(tufts))
 	if spread and _slice_used():
 		await _slice
 		if not _building.has(ticket): return
@@ -1344,7 +1344,9 @@ func _add_place(chunk: Node3D, place: Dictionary) -> void:
 	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); kit.spot(_point(s,side*_half_at(s)),Vector3(_main_pose(s).right)*side)
 	if str(place.kind)=="service": kit.basis = ServiceHall.frame(self,place).basis
 	Places.build(kit,place); kit.flush(chunk,"Place",520.0)
-	if str(place.kind)=="pump": _add_fuel_prices(chunk,s,side)
+	if str(place.kind)=="pump":
+		_add_fuel_prices(chunk,s,side)
+		if RealModels.table(region_id).has("buildings/fuel_station"): chunk.add_child(PumpLight.make(kit.origin,kit.basis))
 	_add_place_sign(chunk,s,side,Places.title(str(place.kind)))
 
 ## Takes one place away and, unless `gone`, builds it again. False when its piece of road is not drawn now.
@@ -1360,7 +1362,7 @@ func rebuild_place(id: int, gone: bool = false) -> bool:
 func _add_fuel_prices(parent: Node3D, s: float, side: float) -> void:
 	if OwnPicture.path("fuel_station_sign")=="": return
 	var away: Vector3 = Vector3(_main_pose(s).right)*side; away.y = 0.0; away = away.normalized(); var along: Vector3 = Vector3.UP.cross(away); var at: Vector3 = _point(s,side*_half_at(s))
-	var label := Label3D.new(); label.text = "₹%.2f\n₹%.2f\nFREE" % [101.4+0.37*float(region_id),88.6+0.29*float(region_id)]; label.font = RoadSign._letters(); label.font_size = 64; label.outline_size = 0; label.modulate = Color("#ffb52e"); label.double_sided = false
+	var label := Label3D.new(); label.text = "₹%.2f\n₹%.2f\nFREE" % [101.4+0.37*float(region_id),88.6+0.29*float(region_id)]; label.font = RoadSign._letters(); label.font_size = 64; label.outline_size = 0; label.modulate = Color("#ffb52e"); label.double_sided = false; label.shaded = false
 	var pitch: float = Places.FUEL_BOARD.w*0.2266; label.pixel_size = pitch*0.46/64.0; label.line_spacing = pitch/label.pixel_size-label.font.get_height(64); label.visibility_range_end = 90.0
 	label.rotation.y = atan2(-away.x,-away.z); label.position = at+along*(Places.FUEL_BOARD.x-Places.FUEL_BOARD.w*0.23)+Vector3.UP*(Places.FUEL_BOARD.y-Places.FUEL_BOARD.w*0.127)+away*(Places.FUEL_BOARD.z-0.03); parent.add_child(label)
 
@@ -1639,6 +1641,14 @@ func _add_tunnel_section(st: SurfaceTool, s0: float, s1: float, w0: float, w1: f
 	var ends1: Array[Vector2] = [Vector2(-w1 - 0.65, 0.0), Vector2(-w1 - 0.65, 4.3), Vector2(-w1 * 0.55, 5.7), Vector2(w1 * 0.55, 5.7), Vector2(w1 + 0.65, 4.3), Vector2(w1 + 0.65, 0.0)]
 	for i in range(ends0.size() - 1):
 		_quad(st, _point(s0, ends0[i].x, ends0[i].y), _point(s0, ends0[i + 1].x, ends0[i + 1].y), _point(s1, ends1[i].x, ends1[i].y), _point(s1, ends1[i + 1].x, ends1[i + 1].y), Color(0.30, 0.31, 0.30))
+
+## The same places in a mixed order: a lower level shows only the first part of a list, and that has to lie along the whole road piece.
+static func mixed(list: Array[Transform3D]) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []; var n: int = list.size(); var step: int = maxi(1,int(n*0.618))
+	while n>1 and _common(step,n)>1: step += 1
+	for i in n: out.append(list[(i*step)%n])
+	return out
+static func _common(a: int, b: int) -> int: return a if b==0 else _common(b,a%b)
 
 func _add_multimesh(parent: Node3D, name_value: String, mesh: Mesh, transforms: Array[Transform3D]) -> void:
 	if transforms.is_empty():

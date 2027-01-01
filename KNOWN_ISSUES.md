@@ -12,7 +12,7 @@
 | Text runs out of the sign boards and looks odd | Every board had letters of one fixed size, names of stops floated in the air, and the letters glowed because they took no light | Fixed in `scripts/road_sign.gd`: words are measured, broken into lines or made smaller to stay inside the border; letters take light like the board |
 | Warning signs and speed limits are missing | They waited for his pictures | Fixed: signs for curves, steep hills, narrow bridges, cattle, schools, speed breakers and falling rocks stand where the road really has them |
 | The load of the Cargo 4×2 is not seen | Its real body is a covered Indian one, so the goods stand inside | By design; the other open trucks show their load |
-| Some desert side roads are over the limit of the lowest quality level | Up to 110,000 triangles and about 98 MB of pictures beside the big houses (limit 90,000 and 90 MB); it was 106,000 and 94 MB before the real truck bodies | Open: lighter far versions of the desert houses |
+| Some desert side roads are over the limit of the lowest quality level | Up to 110,000 triangles and about 98 MB of pictures beside the big houses (limit 90,000 and 90 MB); it was 106,000 and 94 MB before the real truck bodies | Triangles fixed on 1 January 2027 (P07.18): at most 80,510 in 426 views, chase view without traffic. It was the dunes, stones and wind turbines more than the houses. Picture memory is still open, see below |
 
 Not true rigid bodies: hit vehicles slide with friction on the road's own coordinates, because the world has no collision shapes and a phone could not afford them.
 
@@ -22,7 +22,11 @@ Not true rigid bodies: hit vehicles slide with friction on the road's own coordi
 - A painting covers cab and roof, not the tank of a tanker, the open bed or the front of the cab.
 - At a bridge fork in the city (road 0, about 2380 m) the concrete wall stays, because the land drops there.
 - With the full-size walls and posters the picture memory on the lowest level is 103 MB in the desert and 90.4 MB in the city (limit 90). If a 4 GB phone struggles, halve `process/size_limit` of the wall_ files first.
-- The land beside the desert's side roads and the petrol pump at night are still plain; the click of the indicator has no sound.
+- The click of the indicator has no sound.
+- **Test group `stress` fails** (found 1 January 2027): after a second round through all ten regions the game keeps about 14 MB more (limit 12). The version before P07.18 (2370325) fails the same way, so it came with an earlier step. Look at it together with the picture memory.
+- **Main road of the desert, lowest level, cabin view with the driving screen and traffic:** up to 125,000 triangles in the 3 minute drive, 90,000 in the middle (limit 90,000). It was 141,000 before P07.18. Not looked into yet: cabin, mirrors and traffic come on top of the land there.
+- The land beside the desert's main road is still emptier than beside its side roads; `RealModels.FILL` is only used by `side_road.gd`.
+- The pump lamps are only on realistic pumps, so for now only in the desert.
 
 ## Highway truck, open points (31 December 2026)
 
@@ -35,8 +39,8 @@ Not true rigid bodies: hit vehicles slide with friction on the road's own coordi
 
 Small polish step P07.18, after the cabin (seen in the six pictures sent to the owner):
 
-1. The land is empty beside his reference pictures, and the sand stripes repeat: more bushes, stones, huts and standing people near the road, with far versions so that it stays cheap. Later regions get this from the start.
-2. The petrol pump is dark at night: light its roof, its sign and the ground.
+1. Done beside the side roads on 1 January 2027 (bushes, stones, dunes). Still open: the sand stripes repeat, no more huts or standing people.
+2. Done on 1 January 2027: the petrol pump is lit from dusk to dawn.
 3. The lamps of the bridge are far too big beside the truck, and there is no river or dry bed under it.
 
 Also open:

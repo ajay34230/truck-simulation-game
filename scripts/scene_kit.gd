@@ -3,13 +3,17 @@ extends RefCounted
 ## Collects simple coloured shapes for one road chunk and draws them as a few batches.
 ## Coordinates are local to a spot: x along the road, y up from the ground, z away from the road.
 
-const NAMES: Array[String] = ["Boxes","Cylinders","Cones","Balls","Roofs","Mounds","Slabs"]
+const NAMES: Array[String] = ["Boxes","Cylinders","Cones","Balls","Roofs","Mounds","Slabs","Dunes"]
 static var _meshes: Array[Mesh] = []
 static var _parts: Dictionary = {}
 static var _lock := Mutex.new() # the next region is made on another core
 
 ## Models that no region uses any more leave memory (region_swap.gd).
-static func forget() -> void: _lock.lock(); _parts.clear(); _lock.unlock()
+static func forget() -> void: _lock.lock(); _parts.clear(); RealModels.forget(); _lock.unlock()
+## Another class that keeps meshes made from these parts waits here as well.
+static func hold(on: bool) -> void:
+	if on: _lock.lock()
+	else: _lock.unlock()
 
 var origin: Vector3
 var basis: Basis # x along, y up, z away
@@ -18,7 +22,7 @@ var models: Dictionary = {} # file -> [Transform3D, Color, ...]
 var ground: Material # what a mound of this region's own soil wears; none: its plain colour
 var real: Dictionary = {} # old model -> realistic ones (real_models.gd); empty where the region is still plain
 var pictures: Dictionary = {} # name of an own picture -> [Transform3D, ...]
-var lists: Array = [[],[],[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
+var lists: Array = [[],[],[],[],[],[],[],[]] # per mesh: [Transform3D, Color, ...]
 
 static func meshes() -> Array[Mesh]:
 	if not _meshes.is_empty(): return _meshes
@@ -29,11 +33,34 @@ static func meshes() -> Array[Mesh]:
 	var cone := CylinderMesh.new(); cone.top_radius = 0.02; cone.bottom_radius = 0.5; cone.height = 1.0; cone.radial_segments = 6; cone.rings = 0; cone.cap_top = false
 	var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0; ball.radial_segments = 7; ball.rings = 3
 	var roof := PrismMesh.new(); roof.size = Vector3.ONE
-	var mound := SphereMesh.new(); mound.radius = 0.5; mound.height = 1.0; mound.radial_segments = 18; mound.rings = 9
+	var mound := SphereMesh.new(); mound.radius = 0.5; mound.height = 1.0; mound.radial_segments = 14; mound.rings = 7
 	var slab := BoxMesh.new(); slab.size = Vector3.ONE
 	for m: PrimitiveMesh in [box,pole,cone,ball,roof,mound,slab]: m.material = mat; list.append(m)
+	list.append(_dune(mat))
 	_meshes = list
 	return _meshes
+
+## A heap of blown sand in the same box as the round one: its foot runs out into the land, the side away from the wind is
+## steeper and its two ends reach forward. Half the triangles, and no UV, because that marks the cut banks for ground_look.gd.
+static func _dune(mat: Material) -> ArrayMesh:
+	const ROUND: int = 16; const RINGS: Array[float] = [0.10,0.20,0.30,0.40,0.50]
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rows: Array[PackedVector3Array] = []
+	for r: float in RINGS+[0.53]:
+		var row := PackedVector3Array()
+		for i in ROUND:
+			var a: float = TAU*float(i)/float(ROUND); var h: float = 0.5*pow(cos(PI*minf(r,0.5)),2.0) if r<=0.5 else -0.30
+			var x: float = cos(a)*r; row.append(Vector3(x,h,sin(a)*r+0.16*maxf(h,0.0)+0.45*x*x-0.05))
+		rows.append(row)
+	st.set_uv(Vector2.ZERO); st.add_vertex(Vector3(0,0.5,0.03))
+	for row: PackedVector3Array in rows:
+		for p: Vector3 in row: st.set_uv(Vector2.ZERO); st.add_vertex(p)
+	for i in ROUND:
+		var j: int = (i+1)%ROUND
+		for n: int in [0,1+i,1+j]: st.add_index(n)
+		for k in rows.size()-1:
+			var a: int = 1+k*ROUND
+			for n: int in [a+i,a+ROUND+i,a+ROUND+j,a+i,a+ROUND+j,a+j]: st.add_index(n)
+	st.generate_normals(); st.set_material(mat); return st.commit()
 
 func spot(at: Vector3, away: Vector3) -> void:
 	var z := Vector3(away.x,0,away.z).normalized()
@@ -95,8 +122,9 @@ func slab(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Colo
 	if ground!=null: lists[6][-1] = GroundLook.yard(lists[6][-1])
 ## A smooth round heap. `soil`: made of the ground it stands on.
 func mound(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color, soil: bool = false) -> void:
-	_put(5,x,y,z,Vector3(sx,sy,sz),c,Basis.IDENTITY)
-	if soil and ground!=null: lists[5][-1] = GroundLook.land(lists[5][-1])
+	var k: int = 7 if soil and ground!=null else 5
+	_put(k,x,y,z,Vector3(sx,sy,sz),c,Basis.IDENTITY)
+	if k==7: lists[7][-1] = GroundLook.land(lists[7][-1])
 func roof(x: float, y: float, z: float, sx: float, sy: float, sz: float, c: Color, yaw: float = 0.0) -> void: _put(4,x,y,z,Vector3(sx,sy,sz),c,Basis(Vector3.UP,yaw))
 ## A pole lying along the road (side false) or away from it (side true), its middle at x, y, z.
 func log(x: float, y: float, z: float, d: float, length: float, c: Color, side: bool = false) -> void:
@@ -119,7 +147,7 @@ func flush(parent: Node3D, prefix: String, reach: float) -> void:
 		for i in pictures[name].size(): many.set_instance_transform(i,pictures[name][i])
 		var item := MultiMeshInstance3D.new(); item.name = prefix+"_picture_"+name; item.multimesh = many; item.set_meta("places",pictures[name]); item.material_override = OwnPicture.material(name); item.layers = 1 << (CockpitView.SMALL_LAYER-1)
 		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; item.visibility_range_end = 340.0 if name.begins_with("hoarding") else (130.0 if name.begins_with("poster") else 220.0); parent.add_child(item)
-	lists = [[],[],[],[],[],[],[]]; models.clear(); pictures.clear()
+	lists = [[],[],[],[],[],[],[],[]]; models.clear(); pictures.clear()
 
 static var _quad: QuadMesh
 static func _face() -> QuadMesh:
