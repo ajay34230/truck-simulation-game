@@ -130,7 +130,7 @@ func configure_region(id: int) -> void:
 	_active_chunks.clear(); _building.clear()
 	_stream_center = -100
 	_positions.clear(); _forwards.clear(); _widths.clear(); _slopes.clear(); _curves.clear()
-	roadside = null; _falling.clear(); _frames.clear(); _rows.clear(); _hills.clear()
+	_hamlets = [-1]; roadside = null; _falling.clear(); _frames.clear(); _rows.clear(); _hills.clear()
 	_headings.clear(); _bridges.clear(); _checkpoints.clear(); _turning_bays.clear()
 	_geometry_material = null
 	_ensure_route()
@@ -732,6 +732,7 @@ func _apply_chunk_quality(chunk: Node3D) -> void:
 			if str(node.get_meta("lean"))=="near": node.visible = _quality_index>0
 			else: node.visibility_range_begin = RealModels.FAR if _quality_index>0 else 0.0
 		if _rock_light!=null and str(node.name) in ["StripRocks","RockInstances"]: node.multimesh.mesh = _rock_mesh if _quality_index>0 else _rock_light
+		if str(node.name).begins_with("Small_") or str(node.name)=="SmallBoxes": node.visibility_range_end = 120.0 if _quality_index>0 else 65.0 # small things of a settlement
 		if node is MultiMeshInstance3D and str(node.name) in ["Trees","TreeTrunks","RockInstances","PineImpostors","GrassTufts"] or node is MultiMeshInstance3D and str(node.name).begins_with("Fill"):
 			node.multimesh.visible_instance_count = ceili(node.multimesh.instance_count*density*(RealModels.TUFTS if str(node.name)=="GrassTufts" and RealModels.STRIP.has(region_id) else 1.0)*([1.0,0.35,0.2][_thinning] if str(node.name)=="GrassTufts" or str(node.name).begins_with("Fill") else [1.0,1.0,0.55][_thinning]))
 	_update_chunk_camera_collider(chunk)
@@ -1317,6 +1318,10 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		_add_depot(chunk, total_length-55.0, true)
 	_add_small_signs(chunk,start,end)
 	_add_pictures(chunk,start,end)
+	if spread and _slice_used():
+		await _slice
+		if not _building.has(ticket): return
+	Hamlets.build(self,chunk,start,end)
 	for place: Dictionary in map.place_on(road_id):
 		if float(place.s)>=start and float(place.s)<end: _add_place(chunk,place)
 	for m: Dictionary in mouths:
@@ -1415,7 +1420,7 @@ func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberG
 	var i0: int = roundi(s0/SAMPLE_STEP); var p0: Dictionary = pose(s0)
 	var turning_bay: Dictionary = _turning_bay_at(mid); var branch: Dictionary = _branch_at(mid)
 	# Sparse deterministic scenery instance batches; no individual scene nodes.
-	if i % (2 if region_id in [3,9] else 4) == 0 and not _near_picture(mid) and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
+	if i % (2 if region_id in [3,9] else 4) == 0 and not near_hamlet(mid) and not _near_picture(mid) and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
 			var layer: int = rng.randi_range(1, 3)
@@ -1821,6 +1826,15 @@ func _lift(s: float, side: float, out: float, foot: float) -> float:
 			# The line from the eye, 2 m over the middle of the road, over this point to the picture.
 			need = maxf(need,road+2.0+(point.y+0.06-road-2.0)*(half+out)/maxf(d,1.0)-foot)
 	return need
+
+## The settlements of this road (hamlets.gd), worked out once.
+var _hamlets: Array = [-1]
+func hamlets() -> Array:
+	if _hamlets.size()==1 and _hamlets[0] is int: _hamlets = Hamlets.along(self)
+	return _hamlets
+func near_hamlet(s: float) -> bool:
+	for h: Dictionary in hamlets(): if absf(float(h.s)-s)<Hamlets.HALF+3.0: return true
+	return false
 
 func _in_water(at: Vector3, reach: float) -> bool:
 	for w: Array in land.water:

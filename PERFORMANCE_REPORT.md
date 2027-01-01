@@ -206,3 +206,15 @@ v0.3 GitHub CI reported 54 MiB APK, arm64-v8a + armeabi-v7a, minimum Android API
 Profile a 20-minute journey on 3–4 GB RAM hardware, both chase and FPP, with default Ultra Lite/Low and storm profiles. Record APK bytes, process RSS (adb dumpsys meminfo), frame pacing / FPS counter, thermal throttling, and stable memory after route chunks unload. Compare clear-vs-storm, far-LOD and mirrors, then adjust visual—not physical—settings.
 
 Verified [Android CI](https://github.com/ajay34230/truck-simulation-game/actions/runs/52767629645) and [release](https://github.com/ajay34230/truck-simulation-game/releases/tag/v0.4-beyond-roads). SHA256: 320acc8ecec010f9bcd67d30a14b2714ebe8e0284b2c4ec9c3bc40628a22540e.
+
+## Livelier roads, 1 January 2027
+
+Lowest level, three minutes of driving, traffic at its highest setting. Draw calls and triangles: middle / most.
+
+| Region | Draw calls | Triangles | Pictures | One game step |
+|---|---|---|---|---|
+| Desert | 261 / 301 | 100,751 / 147,896 | 90.7 MB | 0.54 ms |
+| City | 260 / 329 | 96,750 / 153,402 | 83.5 MB | 0.85 ms |
+| Villages | 260 / 294 | 87,853 / 143,426 | 79.9 MB | 0.60 ms |
+
+Before: desert 97,357 / 148,220 and 89.9 MB; city 94,449 / 149,104 and 80.1 MB.

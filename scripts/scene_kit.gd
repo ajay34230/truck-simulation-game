@@ -82,6 +82,7 @@ func model(path: String, x: float = 0.0, y: float = 0.0, z: float = 0.0, yaw: fl
 	if not models.has(path): models[path] = []
 	models[path].append(Transform3D(basis*Basis(Vector3.UP,PI+yaw).scaled(Vector3.ONE*size),origin+basis*Vector3(x,y,z))); models[path].append(color)
 
+const CAR_NEAR: float = 45.0
 const BOARDS := {"buildings/indian_grocery_shop":[["shop_general_store","shop_ganga_provisions","shop_gulab_mithai"],3.25,1.50,3.4],"real:roadside_dhaba_restaurant":[["shop_dhaba","shop_safar_dhaba","shop_malabar_cafe"],3.05,2.80,5.6],
 	"roadside/indian_tea_stall":[["shop_tea","shop_nukkad_chai"],2.45,1.02,2.3]} # the carpet stall has no board: none of the pictures sells carpets
 
@@ -101,7 +102,7 @@ func standing(name: String, x: float, z: float, wide: float, foot: float = 2.2) 
 static func parts(path: String) -> Array: # [mesh, transform] of a model file
 	_lock.lock()
 	if not _parts.has(path):
-		var list: Array = []; var root: Node = load("res://assets/models/%s.glb"%path if not path.begins_with("real:") else RealModels.FOLDER+path.trim_prefix("real:")+".glb").instantiate()
+		var list: Array = []; var root: Node = load("res://assets/vehicles/%s.glb"%path.trim_prefix("vehicle:") if path.begins_with("vehicle:") else ("res://assets/models/%s.glb"%path if not path.begins_with("real:") else RealModels.FOLDER+path.trim_prefix("real:")+".glb")).instantiate()
 		for node: Node in [root]+root.find_children("*","MeshInstance3D",true,false):
 			if not node is MeshInstance3D: continue
 			var at := Transform3D.IDENTITY; var up: Node = node
@@ -146,6 +147,11 @@ func flush(parent: Node3D, prefix: String, reach: float) -> void:
 		if path.begins_with("real:"): _batch_real(parent,prefix,path,reach); continue
 		# The detailed models (about 2500 triangles) end sooner; small ones are not seen far away.
 		var far: float = minf(reach,140.0 if path.begins_with("roadside/indian") or path.ends_with("grocery_shop") else (230.0 if path.contains("/indian_") else reach))
+		if path.begins_with("vehicle:"): # parked: all its parts close by, one light piece from afar
+			var kind: String = path.trim_prefix("vehicle:"); var light: String = "res://assets/vehicles/far/%s.res"%kind
+			for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,kind,n],part[0],part[1],models[path],CAR_NEAR if ResourceLoader.exists(light) else minf(reach,110.0)); n += 1
+			if ResourceLoader.exists(light): _batch(parent,"%s_%s_far"%[prefix,kind],load(light),Transform3D.IDENTITY,models[path],reach); parent.get_child(-1).visibility_range_begin = CAR_NEAR
+			continue
 		for part: Array in parts(path): _batch(parent,"%s_%s%d"%[prefix,path.get_file(),n],part[0],part[1],models[path],far); n += 1
 	if not walls.is_empty():
 		var row := MultiMesh.new(); row.transform_format = MultiMesh.TRANSFORM_3D; row.mesh = OldWall.mesh(); row.instance_count = walls.size()

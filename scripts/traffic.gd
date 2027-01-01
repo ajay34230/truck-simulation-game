@@ -9,6 +9,8 @@ const POOL: int = 20
 const BUSY: Array[int] = [0,8,14,20] # city, by the player's traffic setting
 const LIGHT: Array[int] = [0,3,6,9] # everywhere else
 const LOWEST: float = 0.7 # share of these on the lowest graphics level, still more than the 5, 9, 12 and 1, 2, 4 of before
+const MOODS: Array = [[0.35,0.16],[0.75,0.22],[1.1,0.27],[1.45,0.20],[1.8,0.15]] # [share of the usual number, how often]: from a nearly empty stretch to a busy one, 1.1 on average
+const MOOD_LASTS := Vector2(260.0,900.0) # metres of driving
 const VISIBLE: float = 420.0
 
 var world: Node
@@ -52,6 +54,10 @@ var turn_asked: Dictionary = {} # the player wants to turn round: road, s, dir, 
 var still: Array = [] # things standing on a road: road, s, lane, length, width, wall, dir
 var clock: float = 0.0
 var _full: int = -1
+var mood: float = 1.0 # how busy this stretch is
+var _mood_left: float = 500.0
+var _mood_s: float = 0.0
+var _convoy: Dictionary = {} # the vehicle that others follow closely: {"i","left"}
 var _area: String = "open"
 var _area_road: int = -1
 var _most_kg: float = 1.0e9
@@ -160,7 +166,7 @@ func _end(road: int, tail: bool) -> Array:
 
 func reset(s: float, road: int = 0) -> void:
 	bridge_locks.clear(); _bridge_wait.clear(); _bridge_hold.clear()
-	_full=-1; _was_road=-1; events.clear(); rules.reset()
+	_full=-1; mood=1.0; _mood_left=_rng.randf_range(300.0,600.0); _mood_s=s; _convoy={}; _was_road=-1; events.clear(); rules.reset()
 	status=""
 	upcoming_bridge_status=""
 	_look_at_road(road)
@@ -223,6 +229,11 @@ func _bring(i: int, road: int, tr_s: float, way: int, truck: Node) -> void:
 	directions[i]=-way if toward else way
 	var behind: bool=not toward and i%4==1
 	var at: float=tr_s+float(way)*(-190.0-_rng.randf()*40.0 if behind else VISIBLE+15.0+_rng.randf()*(90.0 if _area=="city" else 260.0))
+	# Some come in a line: close behind the last one that is still out of sight.
+	var first: int=int(_convoy.get("i",-1))
+	if first>=0 and first!=i and not behind and waiting[first]<=0.0 and roads[first]==road and (positions[first]-tr_s)*float(way)>VISIBLE-20.0:
+		directions[i]=directions[first]; at=positions[first]-float(directions[first])*(lengths[first]+_rng.randf_range(24.0,40.0))
+		if (at-tr_s)*float(way)<VISIBLE-10.0: at=positions[first]+float(directions[first])*(lengths[first]+_rng.randf_range(24.0,40.0))
 	var length: float=_length(road)
 	if at<25.0 or at>length-25.0: _hide(i,1.0+_rng.randf()*2.0); return
 	# The road may bend back: 435 m along it can be close by.
@@ -232,6 +243,9 @@ func _bring(i: int, road: int, tr_s: float, way: int, truck: Node) -> void:
 	for j in range(active_count):
 		if j!=i and waiting[j]<=0.0 and roads[j]==road and directions[j]==directions[i] and absf(positions[j]-at)<28.0: _hide(i,0.8); return
 	_put(i,road,at)
+	if behind: return
+	if first>=0 and int(_convoy.left)>1: _convoy={"i":i,"left":int(_convoy.left)-1}
+	else: _convoy={"i":i,"left":_rng.randi_range(1,3)} if first<0 and _rng.randf()<0.35 else {}
 
 ## Far away or behind the truck. On a hairpin a vehicle that has gone by can still be in view.
 func _unseen(car: Node3D, truck: Node) -> bool:
@@ -256,7 +270,9 @@ func _keep_count(truck: Node, road: int, tr_s: float) -> void:
 	var full: int=mini(actors.size(),ceili(float((BUSY if _area=="city" else LIGHT)[clampi(density,0,3)])*(LOWEST if _level==0 else 1.0)))
 	if _full<0: active_count=full
 	_full=full
-	var wanted: int=mini(actors.size(),ceili(float(full)*share))
+	_mood_left-=minf(absf(tr_s-_mood_s),40.0); _mood_s=tr_s
+	if _mood_left<=0.0: _change_mood()
+	var wanted: int=mini(actors.size(),ceili(float(full)*mood*share))
 	for i in range(active_count-1,-1,-1):
 		if active_count<=wanted: break
 		if not _out_of_sight(i,truck,road,tr_s): continue
@@ -267,8 +283,18 @@ func _keep_count(truck: Node, road: int, tr_s: float) -> void:
 		_hide(active_count,0.05+0.4*float(wanted-active_count))
 		active_count+=1
 
+func _change_mood() -> void:
+	var was: float=mood
+	while mood==was:
+		var go: float=_rng.randf()
+		for m: Array in MOODS:
+			mood=float(m[0]); go-=float(m[1])
+			if go<=0.0: break
+	_mood_left=_rng.randf_range(MOOD_LASTS.x,MOOD_LASTS.y)
+
 func _swap(i: int, j: int) -> void:
 	if i==j: return
+	if int(_convoy.get("i",-1)) in [i,j]: _convoy={}
 	for list: Array in [actors,positions,cooldown,speeds,directions,lanes,lane_rates,roads,kinds,colours,lengths,widths,masses,cruise,give_way,passing,turning,asked,waiting,_blend,_from,struck,_touching]:
 		var kept: Variant=list[i]; list[i]=list[j]; list[j]=kept
 

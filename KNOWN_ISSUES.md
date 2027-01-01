@@ -106,3 +106,8 @@ Also open:
 - The truck moves along road coordinates with measured forces. It is not a free rigid body, there is no articulated trailer, and no value is calibrated against a real truck (docs/A11_SOLVER_COMPARISON.md says why this was kept).
 - The camera keeps clear of the ground with five rays; a tiny edge can still clip.
 - Weather is drawn cheaply: no reflections, wipers, drops on the glass or lying water and snow. These belong to realism.
+
+## Livelier roads, 1 January 2027
+
+- Desert, lowest level, busiest traffic: 90.7 MB of pictures (limit 90). It has no parked vehicles, hoist or workbench for that reason. Compressing the vehicle pictures would solve it; ask the owner first.
+- Main roads on the lowest level are still over 90,000 triangles with full traffic: desert 101,000, city 97,000 in the middle of a drive, villages 88,000. Not tried on a phone.

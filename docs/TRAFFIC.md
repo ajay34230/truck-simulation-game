@@ -3,7 +3,9 @@
 `scripts/traffic.gd` moves up to 20 vehicles, `traffic_fleet.gd` knows the kinds and their models,
 `traffic_rules.gd` holds speed limits, signals and fines. Test: `tests/test_traffic.gd`.
 
-- **How many:** city 5, 9 or 12 by the player's setting, everywhere else 1, 2 or 4. City means the
+- **How many:** city 8, 14 or 20 by the player's setting, everywhere else 3, 6 or 9 (70 % of it on the lowest
+  graphics level). Every 260 to 900 m the road changes between nearly empty (35 %) and busy (180 %), see `MOODS`;
+  about a third of the vehicles start a line of up to four. City means the
   city and industrial regions and roads with the surroundings in `Fleet.CITY`.
 - **Place:** every vehicle has `roads[i]` and `positions[i]` (metres on that road). When the truck
   turns off, the old vehicles drive on until they are out of sight; new ones come on the new road.

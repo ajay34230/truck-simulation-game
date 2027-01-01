@@ -699,6 +699,29 @@
       "public_state": [],
       "uses": []
     },
+    "scripts/hamlets.gd": {
+      "sha256": "b027fbd4e737a50860081306e7a5da08b083de92822a163eaf0106572bcdac2a",
+      "class": "Hamlets",
+      "functions": [
+        "_put",
+        "_house",
+        "_tree",
+        "_bits",
+        "_market",
+        "_parts",
+        "_homes",
+        "_dhaba",
+        "_civic",
+        "_depot"
+      ],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": [
+        "RealModels",
+        "SceneKit"
+      ]
+    },
     "scripts/hindi_text.gd": {
       "sha256": "1375ad6e2ed8a635ccc05a69b697b13a30bde6588fc7b95b35b28fab87f46ebc",
       "class": "HindiText",
@@ -1190,7 +1213,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "3f7f992bf19033e95f0784a84dc96a9b2a9704baa767253a9da4781b610aa0f8",
+      "sha256": "b6e939b56df3b17420e3d364deb54b34ba1b63ab11b6a0de4f677c09b79c489c",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1330,6 +1353,8 @@
         "_near_picture",
         "_picture_place",
         "_lift",
+        "hamlets",
+        "near_hamlet",
         "_in_water",
         "_add_turning_bay_sign",
         "_add_depot"
@@ -1361,6 +1386,7 @@
       "uses": [
         "CockpitView",
         "GroundLook",
+        "Hamlets",
         "LandView",
         "OldWall",
         "OwnPicture",
@@ -1677,7 +1703,7 @@
       ]
     },
     "scripts/road_life.gd": {
-      "sha256": "ba7907ff05cd7dc4324303283b42e088f67fa977f5188f1ea4f9cc8d837dc3b0",
+      "sha256": "67c330233923c8bb79c5b3b03d8e7f1f92925065435a19b30740c3a577f2e0e6",
       "class": "RoadLife",
       "functions": [
         "setup",
@@ -1704,7 +1730,9 @@
         "events",
         "share"
       ],
-      "uses": []
+      "uses": [
+        "Hamlets"
+      ]
     },
     "scripts/road_map.gd": {
       "sha256": "b25c4db98fcb829b64930e8426c30749741e0ff27e9daaac2d095805bdc63f0d",
@@ -1892,7 +1920,7 @@
       "uses": []
     },
     "scripts/scene_kit.gd": {
-      "sha256": "2d3d5e775114e5d0e086d128d0b3d66898cd6577d7e1a5f5a93c530a1302fc85",
+      "sha256": "d5dc996aad6c5c32501d43440876e9e9a812fc519114865c4e8e649b63ffa343",
       "class": "SceneKit",
       "functions": [
         "old_wall",
@@ -2173,7 +2201,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "7766c41ae6efff86c1b58f85dd35cbf8c1bceb1001315a82b81fc874f1eebebb",
+      "sha256": "a496c21d690822be48619eef5ae46a938696e2a39c5d06b5d2abb919a78f859c",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -2299,7 +2327,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "2d22797478a61a3a0bb282ad144cdc57bfdef824544810fb52c0f49c905f7b23",
+      "sha256": "205f67a4452092bef6f9b60eae736df39ed3bd1b0e16425a1e7994548043641e",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -2325,6 +2353,7 @@
         "_far_or_behind",
         "_out_of_sight",
         "_keep_count",
+        "_change_mood",
         "_swap",
         "_collect_bridge_locks",
         "_may_enter",
@@ -2399,7 +2428,8 @@
         "share",
         "turn_asked",
         "still",
-        "clock"
+        "clock",
+        "mood"
       ],
       "uses": [
         "TrafficRules",

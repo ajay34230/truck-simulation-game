@@ -45,7 +45,7 @@ func _run() -> void:
 	t.steering_assist = true # automated traversal driver
 	for d in range(4):
 		traffic.reset(200.0); traffic.density=d; traffic.step(1.0/30.0,t,1)
-		check(traffic.active_count==[0,1,2,4][d],"traffic density %d -> %d active"%[d,traffic.active_count])
+		check(traffic.active_count==[0,3,6,9][d],"traffic density %d -> %d active"%[d,traffic.active_count])
 	t.reset_at(200.0); traffic.reset(200.0); traffic.density=1
 	t.lateral_m=traffic.lanes[0]; t.speed_mps=14.0
 	traffic.positions[0]=202.0; traffic.speeds[0]=10.0
@@ -61,7 +61,7 @@ func _run() -> void:
 	check(traffic.status.begins_with("Slower"),"lead-vehicle following constraint visible")
 	t.setup(w,0,{},350.0); t.reset_at(3280.0)
 	t.steering_assist = true # automated traversal driver
-	traffic.density=2; traffic.reset(3280.0)
+	traffic.density=2; traffic.share=0.3; traffic.reset(3280.0) # two vehicles, for the bridge alone
 	traffic.positions[0]=3360.0; traffic.speeds[0]=5.0; traffic.lanes[0]=0.0
 	traffic.positions[1]=3700.0
 	var yielded: bool=false
@@ -77,6 +77,6 @@ func _run() -> void:
 		if t.distance_m>3425.0: break
 	check(yielded and stopped and t.distance_m>3420.0 and t.damage<0.1,"opposing traffic yields, clears, truck resumes without impact, %.1fm damage %.2f"%[t.distance_m,t.damage])
 	traffic.setup(w); traffic.setup(w)
-	check(traffic.actors.size()==12 and traffic.get_child_count()==12,"region setup reuses bounded pool")
+	check(traffic.actors.size()==traffic.POOL and traffic.get_child_count()==traffic.POOL,"region setup reuses bounded pool")
 	print("RESULT failures=",failures)
 	quit(1 if failures>0 else 0)

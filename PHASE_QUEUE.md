@@ -363,3 +363,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - PICTURE CHECK and MORE TRAFFIC DONE 2027-01-01, 08:38: see HANDOFF.md. Also fixed: the record of a hit vehicle stayed behind when two vehicles changed places in the list. Touched test groups pass; `stress` still fails as before. NEXT, each on his word: picture memory on the lowest level without lower quality, then P08.
 - PICTURE MEMORY DONE 2027-01-01, 13:56: see HANDOFF.md. Touched test groups pass, `stress` too. NEXT, on his word: P08, the villages with rain and wet roads.
 - OLD WALLS DONE 2027-01-01, 14:14. NEXT without waiting (his word): livelier roads and random traffic, then P08.
+- LIVELIER ROADS DONE 2027-01-01, 14:32. NEXT without waiting: P08, villages with rain and wet roads.

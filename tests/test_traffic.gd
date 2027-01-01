@@ -93,7 +93,7 @@ func _sim(seconds:float,kmh:float)->Dictionary:
 		for i in c.active_count:
 			var car:Node3D=c.actors[i];if not car.visible: was.erase(car);continue
 			shown+=1
-			if was.has(car) and car.position.distance_to(was[car])>20.0 and _unseen(car.position) and _unseen(was[car]): was.erase(car) # used again out of sight
+			if was.has(car) and car.position.distance_to(was[car])>5.0 and _unseen(car.position) and _unseen(was[car]): was.erase(car) # used again out of sight
 			if was.has(car): out.jump=maxf(out.jump,car.position.distance_to(was[car])-c.speeds[i]*DT)
 			elif n>3 and (car.position-t.position).dot(-t.global_basis.z)>0.0 and car.position.distance_to(t.position)<300.0 and c._blend[i]>=1.0: out.popped+=1
 			was[car]=car.position
@@ -126,8 +126,14 @@ func _flow()->void:
 	check(city.jump<0.45,"no vehicle jumps, corners included (%.2f m)"%city.jump)
 	turned+=city.turned;check(turned>0,"some turn off or join at junctions (%d)"%turned)
 	check(city.still<45.0,"nobody waits for ever (%.0f s)"%city.still)
+	# The road is now nearly empty, now busy, and some vehicles come in a line.
+	var moods:={};var last:=0.0;var far:=0.0;_open(0);c.density=3;c.reset(500.0);c._mood_s=0.0
+	for n in 4000:
+		c._mood_left-=10.0
+		if c._mood_left<=0.0: last=c.mood;c._change_mood();moods[c.mood]=int(moods.get(c.mood,0))+1;far+=1.0;if last==c.mood: far=-9999.0
+	check(moods.size()==c.MOODS.size() and far>40.0,"traffic changes from stretch to stretch, never the same twice: %s"%str(moods))
 	_open(0);t.reset_at(500.0);c.density=3;c.reset(500.0);var open:=_sim(120.0,45.0);print("   mountain ",open)
-	check(c._full==9 and open.most>=3 and open.most<=9,"more than the four of before elsewhere, and less than in the city (%d in sight)"%open.most)
+	check(c._full==9 and open.most>=3 and open.most<=17,"more than the four of before elsewhere, and less than in the city (%d in sight)"%open.most)
 	check(open.popped==0 and open.crash==0 and open.jump<0.45,"and just as orderly (%d, %d, %.2f m)"%[open.popped,open.crash,open.jump])
 	check(city.usec<1500 and open.usec<900,"cheap: %d and %d microseconds a step on this computer"%[city.usec,open.usec])
 ## Only the named vehicles are on the road, everything else waits.

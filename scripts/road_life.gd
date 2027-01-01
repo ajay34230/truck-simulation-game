@@ -12,6 +12,7 @@ const BUSY: Dictionary = {"house":3,"market":3,"school":3,"hotel":2,"camp":2,"fa
 ## Which animals live in each region.
 const ANIMALS: Array = [["cow_brown","goat"],["donkey","goat"],["cow_brown","dog_brown"],["cow_brown","deer"],["horse","dog_husky"],["cow_brown","buffalo","goat"],["buffalo","dog_brown"],["donkey","goat"],["dog_brown","goat"],["cow_brown","buffalo"]]
 const GOATS: Array[String] = ["goat_white","goat_black","goat_brown_kid"]
+const HAMLET: int = 100000 # ids of settlements begin here, those of stops are small
 const REACH: float = 120.0 # m, people further away are not there
 const EVERY := Vector2(650.0,1300.0) # m of driving between two crossings
 const WALK: float = 0.95
@@ -95,11 +96,19 @@ func _meet_people(truck: Node3D, busy_place: Dictionary) -> void:
 	for p: Dictionary in _world.map.place_on(_road):
 		var gap: float = absf(float(p.s)-float(truck.distance_m))
 		if gap<REACH+20.0 and BUSY.has(p.kind) and not (not busy_place.is_empty() and int(busy_place.road)==_road and absf(float(busy_place.s)-float(p.s))<2.0): near[int(p.id)] = p
+	var road: Node = _world.road(_road); var set_up: Array = road.hamlets()
+	for n in set_up.size(): if absf(float(set_up[n].s)-float(truck.distance_m))<REACH+10.0: near[HAMLET+n] = set_up[n]
 	for id: int in _people.keys(): if not near.has(id): _send_home(id)
-	var road: Node = _world.road(_road)
 	for id: int in near:
 		if _people.has(id) or _people.size()>=2: continue
 		var p: Dictionary = near[id]; var list: Array = []; var pose: Dictionary
+		if id>=HAMLET:
+			var spots: Array = Hamlets.people(road,p)
+			for n in roundi(float(spots.size())*share):
+				var figure: Array = _make("people/"+MEN[(id*3+n*5+_road)%MEN.size()],"idle")
+				if figure.is_empty(): continue
+				figure[0].position = spots[n].at; figure[0].rotation.y = atan2(spots[n].to.x,spots[n].to.z)+_rng.randf_range(-1.2,1.2); figure.append(n); list.append(figure)
+			_people[id] = list; continue
 		for n in roundi(float(BUSY[p.kind])*share):
 			var s: float = float(p.s)+[-6.5,7.5,3.0][n]; pose = road.pose(s)
 			var made: Array = _make("people/"+MEN[(id*3+n*5)%MEN.size()],"idle")
