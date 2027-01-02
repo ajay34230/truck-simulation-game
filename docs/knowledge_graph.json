@@ -2773,7 +2773,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "a92a9786c689fc95c46961d9099e0ac7a2825945541eb29fa9fdffbd353e6c53",
+      "sha256": "ad9ca3d7e35fcd2b792a6819cc54ec6a9e07f3228a16a4112663fa314d3275e5",
       "class": "TruckModel",
       "functions": [],
       "signals": [],

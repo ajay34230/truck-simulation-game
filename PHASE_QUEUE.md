@@ -215,7 +215,7 @@ Owner's rules of the same day that bind these groups:
 | P14 | Snow-covered Mountains | 11 | WAITS | - | - |
 | P15 | Metropolitan City | 12 | WAITS | - | - |
 | P16 | Industrial Region | 11 | WAITS | - | - |
-| P17 | The other trucks and the vehicles around you | 9 | IN PROGRESS: 3, 4, 6, 8, 9 done | - | - |
+| P17 | The other trucks and the vehicles around you | 9 | DONE (step 7 left out, see below) | - | - |
 | P17B | Service centres in the realistic look | 5 | WAITS | - | after P07.17 |
 | P18 | People, animals and life at the road | 5 | WAITS | - | - |
 | P19 | Traffic that thinks a little more | 5 | WAITS | - | - |
@@ -373,3 +373,4 @@ What the plan shares with this queue, so nothing is built twice. When the phase 
 - Speed step and mirror rule DONE 2027-01-01, 21:03. The rear screen plays only in reverse, a door mirror only with its indicator (and in reverse), nothing is drawn for them at rest. Seats are left out while they cannot be seen, the far land is drawn in pieces. Groups real_cabin 48, cabin_hands 16, smooth_play 35, turn_and_graphics 38, chunk_pieces 24, region_tunnels 37, stress 8 passed. NEXT: P17 by docs/realism/PLAN.md.
 - P17 steps 6, 8 and 9 DONE 2027-01-01, 22:01: 13 new real vehicles in the traffic, head, tail and brake lamps and indicators, his bus paintings on the new minibus. All 66 groups passed. Lowest level, full traffic (middle / most of a drive): city 67,500 / 122,900 triangles, 80.9 MB; villages 63,200 / 129,900, 80.0 MB. NEXT: P17.3 tipper and P17.4 off-road truck for the player, P17.7 garage cards, then P17B.
 - P17.3 and P17.4 DONE 2027-01-02, 06:00: truck 10 Quarry Tipper (its bed tips at unloading, the flap opens, the goods run out) and truck 11 Off-road 6x6 (canvas cover). All 66 old groups and the new group new_trucks (13) passed. Left out of P17.4: its own old cabin with brass dials, it uses the shared cabin. NEXT: P17.7 garage cards, then P17B.
+- P17 CLOSED 2027-01-02, 06:20: tipper (orange cab, steel-grey bed) and off-road truck (tan canvas) now have the colours of his sheets 13 and 14. Step 7, his other truck sheets as garage cards, left out: the sheets show other bodies (four-axle road tipper), so a card would show a truck the buyer does not get; the garage shows the real 3D truck. NEXT: P17B (service centres in the realistic look).

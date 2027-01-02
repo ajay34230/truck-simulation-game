@@ -23,7 +23,7 @@ const REAL: Dictionary = {
 	"refrigerated_truck":{"own":true,"mean":0.713,"split":-1.62,"lamps":[Vector3(0.84,0.97,-3.38)],"signal":Vector3(0.97,0.99,-3.25),"cab":Vector4(-3.4,-1.62,0.75,2.42),"panel":Vector4(-1.58,3.40,0.92,3.20),
 		"points":{"roof":2.38,"front_top":-3.0,"cab_half":0.95,"cab_back":-1.72,"nose":-3.46}},
 	# tip = [hinge of the tipping bed, how far it goes up in degrees, hinge of its rear flap]; the nodes "bed" and "gate" are those parts of the model. tail = the right tail lamp. cloth = behind this z and above this height is canvas, never painted.
-	"quarry_tipper":{"own":true,"mean":0.1458,"lamps":[Vector3(1.02,1.47,-4.10)],"signal":Vector3(1.33,1.40,-4.02),"cab":Vector4(0,0,0,0),"bed":Vector3(1.98,1.35,4.0),"tail":Vector3(0.40,1.30,3.24),"tip":[Vector3(0,1.60,3.02),48.0,Vector3(0,2.92,3.66)],
+	"quarry_tipper":{"own":true,"mean":0.1348,"mean_2":0.1458,"split":-1.45,"second":Color("#6f7375"),"lamps":[Vector3(1.02,1.47,-4.10)],"signal":Vector3(1.33,1.40,-4.02),"cab":Vector4(0,0,0,0),"bed":Vector3(1.98,1.35,4.0),"tail":Vector3(0.40,1.30,3.24),"tip":[Vector3(0,1.60,3.02),48.0,Vector3(0,2.92,3.66)],
 		"points":{"roof":3.02,"front_top":-3.95,"cab_half":0.85,"cab_back":-2.5,"nose":-4.3,"bumper":0.95}},
 	"canvas_truck":{"own":true,"tail":Vector3(1.05,1.36,3.40),"mean":0.0899,"cloth":Vector2(-0.80,1.83),"lamps":[Vector3(0.80,1.27,-3.30)],"signal":Vector3(1.0,1.33,-2.9),"covered":true,
 		"points":{"roof":2.75,"front_top":-2.05,"cab_half":0.85,"cab_back":-1.12,"nose":-3.44,"bumper":1.1}},
