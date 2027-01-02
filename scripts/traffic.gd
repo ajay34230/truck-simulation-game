@@ -356,8 +356,18 @@ func _collect_bridge_locks(truck: Node, count: int, truck_on_branch: bool, dt: f
 					if waiting[i]>0.0 or roads[i]!=0: continue
 					var gap: float=(a-positions[i]) if directions[i]>0 else (positions[i]-z)
 					if gap>=0.0 and gap<nearest: nearest=gap; owner=directions[i]
+		# A race comes: whoever is on the boards drives off them, then the bridge belongs to the race until it is over it.
+		var racing: int=_race_way(b)
+		if racing!=0 and not (crossing and owner==-racing): owner=racing; _bridge_hold.erase(id); _bridge_wait[id]=0.0
 		next_locks[id]=owner
 	bridge_locks=next_locks
+
+func _race_way(b: Dictionary) -> int:
+	for thing: Dictionary in still:
+		if not thing.has("race") or int(thing.road)!=0: continue
+		var left: float=(float(b.end)-float(thing.s)) if float(thing.dir)>0.0 else (float(thing.s)-float(b.start))
+		if left>-12.0 and left<200.0: return 1 if float(thing.dir)>0.0 else -1
+	return 0
 
 func _may_enter(id: int, direction: int) -> bool:
 	var owner: int=int(bridge_locks.get(id,0))
@@ -412,7 +422,7 @@ func _leader(i: int, truck: Node, truck_here: bool) -> Dictionary:
 	for thing: Dictionary in still:
 		if int(thing.road)!=roads[i]: continue
 		var gap: float=(float(thing.s)-positions[i])*float(directions[i])-(lengths[i]+float(thing.length))*0.5
-		if gap>-0.8 and gap<near and _overlap(i,float(thing.lane),float(thing.width),0.25): near=gap; best={"gap":gap,"speed":0.0,"lane":thing.lane,"length":thing.length,"width":thing.width,"thing":true,"wall":thing.wall}
+		if gap>-0.8 and gap<near and _overlap(i,float(thing.lane),float(thing.width),0.25): near=gap; best={"gap":gap,"speed":float(thing.get("speed",0.0))*float(thing.get("dir",1.0))*float(directions[i]),"lane":thing.lane,"length":thing.length,"width":thing.width,"thing":true,"wall":thing.wall}
 	if float(turn_asked.get("for",0.0))>0.0 and int(turn_asked.road)==roads[i] and int(turn_asked.dir)==directions[i] and _overlap(i,float(turn_asked.lane),2.4,0.0):
 		# The first one that can still stop lets the truck turn, the rest wait behind it.
 		var gap: float=(float(turn_asked.s)-positions[i])*float(directions[i])-lengths[i]*0.5-9.0

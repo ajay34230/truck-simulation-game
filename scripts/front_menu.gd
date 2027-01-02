@@ -477,7 +477,10 @@ func _offer_cards(rows: BoxContainer, title: String, quick: bool) -> void:
 	for i: int in range(offers.size()):
 		var job: Dictionary = offers[i]
 		var fits: bool = int(job.get("truck",-1)) >= 0
-		_job_card(rows,str(job.name),"%s · %s · %d kg" % [Kit.t(str(job.place)),_km(float(job.distance)),int(job.cargo_kg)],int(job.reward),fits,i == int(_data.get("chosen_offer",0)),_send.bind("select_offer",{"index":i}),"offer",i,Kit.t(str(job.cargo)))
+		_job_card(rows,str(job.name),"%s · %s · %d kg" % [Kit.t(str(job.place)),_km(float(job.distance)),int(job.cargo_kg)],_most(job),fits,i == int(_data.get("chosen_offer",0)),_send.bind("select_offer",{"index":i}),"offer",i,Kit.t(str(job.cargo)))
+
+## The pay on a card: in a race what the winner gets.
+func _most(job: Dictionary) -> int: return int(RoadRace.prizes(int(job.reward))[0]) if RoadRace.is_race(job) else int(job.reward)
 
 func _job_card(rows: BoxContainer, title: String, line_two: String, pay_coins: int, fits: bool, chosen: bool, action: Callable, tag: String, index: int, extra: String = "") -> void:
 	var card := kit.button("",action,false,Vector2(0,74))
@@ -524,7 +527,10 @@ func _offer_detail(detail: BoxContainer, quick: bool) -> void:
 	_stat_line(facts,"To","%s · %d" % [names[0],names.size()] if names.size() > 1 and names.count(names[0]) == names.size() else ", ".join(names))
 	if pick.has("back"): _stat_line(facts,"On the way back","%s · %d kg" % [Kit.t(str(pick.back.cargo)),int(pick.back.cargo_kg)])
 	_stat_line(facts,"Weight and distance","%d kg · %s" % [int(pick.cargo_kg),_km(float(pick.distance))])
-	_stat_line(facts,"Pay","%d coins" % int(pick.reward),AMBER)
+	if RoadRace.is_race(pick):
+		var all: Array = RoadRace.prizes(int(pick.reward))
+		for k: int in 4: _stat_line(facts,["1st place","2nd place","3rd place","Last place"][k],"%d coins" % int(all[k]),AMBER if k==0 else INK)
+	else: _stat_line(facts,"Pay","%d coins" % int(pick.reward),AMBER)
 	if bool(pick.get("fast",false)): _stat_line(facts,"Time limit",_duration(float(pick.time_limit_s)),RED)
 	else: _stat_line(facts,"Takes about",Kit.t("%d min" % int(pick.minutes)))
 	if pick.has("climb_kmh"):
@@ -1055,7 +1061,7 @@ func _delivery_details(body: BoxContainer) -> void:
 	var trip := kit.box(_grown_panel(columns),true,10)
 	_stat_line(trip,"Cargo",str(_data.get("cargo","")))
 	_stat_line(trip,"Driven","%s / %s" % [_km(_number("distance")),_km(_number("destination",10000.0))],AMBER)
-	if trip_gifts > 0: _stat_line(trip,"Help and detours","+%d" % trip_gifts,GREEN)
+	if trip_gifts > 0: _stat_line(trip,"Prizes and extras","+%d" % trip_gifts,GREEN)
 	if trip_fines > 0: _stat_line(trip,"Traffic fines","−%d" % trip_fines,RED)
 	_stat_line(trip,"Time",_duration(_number("elapsed")))
 	_stat_line(trip,"Cargo condition","%.0f%%" % _number("cargo_condition",100.0),GREEN)

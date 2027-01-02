@@ -1,5 +1,11 @@
 # Known issues and limits
 
+## Race missions (2 January 2027)
+
+- Never tried on a phone: how hard the other five are is judged from computer drives (45 km/h ends 3rd or 4th, a careful 50 km/h driver with overtaking 1st to 3rd).
+- The other drivers do not stop at red lights and drive through animals and crossing vehicles.
+- At the start in the city the lowest level draws up to 335 things at once (aim: 300); the triangles stay below the limit.
+
 ## Tense moments (2 January 2027)
 
 - Never tried on a phone: how hard the thieves, the race and the failing brakes feel is judged from computer runs only.

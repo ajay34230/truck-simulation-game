@@ -1,5 +1,11 @@
 # Test results
 
+## Race missions, 2027-01-02 (branch v0.8-realism)
+
+- New group `road_race`: offers, grid, slow, steady and quick driver in four regions, three races driven with gas, brake and steering, save, pay. All 69 groups pass (one run).
+- Seven more driven races in the industrial region: all reached the buyer, places 1 to 3. Found and mended on the way: race trucks met oncoming cars nose to nose on a one-lane bridge; now the bridge belongs to the race and everybody waits for whoever is on it.
+- Lowest level at the start and in the first seconds of a race, city and industrial region: 68,800 to 84,900 triangles, 285 to 335 draws.
+
 ## Tense moments, streak and story, 2027-01-02 (branch v0.8-realism)
 
 - All 68 test groups pass (one run, 2 January, 07:00 to 07:20). New: `trip_drama` (24 checks: each moment won and lost, plan, streak, save, pay).

@@ -28,6 +28,7 @@ const TYPES: Dictionary = {
 	"milk_supply":{"name":"Milk supply","level":1,"chance":1.5,"pay":1.2,"from":["milk_plant"],"to":["market","hotel","school","city_store","village_store","hill_store","snow_store"],"goods":"Milk","body":"milk_tank","count":[2,3]},
 	"feed_round":{"name":"Animal food round","level":1,"chance":3.0,"pay":1.2,"from":["feed_mill"],"to":["house","farm","dairy"],"goods":"Animal feed","body":"box","count":[3,4]},
 	"water_round":{"name":"Water round","level":1,"chance":1.5,"pay":1.1,"from":["hotel","city_store","hill_store","desert_store","jungle_store","snow_store","village_store","harbour_store","mine_store"],"to":["clinic","school","camp","hotel","house","quarry"],"goods":"Drinking water","body":"water_tank","count":[2,4]},
+	"race":{"name":"Race against 5 drivers","level":1,"chance":0.0,"pay":0.7}, # only offers() asks for it; the place at the end decides the rest, road_race.gd
 	"fast":{"name":"Fast delivery","level":2,"chance":2.5,"pay":1.35},
 	"fragile":{"name":"Handle with care","level":2,"chance":2.0,"pay":1.25},
 	"return":{"name":"There and back","level":2,"chance":2.5,"pay":1.0},
@@ -44,6 +45,7 @@ const CAREER_REACH := Vector2(2500.0,13000.0)
 const QUICK_REACH := Vector2(1300.0,5000.0)
 const TUNNEL_REACH := Vector2(3000.0,16000.0) # through a tunnel to a neighbour
 const QUICK_TUNNEL := Vector2(2500.0,7000.0)
+const RACE_REACH := Vector2(2200.0,7000.0)
 const LONG_REACH := Vector2(9000.0,30000.0)
 const HILL_GRADE: float = 0.055
 const FAST_SPARE: float = 1.18 # a fast job gives this much more than the plain driving time
@@ -220,12 +222,16 @@ static func offers(ctx: Dictionary, rng: RandomNumberGenerator, count: int = 3, 
 	var used: Array = (ctx.get("recent",[]) as Array).duplicate(); var types: Array = []
 	# One offer of three leads through a tunnel into the next region; for quick play every other time.
 	var over: int = rng.randi_range(0,count-1) if count>1 and (not quick or rng.randf()<0.5) else -1
+	# One of three is a race against other drivers.
+	var race: int = posmod(over+1,count) if over>=0 else rng.randi_range(0,count-1)
+	if count<2: race = -1
+	var racing: Dictionary = ctx.duplicate(); racing.want = "race"
 	for slot in count:
 		# One of three may ask for a truck, body or part the player does not have yet.
 		var open: bool = quick or slot<count-1 or rng.randf()<0.35
 		for attempt in (60 if slot!=over else 140):
 			var r: int = region if region>=0 else int(regions[(slot*3+attempt)%10])
-			var job: Dictionary = make(r,ctx,rng,quick,open,used,types if attempt<40 else [],slot==over)
+			var job: Dictionary = make(r,racing if slot==race and attempt<45 else ctx,rng,quick,open or slot==race,used,types if attempt<40 else [],slot==over)
 			if job.is_empty(): continue
 			out.append(job); used.append(pair_of(job)); types.append(str(job.type))
 			break
@@ -245,6 +251,7 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 	var who: Dictionary = _carrier(ctx,rng,cargo,str(rule.get("body","")),doable or type in ["fast","hill"])
 	if who.is_empty(): return {}
 	var there: int = region; over = over or type=="long"
+	if type=="race" and over: return {}
 	if over:
 		if bool(rule.get("collect",false)): return {}
 		var side: int = 1 if rng.randf()<0.5 else -1
@@ -258,6 +265,7 @@ static func make(region: int, ctx: Dictionary, rng: RandomNumberGenerator, quick
 		var liked: Array = ctx.get("liked",[])
 		if not liked.is_empty() and not over: reach.y = clampf(float(liked[rng.randi_range(0,liked.size()-1)].distance)*0.7,2600.0,QUICK_REACH.y)
 	elif not over: reach.y = minf(reach.y,6500.0+1500.0*float(ctx.get("level",1)))
+	if type=="race": reach = Vector2(1800.0,QUICK_REACH.y) if quick else RACE_REACH
 	var takers: Array = Map.of(there).places.filter(func(p: Dictionary) -> bool: return (rule.to.has(p.kind) if rule.has("to") else Places.KINDS[p.kind].takes.has(cargo)) and (there!=region or int(p.id)!=int(from.id)))
 	if takers.is_empty(): return {}
 	var many: Array = rule.get("count",[1,1]); var wanted: int = rng.randi_range(int(many[0]),mini(int(many[1]),3 if quick else 4))
@@ -339,6 +347,7 @@ static func title(job: Dictionary) -> String:
 	return str(TYPES[str(job.type)].name)
 
 static func _pick_type(ctx: Dictionary, rng: RandomNumberGenerator, quick: bool, doable: bool, not_types: Array, _region: int) -> String:
+	if str(ctx.get("want",""))=="race" and not not_types.has("race"): return "race"
 	var sum: float = 0.0; var chances: Dictionary = {}
 	for id: String in TYPES:
 		var t: Dictionary = TYPES[id]

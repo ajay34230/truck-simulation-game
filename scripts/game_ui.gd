@@ -418,6 +418,7 @@ class MiniMap extends Control:
 	var way := PackedVector2Array()
 	var marks: Array = [] # [point, 0 done, 1 later, 2 next]
 	var heading: float = 0.0
+	var rivals := PackedVector2Array() # the other drivers of a race
 
 	## A mission shows the roads round the truck, nose up, with the way in yellow.
 	func set_network(all: Array, line: PackedVector2Array, places: Array, at: Vector2, turned: float) -> void:
@@ -434,6 +435,9 @@ class MiniMap extends Control:
 			if int(m[1])==0: continue
 			var p: Vector2 = turn*(m[0] as Vector2); p = p.clamp(Vector2(6,6),size-Vector2(6,6))
 			draw_circle(p,5.0 if int(m[1])==2 else 3.5,Color("#78be8c") if int(m[1])==2 else Color("#d9dde0"))
+		for r: Vector2 in rivals:
+			var dot: Vector2 = turn*r
+			if Rect2(Vector2.ZERO,size).has_point(dot): draw_circle(dot,4.0,Color("#e8604c"))
 		draw_colored_polygon(PackedVector2Array([middle+Vector2(0,-8),middle+Vector2(6,6),middle+Vector2(0,3),middle+Vector2(-6,6)]),Color("#ffffff"))
 
 	## Only the pieces that can be seen are drawn.
@@ -1136,6 +1140,7 @@ func update_hud(data: Dictionary) -> void:
 	_hud["route_progress"].progress = float(data.get("route_progress", distance / total))
 	_hud["route_progress"].visible = bool(settings_options.get("progress_visible",true))
 	if data.has("minimap_roads") and bool(settings_options.get("minimap_visible",true)):
+		_hud["minimap"].rivals = data.get("minimap_rivals",PackedVector2Array())
 		_hud["minimap"].set_network(data["minimap_roads"],data["minimap_way"],data["minimap_places"],data.get("minimap_position",Vector2.ZERO),float(data.get("minimap_heading",0.0)))
 	elif data.has("minimap_points") and bool(settings_options.get("minimap_visible",true)):
 		_hud["minimap"].set_route(data["minimap_points"], data.get("minimap_position", Vector2.ZERO), data.get("minimap_branches",[]))

@@ -55,6 +55,22 @@ start, a fixed moment on the way, a line on the delivery page. Every text has it
 **Screen:** `scripts/drama_card.gd`. The outside camera stands back while somebody is behind (`pull_back()`).
 **Tests and tools without a screen** have it switched off (`TripDrama.enabled`); test group trip_drama switches it on.
 
+## Race missions (2 January 2027)
+
+The owner, 07:22: "add missions like more AI players so that it should be like whoever get first get more rewards".
+Kind `race` of `Missions.TYPES`, one buyer in the same region, 2.2 to 7 km. One of every three offers is a race, also in the
+short jobs (`offers()`, `ctx.want`).
+
+- **Field:** Vikram, Raju, Lakshmi, Balbir and Salim (`scripts/road_race.gd`) stand in front of the yard. When the goods are
+  aboard and tied, 3, 2, 1, GO! Whoever drives off earlier starts the race at once.
+- **How they drive:** along the way of the mission (`u` = metres on it), slower in bends, corners and uphill; out to the right
+  when nobody comes. They take up to 14 % more speed behind the player and up to 22 % less in front, so the field stays together.
+  About one in three has a flat tyre once (14 s at the roadside). Skill and grid change with the trip's id.
+- **Pay:** plain pay x 0.7, and on top of it 180, 100, 50, 20, 10 or 0 % by place (`PRIZE`). The card shows what the winner gets.
+- **Off in a race:** thieves and other moments, closed roads, story chapters, fines for speed and red lights.
+- **Screen:** `scripts/race_board.gd` (place, who is in front and behind), red dots on the small map, the name over the next one.
+- **Save:** places and positions are kept (`journeys`, key `race`). Test group: `road_race`.
+
 ## Weather and hour of a trip
 
 `WeatherManager.mission_weather(journey_id, region, difficulty, hour, fast)` picks from `SKIES`, 3 to 6

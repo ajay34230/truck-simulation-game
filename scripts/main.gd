@@ -115,6 +115,8 @@ var service := ServiceCentre.new() # the drive-in service centres
 var happenings: RoadEvents
 var drama: TripDrama
 var drama_card: DramaCard
+var race: RoadRace
+var race_board: RaceBoard
 var test_money: bool = false
 var _garage_gift: bool = true # the garage advert is open once after every delivery
 var _delivery_gift: int = 0
@@ -165,6 +167,7 @@ func _ready() -> void:
 	life = RoadLife.new(); life.name = "RoadLife"; add_child(life); life.setup(world)
 	happenings = RoadEvents.new(); happenings.name = "RoadEvents"; add_child(happenings)
 	drama = TripDrama.new(); drama.name = "TripDrama"; add_child(drama)
+	race = RoadRace.new(); race.name = "RoadRace"; add_child(race)
 	add_child(service); service.setup(self)
 	truck = TruckScript.new()
 	truck.name = "Truck"
@@ -209,6 +212,7 @@ func _ready() -> void:
 	front.layer = 5
 	calm = MenuCalm.new(); add_child(calm); calm.setup(self)
 	add_child(front)
+	race_board = RaceBoard.new(); ui.add_child(race_board); race_board.setup(front.kit)
 	drama_card = DramaCard.new(); ui.add_child(drama_card); drama_card.setup(front.kit); drama_card.answered.connect(func(yes: bool) -> void: drama.answer(yes))
 	front.request.connect(_menu_request)
 	settings_ui = SettingsUIScript.new()
@@ -682,8 +686,11 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	truck.set_headlights(headlights)
 	delivery_phase = phase
 	happenings.setup(world,created_job if _is_mission() else {},journey_id)
-	truck.brake_fault = 0.0; var chapter: Dictionary = Story.chapter(economy.story) if _is_mission() else {}
+	truck.brake_fault = 0.0; var chapter: Dictionary = Story.chapter(economy.story) if _is_mission() and not RoadRace.is_race(created_job) else {}
 	drama.setup(world,created_job if _is_mission() else {},journey_id,str(chapter.get("kind","")))
+	# In a race the other drivers are the suspense: no thieves, no closed roads.
+	race.setup(world,created_job if _is_mission() else {},journey_id)
+	if not race.state.is_empty(): drama.plan.clear(); happenings.clear()
 	if not chapter.is_empty() and phase=="pickup" and TripDrama.enabled: drama_card.phone(str(chapter.who),str(chapter.text))
 	trip_fines = 0; front.trip_fines = 0; front.trip_gifts = 0; elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
 	paused = false; message = ""; message_timer = 0.0; truck.knock = 0.0; truck.rubbing = 0.0; last_completion = {}; failure_reason = ""
@@ -709,7 +716,7 @@ func _snapshot() -> Dictionary:
 	snap.component_wear=truck.component_wear.duplicate()
 	snap.road_id=int(truck.road_id); snap.service_count=service.count
 	if _is_mission(): snap.job=created_job.duplicate(true); snap.contract_idx=-1; snap.first_bill=first_bill.duplicate(true)
-	snap.heat=truck.heat.duplicate(); snap.event_done=happenings.done; snap.event_known=happenings.known; snap.drama=drama.snapshot()
+	snap.heat=truck.heat.duplicate(); snap.event_done=happenings.done; snap.event_known=happenings.known; snap.drama=drama.snapshot(); snap.race=race.snapshot()
 	if cargo_manifest.original>0:snap.cargo_manifest=cargo_manifest.snapshot()
 	return snap
 
@@ -786,7 +793,7 @@ func _load_journey(slot: int = -1) -> void:
 	truck.heading_error = wrapf(float(snap.get("heading_error",0.0)),-PI,PI)
 	truck.settle(saved_pose)
 	truck.rolled_over = bool(snap.get("rolled_over",false))
-	happenings.done = bool(snap.get("event_done",false)); happenings.known = bool(snap.get("event_known",false)); drama.restore(snap.get("drama"))
+	happenings.done = bool(snap.get("event_done",false)); happenings.known = bool(snap.get("event_known",false)); drama.restore(snap.get("drama")); race.restore(snap.get("race"))
 	elapsed = float(snap.elapsed); active_time = float(snap.get("active_time",elapsed))
 	camera_mode = clampi(int(snap.get("camera_mode",0)),0,4)
 	headlights = bool(snap.get("headlights",false)); truck.set_headlights(headlights)
@@ -1399,6 +1406,8 @@ func _hand_over() -> void:
 	if happenings.detour_pay()>0: economy.give_coins(happenings.detour_pay()); front.trip_gifts += happenings.detour_pay()
 	var bonus: Dictionary = drama.settle(last_reward)
 	for key: String in ["streak","hurry"]: if int(bonus[key])>0: economy.give_coins(int(bonus[key])); front.trip_gifts += int(bonus[key])
+	var won: int = RoadRace.prize(last_reward,race.place)
+	if won>0: economy.give_coins(won); front.trip_gifts += won
 	var agent_line: String="Everything is here in excellent condition. Great work!"
 	var bill: Dictionary = _final_bill() if cargo_manifest.original>0 else cargo_manifest.totals()
 	if int(bill.good)+int(bill.partial)<=0:agent_line="Nothing usable arrived, so there is no pay."
@@ -1407,8 +1416,9 @@ func _hand_over() -> void:
 	elif int(bill.ruined)>0:agent_line="Several items are ruined. Drive more gently next time."
 	elif int(bill.partial)>0:agent_line="Some items are damaged, so the pay is lower."
 	# The story goes on with every mission that brought something.
-	var chapter: Dictionary = Story.chapter(economy.story) if _is_mission() and int(bill.good)+int(bill.partial)>0 else {}
+	var chapter: Dictionary = Story.chapter(economy.story) if _is_mission() and race.state.is_empty() and int(bill.good)+int(bill.partial)>0 else {}
 	if not chapter.is_empty(): agent_line = str(chapter.end); economy.story += 1; economy.save_progress()
+	if race.place>0 and last_reward>0: agent_line = "You finished %s of 6." % RoadRace.ORDER[race.place-1]
 	last_completion.agent_dialogue=agent_line
 	if bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
@@ -1454,7 +1464,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	front.show_completion(result)
 
 func _return_to_menu(page: String = "home") -> void:
-	life.clear(); happenings.clear(); drama.clear(); service.reset()
+	life.clear(); happenings.clear(); drama.clear(); race.clear(); service.reset()
 	quick_config.clear(); created_job = {}; stops.clear(); stop_index = 0
 	weather.reset(int(world.region_id),0)
 	cargo_manifest=CargoLedger.new()
@@ -1624,11 +1634,19 @@ func _step_drama(delta: float, brake: float) -> void:
 	drama.news.clear()
 	if drama.steal>0: cargo_manifest.lose_items(drama.steal,float(truck.distance_m),_lane(),false); truck.set_cargo(cargo_manifest.loaded_mass()); _show_cargo(); drama.steal = 0; _autosave_now()
 	drama_card.show_state(drama,delta)
+	if not race.state.is_empty():
+		race.step(delta,truck,traffic,{"driving":delivery_phase=="drive","ready":calm and _cargo_need().is_empty(),"left":_way_left()})
+		for item: Dictionary in race.news:
+			if not str(item.text).is_empty(): _notify(str(item.text),4.0)
+			if not str(item.sound).is_empty(): sounds.cue(str(item.sound),0.8,settings_values)
+		race.news.clear()
+	race_board.show_state(race,delta)
 
 ## Speed limit, red light, a hit: said at once, and a small fine on a paid trip.
 func _traffic_events() -> void:
 	for event: Dictionary in traffic.events:
 		var fine: int = int(event.fine)
+		if not race.state in ["","wait"]: continue # the road belongs to the race: no fines for speed or a red light
 		if fine <= 0:
 			if bool(settings_values.get("driving_warnings",true)): _notify(tr(str(event.text)) % int(event.limit),3.0)
 		elif delivery_phase == "drive":
@@ -2136,7 +2154,7 @@ func _update_dashboard() -> void:
 		if CargoLedger.TANKS.has(str(_job().cargo)): objective = "%s %d%%" % [Kit.t("Filling the tank" if dock.kind == "load" else ("Emptying the tank" if dock.kind == "unload" else "Checking the load")),roundi(dock.share()*100.0)]
 		elif dock.kind == "load": objective = "Loading %d of %d. Stay stopped." % [dock.moved(),dock.items]
 		elif dock.kind == "unload" and dock.share() > 0.45: objective = "Unloading %d of %d. Stay stopped." % [dock.moved(),dock.items]
-	ui.update_hud({"wipers":cockpit.wiping(),"wiper_button":camera_mode==1 and cockpit.glass and (float(weather.soaking)>0.06 or cockpit.wipers>0),"signal":int(truck.signal_way),"hazard":bool(truck.hazard),"signal_lit":bool(truck.signal_lit),"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line if service.goal.is_empty() else service.line(),"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
+	ui.update_hud({"minimap_rivals":race.points(),"wipers":cockpit.wiping(),"wiper_button":camera_mode==1 and cockpit.glass and (float(weather.soaking)>0.06 or cockpit.wipers>0),"signal":int(truck.signal_way),"hazard":bool(truck.hazard),"signal_lit":bool(truck.signal_lit),"action_available":can_act,"rpm":float(truck.rpm),"redline":float(truck.get_redline_rpm()) if truck.has_method("get_redline_rpm") else 3000.0,"speed_kmh":absf(float(truck.speed_mps))*3.6,"fuel":float(truck.fuel),"cargo_condition":float(truck.cargo_condition),"damage":float(truck.damage),"coins":economy.coins,"distance":float(truck.distance_m) if not _is_mission() else maxf(0.0,float(_job().distance)-_whole_left()),"total":destination if not _is_mission() else float(_job().distance),"status":status_text,"gear":str(truck.gear),"objective":objective,"route_progress":clampf(float(truck.distance_m)/destination,0.0,1.0) if not _is_mission() else clampf(1.0-_whole_left()/maxf(1.0,float(_job().distance)),0.0,1.0),"frame_rate":Engine.get_frames_per_second(),"camera":camera_mode,"headlights":headlights,"quality":quality,"phase":delivery_phase,"minimap_points":minimap_points,"minimap_branches":minimap_branches,"minimap_roads":Guide.roads(int(world.region_id)),"minimap_way":_way_line if service.goal.is_empty() else service.line(),"minimap_heading":atan2(-truck.global_transform.basis.z.x,truck.global_transform.basis.z.z),"minimap_places":_map_marks(),"minimap_position":Vector2(truck.position.x,truck.position.z),"action_label":action_override if not action_override.is_empty() else ("COLLECT CARGO" if delivery_phase == "pickup" else ("GARAGE" if delivery_phase == "complete" else ("LOAD HERE" if delivery_phase == "drive" and str(_stop().action) != "deliver" else "DELIVER CARGO"))),"cargo":_job().cargo})
 
 # --- Fuel pumps ---------------------------------------------------------------
 

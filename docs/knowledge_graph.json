@@ -443,7 +443,7 @@
       "uses": []
     },
     "scripts/front_menu.gd": {
-      "sha256": "c309b65e4b1530120fe26f49378178f186028b598d39d0f229f06201743817f2",
+      "sha256": "802d968e68a2819d8fb6d50f6a483b4af4a21426e8b08c626a4c3f2fb77ca9b8",
       "class": "FrontMenu",
       "functions": [
         "_ready",
@@ -490,6 +490,7 @@
         "_more_button",
         "show_page",
         "_offer_cards",
+        "_most",
         "_job_card",
         "_missing_text",
         "_offer_detail",
@@ -552,6 +553,7 @@
         "OwnPicture",
         "PartHeat",
         "PartService",
+        "RoadRace",
         "Roadside",
         "ServicePage",
         "SoundBank"
@@ -614,7 +616,7 @@
       ]
     },
     "scripts/game_ui.gd": {
-      "sha256": "dcca3e16b00204e9595a21893a58b698e840e4a53333347a8523d44113102c98",
+      "sha256": "3772131582a0abb69bfe196a01cf1128198a9fdc8896b688087fbea70a021f92",
       "class": "GameUI",
       "functions": [
         "_ready",
@@ -752,7 +754,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "c1acb83ac9a32961a2944f78aeaf057878b50b3caa4cee46f66298dedb9855eb",
+      "sha256": "39863de2ff0d36b6a60fb00613d9a7c49f9ca0431a9d05306398b7a4a1c750fa",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -765,7 +767,7 @@
       ]
     },
     "scripts/journey_store.gd": {
-      "sha256": "d8d0c1463d3f8377622d93774b157a916e2cc6fa2214367a5dedc5f2a6f5f86b",
+      "sha256": "10bb162e9cc549a5bdcfc141f0f98e070e1c4b02f6f3f407d459b899510f3dc5",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -856,7 +858,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "08241622bad524b4c2c4fed7326f31b8c01baf3782b74ce3cc7cc5fd13fd8c2b",
+      "sha256": "5eb201aff181f3d9efacc58b4532cd3733d3e97a61660dbcb71da34c0c26f92e",
       "class": null,
       "functions": [
         "_ready",
@@ -1106,6 +1108,8 @@
         "happenings",
         "drama",
         "drama_card",
+        "race",
+        "race_board",
         "test_money",
         "filling",
         "elapsed",
@@ -1154,11 +1158,13 @@
         "OwnMusic",
         "PartService",
         "Places",
+        "RaceBoard",
         "RealismKit",
         "RegionCatalog",
         "RegionSwap",
         "RoadEvents",
         "RoadLife",
+        "RoadRace",
         "Roadside",
         "ServiceCentre",
         "SettingsManager",
@@ -1225,7 +1231,7 @@
       "uses": []
     },
     "scripts/missions.gd": {
-      "sha256": "0bee8c11341e7238775d9c8a96abb42fb37f18376bd737454de2e7df07e5bee7",
+      "sha256": "0926a171910feb9fd54d3c44389e1b2f556fbcca4abd971709eeb38d0126ce58",
       "class": "Missions",
       "functions": [],
       "signals": [],
@@ -1546,6 +1552,23 @@
         "OwnPicture"
       ]
     },
+    "scripts/race_board.gd": {
+      "sha256": "39606fec0d8282f384022924e95ff89c517fb95ff0923766139ec25490025c8d",
+      "class": "RaceBoard",
+      "functions": [
+        "setup",
+        "show_state"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/menu_kit.gd"
+      ],
+      "public_state": [],
+      "uses": [
+        "MenuKit",
+        "RoadRace"
+      ]
+    },
     "scripts/real_models.gd": {
       "sha256": "17d923de36484c0d20ac04a8c21b75f28ccf1e50a8be6177cfea18e4f9195ea5",
       "class": "RealModels",
@@ -1821,6 +1844,51 @@
         "RegionCatalog",
         "TunnelShape",
         "WorkSites"
+      ]
+    },
+    "scripts/road_race.gd": {
+      "sha256": "18a087898978c9cddac8b0160a293d7b06f32f04ff9ec0e10b9c6f05d8c59363",
+      "class": "RoadRace",
+      "functions": [
+        "clear",
+        "setup",
+        "snapshot",
+        "restore",
+        "_leg",
+        "_spot",
+        "_pose",
+        "_player",
+        "step",
+        "standing",
+        "around",
+        "points",
+        "_drive",
+        "_ahead",
+        "_lat_of",
+        "_player_lat",
+        "_touch",
+        "_show",
+        "_build"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/traffic_fleet.gd",
+        "scripts/road_map.gd"
+      ],
+      "public_state": [
+        "state",
+        "count",
+        "place",
+        "news",
+        "cars",
+        "total",
+        "mine",
+        "clock"
+      ],
+      "uses": [
+        "MenuKit",
+        "RealModels",
+        "RoadMap"
       ]
     },
     "scripts/road_sign.gd": {
@@ -2410,7 +2478,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "96aead885ab529a9c77038867b17ee1cc6551959a01f433a59c846def68f82b8",
+      "sha256": "d9ab88dd54ae73098f493d6299a5773b53fe9577c1ea9458ba05741b47af3622",
       "class": "MountainTraffic",
       "functions": [
         "setup",
@@ -2439,6 +2507,7 @@
         "_change_mood",
         "_swap",
         "_collect_bridge_locks",
+        "_race_way",
         "_may_enter",
         "_speed_to_stop",
         "_clear",

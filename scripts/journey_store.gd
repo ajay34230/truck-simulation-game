@@ -310,6 +310,7 @@ static func validate_snapshot(data: Dictionary) -> Dictionary:
 		var value: Variant = data.get(key,false)
 		if not value is bool: return {}
 		output[key] = value
+	if data.get("race") is Dictionary and _safe_primitive(data.race) and (data.race as Dictionary).size()<=6: output["race"] = (data.race as Dictionary).duplicate(true)
 	if data.get("drama") is Dictionary and _safe_primitive(data.drama) and (data.drama as Dictionary).size()<=8: output["drama"] = (data.drama as Dictionary).duplicate()
 	var camera: Variant = data.get("camera_mode",0)
 	if not _is_integer(camera,0,4): return {}
