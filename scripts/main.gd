@@ -113,6 +113,8 @@ var _guide_timer: float = 0.0
 var life: RoadLife
 var service := ServiceCentre.new() # the drive-in service centres
 var happenings: RoadEvents
+var drama: TripDrama
+var drama_card: DramaCard
 var test_money: bool = false
 var _garage_gift: bool = true # the garage advert is open once after every delivery
 var _delivery_gift: int = 0
@@ -162,6 +164,7 @@ func _ready() -> void:
 	traffic.setup(world)
 	life = RoadLife.new(); life.name = "RoadLife"; add_child(life); life.setup(world)
 	happenings = RoadEvents.new(); happenings.name = "RoadEvents"; add_child(happenings)
+	drama = TripDrama.new(); drama.name = "TripDrama"; add_child(drama)
 	add_child(service); service.setup(self)
 	truck = TruckScript.new()
 	truck.name = "Truck"
@@ -206,6 +209,7 @@ func _ready() -> void:
 	front.layer = 5
 	calm = MenuCalm.new(); add_child(calm); calm.setup(self)
 	add_child(front)
+	drama_card = DramaCard.new(); ui.add_child(drama_card); drama_card.setup(front.kit); drama_card.answered.connect(func(yes: bool) -> void: drama.answer(yes))
 	front.request.connect(_menu_request)
 	settings_ui = SettingsUIScript.new()
 	settings_ui.layer = 8
@@ -678,6 +682,9 @@ func _begin_drive(phase: String, start: float, road: int = 0, ahead: float = 1.0
 	truck.set_headlights(headlights)
 	delivery_phase = phase
 	happenings.setup(world,created_job if _is_mission() else {},journey_id)
+	truck.brake_fault = 0.0; var chapter: Dictionary = Story.chapter(economy.story) if _is_mission() else {}
+	drama.setup(world,created_job if _is_mission() else {},journey_id,str(chapter.get("kind","")))
+	if not chapter.is_empty() and phase=="pickup" and TripDrama.enabled: drama_card.phone(str(chapter.who),str(chapter.text))
 	trip_fines = 0; front.trip_fines = 0; front.trip_gifts = 0; elapsed = 0.0; active_time = 0.0; last_reward = 0; last_recovery_distance = 0.0; autosave_timer = 0.0
 	paused = false; message = ""; message_timer = 0.0; truck.knock = 0.0; truck.rubbing = 0.0; last_completion = {}; failure_reason = ""
 	menu_page = "driving"
@@ -702,7 +709,7 @@ func _snapshot() -> Dictionary:
 	snap.component_wear=truck.component_wear.duplicate()
 	snap.road_id=int(truck.road_id); snap.service_count=service.count
 	if _is_mission(): snap.job=created_job.duplicate(true); snap.contract_idx=-1; snap.first_bill=first_bill.duplicate(true)
-	snap.heat=truck.heat.duplicate(); snap.event_done=happenings.done; snap.event_known=happenings.known
+	snap.heat=truck.heat.duplicate(); snap.event_done=happenings.done; snap.event_known=happenings.known; snap.drama=drama.snapshot()
 	if cargo_manifest.original>0:snap.cargo_manifest=cargo_manifest.snapshot()
 	return snap
 
@@ -779,7 +786,7 @@ func _load_journey(slot: int = -1) -> void:
 	truck.heading_error = wrapf(float(snap.get("heading_error",0.0)),-PI,PI)
 	truck.settle(saved_pose)
 	truck.rolled_over = bool(snap.get("rolled_over",false))
-	happenings.done = bool(snap.get("event_done",false)); happenings.known = bool(snap.get("event_known",false))
+	happenings.done = bool(snap.get("event_done",false)); happenings.known = bool(snap.get("event_known",false)); drama.restore(snap.get("drama"))
 	elapsed = float(snap.elapsed); active_time = float(snap.get("active_time",elapsed))
 	camera_mode = clampi(int(snap.get("camera_mode",0)),0,4)
 	headlights = bool(snap.get("headlights",false)); truck.set_headlights(headlights)
@@ -1390,6 +1397,8 @@ func _hand_over() -> void:
 	last_completion = economy.complete_detailed(economy.selected_contract,truck.cargo_condition,truck.damage,truck.fuel,elapsed,float(run_rules.get("reward_multiplier",1.0)),float(_job().distance) if _is_mission() else float(truck.distance_m),journey_id,_final_bill(),created_job)
 	last_reward = int(last_completion.get("reward",0))
 	if happenings.detour_pay()>0: economy.give_coins(happenings.detour_pay()); front.trip_gifts += happenings.detour_pay()
+	var bonus: Dictionary = drama.settle(last_reward)
+	for key: String in ["streak","hurry"]: if int(bonus[key])>0: economy.give_coins(int(bonus[key])); front.trip_gifts += int(bonus[key])
 	var agent_line: String="Everything is here in excellent condition. Great work!"
 	var bill: Dictionary = _final_bill() if cargo_manifest.original>0 else cargo_manifest.totals()
 	if int(bill.good)+int(bill.partial)<=0:agent_line="Nothing usable arrived, so there is no pay."
@@ -1397,6 +1406,9 @@ func _hand_over() -> void:
 	elif cargo_manifest.rain_damaged>0:agent_line="Rain got into the load, so the pay is lower. Cover it next time."
 	elif int(bill.ruined)>0:agent_line="Several items are ruined. Drive more gently next time."
 	elif int(bill.partial)>0:agent_line="Some items are damaged, so the pay is lower."
+	# The story goes on with every mission that brought something.
+	var chapter: Dictionary = Story.chapter(economy.story) if _is_mission() and int(bill.good)+int(bill.partial)>0 else {}
+	if not chapter.is_empty(): agent_line = str(chapter.end); economy.story += 1; economy.save_progress()
 	last_completion.agent_dialogue=agent_line
 	if bool(run_rules.get("vehicle_damage",true)):
 		economy.record_condition(truck.model_id,truck.damage)
@@ -1442,7 +1454,7 @@ func _finish_delivery(success: bool, reason: String = "") -> void:
 	front.show_completion(result)
 
 func _return_to_menu(page: String = "home") -> void:
-	life.clear(); happenings.clear(); service.reset()
+	life.clear(); happenings.clear(); drama.clear(); service.reset()
 	quick_config.clear(); created_job = {}; stops.clear(); stop_index = 0
 	weather.reset(int(world.region_id),0)
 	cargo_manifest=CargoLedger.new()
@@ -1598,6 +1610,20 @@ func _road_news() -> void:
 		if item.has("sound"): sounds.cue("hit_plastic",0.7,settings_values)
 		if happenings.known and guide.closed.is_empty(): guide.closed = happenings.closed(); _guide_timer = 0.0
 	happenings.news.clear()
+
+## Thieves, failing brakes, rocks, a race: trip_drama.gd decides, here it gets what it needs and gives the coins.
+func _step_drama(delta: float, brake: float) -> void:
+	var calm: bool = delivery_phase in ["drive","quick"] and not dock.busy() and cargo_work.is_empty() and filling<0.0 and service.stage.is_empty() and tunnels.cover<0.1 and not _fresh_load
+	drama.step(delta,truck,traffic,{"calm":calm,"mission":_is_mission(),"left":guide.left() if _is_mission() else 1.0e9,"goods":cargo_manifest.remaining() if cargo_manifest.original>0 else 0,"brake":brake,"event":happenings.ahead(truck) if not happenings.done else 1.0e9})
+	for item: Dictionary in drama.news:
+		var amount: int = int(item.coins); var text: String = str(item.text)
+		if amount>0: economy.give_coins(amount); front.trip_gifts += amount
+		elif amount<0: economy.pay_fine(-amount); trip_fines -= amount; front.trip_fines = trip_fines
+		if not text.is_empty(): _notify(text % absi(amount) if text.contains("%d") else text,5.0)
+		if item.has("sound"): sounds.cue(str(item.sound),0.8,settings_values)
+	drama.news.clear()
+	if drama.steal>0: cargo_manifest.lose_items(drama.steal,float(truck.distance_m),_lane(),false); truck.set_cargo(cargo_manifest.loaded_mass()); _show_cargo(); drama.steal = 0; _autosave_now()
+	drama_card.show_state(drama,delta)
 
 ## Speed limit, red light, a hit: said at once, and a small fine on a paid trip.
 func _traffic_events() -> void:
@@ -1795,7 +1821,7 @@ func _physics_process(delta: float) -> void:
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
 	life.step(delta,truck,traffic,_target_spot() if _is_mission() else {})
-	happenings.step(delta,truck,traffic,delivery_phase=="drive" and cargo_manifest.needs_tightening()); _road_news()
+	happenings.step(delta,truck,traffic,delivery_phase=="drive" and cargo_manifest.needs_tightening()); _road_news(); _step_drama(delta,brake)
 	_traffic_events()
 	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
 	var impact_factor: float = [0.72,1.0,1.25,1.5][d]
@@ -1986,10 +2012,10 @@ func _update_camera(delta: float, snap: bool) -> void:
 			wanted = center + Vector3.UP * 1.0 + ahead * (2.5 + float(truck.frame) * 0.9)
 			target = wanted + ahead * 30.0 + Vector3.UP * 0.2
 		3:
-			wanted = center + (Vector3.UP * 8.5 - ahead * 16.0 + side * 5.0) * (1.6 if truck.trailer!=null else 1.0)
+			wanted = center + (Vector3.UP * 8.5 - ahead * 16.0 + side * 5.0) * (1.6 if truck.trailer!=null else 1.0)*drama.pull_back()
 			target = center + ahead * 5.0 + Vector3.UP * 0.7
 		_:
-			wanted = center + Vector3.UP * 5.0 - ahead * 10.0
+			wanted = center + (Vector3.UP * 5.0 - ahead * 10.0) * drama.pull_back()
 			target = center + ahead * 6.0 + Vector3.UP * 0.8
 			if truck.trailer != null and not bool(truck.trailer.left_behind):
 				# Behind and above the trailer, so that the road ahead of the cab stays in view.

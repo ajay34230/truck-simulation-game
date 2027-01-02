@@ -27,6 +27,7 @@ const TYPES: Dictionary = {
 	"indian_bus":{"length":7.32,"width":2.60,"mass":9000.0,"speed":11.5},
 	"indian_truck":{"length":6.83,"width":2.25,"mass":9500.0,"speed":11.0,"real":"indian_decorated_truck","scale":0.9},
 	"tipper_truck":{"length":5.64,"width":2.55,"mass":11000.0,"speed":10.5},
+	"ambulance":{"length":6.2,"width":2.2,"mass":4500.0,"speed":16.0,"real":"box_ambulance_truck"}, # only trip_drama.gd brings it
 	"mixer_truck":{"length":7.14,"width":2.25,"mass":13000.0,"speed":10.0,"real":"concrete_mixer_truck","scale":0.85},
 	"painted_truck":{"length":6.86,"width":2.29,"mass":9500.0,"speed":11.0,"real":"pakistani_decorated_truck","scale":0.88},
 	"tractor_cane_trailer":{"length":7.80,"width":2.55,"mass":6000.0,"speed":6.5,"scale":0.79}
@@ -44,7 +45,7 @@ const LAMPS: Dictionary = {
 	"car_hatchback":[0.56,0.74,0.56,0.93],"car_sedan":[0.55,0.64,0.58,0.84],"car_estate":[0.60,0.86,0.62,1.03],"car_suv":[0.66,0.88,0.72,1.0],"van_small":[0.49,0.71,0.58,0.74],"taxi":[0.50,0.86,0.60,0.68],
 	"pickup_white":[0.61,0.83,0.73,0.84],"mini_truck_orange":[0.73,1.25,0.90,0.76],"mini_truck_yellow":[0.495,0.80,0.60,0.70],"box_truck_small":[0.84,0.97,0.95,0.70],"water_tanker_small":[0.50,0.81,0.55,0.95],
 	"city_bus":[0.86,0.90,0.90,0.86],"low_floor_bus":[0.94,0.65,0.98,1.0],"sleeper_bus":[0.82,0.86,0.96,1.0],"indian_bus":[0.88,1.0,0.95,0.86],
-	"indian_truck":[0.75,1.22,0.95,0.94],"painted_truck":[0.82,0.84,0.95,0.84],"tipper_truck":[1.0,1.2,0.70,0.90],"mixer_truck":[1.0,1.05,0.90,0.95],"tractor_cane_trailer":[0.15,1.2,1.2,1.1]
+	"indian_truck":[0.75,1.22,0.95,0.94],"painted_truck":[0.82,0.84,0.95,0.84],"tipper_truck":[1.0,1.2,0.70,0.90],"ambulance":[0.80,0.95,0.90,0.90],"mixer_truck":[1.0,1.05,0.90,0.95],"tractor_cane_trailer":[0.15,1.2,1.2,1.1]
 }
 const LAMP_LIGHT: Shader = preload("res://scripts/traffic_lamps.gdshader")
 static var _glow: ShaderMaterial

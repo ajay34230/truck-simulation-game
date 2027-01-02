@@ -1,5 +1,10 @@
 # Test results
 
+## Tense moments, streak and story, 2027-01-02 (branch v0.8-realism)
+
+- All 68 test groups pass (one run, 2 January, 07:00 to 07:20). New: `trip_drama` (24 checks: each moment won and lost, plan, streak, save, pay).
+- Looked at by eye: thieves, rocks, race, ambulance, call, on computer pictures. Nothing of this ran on a phone.
+
 ## City footpaths, paintings on the truck, look-around stick, 2026-12-31 (branch v0.8-realism)
 
 - All 64 test groups pass.

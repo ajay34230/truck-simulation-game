@@ -149,6 +149,7 @@ var airborne: bool = false
 var sink: float = 0.0 # 0..1, wheels dug into soft ground
 var water_depth: float = 0.0 # m
 var wet_brakes: float = 0.0 # 0..1
+var brake_fault: float = 0.0 # 1 = almost no pressure, see trip_drama.gd
 var barriers: Array = [] # solid lines of a road event, see RoadEvents: [from, to, name]
 var knock: float = 0.0 # damage points of the newest hit, for its sound; the game sets it back
 var rubbing: float = 0.0 # m/s along something solid right now
@@ -845,7 +846,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	if off_road>0.0 or sink>0.0: _dig(strip,engine_force*maxf(throttle,brake*0.8 if speed_mps<=0.12 else 0.0),tractive_force_limit,speed_abs,dt)
 	engine_force=minf(maxf(0.0,engine_force),tractive_force_limit)
 	engine_tractive_force=engine_force
-	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)*(Heat.brake_fade(heat.brakes) if wear_enabled else 1.0)*(Style.EASY_BRAKES if easy else 1.0)
+	var rated_brake: float=mass_empty*float(_spec["brake"])*(1.0+brake_level*Parts.BRAKE_FORCE)*component_health("brakes")*(1.0-0.35*wet_brakes)*(1.0-0.86*brake_fault)*(Heat.brake_fade(heat.brakes) if wear_enabled else 1.0)*(Style.EASY_BRAKES if easy else 1.0)
 	var max_brake_split: Vector2=_brake_split(rated_brake,mu)
 	var brake_force: float=max_brake_split.x+max_brake_split.y
 	var longitudinal_capacity: float=mu*(Loads.total(contact_loads)+trailer_load)

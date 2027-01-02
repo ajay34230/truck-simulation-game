@@ -217,6 +217,8 @@ Owner's rules of the same day that bind these groups:
 | P16 | Industrial Region | 11 | WAITS | - | - |
 | P17 | The other trucks and the vehicles around you | 9 | DONE (step 7 left out, see below) | - | - |
 | P17B | Service centres in the realistic look | 5 | DONE, he has not seen it on a phone | - | after P07.17 |
+| P17C | Suspense: tense moments, streak, story | 1 | DONE 2027-01-02, all 68 groups, not seen on a phone | - | his wish, 06:57 |
+| P17D | Race missions against several computer drivers, pay by place | 1 | ACTIVE | - | his wish, 07:22 |
 | P18 | People, animals and life at the road | 5 | WAITS | - | - |
 | P19 | Traffic that thinks a little more | 5 | WAITS | - | - |
 | P20 | Roads that are still missing | 5 | WAITS | - | - |

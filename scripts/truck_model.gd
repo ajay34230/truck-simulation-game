@@ -31,7 +31,7 @@ const REAL: Dictionary = {
 	"red_cargo_truck":{"own":true,"mean":0.064},"blue_hatchback_car":{"own":true,"mean":0.0541},"1990s_family_sedan":{"own":true,"mean":0.099},"compact_suv":{"own":true,"mean":0.0279},
 	"classic_indian_sedan_car":{"own":true,"mean":0.6014},"brown_suv":{"own":true,"mean":0.1532},"city_transit_bus":{"own":true,"mean":0.2072},"luxury_sleeper_bus":{"own":true,"mean":0.3402},
 	"passenger_minibus":{"own":true,"mean":0.6903,"band":Vector4(-3.35,3.42,0.62,1.46),"panes":Vector2(1.46,2.36)},"retro_microvan":{"own":true,"mean":0.5508},"cargo_auto_rickshaw":{"own":true,"mean":0.208},
-	"red_commuter_motorcycle":{"own":true,"mean":0.1554},"concrete_mixer_truck":{"own":true,"mean":0.2988},"pakistani_decorated_truck":{"own":true,"mean":0.2},
+	"red_commuter_motorcycle":{"own":true,"mean":0.1554},"box_ambulance_truck":{"own":true,"mean":0.6204},"concrete_mixer_truck":{"own":true,"mean":0.2988},"pakistani_decorated_truck":{"own":true,"mean":0.2},
 	"water_tanker":{"file":"water_tanker_truck"},
 	"milk_tanker":{"file":"water_tanker_truck","second":Color("#f2f4f0")},
 	"fuel_tanker":{"file":"water_tanker_truck","second":Color("#d8652a")},

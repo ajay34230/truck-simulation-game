@@ -255,6 +255,26 @@
         "SceneKit"
       ]
     },
+    "scripts/drama_card.gd": {
+      "sha256": "65fdffb0a42dce2f715471ef7fc28907ff8198b549dc08e4335088d5518bf739",
+      "class": "DramaCard",
+      "functions": [
+        "setup",
+        "phone",
+        "show_state"
+      ],
+      "signals": [
+        "answered"
+      ],
+      "preloads": [
+        "scripts/menu_kit.gd"
+      ],
+      "public_state": [],
+      "uses": [
+        "MenuKit",
+        "TripDrama"
+      ]
+    },
     "scripts/drive_input.gd": {
       "sha256": "641531aab8f0382f8f8f084327b36b9bd1f94fc08d73b1a7c50394c938554879",
       "class": "DriveInput",
@@ -265,7 +285,7 @@
       "uses": []
     },
     "scripts/economy.gd": {
-      "sha256": "611e089eae7ac1a55a5ce438e7d0b1d3c4859ce3abe7e2232819bed1c5fe59f5",
+      "sha256": "55e9b2b7fec87ab94ec157c8147b817d1e9d0187615d65352405676f8eb21b5f",
       "class": "MountainEconomy",
       "functions": [
         "_valid_truck",
@@ -351,6 +371,7 @@
         "extras_owned",
         "drivers",
         "fitted",
+        "story",
         "service_stamps",
         "hold_saves",
         "recent_pairs",
@@ -731,7 +752,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "c6376071d1ef12be4691642ea5279af41b6095eb8eb37af05a6ac4c4e7b10f10",
+      "sha256": "c1acb83ac9a32961a2944f78aeaf057878b50b3caa4cee46f66298dedb9855eb",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -744,7 +765,7 @@
       ]
     },
     "scripts/journey_store.gd": {
-      "sha256": "ad1d8565c784bba8d311b1c1622f7ef498f714ffb337a7ee6ce2851439a16ecd",
+      "sha256": "d8d0c1463d3f8377622d93774b157a916e2cc6fa2214367a5dedc5f2a6f5f86b",
       "class": "JourneyStore",
       "functions": [
         "_valid_slot",
@@ -835,7 +856,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "649e928bba035f14985f3f343c06d98a91b31320d260973dd48e34a72d049f81",
+      "sha256": "08241622bad524b4c2c4fed7326f31b8c01baf3782b74ce3cc7cc5fd13fd8c2b",
       "class": null,
       "functions": [
         "_ready",
@@ -949,6 +970,7 @@
         "_horn",
         "_drivers_work",
         "_road_news",
+        "_step_drama",
         "_traffic_events",
         "_set_controls",
         "_set_quality",
@@ -1082,6 +1104,8 @@
         "life",
         "service",
         "happenings",
+        "drama",
+        "drama_card",
         "test_money",
         "filling",
         "elapsed",
@@ -1110,6 +1134,7 @@
         "DeliveryDock",
         "DeliveryTruck",
         "DockView",
+        "DramaCard",
         "DriveInput",
         "ExtraCoins",
         "Fleet",
@@ -1138,7 +1163,9 @@
         "ServiceCentre",
         "SettingsManager",
         "SettingsUI",
+        "Story",
         "TestTools",
+        "TripDrama",
         "TripGuide",
         "TripRules",
         "WaterLook",
@@ -2323,7 +2350,7 @@
       "uses": []
     },
     "scripts/sound_bank.gd": {
-      "sha256": "a54d27af49ecaff00acf90b9c3ead44f33b9695a1a23de1fd030b2a4b8a3babb",
+      "sha256": "f495616938cdef3970dfac64bdbf1031e96f253294f052fe46adbce0abbf6989",
       "class": "SoundBank",
       "functions": [
         "sound",
@@ -2340,6 +2367,15 @@
       "uses": [
         "TruckVoice"
       ]
+    },
+    "scripts/story.gd": {
+      "sha256": "b57a715f41bfa9f9c0c0ddfe39fe0a6bf9188eab886f9f7e26af152555530559",
+      "class": "Story",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
     },
     "scripts/test_tools.gd": {
       "sha256": "832eeaf89a15ee1ec2417d06c20ab035d44f2c27852b35f1ce5d3ab90de31611",
@@ -2488,7 +2524,7 @@
       ]
     },
     "scripts/traffic_fleet.gd": {
-      "sha256": "bfbf72b3b247f6930e1014a507334fe957974623ded721d41d830c53e9a67a41",
+      "sha256": "2814371c7d496d3c397ebd01f0826d8e748ea39aad7ef9125ea406f418c2a84a",
       "class": null,
       "functions": [
         "_lamps",
@@ -2558,6 +2594,66 @@
         "TruckModel"
       ]
     },
+    "scripts/trip_drama.gd": {
+      "sha256": "0a6ec331a956e0cf01143d0cbc4f1bda738b16185664187dbcfd82104b3e90fc",
+      "class": "TripDrama",
+      "functions": [
+        "clear",
+        "setup",
+        "snapshot",
+        "restore",
+        "pull_back",
+        "step",
+        "_fits",
+        "_room",
+        "_begin",
+        "_say",
+        "_sound",
+        "answer",
+        "_win",
+        "_lose",
+        "_lost_sight",
+        "_end",
+        "_bring",
+        "_half",
+        "_size",
+        "_show",
+        "_oncoming",
+        "_touch",
+        "_step_gang",
+        "_step_brakes",
+        "_drop_rocks",
+        "_step_rocks",
+        "_lines",
+        "_step_rival",
+        "_step_ambulance",
+        "_add",
+        "_streak",
+        "settle"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/traffic_fleet.gd"
+      ],
+      "public_state": [
+        "plan",
+        "at",
+        "driven",
+        "kind",
+        "news",
+        "steal",
+        "card",
+        "points",
+        "times",
+        "last",
+        "last_age",
+        "hurry",
+        "clock"
+      ],
+      "uses": [
+        "RealModels"
+      ]
+    },
     "scripts/trip_guide.gd": {
       "sha256": "c0050244dbae90f5cbd4774c8612296a523cea19c2a5c79ea9ba26459865b558",
       "class": "TripGuide",
@@ -2594,7 +2690,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "22e4ba3f7ee74795ce531db8ade99b609861691042f40f65738c9ea8d8c4a790",
+      "sha256": "eb9fa088376c309303aa01e8c90e8d13062eab1c13cbc3eb8fa43c2be82f1cae",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2783,6 +2879,7 @@
         "sink",
         "water_depth",
         "wet_brakes",
+        "brake_fault",
         "barriers",
         "knock",
         "rubbing",
@@ -2809,7 +2906,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "8df917179585a11045efa7ad492ed364919c45f251e2923d99bb6bb7c7187467",
+      "sha256": "360c0892956eab118cdb8c13fc6f5489b9517d7160e64502322cdb9e61e124a0",
       "class": "TruckModel",
       "functions": [],
       "signals": [],
@@ -2934,7 +3031,7 @@
       "uses": []
     },
     "scripts/vehicle_paint.gd": {
-      "sha256": "816e21e52441a00e20f496e50cae36eea8e7e62381330823c8283525dcdbfa7c",
+      "sha256": "21120d5176ebb6c049fea13557764f44234d8d0ff17a55e5b288037d1c99490f",
       "class": "VehiclePaint",
       "functions": [],
       "signals": [],

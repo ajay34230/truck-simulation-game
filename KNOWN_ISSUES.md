@@ -1,5 +1,12 @@
 # Known issues and limits
 
+## Tense moments (2 January 2027)
+
+- Never tried on a phone: how hard the thieves, the race and the failing brakes feel is judged from computer runs only.
+- The ambulance has no siren; its horn is the bus horn. A real recording is needed (no AI sounds).
+- There is no setting to switch the moments off.
+- Thieves, rival and ambulance end when the player turns into another road.
+
 ## Faults from the owner's phone, cabin test app (31 December 2026)
 
 | Fault | Cause | State |

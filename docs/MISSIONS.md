@@ -32,6 +32,29 @@ gives the way over any number of regions, the shorter way round the ring. Usual 
 ones 2.5 to 7 km, and a long haul from level 4 may cross two regions. Pay, time limit, guide, slope and
 truck check use the whole way, tunnel included. `make(..., over=true)` asks for such a job.
 
+## Tense moments, the streak and the story (2 January 2027)
+
+The owner, 06:57: "it feels a boring game as I only have to drive from one end to the other... no suspense". Since then
+`scripts/trip_drama.gd` puts two to four moments into every mission, by metres driven and from the trip's id (`make_plan()`),
+in free driving one about every two kilometres. Each waits until the road and the driver are calm (`_fits()`, `ROOM`).
+
+| Moment | What the player does | Coins |
+|---|---|---|
+| gang: a black car comes from behind | cover the side it comes on for 45 s (+180), or push it off three times (+300); else it takes 12 % of the goods | 180, 300 |
+| brakes fail | let go of the gas and pump the brake seven times | 140 |
+| rocks fall (regions 0, 3, 4, 7, 9) | slow down, the right side stays open | 90 |
+| rival: a bet with Vikram over 1.1 km | overtake and stay ahead | +300 or -100 |
+| ambulance behind | keep left | 110 |
+| call: a customer in a hurry | arrive in time | 40 % of the pay |
+| parcel from a stranger | the thieves come for it 450 m later | +350 if kept |
+
+**Streak:** close passes (less than 0.95 m), clean kilometres and won moments give points, each one worth more up to five
+times; a knock sets it back. The points are paid at the delivery (`settle()`).
+**Story:** `scripts/story.gd`, eleven chapters, one for each mission that brought goods (`economy.story`, saved). A call at the
+start, a fixed moment on the way, a line on the delivery page. Every text has its Hindi line.
+**Screen:** `scripts/drama_card.gd`. The outside camera stands back while somebody is behind (`pull_back()`).
+**Tests and tools without a screen** have it switched off (`TripDrama.enabled`); test group trip_drama switches it on.
+
 ## Weather and hour of a trip
 
 `WeatherManager.mission_weather(journey_id, region, difficulty, hour, fast)` picks from `SKIES`, 3 to 6

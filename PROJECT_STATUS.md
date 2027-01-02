@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 2 Jan, 07:25 | Tense moments in every mission (thieves, failing brakes, rocks, a race, an ambulance, a hurried customer, a parcel), a streak for close passes and clean driving, a story in eleven chapters |
 | 2 Jan, 06:51 | Service centres look real: concrete, region colours, lamps, tools; wash, gloss/matte/metallic paint, wheel change, water and sparks |
 | 2 Jan, 06:00 | Two new trucks: Quarry Tipper with a bed that really tips, and Off-road 6x6 with canvas cover |
 | 1 Jan, 22:01 | Real cars, buses, motorbike and mixer in the traffic; head, tail and brake lamps and indicators on all of it |
