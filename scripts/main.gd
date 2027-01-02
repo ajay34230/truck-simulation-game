@@ -270,11 +270,13 @@ func _refresh_route_map() -> void:
 		line.append(Vector2(branch_end.x,branch_end.z))
 		if line.size()>1: route_branches.append(line)
 
-func _set_region(id: int) -> void:
+## job = a mission: for a race its roads are laid out with two lanes each way, and as they were for everything after it.
+func _set_region(id: int, job: Dictionary = {}) -> void:
 	_wait_offers()
 	id = clampi(id,0,Regions.REGIONS.size()-1)
-	if int(world.region_id) != id:
-		world.configure_region(id)
+	var wide: Dictionary = RoadRace.wide_roads(job)
+	if int(world.region_id) != id or MountainWorld.wide.hash()!=wide.hash():
+		MountainWorld.wide = wide; world.configure_region(id)
 		_refresh_route_map()
 		if is_instance_valid(traffic): traffic.setup(world)
 		if is_instance_valid(life): life.setup(world)
@@ -612,7 +614,7 @@ func _start_contract(payload: Dictionary = {}) -> void:
 	cargo_manifest=CargoLedger.new()
 	run_rules = _make_rules()
 	var c: Dictionary = _job()
-	_set_region(int(c.get("region",0)))
+	_set_region(int(c.get("region",0)),c)
 	destination = float(c.distance) if not _is_mission() else float(world.total_length)
 	_build_minimap()
 	truck.setup(world,economy.selected_truck,economy.upgrade_stats(economy.selected_truck),0.0)
@@ -760,7 +762,7 @@ func _load_journey(slot: int = -1) -> void:
 	var phase: String = str(snap.phase)
 	if phase == "quick_drive": phase = "quick"
 	if phase != "quick": economy.selected_truck = ti; economy.selected_contract = maxi(0,int(snap.contract_idx)) if int(snap.contract_idx) >= 0 else economy.selected_contract
-	_set_region(int(snap.get("region_id",0)))
+	_set_region(int(snap.get("region_id",0)),created_job if snap.has("job") else {})
 	destination = float(snap.get("destination",world.total_length))
 	_build_minimap()
 	truck.setup(world,ti,economy.upgrade_stats(ti),float(snap.cargo_kg))

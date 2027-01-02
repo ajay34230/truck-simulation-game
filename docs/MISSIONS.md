@@ -67,6 +67,10 @@ short jobs (`offers()`, `ctx.want`).
   when nobody comes. They take up to 14 % more speed behind the player and up to 22 % less in front, so the field stays together.
   About one in three has a flat tyre once (14 s at the roadside). Skill and grid change with the trip's id.
 - **Pay:** plain pay x 0.7, and on top of it 180, 100, 50, 20, 10 or 0 % by place (`PRIZE`). The card shows what the winner gets.
+- **Wide roads:** the roads of the way are laid out 12.5 m wide with two lanes each way for the race only
+  (`RoadRace.wide_roads()`, `MountainWorld.wide`, set by `main.gd _set_region()`); every other trip finds them as before. Small
+  bridges, tunnels and one-lane bridges keep their width, cliff parts have 8.6 m instead of 5.9 m. Ordinary traffic keeps to the
+  outer lane. The field starts in two lines and changes lanes to overtake; only where a road is narrow does it still go out to the right.
 - **Off in a race:** thieves and other moments, closed roads, story chapters, fines for speed and red lights.
 - **Screen:** `scripts/race_board.gd` (place, who is in front and behind), red dots on the small map, the name over the next one.
 - **Save:** places and positions are kept (`journeys`, key `race`). Test group: `road_race`.

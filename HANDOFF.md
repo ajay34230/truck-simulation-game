@@ -8,6 +8,7 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 
 ## Where it stands, what comes next (31 December 2026)
 
+- **Wide race roads (P17F, 2 January 2027):** only the roads of a race are built with two lanes each way, 12.5 m. `MountainWorld.wide` must be set before `configure_region()`; `main.gd _set_region(id, job)` does both. Rules in docs/MISSIONS.md. Next: P19.
 - **Goods (P18.5, 2 January 2027):** `scripts/cargo_body.gd` takes sacks, bricks, drums and crates from `assets/realism/models/` and draws the simpler versions of the import (`light()`), at most about 9,000 triangles a load. P18.4 is left as it was: the realistic people cannot carry, so the loading workers keep the older models. Next: P19, traffic that thinks a little more.
 - **People and animals (P18.1 to P18.3, 2 January 2027):** the free still models (Mint, CC0) move through a vertex shader, no bones: `tools/make_figures.py` writes legs, arms and heads into the second UV, `scripts/figures.gd` swings them, `scripts/road_life.gd` tells them what to do. Their hands are grown to the clothes, so they cannot lift or carry; loading workers (`dock_view.gd`) and the mechanics keep the older models with bones. The Quaternius animals and the old goats are no longer used at the road. Next: P18.4 and P18.5.
 - **Cliff roads (2 January 2027):** `scripts/cliffs.gd` is the one list for land, edge, drawing and fall; rules in docs/MISSIONS.md. Next: P18.

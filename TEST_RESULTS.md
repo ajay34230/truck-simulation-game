@@ -15,6 +15,13 @@
 - New group `cliffs` (20 checks): depth and wall of every part, edge, 44 drives with the pickup and 12 with the heavy trucks, fall, saved wheel, barrier, wall, ice, cost of a fall, stones.
 - Lowest level on cliff roads without traffic: 29,800 to 63,800 triangles, 241 to 292 draws.
 
+## Wide race roads, 2027-01-02 (branch v0.8-realism)
+
+- `road_race` 54 of 54: seven regions, 84 to 100 % of the way with two lanes each way, no land above the road, roads back to normal afterwards; three races driven with gas, brake and steering, no hits.
+- A steady driver at 45 km/h now passes through places 1 to 6 in every region and ends 3rd or 4th.
+- Lowest level in a race: village 65,700, cliff road 81,500, city 61,100, tropical 51,700 triangles, 263 to 325 draws.
+- Full run: 69 of 70 groups; `traffic` had 41 picture materials against its limit of 40, which changes from run to run (known), and passed alone before and after.
+
 ## Race missions, 2027-01-02 (branch v0.8-realism)
 
 - New group `road_race`: offers, grid, slow, steady and quick driver in four regions, three races driven with gas, brake and steering, save, pay. All 69 groups pass (one run).

@@ -111,6 +111,13 @@ func _ready() -> void:
 	_ensure_route()
 	_ensure_resources()
 
+## For a race the roads of its way are built with two lanes each way: region and roads, set by main.gd before the region is laid out.
+const RACE_WIDTH: float = 12.5
+static var wide: Dictionary = {} # {"region","roads"}
+var race_road: bool = false
+
+func _is_race_road(id: int) -> bool: return not wide.is_empty() and int(wide.region)==region_id and (wide.roads as Array).has(id)
+
 func get_region_info() -> Dictionary:
 	return _region.duplicate(true)
 
@@ -118,7 +125,8 @@ func configure_region(id: int) -> void:
 	if clampi(id,0,Catalog.REGIONS.size()-1)!=region_id: SceneKit.forget() # models and painted walls of the region that is left
 	region_id = clampi(id,0,Catalog.REGIONS.size()-1)
 	if main_world==null: RealModels.region = region_id
-	_region = Catalog.get_region(region_id)
+	_region = Catalog.get_region(region_id); race_road = _is_race_road(0)
+	if race_road: _region.width = maxf(float(_region.width),RACE_WIDTH)
 	total_length = float(_region.length)
 	for other: Node in _others.values(): other.queue_free()
 	_others.clear(); _mouth_cache.clear(); mouths.clear(); map = null; land = null
@@ -140,7 +148,8 @@ func configure_region(id: int) -> void:
 ## Sets the region up away from the game, on another core. Labels and camera shapes ask the
 ## drawing server for answers, so they are left for take_late().
 func prepare(id: int, look: Array) -> void:
-	region_id = clampi(id,0,Catalog.REGIONS.size()-1); _region = Catalog.get_region(region_id)
+	region_id = clampi(id,0,Catalog.REGIONS.size()-1); _region = Catalog.get_region(region_id); race_road = _is_race_road(0)
+	if race_road: _region.width = maxf(float(_region.width),RACE_WIDTH)
 	total_length = float(_region.length); _chunk_count = ceili(total_length/CHUNK_LENGTH)
 	map = RoadMap.fresh(region_id); land = RegionLand.fresh(region_id,map)
 	_quality_index = look[0]; _density_override = look[1]; _thinning = look[2]
@@ -438,7 +447,7 @@ func _road_width(s: float) -> float:
 	if _is_tunnel(s): return maxf(base,7.8)
 	var bay: Dictionary=_turning_bay_at(s)
 	if not bay.is_empty(): base=lerpf(base,float(bay.width),_bay_blend(s,bay))
-	return Cliffs.width(region_id,road_id,s,maxf(base,4.7))
+	return Cliffs.width(region_id,road_id,s,maxf(base,4.7),race_road)
 
 func _main_pose(s: float) -> Dictionary:
 	var past: float = s-clampf(s,0.0,total_length) # the yard behind each end wall is straight
@@ -1209,6 +1218,7 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		var turning_bay: Dictionary=_turning_bay_at(mid)
 		if int(s0 / SAMPLE_STEP) % 2 == 0 and _is_paved() and (turning_bay.is_empty() or _bay_blend(mid,turning_bay)<0.98):
 			_offset_range_quad(geometry, s0 + 0.6, s1 - 1.0, -0.07, 0.07, 0.023, Color(0.91, 0.80, 0.40))
+			if race_road and minf(w0,w1)>5.2: for lane: float in [-0.49,0.49]: _offset_range_quad(geometry,s0+0.9,s1-1.3,lane*w0-0.06,lane*w0+0.06,0.023,Color(0.84,0.85,0.80))
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
 			if roadside.is_mouth(i0,side): continue

@@ -11,13 +11,15 @@ const PAD: float = 45.0 # half length of a junction pad on this road
 
 var info: Dictionary = {}
 var _bridge: Dictionary = {}
+var _usual: float = 7.0 # width without a race; bridges keep it
 
 func open(main: MountainWorld, id: int) -> void:
 	main_world = main; road_id = id; region_id = main.region_id; name = "Road%d"%id
 	map = main.map; land = main.land; info = map.roads[id]
 	_region = main._region.duplicate(true)
 	_region.surface = info.surface; _region.friction = float(Surfaces.PROFILES[info.surface][0])
-	_region.width = maxf(6.4,float(_region.width)*(0.88 if str(info.surface) in ["dirt","mud","rocky","sand","snow"] else 0.95))
+	_usual = maxf(6.4,float(Catalog.get_region(region_id).width)*(0.88 if str(info.surface) in ["dirt","mud","rocky","sand","snow"] else 0.95)); race_road = _is_race_road(id)
+	_region.width = maxf(_usual,RACE_WIDTH) if race_road else _usual
 	_region.road = Color(PAINT[info.surface])
 	total_length = float(info.length); _chunk_count = ceili(drawn_length()/CHUNK_LENGTH)
 	_quality_index = main._quality_index; _density_override = main._density_override
@@ -60,7 +62,7 @@ func _ensure_route() -> void:
 		_turning_bays.append({"id":_turning_bays.size()+1,"center":mouth-85.0,"start":mouth-140.0,"end":mouth-20.0,"flat_start":mouth-110.0,"flat_end":mouth-65.0,"width":TURN_BAY_WIDTH,"heading":0.0})
 		_turning_bays.append({"id":_turning_bays.size()+1,"center":mid,"start":mid-Tunnel.BAY_END,"end":mid+Tunnel.BAY_END,"flat_start":mid-Tunnel.BAY_FLAT,"flat_end":mid+Tunnel.BAY_FLAT,"width":Tunnel.BAY*2.0,"heading":0.0})
 	if float(info.bridge)>0.0:
-		_bridge = {"id":0,"start":float(info.bridge)-15.0,"end":float(info.bridge)+15.0,"width":float(_region.width),"detour_side":1.0}
+		_bridge = {"id":0,"start":float(info.bridge)-15.0,"end":float(info.bridge)+15.0,"width":_usual,"detour_side":1.0}
 	_positions = map.line(road_id).duplicate()
 	var count: int = _positions.size()
 	for i in count:
@@ -81,8 +83,9 @@ func _road_width(s: float) -> float:
 	var base: float = float(_region.width)+0.35*sin(s/210.0+float(road_id))
 	# The road takes the tunnel's width inside the lay-by, so it never pinches between lay-by and mouth.
 	if float(info.portal)>0.0: base = lerpf(base,Tunnel.HALF*2.0,smoothstep(float(info.portal)-110.0,float(info.portal)-70.0,s))
+	if race_road and not _bridge.is_empty(): base = lerpf(base,_usual,smoothstep(float(_bridge.start)-30.0,float(_bridge.start)-3.0,s)*(1.0-smoothstep(float(_bridge.end)+3.0,float(_bridge.end)+30.0,s)))
 	var bay: Dictionary = _turning_bay_at(s)
-	return Cliffs.width(region_id,road_id,s,base) if bay.is_empty() else lerpf(base,float(bay.width),_bay_blend(s,bay))
+	return Cliffs.width(region_id,road_id,s,base,race_road) if bay.is_empty() else lerpf(base,float(bay.width),_bay_blend(s,bay))
 
 func _bridge_at(s: float) -> Dictionary:
 	return _bridge if not _bridge.is_empty() and s>=float(_bridge.start) and s<float(_bridge.end) else {}

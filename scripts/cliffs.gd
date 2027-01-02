@@ -18,6 +18,7 @@ const DROP: Array[Vector2] = [Vector2(0.0,0.0),Vector2(0.8,-0.18),Vector2(1.7,-5
 const WALL: Array[Vector2] = [Vector2(0.0,0.0),Vector2(0.62,0.0),Vector2(1.5,5.5),Vector2(9.5,15.0),Vector2(20.0,25.0),Vector2(42.0,41.0),Vector2(90.0,60.0)]
 const FADE: float = 40.0 # metres at both ends in which wall and drop grow
 const NARROW: float = 5.9 # width of the paving
+const RACING: float = 8.6 # the same for a race
 const BITE: float = 0.95 # metres that a broken edge has lost
 const SURE: float = 0.5 # share from which the edge is open and deadly
 
@@ -29,9 +30,9 @@ static func at(region: int, road: int, s: float) -> Dictionary:
 		if int(c[0])==road and s>float(c[1]) and s<float(c[2]): return {"side":float(c[3]),"share":smoothstep(0.0,FADE,minf(s-float(c[1]),float(c[2])-s)),"from":float(c[1]),"to":float(c[2])}
 	return {}
 
-static func width(region: int, road: int, s: float, base: float) -> float:
+static func width(region: int, road: int, s: float, base: float, race: bool = false) -> float:
 	if not LIST.has(region): return base
-	var c: Dictionary = at(region,road,s); return base if c.is_empty() else lerpf(base,minf(base,NARROW),float(c.share))
+	var c: Dictionary = at(region,road,s); return base if c.is_empty() else lerpf(base,minf(base,RACING if race else NARROW),float(c.share))
 
 static func height(line: Array[Vector2], d: float) -> float:
 	for i in range(1,line.size()): if d<=line[i].x: return lerpf(line[i-1].y,line[i].y,(d-line[i-1].x)/(line[i].x-line[i-1].x))

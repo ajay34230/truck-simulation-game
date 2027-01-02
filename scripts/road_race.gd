@@ -6,10 +6,19 @@ extends Node3D
 ## nobody comes, are a little quicker behind the player and a little slower in front, and now and then one has a flat tyre.
 const Fleet_ = preload("res://scripts/traffic_fleet.gd")
 const DRIVERS: Array = [["Vikram","painted_truck",0,1.03],["Raju","indian_truck",1,0.97],["Lakshmi","box_truck_small",0,0.91],["Balbir","water_tanker_small",0,0.86],["Salim","mini_truck_orange",0,0.81]]
+## The roads of the way: the world builds them with two lanes each way, see MountainWorld.wide.
+static func wide_roads(job: Dictionary) -> Dictionary:
+	if not is_race(job) or (job.get("stops",[]) as Array).is_empty(): return {}
+	var way: Dictionary = (preload("res://scripts/road_map.gd").of(int(job.region)) as RoadMap).way(job.start,job.stops[-1])
+	var roads: Array = []
+	for leg: Dictionary in way.get("legs",[]): if not roads.has(int(leg.road)): roads.append(int(leg.road))
+	return {} if roads.is_empty() else {"region":int(job.region),"roads":roads}
+
 ## On top of the plain pay (which is low for a race, see Missions.TYPES), by place.
 const PRIZE: Array[float] = [1.8,1.0,0.5,0.2,0.1,0.0]
 const ORDER: Array[String] = ["1st","2nd","3rd","4th","5th","6th"]
 const GRID: float = 13.0 # metres between the trucks at the start
+const WIDE: float = 5.2 # half a road: from here on two lanes each way
 const GOAL: float = 32.0 # metres before the yard of the buyer where the place counts
 const SEEN: float = 230.0
 
@@ -49,9 +58,11 @@ func setup(world: Node, job: Dictionary, id: String) -> void:
 	for i in DRIVERS.size():
 		# The quick ones do not always stand in front, and not everybody has a good day.
 		var d: Array = DRIVERS[i]
-		cars.append({"name":d[0],"kind":d[1],"colour":d[2],"skill":float(d[3])+rng.randf_range(-0.03,0.03),"u":0.0,"lat":0.0,"pace":0.0,"done":0,"stop":-1.0,"flat":rng.randf_range(0.25,0.8) if rng.randf()<0.3 else 9.0,"node":null,"stuck":0.0,"phase":rng.randf()*TAU})
+		cars.append({"name":d[0],"kind":d[1],"colour":d[2],"skill":float(d[3])+rng.randf_range(-0.03,0.03),"u":0.0,"lat":0.0,"pace":0.0,"done":0,"stop":-1.0,"flat":rng.randf_range(0.25,0.8) if rng.randf()<0.3 else 9.0,"node":null,"stuck":0.0,"fast":false,"phase":rng.randf()*TAU})
 	for i in range(cars.size()-1,0,-1): var j: int = rng.randi_range(0,i); var t: Dictionary = cars[i]; cars[i] = cars[j]; cars[j] = t
-	for i in cars.size(): cars[i].u = 20.0+GRID*float(i)
+	for i in cars.size(): 
+		cars[i].u = 20.0+GRID*float(i)
+		if _half(20.0+GRID*0.6*float(i))>WIDE: cars[i].u = 20.0+GRID*0.6*float(i); cars[i].fast = i%2==1 # two lines, one a little in front of the other
 
 func snapshot() -> Dictionary:
 	if state.is_empty(): return {}
@@ -131,9 +142,9 @@ func points() -> PackedVector2Array:
 	return out
 
 func _drive(c: Dictionary, delta: float, truck: Node3D, traffic: Node, best: float, speed: float) -> void:
-	var u: float = float(c.u); var here: Dictionary = _pose(u); var half: float = minf(4.2,minf(float(here.width),minf(float(_pose(minf(u+14.0,total)).width),float(_pose(minf(u+30.0,total)).width)))*0.5); var size: Vector2 = _size(c)
-	var lane: float = -half*0.46; var want: float = 0.0; var blink: int = 0; var waits: bool = false
-	if state in ["wait","count"]: lane = -half*0.5
+	var u: float = float(c.u); var here: Dictionary = _pose(u); var half: float = _half(u); var two: bool = half>WIDE; half = minf(half,6.6 if two else 4.2); var size: Vector2 = _size(c)
+	var lane: float = -half*((0.25 if bool(c.fast) else 0.75) if two else 0.46); var want: float = 0.0; var blink: int = 0; var waits: bool = false
+	if state in ["wait","count"]: lane = lane if two else -half*0.5
 	elif int(c.done)>0: want = 9.0 if u<total+120.0 else 0.0
 	else:
 		want = best*float(c.skill)*clampf(1.0-(u-mine)/800.0,0.78,1.14)+sin(clock*0.5+float(c.phase))*0.5
@@ -158,6 +169,12 @@ func _drive(c: Dictionary, delta: float, truck: Node3D, traffic: Node, best: flo
 			c.stuck = float(c.stuck)+delta if float(c.pace)<0.6 and clock>8.0 and not waits or float(c.stuck)>5.0 else 0.0
 			if float(c.stuck)>9.5: c.stuck = 0.0
 			if float(c.stuck)>5.0: lane = -half-0.3; want = minf(want,5.0)
+			elif two:
+				# Two lanes: into the other one when it has more room, never over to the side of those who come.
+				if float(free[0])<14.0+float(c.pace)*2.2:
+					var other: Array = _ahead(c,u,size,truck,traffic,speed,-half*(0.75 if bool(c.fast) else 0.25))
+					if not bool(other[4]) and float(other[0])>float(free[0])+14.0 and absf(float(c.lat)-lane)<0.5: c.fast = not bool(c.fast); blink = 2 if bool(c.fast) else 1
+					elif float(free[0])<12.0+float(c.pace)*1.9: want = minf(want,maxf(0.0,float(free[1])+clampf((float(free[0])-6.0)*0.35,-4.0,3.0)))
 			elif float(free[0])<12.0+float(c.pace)*1.9:
 				# Out to the right when nobody comes, or behind the one in front.
 				if bool(free[2]) and end>90.0 and bridge.is_empty(): lane = half*0.48; blink = 2
@@ -175,9 +192,11 @@ func _drive(c: Dictionary, delta: float, truck: Node3D, traffic: Node, best: flo
 static func _flat(v: Vector3) -> Vector2: return Vector2(v.x,v.z)
 static func _size(c: Dictionary) -> Vector2: var t: Dictionary = Fleet_.TYPES[str(c.kind)]; return Vector2(float(t.width),float(t.length))
 
-## [free metres in front in this lane, speed of the one there, room to overtake, the left lane is free again]
-func _ahead(c: Dictionary, u: float, size: Vector2, truck: Node3D, traffic: Node, speed: float) -> Array:
-	var gap: float = 999.0; var pace: float = 0.0; var room: bool = true; var back: bool = true; var at: Dictionary = _spot(u); var lat: float = float(c.lat)
+func _half(u: float) -> float: return minf(float(_pose(maxf(u,0.0)).width),minf(float(_pose(minf(u+14.0,total)).width),float(_pose(minf(u+30.0,total)).width)))*0.5
+
+## [free metres in front in this lane (or in the one asked for), speed of the one there, room to overtake, the left lane is free again, somebody beside]
+func _ahead(c: Dictionary, u: float, size: Vector2, truck: Node3D, traffic: Node, speed: float, asked: float = INF) -> Array:
+	var gap: float = 999.0; var pace: float = 0.0; var room: bool = true; var back: bool = true; var at: Dictionary = _spot(u); var lat: float = float(c.lat) if asked==INF else asked; var beside: bool = false
 	var others: Array = []
 	if absf(mine-u)<140.0 and state!="done" and not c.has("me"): others.append([mine-u,_player_lat(truck,at),speed*(1.0 if cos(float(truck.heading_error))*float(at.dir)>0.0 else -1.0),float(truck.get_vehicle_length()),float(truck.get_vehicle_width())])
 	for o: Dictionary in cars: if o!=c and absf(float(o.u)-u)<140.0 and float(o.u)<total: others.append([float(o.u)-u,float(o.lat),float(o.pace),_size(o).y,_size(o).x])
@@ -192,9 +211,10 @@ func _ahead(c: Dictionary, u: float, size: Vector2, truck: Node3D, traffic: Node
 	for o: Array in others:
 		var long: float = (float(o[3])+size.y)*0.5; var ahead: float = float(o[0])-long
 		if float(o[0])>0.0 and absf(float(o[1])-lat)<(float(o[4])+size.x)*0.5+0.25 and ahead<gap: gap = ahead; pace = float(o[2])
+		if absf(float(o[1])-lat)<(float(o[4])+size.x)*0.5+0.25 and absf(float(o[0]))<long+5.0: beside = true
 		if float(o[1])>-0.6 and float(o[0])>-long-3.0 and float(o[0])<(120.0 if float(o[2])<-0.5 else 26.0): room = false
 		if float(o[1])<0.6 and float(o[0])>-long-4.0 and float(o[0])<long+12.0: back = false
-	return [gap,pace,room,back]
+	return [gap,pace,room,back,beside]
 
 func _lat_of(node: Node3D, u: float) -> float: var p: Dictionary = _pose(u); return (node.global_position-Vector3(p.position)).dot(p.right)
 func _player_lat(truck: Node3D, at: Dictionary) -> float: return float(truck.lateral_m)*float(at.dir) if int(truck.road_id)==int(at.road) else _lat_of(truck,mine)

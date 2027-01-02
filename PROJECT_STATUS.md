@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 2 Jan, late | Race roads are 12.5 m wide with two lanes each way; the other drivers start in two lines and overtake in their own half |
 | 2 Jan, night | Goods in real materials: cement sacks, bricks on pallets, blue drums, wooden crates, coal, sand and stone; phase P18 closed |
 | 2 Jan, evening | Realistic people and animals at the road: 17 people who talk, walk and cross, 14 animals that graze, sit and cross, crossings painted in front of settlements |
 | 2 Jan, afternoon | Cliff roads in the Himalaya: 22 parts with a rock wall on one side and a deep drop on the other, open edge, a real fall, ice, falling stones |

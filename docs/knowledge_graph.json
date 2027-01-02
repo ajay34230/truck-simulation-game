@@ -136,7 +136,7 @@
       "uses": []
     },
     "scripts/cliffs.gd": {
-      "sha256": "18cb7585de0a5107b998f9de336b759ae53425da2f33d06904a563bcd5ddfb20",
+      "sha256": "9004b87b03b20b0bd444c33e59edcf5427dd458487b623b78354f1f13b8abe16",
       "class": "Cliffs",
       "functions": [],
       "signals": [],
@@ -876,7 +876,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "adc85a6dbf007eb72a1a3ec2869cd78cbab7a86613d7f439b32d92a8a6510616",
+      "sha256": "f1e9fc578d22b177dfcace9c88917c8310b5941c1dc71426b08c7bd984f7dd9d",
       "class": null,
       "functions": [
         "_ready",
@@ -1277,10 +1277,11 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "fd6b52c2bb0796b8708098e6212f750233cf4240c31688666437e0d5f46ac2c1",
+      "sha256": "90495c20e9f20a8d3710c10fe9dd5c5e95111a5725efe3b24197cd9a3fd695e2",
       "class": "MountainWorld",
       "functions": [
         "_ready",
+        "_is_race_road",
         "get_region_info",
         "configure_region",
         "prepare",
@@ -1449,7 +1450,8 @@
         "total_length",
         "roadside",
         "build_in_pieces",
-        "slowest_slice_usec"
+        "slowest_slice_usec",
+        "race_road"
       ],
       "uses": [
         "Cliffs",
@@ -1892,7 +1894,7 @@
       ]
     },
     "scripts/road_race.gd": {
-      "sha256": "18a087898978c9cddac8b0160a293d7b06f32f04ff9ec0e10b9c6f05d8c59363",
+      "sha256": "07ed33e3e31af1edca78bcd7b1aa2369081961e827cf375de0fe4e980418b833",
       "class": "RoadRace",
       "functions": [
         "clear",
@@ -1908,6 +1910,7 @@
         "around",
         "points",
         "_drive",
+        "_half",
         "_ahead",
         "_lat_of",
         "_player_lat",
@@ -1918,6 +1921,7 @@
       "signals": [],
       "preloads": [
         "scripts/traffic_fleet.gd",
+        "scripts/road_map.gd",
         "scripts/road_map.gd"
       ],
       "public_state": [
@@ -2397,7 +2401,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "556f1b0f82f2099e1bb96dfa8650f37079ef5f6f89ff9faa8053d2d24c24a5d7",
+      "sha256": "f7a8e906ceb231c712ab15b2fd7b9f40bd0d9798ef82054c9a969e9e45f8e3a8",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -2533,7 +2537,7 @@
       "uses": []
     },
     "scripts/traffic.gd": {
-      "sha256": "d9ab88dd54ae73098f493d6299a5773b53fe9577c1ea9458ba05741b47af3622",
+      "sha256": "8098d3b3f2e9aa6959953d14a4819a22830fce0be1670b7474e31dcdfea23a70",
       "class": "MountainTraffic",
       "functions": [
         "setup",

@@ -51,6 +51,19 @@ func _go() -> void:
 		for j: Dictionary in races: if j.stops.size()!=1 or int(j.stops[0].region)!=int(j.region) or Mi.validate(j).is_empty(): bad += 1
 	check(sets==12,"every three offers hold a race: %d of 12"%sets); check(bad==0,"one buyer in the same region, and the save check accepts it")
 	var p: Array = RoadRace.prizes(1000); check(p[0]>p[1] and p[1]>p[2] and p[2]>p[3] and p[0]>=2500 and p[3]==1000,"who is first earns most: %s"%str(p))
+	# Wide roads: two lanes each way on the way of a race only.
+	for one: Array in [[5,1],[0,2],[1,3],[3,5],[4,4],[7,6],[9,7]]:
+		begin(job_for(int(one[0]),int(one[1]))); var r: RoadRace = main.race; var n: int = 0; var open: int = 0; var under: int = 0; var thin: float = 99.0
+		for u in range(10,int(r.total)-10,10):
+			var here: Dictionary = r._pose(float(u)); n += 1; open += 1 if float(here.width)>=11.5 else 0; thin = minf(thin,float(here.width))
+			for side: float in [-1.0,1.0]:
+				var at: Vector3 = here.position+here.right*side*(float(here.width)*0.5-0.2); var land: RegionLand = main.world.land
+				if not land.is_road_cell(floori((at.x-land.x0)/RegionLand.CELL),floori((at.z-land.z0)/RegionLand.CELL)) and land.height(at.x,at.z)>at.y+0.02: under += 1
+		print("INFO region %d: %d of %d places with two lanes each way, narrowest %.1f m, land above the road at %d"%[one[0],open,n,thin,under])
+		check(float(open)/float(n)>0.8,"region %d: two lanes each way on %d %% of the way"%[one[0],open*100/n]); check(under==0,"region %d: no land comes through the wider road"%one[0])
+	main._return_to_menu()
+	for k in 3: main.journeys.delete_slot(k)
+	main._start_quick({"truck":0,"region":9,"cargo_kg":0.0}); check(MountainWorld.wide.is_empty() and float(main.world.pose(600.0).width)<9.0,"after the race the roads are as they were: %.1f m"%float(main.world.pose(600.0).width))
 	# The race itself.
 	var middle: Array = []
 	for one: Array in [[5,1],[0,2],[2,3],[8,4]]:

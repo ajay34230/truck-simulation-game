@@ -152,6 +152,7 @@ func _lane_at(s: float, direction: int, i: int = -1) -> float:
 	var p: Dictionary=w.pose(clampf(s,0.0,float(w.total_length)))
 	var b: Dictionary=_bridge(s,road)
 	if bool(b.get("single_lane",true)) and _inside_bridge(s,b,1.0): return 0.0 # a bridge with two lanes is driven like any road
+	if w.get("race_road") and float(p.width)>10.4: return float(-direction)*minf(float(p.width),13.5)*0.375 # two lanes each way: the slow one
 	return float(-direction)*clampf(float(p.get("width",7.0))*0.5-0.90-(wide-1.65)*0.5,0.45,2.30)
 
 func _mouths(road: int) -> Array:
@@ -577,7 +578,7 @@ func _actor_target(i: int, truck: Node, truck_road: int, truck_on_branch: bool) 
 	var lead: Dictionary=_leader(i,truck,truck_here)
 	_step_passing(i,lead,truck,truck_here)
 	if passing[i]:
-		target.lane=-float(target.lane); target.speed=float(target.speed)+3.0
+		target.lane=float(-dir)*minf(float(p.width),13.5)*0.125 if w.get("race_road") and float(p.width)>10.4 else -float(target.lane); target.speed=float(target.speed)+3.0
 	elif give_way[i]>0.0 and b.is_empty():
 		# Over to the edge of the paving, a little slower, so the truck can go by.
 		target.lane=float(-dir)*(float(p.get("width",7.0))*0.5-widths[i]*0.5+0.35) if float(p.width)<12.0 else target.lane

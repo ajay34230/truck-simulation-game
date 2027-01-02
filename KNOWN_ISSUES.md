@@ -16,6 +16,7 @@
 
 ## Race missions (2 January 2027)
 
+- Wide race roads exist only during a race, so the same road is narrower on an ordinary trip. A junction on the way narrows to its usual shape on the side road that is not part of the race.
 - Never tried on a phone: how hard the other five are is judged from computer drives (45 km/h ends 3rd or 4th, a careful 50 km/h driver with overtaking 1st to 3rd).
 - The other drivers do not stop at red lights and drive through animals and crossing vehicles.
 - At the start in the city the lowest level draws up to 335 things at once (aim: 300); the triangles stay below the limit.
