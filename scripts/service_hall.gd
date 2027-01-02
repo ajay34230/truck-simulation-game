@@ -55,7 +55,7 @@ static func _flat(at: Transform3D, p: Vector2) -> Vector2:
 static func build(k: SceneKit) -> void:
 	k.model("workshop/service_hall",0,0,0,PI)
 	var mid: float = (LANE.x+LANE.y)*0.5
-	k.box(0,-0.10,(WALL_NEAR+WALL_FAR)*0.5,HALF*2.0-0.1,0.13,WALL_FAR-WALL_NEAR,Color("#a7a59d")) # floor
+	k.box(0,-0.115,(WALL_NEAR+WALL_FAR)*0.5,HALF*2.0-0.1,0.13,WALL_FAR-WALL_NEAR,Color("#a7a59d")) # floor
 	for q: float in [LANE.x+0.1,LANE.y-0.1]: k.box(0,0.02,q,HALF*2.0+9.0,0.02,0.12,Color("#e8b93a"))
 	k.box(0,0,KERB+0.08,HALF*2.0-0.6,0.16,0.16,Color("#d9a92f"))
 	for e: float in [-1.0,1.0]:

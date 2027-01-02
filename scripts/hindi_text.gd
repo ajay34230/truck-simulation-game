@@ -35,6 +35,7 @@ const TEXT := {
 	"Himalayan Mountains":"हिमालय के पहाड़", "Metropolitan City":"महानगर", "Dense Forest":"घना जंगल", "Snow-covered Mountains":"बर्फ़ से ढके पहाड़", "Rural Villages":"गाँव-देहात", "Coastal Region":"तटीय इलाका",
 	"Rocky Canyon":"पथरीली घाटी", "Industrial Region":"औद्योगिक इलाका", "Tropical Hills":"हरी पहाड़ियाँ",
 	# Garage
+	"Wash":"धुलाई", "Water and foam all round":"चारों ओर पानी और झाग", "Paint finish":"पेंट की चमक", "Gloss":"चमकदार", "Matte":"मैट", "Metallic":"मेटैलिक",
 	"Quarry Tipper":"खदान टिपर", "Off-road #×#":"ऑफ़-रोड #×#", "Off-road 6×6":"ऑफ़-रोड 6×6", "Tipping bed • empties itself • sand, stone and heavy goods":"उठने वाला डाला • खुद ख़ाली होता है • रेत, पत्थर और भारी माल", "All wheels driven • canvas cover • mud, sand and snow":"सब पहिए खींचते हैं • तिरपाल • कीचड़, रेत और बर्फ़",
 	"Trail Pickup":"ट्रेल पिकअप", "Cargo 4×2":"कार्गो 4×2", "Cargo #×#":"कार्गो #×#", "Summit Hauler":"समिट हॉलर", "Highway Truck":"हाईवे ट्रक", "Long trailer • the heaviest loads • turn wide":"लंबा ट्रेलर • सबसे भारी माल • चौड़ा मोड़ लें", "Trailer":"ट्रेलर", "The trailer is folded • drive forward":"ट्रेलर मुड़ गया है • आगे चलाएँ", "The trailer scrapes • swing out wider":"ट्रेलर रगड़ रहा है • और चौड़ा मोड़ें", "Condition #%":"हालत #%", "In use":"इस्तेमाल में", "Use this truck":"यही ट्रक लें", "Buy":"खरीदें", "Sell":"बेचें",
 	"Sell this truck?":"यह ट्रक बेचें?", "Its upgrades are sold too.":"इसके अपग्रेड भी बिक जाएँगे।", "Buy this truck to work on it.":"इस पर काम करने के लिए पहले खरीदें।",

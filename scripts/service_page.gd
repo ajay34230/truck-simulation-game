@@ -46,9 +46,13 @@ static func _repairs(kit: Kit, send: Callable, rows: BoxContainer, at: Dictionar
 	var keys: Array = state.wear.keys().filter(func(k: Variant) -> bool: return float(state.wear[k]) > 0.01)
 	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return float(state.wear[a]) > float(state.wear[b]))
 	var hurt: bool = float(state.damage) > 0.01
-	if not hurt and keys.is_empty(): rows.add_child(kit.label("Everything is fine",18,Kit.GREEN)); return
-	var whole: bool = (bool(order.body) or not hurt) and (order.parts as Array).size() == keys.size()
+	var muddy: bool = float(state.get("dirt",0.0)) > ServiceOrders.MUD
+	if not hurt and not muddy and keys.is_empty(): rows.add_child(kit.label("Everything is fine",18,Kit.GREEN)); return
+	var whole: bool = (bool(order.body) or not hurt) and (bool(order.get("wash",false)) or not muddy) and (order.parts as Array).size() == keys.size()
 	var all: Button = kit.button("Everything chosen" if whole else (Kit.t("Repair everything")+(" · %d" % int(at.all) if int(at.all) > 0 else "")),send.bind("service_all",{}),not whole); all.set_meta("service","all"); rows.add_child(all)
+	if muddy:
+		var line: BoxContainer = _row(kit,rows,"Wash","Water and foam all round",Kit.MUTED)
+		_tick(kit,line,_price(ServiceOrders.wash_price(i,state)),bool(order.get("wash",false)),false,send.bind("service_toggle",{"list":"wash"}),"wash")
 	if hurt:
 		var line: BoxContainer = _row(kit,rows,"Body","%.0f%%" % (100.0-float(state.damage)),Kit.GREEN if float(state.damage) < 30.0 else Kit.RED)
 		_tick(kit,line,_price(ServiceOrders.body_price(i,state)),bool(order.body),false,send.bind("service_toggle",{"list":"body"}),"body")
@@ -75,10 +79,10 @@ static func _paint(kit: Kit, send: Callable, rows: BoxContainer, at: Dictionary,
 		var ink: Color = Kit.BG if Color(hex).get_luminance() > 0.35 else Kit.INK
 		for s: String in ["font_color","font_hover_color","font_focus_color","font_disabled_color"]: b.add_theme_color_override(s,ink)
 		grid.add_child(b)
-	_looks(kit,send,rows,at,specs,["stripe","art"].filter(func(p: String) -> bool: return Fleet.extras_for(str(specs.get("body","open"))).has(p)))
+	_looks(kit,send,rows,at,specs,["finish","stripe","art"].filter(func(p: String) -> bool: return Fleet.extras_for(str(specs.get("body","open"))).has(p)))
 
 static func _style(kit: Kit, send: Callable, rows: BoxContainer, at: Dictionary, specs: Dictionary) -> void:
-	_looks(kit,send,rows,at,specs,Fleet.EXTRAS.keys().filter(func(p: String) -> bool: return not p in ["stripe","art"]))
+	_looks(kit,send,rows,at,specs,Fleet.EXTRAS.keys().filter(func(p: String) -> bool: return not p in ["stripe","art","finish"]))
 
 static func _looks(kit: Kit, send: Callable, rows: BoxContainer, at: Dictionary, specs: Dictionary, parts: Array) -> void:
 	for part: String in parts:

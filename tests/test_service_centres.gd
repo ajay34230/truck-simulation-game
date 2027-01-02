@@ -51,7 +51,7 @@ func _run() -> void:
 	load("res://scripts/weather_manager.gd").always = 0
 	main = Game.instantiate(); root.add_child(main); await process_frame
 	main.economy.own(8); main.economy.coins = 500000; main.settings.set_values({"tutorial_hints":false})
-	_rules()
+	_rules(); _looks()
 	# Places
 	for r in 10:
 		var map: RoadMap = RoadMap.of(r); var list: Array = map.places_of("service")
@@ -91,6 +91,27 @@ func _rules() -> void:
 	check(again.coins == e.coins and again.component_level(1,"engine") == 1 and again.service_stamps[1] == {"trip":"trip-0000001","count":1},"the save holds coins, work and stamp together")
 	check(Orders.missed(e,1,"trip-0000001",0).get("count",0) == 1 and Orders.missed(e,1,"trip-0000001",1).is_empty() and Orders.missed(e,1,"trip-0000002",0).is_empty(),"only the same trip with an older save gets the missed work back")
 	e.truck_damage[1] = 0.0; e.truck_wear[1] = {}
+
+## Washing, paint finish and what is seen of the work.
+func _looks() -> void:
+	var e: MountainEconomy = MountainEconomy.new(); var clean: Dictionary = {"damage":0.0,"wear":{},"dirt":0.02}; var muddy: Dictionary = {"damage":0.0,"wear":{},"dirt":0.7}
+	check(not bool(Orders.repair_all(clean).wash) and bool(Orders.repair_all(muddy).wash) and Orders.wash_price(2,muddy) > Orders.wash_price(0,muddy),"only a dirty truck is washed, a big one costs more")
+	e.own(3); e.coins = 1000; e.truck_dirt[1] = 0.7; var order: Dictionary = Orders.empty(); order.wash = true; var done: Dictionary = Orders.run(e,1,order,muddy,"trip-0000009",1)
+	check(int(done.paid) == 25 and e.coins == 975 and float(e.truck_dirt[1]) == 0.0,"a wash is paid and the truck is clean")
+	main.delivery_phase = "menu"; main._start_quick({"region":2,"truck":1,"traffic":0}); var place: Dictionary = main.world.map.places_of("service")[0]; main.traffic.reset(-5000.0,0)
+	check(drive_in(place,1.0),"a dirty truck drives in"); main.truck.set_dirt(0.8); main.truck.wear_state({"tyres":60.0}); main._menu_request("service_all",{}); main._menu_request("service_toggle",{"list":"looks","key":"finish","id":"matte"}); main._menu_request("service_start",{})
+	var s = main.service; var kinds: Dictionary = {}; var far: float = 0.0; var wet: bool = false; var half: float = 1.0
+	while s.stage == "work":
+		spin(1); var k: String = s.current_kind()
+		if k.is_empty(): break
+		kinds[k] = float(kinds.get(k,0.0))+DT; wet = wet or s._look.water.emitting
+		if k == "wash" and float(s._now()[1]) > 0.6: half = minf(half,float(main.truck.dirt))
+		if k == "wheel": for w: Node3D in main.truck._wheel_pivots.slice(0,2): far = maxf(far,w.position.length())
+	check(kinds.has("wash") and kinds.has("wheel") and kinds.has("paint") and kinds.values().min() > 1.0 and s.work_total <= 15.0,"every kind of work is seen for more than a second: %s" % str(kinds))
+	check(wet and half < 0.6 and float(main.truck.dirt) == 0.0,"water runs and the dirt goes while the player watches")
+	check(far > 0.5 and main.truck._wheel_pivots.slice(0,2).all(func(w: Node3D) -> bool: return w.position.length() < 0.001),"the front wheel comes off (%.2f m) and is back on" % far)
+	check(not s._look.water.emitting and not s._look.sparks.emitting,"nothing sprays after the work")
+	check(main.truck.upgrades.look.finish == "matte","the truck wears matte paint")
 
 func _trip() -> void:
 	# A paid job: load, clock, coins, a save in the middle of the work, and a new start of the game.

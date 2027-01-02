@@ -33,6 +33,8 @@ var _way: float = 1.0 # +1 when the truck goes through towards higher metres
 var _people: Array = []
 var _light: OmniLight3D
 var _spark: OmniLight3D
+var _look: ServiceLook
+var _mud: float = 0.0 # dirt on the truck when the wash began
 var _before: Dictionary = {} # looks before the order, for the moment the parts change
 var _changed: bool = false
 var _tried: Dictionary = {} # what the truck shows on trial while choosing
@@ -66,10 +68,13 @@ func _look_for() -> void:
 		if not place.is_empty(): _drop()
 	elif place.is_empty() or int(best.id) != int(place.id) or not is_same(best,place): _drop(); _build(best)
 
+func _dress_up() -> void:
+	if _look==null and not place.is_empty() and ServiceLook.loaded(): _look = ServiceLook.new(); add_child(_look); _look.setup(int(_game.world.region_id))
+
 func _drop() -> void:
 	if not place.is_empty() and is_instance_valid(_game.world): _shut(0,false); _shut(1,false)
 	for n: Node in get_children(): remove_child(n); n.queue_free()
-	place = {}; _doors.clear(); _people.clear(); _light = null; _spark = null; _open = [1.0,1.0]; _want = [1.0,1.0]
+	place = {}; _doors.clear(); _people.clear(); _light = null; _spark = null; _look = null; _open = [1.0,1.0]; _want = [1.0,1.0]
 
 func _shut(which: int, yes: bool) -> void:
 	var road: Node = _game.world.road(int(place.road))
@@ -118,7 +123,7 @@ func _move_doors(delta: float) -> void:
 ## the hall the centre's own hands take over, so nobody has to park by eye.
 func drive(delta: float, throttle: float, brake: float, steer: float, handbrake: bool) -> Array:
 	hint = ""
-	_look_for()
+	_look_for(); _dress_up()
 	if place.is_empty() or not _on_trip(): stage = ""; _truck().leave_trailer(false); return [throttle,brake,steer,handbrake]
 	var truck: Node = _truck(); var p: Vector3 = _spot(); var side: float = float(place.side)
 	var along: float = p.x*side # metres past the middle, counted along the road
@@ -161,11 +166,13 @@ func step(delta: float) -> void:
 		"work":
 			work_time += delta
 			if not _changed and work_time >= work_total*0.5: _changed = true; _dress(); _game.sounds.cue("crate",0.6,_game.settings_values)
-			if work_time >= work_total: _go("opening")
+			if work_time >= work_total:
+				if _washed(): _truck().set_dirt(0.0)
+				_go("opening")
 		"opening":
 			if _clock > 0.35: _want[1 if _way > 0.0 else 0] = 1.0
 			if _open[1 if _way > 0.0 else 0] >= 1.0 and _clock > DOOR_SECONDS+0.9: _go("out")
-	_move_doors(delta); _act()
+	_dress_up(); _move_doors(delta); _act()
 
 func _go(next: String) -> void:
 	stage = next; _clock = 0.0
@@ -184,7 +191,7 @@ func _go(next: String) -> void:
 			_game._notify("All done. Drive out carefully." if not jobs.is_empty() else "Drive out carefully.",3.5); jobs.clear()
 
 ## The workshop's own sounds. A tool runs on until its work changes.
-const HEARD: Dictionary = {"weld":"lift","wheel":"air_gun","tool":"tools","paint":"spray"}
+const HEARD: Dictionary = {"weld":"lift","wheel":"air_gun","tool":"tools","paint":"spray","wash":"wash"}
 var _heard: String = ""
 var _heard_until: float = 0.0
 func _hear(what: String) -> void: _heard_until = work_time+maxf(0.6,_game.sounds.workshop(what,_game.settings_values)); _heard = what
@@ -202,28 +209,57 @@ func _act() -> void:
 		var man: Node3D = _people[n][0]; var player: AnimationPlayer = _people[n][1]
 		var spot := Vector3(-1.4+3.0*float(n),0.03,Hall.KERB-0.15) if busy else Vector3(-1.6+3.6*float(n),0.03,Hall.KERB+1.0)
 		var gap: Vector3 = spot-man.position; var far: bool = gap.length() > 0.08
+		# One man sits at the wheel he changes; the other holds the tools.
+		var wheel: bool = busy and n==0 and current_kind()=="wheel" and _look!=null
+		if wheel: var at: Vector3 = _look.wheel_spot(_truck()); spot = Vector3(at.x+0.55,0.03,at.z+1.05); gap = spot-man.position; far = gap.length()>0.08
 		if far: man.position += gap.normalized()*minf(gap.length(),1.6*get_physics_process_delta_time())
-		var look: Vector3 = gap if far else Vector3(0,0,-1); man.rotation.y = atan2(look.x,look.z)
-		var what: String = "walk" if far else ("push" if busy else "idle")
+		var look: Vector3 = gap if far else Vector3(-0.35 if wheel else 0.0,0,-1); man.rotation.y = atan2(look.x,look.z)
+		var what: String = "walk" if far else ("sit" if wheel else "push" if busy else "idle")
 		if player != null and player.has_animation(what) and player.current_animation != what: player.play(what,0.2)
 	var kind: String = current_kind()
 	if busy: _hear_work()
+	if _look!=null:
+		if busy:
+			var part: float = _now()[1]; var man: Node3D = _people[0][0]
+			if kind=="wash": _truck().set_dirt(_mud*(1.0-smoothstep(0.35,0.95,part)))
+			elif _washed() and float(_truck().dirt)>0.0: _truck().set_dirt(0.0)
+			var coat: String = str(_game.economy.truck_colors[int(_truck().model_id)])
+			_look.show_work(kind,part,man.position,_truck(),Color(coat) if not coat.is_empty() else Color("#d8d8d2"),get_physics_process_delta_time())
+			_look.stool.visible = kind=="wheel"; if kind=="wheel": _look.stool.position = man.position+Vector3(0,0,0.12)
+		else: _look.rest()
 	_spark.visible = busy and kind == "weld" and fposmod(work_time*7.3,1.0) < 0.55
 	if _spark.visible: _spark.light_energy = 2.0+2.5*fposmod(work_time*31.7,1.0)
 
 ## The kind of work going on now: "weld", "wheel", "tool", "paint" or "". For lights and sounds.
 func current_kind() -> String:
 	if stage != "work" or jobs.is_empty(): return ""
-	return str(jobs[clampi(int(work_time/work_total*float(jobs.size())),0,jobs.size()-1)][2])
+	return str(jobs[int(_now()[0])][2])
+
+## The first work of each kind gets time to be seen, more of the same kind goes quickly.
+func _weights() -> Array:
+	var seen: Dictionary = {}; var out: Array = []
+	for j: Array in jobs: out.append(0.35 if seen.has(str(j[2])) else 2.6); seen[str(j[2])] = true
+	return out
+
+## [number of the job going on, how far it is from 0 to 1]
+func _now() -> Array:
+	if jobs.is_empty(): return [0,0.0]
+	var w: Array = _weights(); var left: float = clampf(work_time/maxf(0.01,work_total),0.0,1.0)*float(w.reduce(func(sum: float, x: float) -> float: return sum+x,0.0))
+	for i in w.size():
+		if left<float(w[i]) or i==w.size()-1: return [i,clampf(left/float(w[i]),0.0,1.0)]
+		left -= float(w[i])
+	return [0,0.0]
+
+func _washed() -> bool: return jobs.any(func(j: Array) -> bool: return str(j[2])=="wash")
 
 func current_job() -> String:
-	return "" if jobs.is_empty() else str(jobs[clampi(int(work_time/work_total*float(jobs.size())),0,jobs.size()-1)][0])
+	return "" if jobs.is_empty() else str(jobs[int(_now()[0])][0])
 
 # ---------------------------------------------------------------- choosing and paying
 
 func state() -> Dictionary:
 	var truck: Node = _truck()
-	return {"damage":float(truck.damage),"wear":truck.component_wear.duplicate() if bool(truck.wear_enabled) else {},"free":_game.delivery_phase == "quick"}
+	return {"damage":float(truck.damage),"wear":truck.component_wear.duplicate() if bool(truck.wear_enabled) else {},"dirt":float(truck.dirt),"free":_game.delivery_phase == "quick"}
 
 ## What the page shows.
 func data() -> Dictionary:
@@ -240,6 +276,7 @@ func press(what: String, payload: Dictionary) -> bool:
 			var list: String = str(payload.get("list","")); var key: String = str(payload.get("key",""))
 			match list:
 				"body": order.body = not bool(order.body)
+				"wash": order.wash = not bool(order.get("wash",false))
 				"parts","levels":
 					if (order[list] as Array).has(key): order[list].erase(key)
 					else: order[list].append(key)
@@ -250,8 +287,8 @@ func press(what: String, payload: Dictionary) -> bool:
 					else: order.looks[key] = id
 			_try_on(); return true
 		"service_all":
-			var all: Dictionary = Orders.repair_all(state()); var had: bool = bool(order.body) == bool(all.body) and (order.parts as Array).size() == (all.parts as Array).size()
-			order.body = false if had else all.body; order.parts = [] if had else all.parts
+			var all: Dictionary = Orders.repair_all(state()); var had: bool = bool(order.body) == bool(all.body) and bool(order.get("wash",false)) == bool(all.wash) and (order.parts as Array).size() == (all.parts as Array).size()
+			order.wash = false if had else all.wash; order.body = false if had else all.body; order.parts = [] if had else all.parts
 			return true
 		"service_start": return not start()
 		"service_leave": order = Orders.empty(); jobs.clear(); _try_on(); _go("opening")
@@ -281,11 +318,11 @@ func start() -> bool:
 	# From here on everything is paid and saved; what follows is only shown.
 	count += 1; jobs = list
 	truck.damage = float(done.damage)
-	if truck.has_method("set_dirt"): truck.set_dirt(0.0)
+	_mud = float(truck.dirt) # washed off while the player watches
 	if bool(truck.wear_enabled): truck.wear_state(done.wear)
 	truck.refit(_before); _tried = {}; _game._show_cargo(); _game._service_states.clear()
 	_game._autosave_now()
-	work_time = 0.0; work_total = clampf(3.0+1.3*float(list.size()),4.0,9.0); _changed = false
+	work_time = 0.0; work_total = clampf(1.15*_weights().reduce(func(sum: float, w: float) -> float: return sum+w,0.0),4.0,15.0); _changed = false
 	_go("work"); return true
 
 func _dress() -> void:
@@ -294,6 +331,7 @@ func _dress() -> void:
 func skip() -> void:
 	if stage != "work": return
 	if not _changed: _changed = true; _dress()
+	if _washed(): _truck().set_dirt(0.0)
 	_go("opening")
 
 ## Pressing the button while still standing inside opens the list again.
@@ -369,8 +407,8 @@ func look(camera: Camera3D) -> bool:
 	var out: float = _way*float(place.side) # building x the truck drives towards
 	var truck_x: float = _spot().x; var from: Vector3; var to: Vector3
 	match stage:
-		"closing": from = Vector3(-out*(Hall.HALF+11.0-_clock*0.8),2.6,Hall.MIDDLE-3.6); to = Vector3(-out*2.0,2.0,Hall.MIDDLE+0.6)
-		"opening": from = Vector3(out*(Hall.HALF+11.5-_clock*0.5),2.0,Hall.MIDDLE-3.2); to = Vector3(out*2.0,1.7,Hall.MIDDLE+0.5)
+		"closing": from = Vector3(-out*(Hall.HALF+11.0-_clock*0.8),2.6,Hall.MIDDLE-3.6) if out<0.0 else Vector3(-Hall.HALF-9.5+_clock*0.8,2.9,Hall.MIDDLE+1.6); to = Vector3(-out*2.0,2.0,Hall.MIDDLE+0.6)
+		"opening": from = Vector3(Hall.HALF+11.5-_clock*0.5,2.0,Hall.MIDDLE-3.2) if out>0.0 else Vector3(-Hall.HALF-10.0+_clock*0.5,2.4,Hall.MIDDLE+1.6); to = Vector3(out*2.0,1.7,Hall.MIDDLE+0.5)
 		"choose": from = Vector3(truck_x+out*(5.2+1.0*sin(_clock*0.25)),2.7,Hall.WALL_FAR-0.55); to = Vector3(truck_x+out*(-1.4),1.25,Hall.MIDDLE-0.2)
 		_:
 			var turn: float = work_time/work_total

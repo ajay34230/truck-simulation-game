@@ -413,7 +413,7 @@
       "uses": []
     },
     "scripts/fleet.gd": {
-      "sha256": "dfa8ef916e50016ba0dbb7a05290fcb20889c5de2087a96e71cc846fe5d81e80",
+      "sha256": "4a9c6b2ef2f72c08512ec3af581e73b6240552138a0bac226882bbc9884e6c14",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -731,7 +731,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "d6d8733dd7f7ee778dffa8825099653bb345263fd979fe3de2204f26ff166e47",
+      "sha256": "c6376071d1ef12be4691642ea5279af41b6095eb8eb37af05a6ac4c4e7b10f10",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -1989,7 +1989,7 @@
       ]
     },
     "scripts/service_centre.gd": {
-      "sha256": "b9fe8a7d10b3bae2a3a17de000eb2408ebcd7f47b0e2a89e2effd845333c1b9a",
+      "sha256": "1c53a74fb5b840c48409692a7883ab94768dc556d8bb2736baf708c5647b749d",
       "class": "ServiceCentre",
       "functions": [
         "setup",
@@ -2001,6 +2001,7 @@
         "_spot",
         "_inside",
         "_look_for",
+        "_dress_up",
         "_drop",
         "_shut",
         "_build",
@@ -2014,6 +2015,9 @@
         "_hear_work",
         "_act",
         "current_kind",
+        "_weights",
+        "_now",
+        "_washed",
         "current_job",
         "state",
         "data",
@@ -2059,6 +2063,7 @@
         "RoadSign",
         "SceneKit",
         "ServiceHall",
+        "ServiceLook",
         "ServiceOrders",
         "ServicePage",
         "TripGuide",
@@ -2066,7 +2071,7 @@
       ]
     },
     "scripts/service_hall.gd": {
-      "sha256": "9ab12ef2d15097b30f966f16e8f53431d7c1e41928ed0d6ac67100b71eb0e7cd",
+      "sha256": "4d6543045d08d02539c7d6f4d155973a0747dce528c8cc63c68275a1c24c8eeb",
       "class": "ServiceHall",
       "functions": [],
       "signals": [],
@@ -2076,8 +2081,39 @@
         "SceneKit"
       ]
     },
+    "scripts/service_look.gd": {
+      "sha256": "6676735cec8fed9dfd8fe13b6e63b759cbfadfd464d42290afef0688f2f6b35c",
+      "class": "ServiceLook",
+      "functions": [
+        "setup",
+        "_slab",
+        "_box",
+        "_thing",
+        "_spray",
+        "_run",
+        "show_work",
+        "wheel_spot",
+        "rest"
+      ],
+      "signals": [],
+      "preloads": [
+        "scripts/service_hall.gd"
+      ],
+      "public_state": [
+        "water",
+        "foam",
+        "sparks",
+        "mist",
+        "stool",
+        "wet"
+      ],
+      "uses": [
+        "SceneKit",
+        "ServiceHall"
+      ]
+    },
     "scripts/service_orders.gd": {
-      "sha256": "153c9efbaaca3403efa1a4e0bb4891c098e50cb4778e875083f474879cd7cbd8",
+      "sha256": "96060b14668ae9422f1c9f90d7d848766e36c0acb68d4bf6af4bd62e03951d12",
       "class": "ServiceOrders",
       "functions": [],
       "signals": [],
@@ -2092,7 +2128,7 @@
       ]
     },
     "scripts/service_page.gd": {
-      "sha256": "5753c64cb9a397957003e5e5bd3b709ac2807d731304069ae58fea66b5e0b52d",
+      "sha256": "544fcfd72dbeb2929cd8c8ffc696302d08cf21d216871dcfc1b8fee7f93a8880",
       "class": "ServicePage",
       "functions": [],
       "signals": [],
@@ -2558,7 +2594,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "4dcb9a933c7c0f149285a4d289f909c99928a9b2437c45ba82f5a3a681aa8b0b",
+      "sha256": "22e4ba3f7ee74795ce531db8ade99b609861691042f40f65738c9ea8d8c4a790",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2773,7 +2809,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "ad9ca3d7e35fcd2b792a6819cc54ec6a9e07f3228a16a4112663fa314d3275e5",
+      "sha256": "8df917179585a11045efa7ad492ed364919c45f251e2923d99bb6bb7c7187467",
       "class": "TruckModel",
       "functions": [],
       "signals": [],

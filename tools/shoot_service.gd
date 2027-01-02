@@ -11,7 +11,7 @@ func _run() -> void:
 	load("res://scripts/weather_manager.gd").always = 0
 	main = Game.instantiate(); root.add_child(main); await process_frame
 	var region: int = int(a[1]) if a.size()>1 else 2; var which: int = int(a[2]) if a.size()>2 else 0
-	main.economy.own(8); main.economy.coins = 20000; main._start_quick({"region":region,"truck":int(a[3]) if a.size()>3 else 1,"traffic":0})
+	main.economy.own(11); main.economy.coins = 20000; main._start_quick({"region":region,"truck":int(a[3]) if a.size()>3 else 1,"traffic":0})
 	var place: Dictionary = main.world.map.places_of("service")[which]; var road: Node = main.world.road(int(place.road)); var side: float = float(place.side); var truck = main.truck
 	truck.set_road(int(place.road)); truck.reset_at(float(place.s)-22.0); truck.lateral_m = side*(road._half_at(float(place.s))+3.96); truck.settle(road.pose(truck.distance_m))
 	truck.damage = 46.0; truck.wear_state({"tyres":81.0,"brakes":52.0,"engine":44.0,"suspension":21.0}); main.world.follow(int(place.road),float(truck.distance_m),true); main.traffic.reset(-5000.0,0)

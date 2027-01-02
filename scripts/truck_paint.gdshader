@@ -15,6 +15,7 @@ uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_d
 uniform vec4 panel = vec4(0.0); // along the length from, to, bottom, top
 uniform vec4 band = vec4(0.0); // strip under the windows of a bus: along the length from, to, bottom, top; shows the upper half of the sheet
 uniform vec3 cloth_colour : source_color = vec3(0.56, 0.47, 0.32);
+uniform vec2 finish = vec2(0.22, 0.25); // body paint: roughness, metal
 uniform vec2 cloth = vec2(1000.0); // canvas cover: behind this z and above this height
 uniform vec2 panes = vec2(0.0); // height of a row of windows, from, to: no body paint there
 uniform vec4 cab = vec4(0.0); // painted part of the cab: along the length from, to, bottom, top; only where body paint is
@@ -74,7 +75,7 @@ void fragment() {
 	float d = clamp(dirt.a * (0.18 + 1.3 * low), 0.0, 0.76);
 	ALBEDO = mix(c, dirt.rgb, d);
 	NORMAL_MAP = texture(normal_map, UV).rgb; NORMAL_MAP_DEPTH = 1.0 - 0.6 * d;
-	METALLIC = mix(mix(orm.b, 0.25, body), 0.0, drawn) * (1.0 - d);
-	ROUGHNESS = mix(mix(mix(max(orm.g, 0.36), 0.22, body), 0.38, drawn), 0.95, d);
+	METALLIC = mix(mix(orm.b, finish.y, body), 0.0, drawn) * (1.0 - d);
+	ROUGHNESS = mix(mix(mix(max(orm.g, 0.36), finish.x, body), 0.38, drawn), 0.95, d);
 	SPECULAR = 0.5 * (1.0 - 0.7 * d);
 }

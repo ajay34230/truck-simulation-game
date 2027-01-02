@@ -45,6 +45,7 @@ const SPECS: Array[Dictionary] = [
 const EXTRAS: Dictionary = {
 	"horn":{"name":"Horn","list":[["plain","Standard horn",0],["deep","Deep highway horn",600],["bus","Indian bus horn",700],["air","Big air horn",800],["tune","Tune horn",900]]},
 	"lamp":{"name":"Headlights","list":[["plain","Standard lights",0],["fog","Yellow fog lights",500],["bright","Bright white lights",1200]]},
+	"finish":{"name":"Paint finish","list":[["plain","Gloss",0],["matte","Matte",400],["metallic","Metallic",800]]},
 	"stripe":{"name":"Stripe","list":[["plain","No stripe",0],["white","White stripe",250],["gold","Gold stripe",350],["marigold","Marigold and red stripes",600]]},
 	"art":{"name":"Truck painting","list":[["plain","No painting",0],["peacock","Peacock and lotus",900],["sunrise","Mountain sunrise and eagles",900],["tigers","Tigers and roses",900],
 		["rhino","Rhino and tea hills",900],["monsoon","Waterfalls in the rain",900],["camel","Camels at sunset",900],["snow","Snow mountains and eagles",900],["palace","Pink palace and peacocks",900],["backwaters","Houseboat and palms",900],["lotus","White lotus and fish",900],["elephants","Elephants and mirrors",900],["harbour","Harbour and sailing boats",900],["sunwheel","Sun wheel and horses",900],["phulkari","Bright flower pattern",900]]},

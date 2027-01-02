@@ -213,3 +213,5 @@ All 63 test groups pass on a computer. `tests/test_own_pictures.gd`, 36 checks: 
 | Weather | 12 profiles, continuous grip/wind/fog/wetness relaxation, delayed thunder and sunrise/night light checks |
 
 Rendered Android visuals, FPS, RAM and thermals are not yet measured. No claim of exact real truck behavior. GitHub CI repeated all 269 counted assertions and the geometry checks with zero failures; Android export, v2/v3 signature, ARM64/ARMv7 package and release verification succeeded. [Run](https://github.com/ajay34230/truck-simulation-game/actions/runs/52767629645).
+
+2 January 2027: 67 groups, new ones new_trucks (13 checks) and service_centres with wash, finish and wheel (103). Result of the last full run in PHASE_QUEUE.md. Nothing tried on a phone.

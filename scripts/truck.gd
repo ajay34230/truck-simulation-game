@@ -1299,6 +1299,7 @@ func _add_extras(width: float, length: float, radius: float) -> void:
 ## The trucks and bodies that come from the free models.
 func _build_from_model(file: String, color: Color, width: float, length: float, radius: float) -> void:
 	var made: Dictionary = TruckModel.build(file,color,length,width,radius,_art())
+	TruckModel.finish(made.root,str((upgrades.get("look",{}) as Dictionary).get("finish","plain")) if upgrades.get("look",{}) is Dictionary else "plain")
 	_visual.add_child(made.root); var real: bool = bool(made.get("real",false))
 	for steer: Node3D in made.front: _front_axle_pivots.append(steer)
 	for wheel: Node3D in made.wheels: _wheel_pivots.append(wheel)

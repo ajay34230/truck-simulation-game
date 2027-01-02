@@ -18,6 +18,7 @@ Owner's request, 2026-12-31: "add some service centers too fr pain, and epairs a
 | `scripts/maps/service_spots.gd` | Where the centres stand: road, metre, side. Made by `tools/maps/find_service_spots.gd`, which looks for straight, level, free ground. **Run it again when roads or places move.** |
 | `scripts/service_hall.gd` | Size of the building, its walls and doors for the physics, and what stands in it |
 | `scripts/service_centre.gd` | The visit, step by step: `in`, `closing`, `choose`, `work`, `opening`, `out`. Doors, mechanics, camera, way there, tow |
+| `scripts/service_look.gd` | The look from near: concrete floor and yard, hall in the colours of the region, lamps, tools, water, sparks, paint mist, the wheel that comes off. Exists only within 170 m of a centre |
 | `scripts/service_orders.gd` | What an order holds, its price, and doing it once |
 | `scripts/service_page.gd` | The list and the strip shown during the work |
 | `scripts/truck_parts.gd` | Shows upgrades and style items on every truck |
@@ -50,14 +51,14 @@ Style: four kinds of wheels, two or four roof lamps, chrome or dark sun visor, b
 
 | Part | Now | Needed |
 |---|---|---|
-| Paint | one plain colour | gloss, metallic and matte finish in `vehicle_paint.gd`; then a row for it on the Paint page |
+| Paint | DONE 2 January 2027: "finish" in `Fleet.EXTRAS` (gloss, matte 400, metallic 800 coins), `TruckModel.finish()` | only trucks with a real body show it |
 | Chrome, steel, rubber | plain values in `TruckParts.PAINT` | real reflections from the sky picture, one place to change |
 | Guard bars, side rails | plain tubes | a free model, or one from the owner |
 | Mud flaps | plain sheets | a free model with a rubber picture |
 | Mirrors | belong to the cab, no style item | chrome mirrors as separate free models |
-| Wash | not there, because no truck gets dirty yet | dirt on the truck first, then Wash as a line in `ServiceOrders` |
-| Hall | free model with its own small picture, 2,500 triangles | sharper wall and floor pictures; free tool cart, tool chest, air compressor, hanging lamp, overhead crane at Poly Haven (CC0) |
+| Wash | DONE 2 January 2027: first line of the Repair page while the truck is dirty, 15, 25 or 40 coins, free in free driving | sound of a hose |
+| Hall | DONE 2 January 2027: shader in `service_look.gd`, real concrete, generator, barrels, cans, tyres, crate | free tool cart, tool chest, air compressor, overhead crane at Poly Haven (CC0; cannot be reached from the work computer) |
 | Mechanics | two people of the game who walk and push | kneeling, spanner and spray gun movements |
-| Work | spark light, parts change half way | wheel off and on, spray mist, sounds |
+| Work | DONE 2 January 2027: wheel off and on, water, foam, sparks, mist; each kind of work is seen about three seconds (`_weights()`), 15 s at most | - |
 
 Files: the hall and its things 1.2 MB, truck parts 0.4 MB. A part has 200 to 1,150 triangles.

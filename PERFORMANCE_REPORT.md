@@ -239,3 +239,5 @@ Before: desert 97,357 / 148,220 and 89.9 MB; city 94,449 / 149,104 and 80.1 MB.
 | Desert | 259 / 301 | 96,647 / 147,384 | 79.8 MB (89.4) |
 | Villages | 270 / 317 | 96,777 / 171,936 | 77.5 MB (90.3) |
 | Industry | 266 / 336 | 96,765 / 150,928 | 88.8 MB before compression, not measured since |
+
+Service centre, 2 January 2027, on a computer: its near look is built once in 8 ms after its files were loaded in the background (39 ms before). Never measured on a phone.

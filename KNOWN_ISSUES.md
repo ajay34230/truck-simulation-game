@@ -139,3 +139,4 @@ Also open:
 - The Left button on the screen covers part of the rear screen in the dashboard while reversing.
 - Traffic lamps follow the time of day and dark weather, not the inside of a tunnel. The long sleeper coach and low-floor bus turn as one stiff body.
 - Quarry Tipper: a small hole in the side wall of the bed shows in one place; the workers still walk with crates while the bed tips; no sound of its own for the tipping (needs a real recording). The Off-road 6x6 has the same cabin as the others.
+- Service centre: no hose sound for the wash (needs a real recording); the mechanics have no kneeling or spanner movement; the paint finish does not show on the trailer. The close looks of the hall appear 170 m before it.

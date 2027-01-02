@@ -64,6 +64,13 @@ static func traffic_coat(file: String, art: Texture2D) -> ShaderMaterial:
 		_traffic[key] = m
 	return _traffic[key]
 
+## Gloss, matte or metallic paint, one look of the garage.
+const FINISH: Dictionary = {"plain":Vector2(0.22,0.25),"matte":Vector2(0.68,0.0),"metallic":Vector2(0.20,0.80)}
+static func finish(root: Node, id: String) -> void:
+	for n: Node in root.find_children("*","MeshInstance3D",true,false):
+		var m: Material = (n as MeshInstance3D).material_override
+		if m is ShaderMaterial and (m as ShaderMaterial).shader==PAINT: (m as ShaderMaterial).set_shader_parameter("finish",FINISH.get(id,FINISH.plain))
+
 ## Road dirt on a realistic model, 0 clean to 1.
 static func dirty(root: Node, much: float, colour: Color) -> void:
 	for n: Node in root.find_children("*","MeshInstance3D",true,false):
