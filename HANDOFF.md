@@ -8,6 +8,7 @@ Beyond Roads is an offline Android truck game made with Godot 4.8 (GDScript, Com
 
 ## Where it stands, what comes next (31 December 2026)
 
+- **Cliff roads (2 January 2027):** `scripts/cliffs.gd` is the one list for land, edge, drawing and fall; rules in docs/MISSIONS.md. Next: P18.
 - **Race missions (2 January 2027):** `scripts/road_race.gd`, `scripts/race_board.gd`, rules in docs/MISSIONS.md. Next: P18, people, animals and life at the road.
 - **Suspense (2 January 2027, his wish at 06:57: "it feels a boring game"):** `scripts/trip_drama.gd` (moments and streak), `scripts/drama_card.gd` (card), `scripts/story.gd` (eleven chapters), rules in docs/MISSIONS.md. At 07:22 he also asked for missions against several computer drivers where the first one there earns the most.
 - **Done on this branch:** real light and skies, tunnels, service centres and sounds joined, and most of the desert (phase P07): real roads and land, canyon views, clouds, water, dust, and approved houses, pump, palms, bushes and stones.

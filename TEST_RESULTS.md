@@ -1,5 +1,11 @@
 # Test results
 
+## Cliff roads, 2027-01-02 (branch v0.8-realism)
+
+- Full run: 69 of 70 groups pass. `traffic` failed once on its count of materials (41, allowed 40); alone it gave 38, 39 and 39, and once its time limit failed on this computer: both vary from run to run and have nothing to do with this step. `cliffs` and `roadside` passed again after the last edit.
+- New group `cliffs` (20 checks): depth and wall of every part, edge, 44 drives with the pickup and 12 with the heavy trucks, fall, saved wheel, barrier, wall, ice, cost of a fall, stones.
+- Lowest level on cliff roads without traffic: 29,800 to 63,800 triangles, 241 to 292 draws.
+
 ## Race missions, 2027-01-02 (branch v0.8-realism)
 
 - New group `road_race`: offers, grid, slow, steady and quick driver in four regions, three races driven with gas, brake and steering, save, pay. All 69 groups pass (one run).

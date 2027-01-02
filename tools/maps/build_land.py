@@ -139,8 +139,31 @@ def land(t, folder):
     hole[:-1, :-1] |= wet[:-1, :-1] & wet[1:, 1:] & wet[1:, :-1] & wet[:-1, 1:]
     return G, hole, lo, n, water
 
+def cliffs(G, t, folder, lo, n):
+    """Cuts the drops and raises the walls listed in scripts/cliffs.gd."""
+    s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../scripts/cliffs.gd")).read()
+    rows = {int(k): re.findall(r"\[(\d+),(\d+),(\d+),(-?\d+)\]", v) for k, v in re.findall(r"(\d+):\[\n(.*?)\n\]", s, re.S)}.get(t["region"], [])
+    shape = {k: np.array([[float(x) for x in q] for q in re.findall(r"Vector2\(([-\d.]+),([-\d.]+)\)", re.search("const %s:.*" % k, s)[0])]) for k in ("DROP", "WALL")}
+    roads, _ = read_map(t["region"], folder); lines = [np.array(t["pts"])] + [r["p"] for r in roads] + [np.array(b) for b in t["bypass"]]
+    X, Z = np.meshgrid(lo[0] + np.arange(n[0]) * CELL, lo[1] + np.arange(n[1]) * CELL, indexing="ij")
+    half = t["width"] / 2 - .5
+    for road, a, b, drop in rows:
+        road, a, b, drop = int(road), int(a), int(b), int(drop); p = lines[road]; i0, i1 = a // 5, b // 5 + 1; q = p[i0:i1]
+        f = np.gradient(q[:, :2], axis=0); f /= np.hypot(*f.T)[:, None]
+        lo2 = np.maximum(((q[:, :2].min(0) - 310 - lo) / CELL).astype(int), 0); hi2 = ((q[:, :2].max(0) + 310 - lo) / CELL).astype(int) + 1; sl = (slice(lo2[0], hi2[0]), slice(lo2[1], hi2[1]))
+        x, z = X[sl], Z[sl]; dx, dz = x[..., None] - q[:, 0], z[..., None] - q[:, 1]; d = np.hypot(dx, dz); j = d.argmin(-1); pick = lambda v: np.take_along_axis(v, j[..., None], -1)[..., 0]
+        lat = pick(dx) * -f[j, 1] + pick(dz) * f[j, 0]; d = np.maximum(0, pick(d) - half); s0 = (i0 + j) * 5
+        rest = np.vstack([np.vstack([l[:max(0, i0 - 20)], l[i1 + 20:]]) if k == road else l for k, l in enumerate(lines)])[::2, :2]
+        rest = rest[(np.abs(rest - q[:, :2].mean(0)).max(1) < 700)]; far = np.full(x.shape, 1e9)
+        for o in np.array_split(rest, max(1, len(rest) // 100)):
+            if len(o): far = np.minimum(far, np.hypot(x[..., None] - o[:, 0], z[..., None] - o[:, 1]).min(-1))
+        w = smooth(0, 40, np.minimum(s0 - a, b - s0)) * smooth(28, 85, far) * (1 - np.where(lat * drop > 0, smooth(130, 300, d), smooth(85, 200, d))); down = lat * drop > 0
+        T = q[j, 2] + np.where(down, np.interp(d, *shape["DROP"].T), np.interp(d, *shape["WALL"].T)); g = G[sl]
+        G[sl] = g + (np.where(down, np.minimum(g, T), np.maximum(g, T)) - g) * w
+    return G
+
 def write(t, folder, out):
-    G, hole, lo, n, water = land(t, folder)
+    G, hole, lo, n, water = land(t, folder); G = cliffs(G, t, folder, lo, n)
     v = (np.round(np.clip(G, -1500, 1500) * 10).astype(np.int32) * 2 + hole).astype("<i2").T   # rows along x
     raw = v.tobytes(); z = zlib.compress(raw, 9)
     L = ["class_name RoadLand%d" % t["region"], "extends RefCounted", "## Made by tools/maps/build_land.py. Do not edit by hand.",

@@ -141,6 +141,8 @@ var _roll_direction: float = 1.0
 var _runtime: float = 0.0
 var _previous_forward: Vector3 = Vector3.FORWARD
 # Beside the road. All zero while every wheel is on the paving.
+var fall: Dictionary = {} # over the edge of a cliff: see _step_fall(); main.gd brings the truck back when "done"
+var rim: float = 0.0 # 0..1: how far the outer wheels hang over a cliff
 var off_road: float = 0.0 # share of wheels off the paving, 0..1
 var lift: float = 0.0 # m, truck above the flat road cross-section
 var ground_pitch: float = 0.0 # rad, nose up over the ground under the wheels
@@ -298,7 +300,7 @@ func reset_at(s: float) -> void:
 	_steer = 0.0
 	_spin = 0.0
 	_impact_cooldown = 0.5
-	lift=0.0; _lift_v=0.0; _ground_was=0.0; _slam_wait=0.0; ground_pitch=0.0; ground_roll=0.0; airborne=false; sink=0.0; water_depth=0.0; wet_brakes=0.0; off_road=0.0; _under=[]; last_hit={}; _hit_counted=0.0
+	fall={}; rim=0.0; lift=0.0; _lift_v=0.0; _ground_was=0.0; _slam_wait=0.0; ground_pitch=0.0; ground_roll=0.0; airborne=false; sink=0.0; water_depth=0.0; wet_brakes=0.0; off_road=0.0; _under=[]; last_hit={}; _hit_counted=0.0
 	suspension.reset(); road_contact=1.0; tip_angle=0.0; _tip_rate=0.0; _support_ay=0.0; _suspension_key=Vector3(-1,-1,-1)
 	_refresh_suspension()
 	bump_g=0.0
@@ -702,6 +704,9 @@ func _touch_solids(p: Dictionary, dt: float) -> Dictionary:
 	if side!=null and branch_id==0:
 		# Safety net only: the centre can never pass the drawn limit.
 		var free: Vector2=side.limits(distance_m)
+		var drop: float=side.drop_side(int(distance_m/Beside.STEP)) # no net over a cliff: _watch_rim()
+		if drop>0.0: free.y+=5.0
+		elif drop<0.0: free.x-=5.0
 		lateral_m=clampf(lateral_m,free.x+half.y-0.3,free.y-half.y+0.3)
 	return p
 
@@ -738,6 +743,43 @@ func _ride_ground(p: Dictionary, dt: float) -> void:
 	_ground_was=target
 	_place(p)
 
+## The rim of a cliff (Cliffs): wheels that hang over pull the truck out; when its middle is past the edge, it falls.
+func _watch_rim(dt: float) -> void:
+	rim=0.0
+	var side: Beside=_roadside()
+	if side==null or branch_id>0: return
+	var i: int=int(distance_m/Beside.STEP); var drop: float=side.drop_side(i)
+	if drop==0.0 or not side.is_drop(i,drop): return
+	var out: float=lateral_m*drop+get_track_width()*0.5-side.firm(distance_m,drop) # the outer wheels beyond the firm edge
+	if out<=0.1: return
+	rim=clampf(out/(get_track_width()*0.5),0.0,1.0)
+	lateral_m+=drop*rim*0.55*dt*clampf(absf(speed_mps)*0.5+0.3,0.3,2.0)
+	if road_warning.is_empty(): road_warning="The edge breaks! Steer away from the drop"
+	if lateral_m*drop>side.firm(distance_m,drop)+0.05: _start_fall(drop,side)
+
+func _start_fall(drop: float, side: Beside) -> void:
+	var along: float=speed_mps*cos(heading_error)
+	fall={"side":drop,"t":0.0,"v":Vector3(maxf(1.6,speed_mps*sin(heading_error)*drop),0.0,along),"d":lateral_m*drop-side.firm(distance_m,drop),"y":lift,"roll":ground_roll,"spin":1.1,"s":distance_m,"hits":0,"done":false,"trailer":Transform3D.IDENTITY}
+	if _pulls(): fall.trailer=global_transform.affine_inverse()*trailer.global_transform
+	rim=0.0; speed_mps=0.0; lateral_slip_mps=0.0; _yaw_rate=0.0; airborne=true
+
+## Three seconds down the rock face: free fall, knocks against the slope, tumbling.
+func _step_fall(dt: float) -> void:
+	if bool(fall.done): return
+	var v: Vector3=fall.v; fall.t+=dt; v.y-=9.81*dt
+	fall.d+=v.x*dt; fall.y+=v.y*dt; distance_m=clampf(distance_m+v.z*dt,0.0,_route_length())
+	fall.roll+=float(fall.side)*float(fall.spin)*dt
+	var floor_y: float=Cliffs.height(Cliffs.DROP,float(fall.d))+0.8
+	if float(fall.y)<floor_y and float(fall.d)>0.9:
+		var hard: float=absf(v.y); fall.y=floor_y; v.y=hard*0.22; v.x=maxf(v.x,2.5+hard*0.28); v.z*=0.7; fall.spin=minf(4.2,float(fall.spin)+0.5+hard*0.07)
+		if hard>2.0: knock=maxf(knock,clampf(hard*1.6,4.0,20.0)); fall.hits+=1
+	fall.v=v
+	if float(fall.t)>3.3: fall.done=true
+	var side: Beside=_roadside(); var p: Dictionary=_pose(distance_m)
+	lateral_m=float(fall.side)*(side.firm(distance_m,float(fall.side))+float(fall.d)); lift=float(fall.y); ground_roll=float(fall.roll); ground_pitch=-0.25*minf(1.0,float(fall.t))*signf(v.z)
+	_place(p)
+	if _pulls(): trailer.global_transform=global_transform*Transform3D(fall.trailer)
+
 func settle(p: Dictionary) -> void:
 	# Stand still on the ground at the present place (after a saved trip is opened).
 	if _roadside()!=null:
@@ -769,6 +811,7 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 	_step_signals(dt)
 	_rub_left=maxf(0.0,_rub_left-dt)
 	if _impact_cooldown<=0.0 and _rub_left<=0.0: _hit_counted=0.0
+	if not fall.is_empty(): _step_fall(dt); return
 	var current: Dictionary = _pose(distance_m)
 	if rolled_over:
 		speed_mps = move_toward(speed_mps,0.0,8.0*dt)
@@ -1048,7 +1091,8 @@ func step(delta: float, throttle: float, brake: float, steering: float, handbrak
 			next=_pose(distance_m)
 	if real_ground: next=_follow_wheels(next)
 	next=_touch_solids(next,dt)
-	if real_ground: _ride_ground(next,dt)
+	if real_ground: _ride_ground(next,dt); _watch_rim(dt)
+	if not fall.is_empty(): return
 	var load: float=maxf(throttle,brake*0.7 if speed_mps<-0.05 else 0.0)
 	engine_stress=clampf(load*(0.58+maxf(0.0,grade)*2.2+load_ratio*0.27),0.0,1.0)
 	add_wear("engine",maxf(0.0,engine_stress-0.9)*dt*0.08)

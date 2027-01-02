@@ -76,6 +76,9 @@ var _forks: Dictionary = {} # station -> bridge, where the road to the bypass is
 var _gores: Array[Dictionary] = [] # first divided stations
 var _bridge_of: Dictionary = {} # station -> bridge while a bypass exists
 var _solids: Dictionary = {}
+var _cliff: PackedFloat32Array # share of a dangerous part, signed with the side of its drop; empty on other roads
+var _rail: Dictionary = {} # stations with a piece of barrier on the drop side
+var _bite: PackedFloat32Array # metres missing from the paving on the drop side
 var _mouth_of: Array[PackedByteArray] = [PackedByteArray(),PackedByteArray()]
 
 func _init(owner_world: Node) -> void:
@@ -98,7 +101,45 @@ func build() -> void:
 		_reach[0][i] = d; _reach[1][i] = d
 	_build_forks()
 	_build_mouths()
+	_build_cliffs()
 	_place_strips()
+
+# ---------------------------------------------------------------- dangerous parts
+
+func _build_cliffs() -> void:
+	_cliff = PackedFloat32Array(); _bite = PackedFloat32Array(); _rail.clear()
+	var here: Array = Cliffs.list(int(world.region_id),int(world.road_id))
+	if here.is_empty(): return
+	_cliff.resize(_count); _bite.resize(_count)
+	for c: Array in here:
+		var a: int = int(c[1])/int(STEP); var z: int = mini(_count-1,int(c[2])/int(STEP)); var side: float = float(c[3]); var best: int = -1; var sharp: float = 0.0
+		for i in range(a,z+1):
+			_cliff[i] = side*float(Cliffs.at(int(world.region_id),int(world.road_id),float(i)*STEP).get("share",0.0))
+			# The worst bend: where a truck that goes straight on flies out.
+			if i>a+10 and i<z-10 and -float(world._curves[i])*side>sharp: sharp = -float(world._curves[i])*side; best = i
+		# A short barrier there, with a piece knocked out of it, and a shorter one at the start.
+		if best<0: best = (a+z)/2
+		for i: int in [best-3,best-2,best+1,best+2,a+7,a+8]: _rail[i] = true
+		var rng := RandomNumberGenerator.new(); rng.seed = a*31+int(world.road_id)*977
+		for n in 2:
+			for turn in 12:
+				var mid: int = rng.randi_range(a+12,z-12)
+				if range(mid-4,mid+5).any(func(k: int) -> bool: return _rail.has(k) or _bite[k]>0.0) or range(mid-7,mid+8).any(func(k: int) -> bool: return float(world.ice_at(float(k)*STEP))>0.0): continue
+				for k in range(-1,3): _bite[mid+k] = Cliffs.BITE*[0.45,1.0,0.85,0.35][k+1]
+				break
+
+## Side of the drop where the road is deadly (-1, +1), 0 elsewhere.
+func drop_side(i: int) -> float:
+	return 0.0 if _cliff.is_empty() or absf(_cliff[clampi(i,0,_count-1)])<Cliffs.SURE else signf(_cliff[clampi(i,0,_count-1)])
+func is_cliff(i: int) -> bool: return not _cliff.is_empty() and (_cliff[clampi(i,0,_count-1)]!=0.0 or _cliff[clampi(i+1,0,_count-1)]!=0.0)
+## The rock itself is the limit; where it is still low at both ends, the usual rail stands in front of it.
+func on_wall(i: int, side: float) -> bool: return drop_side(i)==-side and drop_side(i+1)==-side
+## The drop side between two stations has no barrier.
+func is_drop(i: int, side: float) -> bool: return drop_side(i)==side and drop_side(i+1)==side and not _rail.has(i)
+func bite(i: int, side: float) -> float: return _bite[clampi(i,0,_count-1)] if not _bite.is_empty() and side*_cliff[clampi(i,0,_count-1)]>0.0 else 0.0
+## Metres from the middle of the road to the edge that still carries, towards side.
+func firm(s: float, side: float) -> float:
+	var i: int = clampi(int(s/STEP),0,_count-2); var u: float = clampf(s/STEP-float(i),0.0,1.0); return lerpf(_half[i]-bite(i,side),_half[i+1]-bite(i+1,side),u)
 
 # ---------------------------------------------------------------- bypass forks
 
@@ -232,6 +273,7 @@ func _try_strip(side: float, first: int, last: int, width: float, yard: bool) ->
 		if i<1 or i>=_count-1: return false
 		if _strip_of[k][i]>=0 or _mouth_of[k][i]==1: return false
 		if yard: continue
+		if is_cliff(i): return false
 		var s: float = float(i)*STEP
 		if _bridge_of.has(i) or _bridge_of.has(i-8) or _bridge_of.has(i+8): return false
 		if world._is_tunnel(s-25.0) or world._is_tunnel(s+25.0): return false
@@ -286,7 +328,7 @@ func reach_at(i: int, side: float) -> float:
 
 ## True where the road between station i and i+1 has a drawn, solid road edge.
 func has_edge(i: int, side: float) -> bool:
-	return not is_open(i,side) and not is_joined(i,side)
+	return not is_open(i,side) and not is_joined(i,side) and not is_drop(i,side)
 
 ## True where main road and bypass are still one wide road, so nothing stands between them.
 func is_joined(i: int, side: float) -> bool:
@@ -369,11 +411,14 @@ func ground(s: float, lat: float) -> Dictionary:
 	var q: float = s/STEP
 	var i: int = mini(int(q),_count-2); var u: float = q-float(i)
 	var d: float = absf(lat)-lerpf(_half[i],_half[i+1],u)
-	if d<=0.0: return NOTHING
 	var side: float = 1.0 if lat>0.0 else -1.0
+	if d<=0.0 and (_bite.is_empty() or absf(lat)<=firm(s,side)): return NOTHING
 	if is_joined(i,side): return NOTHING
 	var strip: Strip = strip_at(i,side)
 	if strip!=null and strip.walk and d>reach_at(i,side)+0.35: return {"h":kerb_height(i,side),"kind":"paving","depth":0.0}
+	if strip==null and is_drop(i,side):
+		# Loose rim without a hold: a wheel that stands on it hangs down.
+		var over: float = absf(lat)-firm(s,side); return {"h":-minf(0.5,maxf(0.0,over-0.1)*1.1),"kind":"gravel","depth":0.0}
 	if strip==null or not is_open(i,side):
 		return {"h":-SHOULDER_DROP*minf(1.0,d/SHOULDER),"kind":"gravel","depth":0.0}
 	var a: Array[Vector2] = _drive_row(i,strip); var b: Array[Vector2] = _drive_row(i+1,strip)
@@ -422,7 +467,7 @@ func solids(i: int) -> Dictionary:
 	elif i>=0 and i<_count-1:
 		for side: float in [-1.0,1.0]:
 			if has_edge(i,side):
-				lines.append([_flat(s0,side*(_half[i]+reach_at(i,side))),_flat(s1,side*(_half[i+1]+reach_at(i+1,side))),"edge"])
+				lines.append([_flat(s0,side*(_half[i]+reach_at(i,side))),_flat(s1,side*(_half[i+1]+reach_at(i+1,side))),"rock" if on_wall(i,side) else "edge"])
 			elif is_open(i,side):
 				lines.append([_flat(s0,side*(_half[i]+reach_at(i,side))),_flat(s1,side*(_half[i+1]+reach_at(i+1,side))),str(style.face)])
 			var strip: Strip = strip_at(i,side)

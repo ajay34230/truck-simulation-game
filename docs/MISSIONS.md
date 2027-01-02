@@ -71,6 +71,27 @@ short jobs (`offers()`, `ctx.want`).
 - **Screen:** `scripts/race_board.gd` (place, who is in front and behind), red dots on the small map, the name over the next one.
 - **Save:** places and positions are kept (`journeys`, key `race`). Test group: `road_race`.
 
+## Cliff roads of the Himalaya (2 January 2027)
+
+The owner, 13:23: "In Himalayas region make it like one side death drop other side height so that the driving becomes hard".
+His answers: back on the road for money after a fall; a few broken barriers; only some long dangerous parts; narrow road,
+falling rocks, broken edges, fog, rain and ice.
+
+- **Where:** 22 parts, 7.8 km of 52, listed in `scripts/cliffs.gd` (road, from, to, side of the drop). None at a junction, stop,
+  bridge, tunnel or village. `tools/maps/build_land.py` cuts the land from the same list: after a change there run
+  `dump_trunks.gd` and `build_land.py ... 0` again.
+- **Road:** 5.9 m wide. Rock wall from 0.62 m beside the paving (solid), on the other side about 85 m down.
+  Six pieces of rail (5 m each) at the worst bend and the start, two broken edges (0.95 m of paving missing), one patch of ice
+  (grip 0.52) in the shade of the wall.
+- **Edge:** wheels beyond the firm edge hang down and pull the truck out (`truck.rim`, a warning and a sound); it can be steered
+  back. With its middle over the edge it falls (`truck.fall`, 3.3 s), the outside camera stays at the edge.
+- **After a fall** (`main.gd _fallen()`): back on the road 14 m before the place, 220 coins (not in free driving), 28 % damage,
+  a quarter of the goods lost, one minute.
+- **Stones:** on two of three trips they come down the wall in such a part (`trip_drama.gd`), and the way round them leads
+  along the drop. Not in races.
+- **Weather:** more fog, rain and mist in this region (`weather_manager.gd SKIES`).
+- Test group: `cliffs`.
+
 ## Weather and hour of a trip
 
 `WeatherManager.mission_weather(journey_id, region, difficulty, hour, fast)` picks from `SKIES`, 3 to 6

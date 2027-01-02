@@ -438,7 +438,7 @@ func _road_width(s: float) -> float:
 	if _is_tunnel(s): return maxf(base,7.8)
 	var bay: Dictionary=_turning_bay_at(s)
 	if not bay.is_empty(): base=lerpf(base,float(bay.width),_bay_blend(s,bay))
-	return maxf(base,4.7)
+	return Cliffs.width(region_id,road_id,s,maxf(base,4.7))
 
 func _main_pose(s: float) -> Dictionary:
 	var past: float = s-clampf(s,0.0,total_length) # the yard behind each end wall is straight
@@ -454,6 +454,7 @@ func _main_pose(s: float) -> Dictionary:
 	elif region_id == 3 and variation > 0.8: surface="mud"; friction=0.69
 	elif region_id == 1 and variation > 0.92: friction=0.64
 	elif region_id == 9 and variation > 0.88: friction=0.74
+	elif region_id == 0 and ice_at(s)>0.0: surface="ice"; friction=0.52
 	return {"position":p,"forward":f,"right":f.cross(Vector3.UP).normalized(),"slope":lerpf(_slopes[i],_slopes[i+1],blend),"width":lerpf(_widths[i],_widths[i+1],blend),"progress_scale":1.0,"curvature":_curves[i],"surface":surface,"friction":friction,"turning_bay":not _turning_bay_at(s).is_empty()}
 
 func _branch_offset(s: float, bridge: Dictionary) -> float:
@@ -917,6 +918,15 @@ func _make_peak_mesh(tint:Color=Color.TRANSPARENT) -> ArrayMesh:
 	st.set_material(_geometry_material)
 	return st.commit()
 
+## Frozen melt water in the shade of the rock wall: one patch in each dangerous part. 0 to 1.
+func ice_at(s: float) -> float:
+	if region_id!=0: return 0.0
+	var c: Dictionary = Cliffs.at(region_id,road_id,s)
+	if c.is_empty(): return 0.0
+	var mid: float = lerpf(float(c.from)+70.0,float(c.to)-70.0,fposmod(float(c.from)*0.0137+float(road_id)*0.31,1.0)); return clampf((11.0-absf(s-mid))/4.0,0.0,1.0)
+
+func near_cliff(s: float) -> bool: return not Cliffs.at(region_id,road_id,s).is_empty()
+
 func _is_bridge(s: float) -> bool:
 	return not _bridge_at(s).is_empty()
 
@@ -965,11 +975,19 @@ const LAYERS: Array[float] = [0.8,3.2,9.5,20.0,30.0,42.0]
 
 func _natural_point(p: Dictionary, s: float, side: float, distance_index: int) -> Vector3:
 	var distance: float = LAYERS[distance_index]
+	# The first rows of a cliff stand close together: the rim, then the face.
+	var cliff: Dictionary = Cliffs.at(region_id,road_id,s) if Cliffs.LIST.has(region_id) and distance_index<3 else {}
+	var falls: bool = not cliff.is_empty() and side==float(cliff.side)
+	if not cliff.is_empty():
+		if distance_index<2: distance = lerpf(distance,([0.8,1.7] if falls else [0.62,1.5])[distance_index],float(cliff.share))
+		if falls: distance -= roadside.bite(roundi(s/SAMPLE_STEP),side)*(1.0 if distance_index<2 else 0.0)
 	var at: Vector3 = Vector3(p.position)+Vector3(p.right)*side*(float(p.width)*0.5+distance)
 	var level: float = Vector3(p.position).y
 	if distance_index==0: at.y = level-0.18; return at
+	if not cliff.is_empty(): cliff.y = level+Cliffs.height(Cliffs.DROP if falls else Cliffs.WALL,LAYERS[2] if distance_index==2 else (1.7 if falls else 1.5))+(1.1*sin(s*0.31)+0.7*sin(s*0.83) if distance_index==2 or not falls else 0.5*sin(s*0.9))
 	var y: float = land.height(at.x,at.z)-[0.0,0.0,0.0,0.15,0.7,2.2][distance_index]
 	at.y = lerpf(level-0.18,y+0.10*sin(s/18.6+side*2.5+distance),smoothstep(0.8,13.0,distance))
+	if not cliff.is_empty(): at.y = lerpf(at.y,float(cliff.y),float(cliff.share)); return at
 	if _is_bridge(s): at.y = level-14.0-distance*0.20
 	if GroundLook.has(region_id):
 		# Sand slides: at both ends of a bridge the land runs down to the river in a slope, without a cut.
@@ -1020,6 +1038,7 @@ func _road_color(s: float) -> Color:
 
 func _terrain_color(s: float, side: float, layer: int) -> Color:
 	if layer==0: return Color(_region.shoulder)
+	if region_id==0 and near_cliff(s): return Color(_region.rock)
 	if region_id==5 and layer>1:
 		return Color("#b2a65e") if (int(s/35.0)+layer)%3==0 else Color("#76974c")
 	if region_id in [2,8]: return Color(_region.earth).darkened(0.04 if layer==1 else 0.0)
@@ -1071,6 +1090,10 @@ func _land_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
 	_quad(st,a,b,c,d,GroundLook.land(color_value))
 
 ## The cut bank behind a strip: a and c are its foot. The surface knows how high it is, for the sand on it.
+## Bare rock of a cliff: its own slope decides, not the soft shading, and the picture is laid on from the side.
+func _rock_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color) -> void:
+	st.set_uv(Vector2(1.0,0.5)); _quad(st,a,b,c,d,GroundLook.land(color_value)); st.set_uv(Vector2.ZERO)
+
 func _bank_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color_value: Color) -> void:
 	st.set_color(color_value)
 	for v: Array in [[a,0.0],[c,0.0],[b,1.0],[b,1.0],[c,0.0],[d,1.0]]: st.set_uv(Vector2(1.0,v[1])); st.add_vertex(v[0])
@@ -1157,7 +1180,15 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 		var p1: Dictionary = pose(s1)
 		var w0: float = float(p0["width"]) * 0.5
 		var w1: float = float(p1["width"]) * 0.5
-		_road_quad(road_top, _point(s0, -w0), _point(s0, w0), _point(s1, -w1), _point(s1, w1), _road_color(mid), s0, s1)
+		# A broken edge: paving is missing on the side of the drop.
+		var l0: float = w0-roadside.bite(i0,-1.0); var l1: float = w1-roadside.bite(i0+1,-1.0); var r0: float = w0-roadside.bite(i0,1.0); var r1: float = w1-roadside.bite(i0+1,1.0)
+		_road_quad(road_top, _point(s0, -l0), _point(s0, r0), _point(s1, -l1), _point(s1, r1), _road_color(mid), s0, s1)
+		if region_id==0 and ice_at(mid)>0.0:
+			# A thin sheet with ragged edges, grey like the road under it.
+			for k in 8:
+				var u0: float = lerpf(s0,s1,float(k)*0.125); var u1: float = u0+SAMPLE_STEP*0.125; var x: Array[float] = []
+				for u: float in [u0,u1]: for side: float in [-1.0,1.0]: x.append(side*w0*minf(0.93,pow(ice_at(u),0.6)*(0.78+0.13*sin(u*1.7+side)+0.09*sin(u*4.3+side*2.0))))
+				_quad(geometry,_point(u0,x[0],0.022),_point(u0,x[1],0.022),_point(u1,x[2],0.022),_point(u1,x[3],0.022),Color(0.58,0.63,0.66)*(0.96+0.05*sin(u0*2.1)))
 		var hazard:Dictionary=hazard_at(mid)
 		if not hazard.is_empty() and float(hazard.center)>=s0 and float(hazard.center)<s1 and not _is_bridge(float(hazard.center)):
 			var hs:float=float(hazard.center)
@@ -1183,11 +1214,13 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 			if roadside.is_mouth(i0,side): continue
 			var edge0: float = side * (w0 - 0.13)
 			var edge1: float = side * (w1 - 0.13)
-			if _is_paved(): _quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
+			var lost: float = maxf(roadside.bite(i0,side),roadside.bite(i0+1,side))
+			if _is_paved() and lost<=0.0: _quad(geometry, _point(s0, edge0 - 0.045, 0.021), _point(s0, edge0 + 0.045, 0.021), _point(s1, edge1 - 0.045, 0.021), _point(s1, edge1 + 0.045, 0.021), Color(0.84, 0.85, 0.80))
 			# Shoulder and layered low-poly terrain. Bridge shoulders stay on the deck.
 			var near_strip: Roadside.Strip = roadside.strip_at(i0,side) if roadside.strip_at(i0,side)!=null else roadside.strip_at(i0+1,side)
 			if near_strip==null:
-				_land_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
+				if roadside.is_cliff(i0): _land_quad(geometry,_point(s0,side*(w0-roadside.bite(i0,side))),_terrain_point(s0,side,0),_point(s1,side*(w1-roadside.bite(i0+1,side))),_terrain_point(s1,side,0),Color(_region.shoulder))
+				else: _land_quad(geometry, _point(s0, side * w0), _point(s0, side * (w0 + 0.8), -0.18), _point(s1, side * w1), _point(s1, side * (w1 + 0.8), -0.18), Color(_region.shoulder))
 			else:
 				var e0: Vector3 = _terrain_point(s0,side,0); var e1: Vector3 = _terrain_point(s1,side,0)
 				if near_strip.yard: _yard_quad(geometry,_point(s0,side*w0),e0,_point(s1,side*w1),e1,_strip_color(near_strip,0,mid),near_strip,i0)
@@ -1206,11 +1239,12 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 					elif near_strip!=null and near_strip.walk and layer_index<2 and roadside.is_open(i0,side): pass # _add_walk draws it
 					elif near_strip!=null and near_strip.walk: _land_quad(geometry,a,b,c,d,_terrain_color(mid,side,layer_index)*noise)
 					elif near_strip!=null and layer_index==2: _bank_quad(geometry,a,b,c,d,GroundLook.land(terrain_color*noise))
+					elif layer_index<4 and GroundLook.has(region_id) and roadside.is_cliff(i0): _rock_quad(geometry,a,b,c,d,terrain_color*noise)
 					else: _land_quad(geometry, a, b, c, d, terrain_color * noise)
 			else:
 				# Visible deck side / structure without collision overhead.
 				_quad(geometry, _point(s0, side * (w0 + 0.8), -0.18), _point(s0, side * (w0 + 0.8), -0.9), _point(s1, side * (w1 + 0.8), -0.18), _point(s1, side * (w1 + 0.8), -0.9), Color(0.5, 0.49, 0.44))
-			if roadside.has_edge(i0,side) and not _is_tunnel(mid):
+			if roadside.has_edge(i0,side) and not roadside.on_wall(i0,side) and not _is_tunnel(mid):
 				if roadside.has_walks() and not _is_bridge(mid) and not roadside.is_steep(i0,side): _add_wall(geometry,_point(s0,side*(w0+Roadside.EDGE)),_point(s1,side*(w1+Roadside.EDGE)),Vector3(p0.right)*side,roadside.wall_kind(i0,side))
 				else: _add_edge(edges,posts,s0,s1,side*(w0+Roadside.EDGE),side*(w1+Roadside.EDGE),side,0)
 			if near_strip!=null: _add_strip_details(geometry,ends,tufts,near_strip,i0,side,rng)
@@ -1425,7 +1459,7 @@ func _scatter(i: int, s0: float, mid: float, out: Dictionary, rng: RandomNumberG
 	var i0: int = roundi(s0/SAMPLE_STEP); var p0: Dictionary = pose(s0)
 	var turning_bay: Dictionary = _turning_bay_at(mid); var branch: Dictionary = _branch_at(mid)
 	# Sparse deterministic scenery instance batches; no individual scene nodes.
-	if i % (2 if region_id in [3,9] else 4) == 0 and not near_hamlet(mid) and not _near_picture(mid) and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
+	if i % (2 if region_id in [3,9] else 4) == 0 and not near_hamlet(mid) and not near_cliff(mid) and not _near_picture(mid) and not _is_bridge(mid) and not _is_tunnel(mid) and turning_bay.is_empty():
 		for side_value in [-1.0, 1.0]:
 			var side: float = float(side_value)
 			var layer: int = rng.randi_range(1, 3)
@@ -1747,6 +1781,7 @@ func _small_sign(chunk: Node3D, what: String, s: float, way: float) -> void:
 	if _put_off(_small_sign.bind(chunk,what,s,way)): return
 	for k in 4: # earlier, not in front of a painting or a hoarding
 		if _near_picture(s,3.0): s -= way*13.0
+	while near_cliff(s): s -= way*10.0 # in front of it, not on the rim
 	if s<15.0 or s>total_length-15.0 or _is_bridge(s) or _is_tunnel(s) or not mouth_near(s,14.0).is_empty(): return
 	var it: Node3D = RoadSign.small(what)
 	if it==null: return

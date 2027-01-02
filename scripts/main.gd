@@ -1556,7 +1556,7 @@ func _turn_round() -> void:
 	_notify("Turned round. The next stop is ahead."); _update_dashboard()
 
 func _recover() -> void:
-	if not delivery_phase in ["drive","pickup","quick"]: return
+	if not delivery_phase in ["drive","pickup","quick"] or not truck.fall.is_empty(): return
 	var facing: bool = cos(float(truck.heading_error)) < 0.0
 	if _is_mission() and int(truck.branch_id) == 0:
 		_way_left()
@@ -1587,6 +1587,38 @@ func _recover() -> void:
 	if tunnels.outside: world.follow(int(truck.road_id),float(truck.distance_m))
 	_update_camera(1.0,true)
 	_notify("Back on the road. The cargo got a little damage.")
+
+## A narrow road between rock and drop: said once at its beginning; over the edge, the truck is pulled up again for money.
+const FALL_PRICE: int = 220
+const FALL_DAMAGE: float = 28.0
+const FALL_GOODS: float = 0.25 # share of the goods that stays below
+var _cliff_told: float = -1.0
+var _rim_sound: float = 0.0
+func _step_cliff(delta: float) -> void:
+	if not truck.fall.is_empty():
+		if bool(truck.fall.done): _fallen()
+		return
+	_rim_sound -= delta
+	if float(truck.rim)>0.05 and _rim_sound<=0.0: _rim_sound = 0.7; sounds.cue("crate",0.7,settings_values)
+	var s: float = float(truck.distance_m)+(45.0 if cos(float(truck.heading_error))>0.0 else -45.0)
+	var c: Dictionary = Cliffs.at(int(world.region_id),int(truck.road_id),s) if int(truck.branch_id)==0 else {}
+	if c.is_empty(): return
+	var key: float = float(c.from)+float(truck.road_id)*100000.0
+	if key!=_cliff_told and not Cliffs.at(int(world.region_id),int(truck.road_id),float(truck.distance_m)).has("side"):
+		_cliff_told = key; _notify("Cliff road! Drop on the %s. Go slowly." % ("right" if float(c.side)*(1.0 if s>float(truck.distance_m) else -1.0)>0.0 else "left"),4.5)
+
+func _fallen() -> void:
+	var at: float = float(truck.fall.s); var hurt: float = float(truck.damage); var facing: bool = cos(float(truck.heading_error))<0.0; var wear_on: bool = bool(run_rules.get("vehicle_damage",true)); var goods: int = 0
+	truck.reset_at(clampf(at+(14.0 if facing else -14.0),0.0,float(_road().total_length)))
+	if facing: truck.heading_error = PI
+	var pose: Dictionary = _road().pose(truck.distance_m); truck.lateral_m = (1.0 if facing else -1.0)*minf(float(pose.width)*0.25,2.2); truck.settle(pose); traffic.make_room(int(truck.road_id),float(truck.distance_m),26.0)
+	truck.damage = clampf(hurt+(FALL_DAMAGE if wear_on else 0.0),0.0,maxf(hurt,95.0))
+	if cargo_manifest.original>0 and cargo_manifest.remaining()>0 and bool(run_rules.get("cargo_damage",true)):
+		goods = maxi(1,ceili(float(cargo_manifest.remaining())*FALL_GOODS)); cargo_manifest.lose_items(goods,float(truck.distance_m),_lane(),false); cargo_manifest.recentre(); truck.set_cargo(cargo_manifest.loaded_mass()); truck.cargo_condition = cargo_manifest.quality(); _show_cargo()
+	cargo_work.clear(); elapsed += 60.0
+	if delivery_phase!="quick": economy.pay_help(FALL_PRICE)
+	world.follow(int(truck.road_id),float(truck.distance_m),true); _update_camera(1.0,true); _autosave_now()
+	_notify("You fell off the cliff! Pulled up for %d coins." % FALL_PRICE if delivery_phase!="quick" else "You fell off the cliff! Pulled up again.",6.0)
 
 func _wipers() -> void:
 	cockpit.wipers = (cockpit.wipers+1)%3
@@ -1624,7 +1656,7 @@ func _road_news() -> void:
 ## Thieves, failing brakes, rocks, a race: trip_drama.gd decides, here it gets what it needs and gives the coins.
 func _step_drama(delta: float, brake: float) -> void:
 	var calm: bool = delivery_phase in ["drive","quick"] and not dock.busy() and cargo_work.is_empty() and filling<0.0 and service.stage.is_empty() and tunnels.cover<0.1 and not _fresh_load
-	drama.step(delta,truck,traffic,{"calm":calm,"mission":_is_mission(),"left":guide.left() if _is_mission() else 1.0e9,"goods":cargo_manifest.remaining() if cargo_manifest.original>0 else 0,"brake":brake,"event":happenings.ahead(truck) if not happenings.done else 1.0e9})
+	drama.step(delta,truck,traffic,{"calm":calm,"mission":_is_mission(),"race":not race.state.is_empty(),"left":guide.left() if _is_mission() else 1.0e9,"goods":cargo_manifest.remaining() if cargo_manifest.original>0 else 0,"brake":brake,"event":happenings.ahead(truck) if not happenings.done else 1.0e9})
 	for item: Dictionary in drama.news:
 		var amount: int = int(item.coins); var text: String = str(item.text)
 		if amount>0: economy.give_coins(amount); front.trip_gifts += amount
@@ -1839,7 +1871,7 @@ func _physics_process(delta: float) -> void:
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
 	life.step(delta,truck,traffic,_target_spot() if _is_mission() else {})
-	happenings.step(delta,truck,traffic,delivery_phase=="drive" and cargo_manifest.needs_tightening()); _road_news(); _step_drama(delta,brake)
+	happenings.step(delta,truck,traffic,delivery_phase=="drive" and cargo_manifest.needs_tightening()); _road_news(); _step_drama(delta,brake); _step_cliff(delta)
 	_traffic_events()
 	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
 	var impact_factor: float = [0.72,1.0,1.25,1.5][d]
@@ -2003,6 +2035,11 @@ func _process(delta: float) -> void:
 	tunnels.light()
 
 func _update_camera(delta: float, snap: bool) -> void:
+	if not truck.fall.is_empty() and not snap:
+		# The camera stays up at the edge and looks after the truck.
+		var on: Node = _road(); var spot: Dictionary = on.pose(float(truck.fall.s)); var out: float = float(truck.fall.side)
+		var eye: Vector3 = Vector3(spot.position)+Vector3(spot.right)*out*(float(spot.width)*0.5-0.6)-Vector3(spot.forward)*9.0*(1.0 if cos(float(truck.heading_error))>0.0 else -1.0)+Vector3.UP*5.2
+		camera.global_position = camera.global_position.lerp(eye,1.0-exp(-5.0*delta)); camera.look_at(truck.global_position+Vector3.UP*0.6,Vector3.UP); return
 	var xform: Transform3D = truck.global_transform
 	var ahead := -xform.basis.z.normalized()
 	var side := xform.basis.x.normalized()

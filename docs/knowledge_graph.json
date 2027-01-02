@@ -135,6 +135,15 @@
       ],
       "uses": []
     },
+    "scripts/cliffs.gd": {
+      "sha256": "18cb7585de0a5107b998f9de336b759ae53425da2f33d06904a563bcd5ddfb20",
+      "class": "Cliffs",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
     "scripts/cockpit_view.gd": {
       "sha256": "c7e397a692152a81bd018691f4c223554f6c66e521578af43bcc60e3684d0475",
       "class": "CockpitView",
@@ -722,7 +731,7 @@
       ]
     },
     "scripts/ground_look.gd": {
-      "sha256": "dfbe202bc5eb1f9947e6c983687a590c315f4a53f7190b69b66597e8b28ff632",
+      "sha256": "1784d67ee5b7b890baa510e273f1a9a1903a220929aaca4c0b78068fadba39bb",
       "class": "GroundLook",
       "functions": [],
       "signals": [],
@@ -754,7 +763,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "39863de2ff0d36b6a60fb00613d9a7c49f9ca0431a9d05306398b7a4a1c750fa",
+      "sha256": "014b7c72f8a524dfd2ab2968301324b38978b534bdac902fddebf23c1c8fcc75",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -858,7 +867,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "5eb201aff181f3d9efacc58b4532cd3733d3e97a61660dbcb71da34c0c26f92e",
+      "sha256": "dc5596968f58fc0045729297866fff06dc5dc9d49ef4fdf4ac9641eefb849458",
       "class": null,
       "functions": [
         "_ready",
@@ -968,6 +977,8 @@
         "_step_turn",
         "_turn_round",
         "_recover",
+        "_step_cliff",
+        "_fallen",
         "_wipers",
         "_horn",
         "_drivers_work",
@@ -1133,6 +1144,7 @@
       "uses": [
         "CargoManifest",
         "CargoVisuals",
+        "Cliffs",
         "CockpitView",
         "Company",
         "DeliveryDock",
@@ -1256,7 +1268,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "b4a636fa6bd104afd7cdb2ce75e9ee8923d116c398c526a9a531549bb19c3adc",
+      "sha256": "04258ebdc0be05a5d06c8e4583e10c6691bf49de219d4c2eabe4e80a6ee84b1e",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1334,6 +1346,8 @@
         "set_wetness",
         "_make_pine_impostor",
         "_make_peak_mesh",
+        "ice_at",
+        "near_cliff",
         "_is_bridge",
         "_is_tunnel",
         "_point",
@@ -1349,6 +1363,7 @@
         "_add_river_section",
         "_triangle",
         "_land_quad",
+        "_rock_quad",
         "_bank_quad",
         "_yard_quad",
         "_road_edges",
@@ -1428,6 +1443,7 @@
         "slowest_slice_usec"
       ],
       "uses": [
+        "Cliffs",
         "CockpitView",
         "GroundLook",
         "Hamlets",
@@ -1958,11 +1974,18 @@
       ]
     },
     "scripts/roadside.gd": {
-      "sha256": "02f585402cfff5e30838088a5bd83ab028e36676a3bc41c3fde412065f4c974e",
+      "sha256": "a5d9ba6568e91c147438f2b355960043a20043f1a80270837b0a39f69af4cb7d",
       "class": "Roadside",
       "functions": [
         "_init",
         "build",
+        "_build_cliffs",
+        "drop_side",
+        "is_cliff",
+        "on_wall",
+        "is_drop",
+        "bite",
+        "firm",
         "_build_forks",
         "is_fork",
         "_build_mouths",
@@ -2013,6 +2036,7 @@
         "halls"
       ],
       "uses": [
+        "Cliffs",
         "ServiceHall"
       ]
     },
@@ -2343,7 +2367,7 @@
       ]
     },
     "scripts/side_road.gd": {
-      "sha256": "a496c21d690822be48619eef5ae46a938696e2a39c5d06b5d2abb919a78f859c",
+      "sha256": "556f1b0f82f2099e1bb96dfa8650f37079ef5f6f89ff9faa8053d2d24c24a5d7",
       "class": "SideRoad",
       "functions": [
         "open",
@@ -2383,6 +2407,7 @@
         "info"
       ],
       "uses": [
+        "Cliffs",
         "GroundLook",
         "MountainWorld",
         "RealModels",
@@ -2664,7 +2689,7 @@
       ]
     },
     "scripts/trip_drama.gd": {
-      "sha256": "0a6ec331a956e0cf01143d0cbc4f1bda738b16185664187dbcfd82104b3e90fc",
+      "sha256": "5e59ceb80ee0ffa7e8fc6a5844311363d7cec5f5d740300b10245a9db48ecd25",
       "class": "TripDrama",
       "functions": [
         "clear",
@@ -2720,6 +2745,7 @@
         "clock"
       ],
       "uses": [
+        "Cliffs",
         "RealModels"
       ]
     },
@@ -2759,7 +2785,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "eb9fa088376c309303aa01e8c90e8d13062eab1c13cbc3eb8fa43c2be82f1cae",
+      "sha256": "a1d65c05764fcbe8bc89e317955e7cbaf8e73ee5f0d99d88767842ce6b83f210",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2822,6 +2848,9 @@
         "_follow_wheels",
         "_touch_solids",
         "_ride_ground",
+        "_watch_rim",
+        "_start_fall",
+        "_step_fall",
         "settle",
         "_slam",
         "step",
@@ -2940,6 +2969,8 @@
         "road_id",
         "trailer",
         "trailer_load",
+        "fall",
+        "rim",
         "off_road",
         "lift",
         "ground_pitch",
@@ -2959,6 +2990,7 @@
       ],
       "uses": [
         "CargoBody",
+        "Cliffs",
         "Fleet",
         "PartHeat",
         "PartService",
@@ -3118,7 +3150,7 @@
       "uses": []
     },
     "scripts/weather_manager.gd": {
-      "sha256": "f6aa8da8438f024387f029c1cd72580d03971342309ab3fe15784262e0a877dd",
+      "sha256": "0c79d63367f9bd1da9514aa87edb92c0c1b9de3bbeb72fbe4ce5b8f5b77be5b5",
       "class": "WeatherManager",
       "functions": [
         "setup",

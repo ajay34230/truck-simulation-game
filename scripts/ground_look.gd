@@ -123,7 +123,14 @@ void fragment() {
 			if (steep > 0.01) {
 				vec2 q = face.x > face.z ? at.zy : at.xy;
 				if (wall) { kind = land.w; p = q; }
-				colour = mix(colour, rock * grain(q, land.w), steep);
+				vec3 stone = grain(q, land.w);
+				// High faces: further off a much larger print takes over and the layers of the rock show, so that no pattern does.
+				if (far > 14.0) {
+					float away = smoothstep(14.0, 55.0, far);
+					stone = mix(stone, grain(q.yx * 0.137 + vec2(0.31, 0.17), land.w) * mix(0.72, 1.28, smoothstep(0.6, 1.4, mid)), away * 0.86);
+					stone *= 1.0 + away * 0.16 * sin(at.y * 0.42 + mid * 7.0 + (at.x + at.z) * 0.03);
+				}
+				colour = mix(colour, rock * stone, steep);
 			}
 			colour = mix(colour, colour * paint.rgb / max(dot(paint.rgb, vec3(0.333)), 0.02), tint);
 		}

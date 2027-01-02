@@ -1,5 +1,12 @@
 # Known issues and limits
 
+## Cliff roads of the Himalaya (2 January 2027)
+
+- Never tried on a phone: how easily one falls is judged from computer drives (a careful driver at 30 km/h passes every part both ways).
+- Other vehicles never fall; on a broken edge their outer wheels can stand over the gap.
+- Where the other valley side meets a neighbouring road the land has a few sharp ridges.
+- A fall has the normal crash sounds only.
+
 ## Race missions (2 January 2027)
 
 - Never tried on a phone: how hard the other five are is judged from computer drives (45 km/h ends 3rd or 4th, a careful 50 km/h driver with overtaking 1st to 3rd).

@@ -44,7 +44,7 @@ func _drawn_is_solid(id:int)->void:
 		for i in range(int(spot/5.0)-14,int(spot/5.0)+14):
 			for side in [-1.0,1.0]:
 				var s:float=float(i)*5.0+2.5
-				if w.roadside.is_joined(i,side) or w._is_tunnel(s):continue
+				if w.roadside.is_joined(i,side) or w._is_tunnel(s) or w.roadside.is_drop(i,side):continue
 				var p:Dictionary=w.pose(s);var free:Vector2=w.edge_limits(s);var limit:float=free.y if side>0.0 else -free.x
 				var inside:float=limit-0.45
 				var y:float=float(w.roadside.ground(s,side*inside).h)
@@ -76,7 +76,7 @@ func _closed_line(id:int)->void:
 	for side in [-1.0,1.0]:
 		var last:Variant=null
 		for i in int(w.total_length/5.0):
-			if w.roadside.is_joined(i,side):last=null;continue
+			if w.roadside.is_joined(i,side) or w.roadside.is_drop(i,side):last=null;continue # a cliff is open on purpose (test_cliffs.gd)
 			var found:Array=[]
 			for l in w.roadside.solids(i).lines:
 				var want:Vector2=w.roadside._flat(float(i)*5.0,side*(w.roadside._half[i]+w.roadside.reach_at(i,side)))

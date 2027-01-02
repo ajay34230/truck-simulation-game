@@ -43,6 +43,8 @@ var _road_id: int = -1
 var _dir: float = 1.0
 var _left: float = 0.0
 var _rocks: Array = []
+var _number: int = 0
+var _cliffs: Dictionary = {} # dangerous parts where the slope has already let go on this trip
 var _side: float = 1.0 # where the thieves try
 var _wait: float = 0.0
 var _pressed: bool = false
@@ -56,11 +58,11 @@ var _fleet := Fleet_.new()
 var _rng := RandomNumberGenerator.new()
 
 func clear() -> void:
-	_end(); plan = []; at = 0; driven = 0.0; news.clear(); steal = 0; points = 0; times = 1; last = ""; last_age = 99.0; hurry = -1.0; _pause = 12.0; _passed.clear(); _clean = 0.0; _idle = 0.0
+	_end(); plan = []; at = 0; driven = 0.0; news.clear(); steal = 0; points = 0; times = 1; last = ""; last_age = 99.0; hurry = -1.0; _pause = 12.0; _passed.clear(); _clean = 0.0; _idle = 0.0; _cliffs.clear()
 
 ## job {} = free driving: moments come as long as it lasts.
 func setup(world: Node, job: Dictionary, id: String, story: String = "") -> void:
-	clear(); _world = world
+	clear(); _world = world; _number = hash(id)
 	if enabled: plan = make_plan(float(job.get("distance",60000.0)),hash(id+"drama"),int(job.get("region",int(world.region_id))),story,job.is_empty())
 
 static func make_plan(metres: float, number: int, region: int, story: String = "", free: bool = false) -> Array:
@@ -90,6 +92,14 @@ func step(delta: float, truck: Node3D, traffic: Node, ctx: Dictionary) -> void:
 	var speed: float = absf(float(truck.speed_mps)); driven += speed*delta; clock += delta; last_age += delta; _pause -= delta; _bump -= delta
 	_streak(delta,truck,traffic,speed)
 	if hurry>=0.0: hurry = maxf(0.0,hurry-delta)
+	if kind.is_empty() and not bool(ctx.get("race",false)):
+		# Cliff roads: in most of them stones come down the wall, whatever else the trip has planned.
+		var cliff: Dictionary = Cliffs.at(int(_world.region_id),int(truck.road_id),float(truck.distance_m)+(60.0 if cos(float(truck.heading_error))>0.0 else -60.0))
+		if not cliff.is_empty() and float(cliff.share)>=1.0:
+			var key: int = int(truck.road_id)*100000+int(cliff.from)
+			if not _cliffs.has(key) and speed>4.0:
+				if hash([key,_number])%100>=65: _cliffs[key] = false
+				elif _fits(truck,ctx,speed) and _room(truck)>=float(ROOM.rocks): _cliffs[key] = true; _begin("rocks",truck,speed,ctx); at -= 1
 	if kind.is_empty():
 		if at<plan.size() and driven>=float(plan[at][0]) and _pause<=0.0 and _fits(truck,ctx,speed):
 			var next: String = str(plan[at][1]); var room: float = _room(truck)
@@ -248,8 +258,13 @@ func _drop_rocks(truck: Node3D, speed: float) -> void:
 		# Our own lane is hit surely; one side stays open.
 		var lat: float = [-half*0.55,-half*0.15,half*0.35 if gap_right else -half*0.85,-half-1.4,half+1.2][i]; var s: float = float(truck.distance_m)+_dir*(first+float(i)*5.5)
 		if gap_right and i==2: lat = -half*0.8
+		var from: float = lat-10.0
+		# On a cliff road they come down the wall and lie at its foot: the way round them leads along the drop.
+		var cliff: Dictionary = Cliffs.at(int(_world.region_id),_road_id,s)
+		if not cliff.is_empty():
+			var wall: float = -float(cliff.side)*_dir; big *= 0.62; node.scale *= 0.62; lat = wall*(half+[-0.35,-1.1,-0.2,0.5,-0.9][i]); from = lat+wall*9.0
 		if s<10.0 or s>float(road.total_length)-10.0: node.queue_free(); continue
-		_rocks.append({"node":node,"s":s,"lat":lat,"from":lat-10.0,"wait":float(i)*0.16,"big":big,"turn":Vector3(_rng.randf(),_rng.randf(),0.3).normalized()})
+		_rocks.append({"node":node,"s":s,"lat":lat,"from":from,"wait":float(i)*0.16,"big":big,"turn":Vector3(_rng.randf(),_rng.randf(),0.3).normalized()})
 
 func _step_rocks(delta: float, truck: Node3D, traffic: Node) -> void:
 	var road: Node = _world.road(_road_id); var behind: bool = true; var here: bool = int(truck.road_id)==_road_id

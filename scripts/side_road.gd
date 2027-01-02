@@ -82,7 +82,7 @@ func _road_width(s: float) -> float:
 	# The road takes the tunnel's width inside the lay-by, so it never pinches between lay-by and mouth.
 	if float(info.portal)>0.0: base = lerpf(base,Tunnel.HALF*2.0,smoothstep(float(info.portal)-110.0,float(info.portal)-70.0,s))
 	var bay: Dictionary = _turning_bay_at(s)
-	return base if bay.is_empty() else lerpf(base,float(bay.width),_bay_blend(s,bay))
+	return Cliffs.width(region_id,road_id,s,base) if bay.is_empty() else lerpf(base,float(bay.width),_bay_blend(s,bay))
 
 func _bridge_at(s: float) -> Dictionary:
 	return _bridge if not _bridge.is_empty() and s>=float(_bridge.start) and s<float(_bridge.end) else {}
@@ -217,7 +217,7 @@ func _surroundings(chunk: Node3D, start: float, end: float) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = SEED_VALUE+road_id*7717+int(start)*13+region_id*99991
 	var kit := SceneKit.new(); kit.ground = _geometry_material if GroundLook.has(region_id) else null; kit.real = RealModels.table(region_id); var others: Array[Vector3] = _roads_near(start,end)
 	var clear: Callable = func(s: float, x: float, z: float, reach: float) -> bool:
-		if _near_picture(s) or near_hamlet(s): return false
+		if _near_picture(s) or near_hamlet(s) or near_cliff(s): return false
 		if s>drawn_length()-6.0 or not _bridge.is_empty() and absf(s-float(info.bridge))<34.0: return false
 		for q: Vector3 in others:
 			if Vector2(q.x-x,q.z-z).length()<q.y+reach: return false
@@ -258,7 +258,7 @@ func _fill_land(chunk: Node3D, start: float, end: float, clear: Callable) -> voi
 	# Behind the railing the same kinds come closer, on the two rows of land that the road piece itself draws.
 	for i in range(int(start/SAMPLE_STEP),int(end/SAMPLE_STEP)):
 		var here: float = float(i)*SAMPLE_STEP
-		if here<30.0 or here>drawn_length()-40.0 or _near_picture(here) or near_hamlet(here) or not mouth_near(here,50.0).is_empty() or not _bridge.is_empty() and absf(here-float(info.bridge))<50.0: continue
+		if near_cliff(here) or here<30.0 or here>drawn_length()-40.0 or _near_picture(here) or near_hamlet(here) or not mouth_near(here,50.0).is_empty() or not _bridge.is_empty() and absf(here-float(info.bridge))<50.0: continue
 		for side: float in [-1.0,1.0]:
 			var thick: float = 0.5+0.5*sin(here*0.019+side*1.7+road_id)*cos(here*0.0071+side*0.6)
 			for n in 2:
