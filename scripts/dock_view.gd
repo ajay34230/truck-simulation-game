@@ -48,7 +48,7 @@ func _add_worker(file: String, phase: float, item: String) -> void:
 	for m: Node in node.find_children("*","MeshInstance3D",true,false): (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var hold: Node3D = null
 	if item!="":
-		var part: Array = Kit.parts("cargo/"+item)[0]; var m := MeshInstance3D.new(); m.mesh = part[0]
+		var part: Array = Kit.parts(CargoBody.file_of(item))[0]; var m := MeshInstance3D.new(); m.mesh = part[0]
 		var box: AABB = (part[1] as Transform3D)*(part[0] as Mesh).get_aabb(); var size: float = minf(1.0,0.62/maxf(0.1,maxf(box.size.x,box.size.z)))
 		m.transform = Transform3D(Basis.from_scale(Vector3.ONE*size),Vector3(-(box.position.x+box.size.x*0.5)*size,0,-(box.position.z+box.size.z*0.5)*size))*(part[1] as Transform3D)
 		hold = Node3D.new(); hold.position = Vector3(0,0.92,0.42); hold.add_child(m); node.add_child(hold); hold.visible = false
@@ -63,9 +63,9 @@ func _add_forklift() -> void:
 	_forklift.position = Vector3(side*(edge+5.5),0,7.4)
 
 func _add_stack(file: String) -> void:
-	var part: Array = Kit.parts("cargo/"+file)[0]; var turn: Transform3D = part[1]
+	var part: Array = Kit.parts(CargoBody.file_of(file))[0]; var turn: Transform3D = part[1]
 	var box: AABB = turn*(part[0] as Mesh).get_aabb()
-	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = part[0]; many.instance_count = STACK
+	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = CargoBody.light(part[0],500) if file.begins_with("real:") else part[0]; many.instance_count = STACK
 	for i in STACK:
 		var at := Vector3(side*(edge+5.2)+float(i%2)*side*(box.size.x+0.05),float(i/6)*box.size.y,-2.6+float((i/2)%3)*(box.size.z+0.08))
 		many.set_instance_transform(i,Transform3D(Basis.IDENTITY,at-Vector3(box.position.x+box.size.x*0.5,box.position.y,box.position.z+box.size.z*0.5))*turn)

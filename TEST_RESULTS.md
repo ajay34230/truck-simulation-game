@@ -1,5 +1,9 @@
 # Test results
 
+## Goods in real materials, 2027-01-02 (branch v0.8-realism)
+
+- All 70 groups pass (one run). A load is drawn with at most about 9,000 triangles: 125 sacks of 52, 18 drums of 500, 3 crates of 1,300, 2 pallets of bricks of 1,200.
+
 ## People and animals at the road, 2027-01-02 (branch v0.8-realism)
 
 - All 70 groups pass (one run). `road_life` rewritten (18 checks): among them 36 drives through four regions at 22 to 79 km/h, nobody touched; 315 grazing animals, none on a road; 35 figures take about 0.5 ms a step on this computer.

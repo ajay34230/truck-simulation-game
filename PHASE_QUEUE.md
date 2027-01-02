@@ -220,7 +220,7 @@ Owner's rules of the same day that bind these groups:
 | P17C | Suspense: tense moments, streak, story | 1 | DONE 2027-01-02, all 68 groups, not seen on a phone | - | his wish, 06:57 |
 | P17D | Race missions against several computer drivers, pay by place | 1 | DONE 2027-01-02, not seen on a phone | - | his wish, 07:22 |
 | P17E | Himalaya: cliff roads with a deadly drop | 1 | DONE 2027-01-02, not seen on a phone | - | his wish, 13:23 |
-| P18 | People, animals and life at the road | 5 | ACTIVE, steps 1 to 3 done 2027-01-02 | - | - |
+| P18 | People, animals and life at the road | 5 | DONE 2027-01-02 (step 4, workers with better movement, needs people models with bones), not seen on a phone | - | - |
 | P19 | Traffic that thinks a little more | 5 | WAITS | - | - |
 | P20 | Roads that are still missing | 5 | WAITS | - | - |
 | P21 | Driving details that are still missing | 5 | WAITS | - | - |

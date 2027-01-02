@@ -29,7 +29,7 @@
       "uses": []
     },
     "scripts/cargo_body.gd": {
-      "sha256": "ef62c5109b4529d1906c38b3902d6313f552f03af3b9a48dd31413cb799e4eb4",
+      "sha256": "57b685a893cdacd5f8b751aaeae65386d971db93cadafb5c2a734c4ac08432d0",
       "class": "CargoBody",
       "functions": [],
       "signals": [],
@@ -232,7 +232,7 @@
       "uses": []
     },
     "scripts/dock_view.gd": {
-      "sha256": "39532283341f3b9a8dba631ec7f4bcf399eb77a629d388d81b9f4db55051dde1",
+      "sha256": "8d688138a21623b37e600b82dbf1e9ccfdd262125f304e28c8591bf3ef84ddab",
       "class": "DockView",
       "functions": [
         "setup",
