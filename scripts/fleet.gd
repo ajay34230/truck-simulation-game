@@ -14,7 +14,10 @@ const TRUCKS: Array[Dictionary] = [
 	{"name":"Animal Food Truck","description":"Closed box • keeps feed and goods dry","price":22000,"capacity_kg":3000,"color":"#587b63","frame":1,"body":"box","model":"refrigerated_truck"},
 	{"name":"Mini Truck","description":"Small • high sides • the first step up","price":14000,"capacity_kg":1200,"color":"#e8b430","frame":0,"body":"open","model":"mini_cargo_truck"},
 	{"name":"Water Truck","description":"Drinking water tank • camps, schools and villages","price":24000,"capacity_kg":3100,"color":"#5aa0d8","frame":1,"body":"water_tank","model":"water_tanker"},
-	{"name":"Highway Truck","description":"Long trailer • the heaviest loads • turn wide","price":90000,"capacity_kg":12000,"color":"#1f3f78","frame":2,"body":"trailer","model":"semi_truck_tractor"}
+	{"name":"Highway Truck","description":"Long trailer • the heaviest loads • turn wide","price":90000,"capacity_kg":12000,"color":"#1f3f78","frame":2,"body":"trailer","model":"semi_truck_tractor"},
+	# fixed = it keeps its own body. Its bed tips at unloading (REAL "tip" in truck_model.gd).
+	{"name":"Quarry Tipper","description":"Tipping bed • empties itself • sand, stone and heavy goods","price":56000,"capacity_kg":6500,"color":"#e0701f","frame":2,"body":"open","model":"quarry_tipper","fixed":true},
+	{"name":"Off-road 6×6","description":"All wheels driven • canvas cover • mud, sand and snow","price":42000,"capacity_kg":4000,"color":"#2e6f8e","frame":2,"body":"open","model":"canvas_truck","fixed":true}
 ]
 
 const SPECS: Array[Dictionary] = [
@@ -30,7 +33,9 @@ const SPECS: Array[Dictionary] = [
 	# the truck's middle back to the coupling, pin = from the trailer's front to the coupling, axle = its wheels behind its middle,
 	# on_truck = share of trailer and load that rests on the truck.
 	{"mass":9000.0,"capacity":12000.0,"engine":3.3,"max_speed":23.0,"brake":6.75,"width":2.55,"length":7.9,"wheel":0.52,"base":5.7,"empty_front":0.52,"empty_cg_y":1.10,"cargo_front":0.10,"cargo_cg_y":1.85,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.080,"color":Color("#1f3f78"),"power":1.7,"rated":7600.0,
-		"trailer":{"model":"semi_box_trailer","mass":6000.0,"length":12.2,"width":2.55,"wheel":0.49,"hitch":3.0,"pin":0.65,"axle":3.815,"on_truck":0.42}}
+		"trailer":{"model":"semi_box_trailer","mass":6000.0,"length":12.2,"width":2.55,"wheel":0.49,"hitch":3.0,"pin":0.65,"axle":3.815,"on_truck":0.42}},
+	{"mass":9000.0,"capacity":6500.0,"engine":3.3,"max_speed":19.5,"brake":6.75,"width":2.5,"length":6.9,"wheel":0.64,"base":3.8,"empty_front":0.50,"empty_cg_y":1.15,"cargo_front":0.22,"cargo_cg_y":1.80,"tyre_width":0.36,"front_driven":false,"fuel_rate":0.072,"color":Color("#e0701f")},
+	{"mass":7200.0,"capacity":4000.0,"engine":3.5,"max_speed":20.0,"brake":6.9,"width":2.45,"length":6.9,"wheel":0.48,"base":3.6,"empty_front":0.52,"empty_cg_y":1.10,"cargo_front":0.22,"cargo_cg_y":1.70,"tyre_width":0.36,"front_driven":true,"fuel_rate":0.066,"color":Color("#2e6f8e")}
 ]
 
 ## Bodies. A two-axle or three-axle open truck can take another body in the garage, cheaper than
@@ -94,7 +99,7 @@ static func care_value(truck: int) -> float: return 900.0+float(TRUCKS[truck].pr
 static func frame(truck: int) -> int: return int(TRUCKS[clampi(truck,0,TRUCKS.size()-1)].frame)
 
 ## Trucks sold with an open bed can change bodies, except the smallest ones.
-static func can_change(truck: int) -> bool: return str(TRUCKS[truck].body)=="open" and frame(truck)>0
+static func can_change(truck: int) -> bool: return str(TRUCKS[truck].body)=="open" and frame(truck)>0 and not TRUCKS[truck].has("fixed")
 
 ## The model file that shows this truck.
 static func model(truck: int, body: String) -> String:

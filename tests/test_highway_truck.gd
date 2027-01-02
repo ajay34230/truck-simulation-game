@@ -28,7 +28,7 @@ func run(t: Node3D, seconds: float, throttle: float, brake: float, steer: float)
 func _init() -> void: _go.call_deferred()
 func _go() -> void:
 	var road := Flat.new(); root.add_child(road)
-	var n: int=Fleet.TRUCKS.size()-1
+	var n: int=8
 	ok(Fleet.TRUCKS.size()==Fleet.SPECS.size() and str(Fleet.TRUCKS[n].body)=="trailer","ninth truck is the highway truck")
 	ok(not Fleet.can_change(n) and not Fleet.bodies().has("trailer"),"trailer is no body to buy")
 	ok(TruckVoice.ENGINES.size()==Fleet.TRUCKS.size(),"it has its own engine sound")

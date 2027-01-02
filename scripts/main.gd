@@ -1893,10 +1893,16 @@ func _step_sounds() -> void:
 	var working: bool = live and dock.busy() and dock.kind in ["load","unload"]
 	var tank: bool = working and CargoLedger.TANKS.has(str(_job().cargo))
 	sounds.pouring = tank or live and filling >= 0.0
+	_tip_bed(working and dock.kind=="unload")
 	if working and not tank and dock.moved() != _crates_heard: sounds.cue("crate",0.55,settings_values); sounds.road.call_out("worker",truck.behind(0.0,0.0),0.7)
 	_crates_heard = dock.moved() if working else 0
 
 var _crates_heard: int = 0
+
+## The tipper empties itself: the bed goes up while it unloads and comes down afterwards, or as soon as it drives on.
+func _tip_bed(unloading: bool) -> void:
+	if not truck.can_tip(): return
+	truck.tip(move_toward(float(truck.tipped),smoothstep(0.05,0.55,dock.share()) if unloading else 0.0,get_process_delta_time()*(0.5 if unloading else 0.35)),1.0-smoothstep(0.35,0.95,dock.share()) if unloading else 1.0)
 
 const LOOSE: Array[String] = ["gravel","dirt","mud","sand","snow","rocky"]
 ## Tells the sounds what the truck does and where it is.

@@ -14,6 +14,7 @@ uniform bool has_art = false;
 uniform sampler2D art : source_color, filter_linear_mipmap_anisotropic, repeat_disable; // sides above, back below left (tools/make_own_pictures.py)
 uniform vec4 panel = vec4(0.0); // along the length from, to, bottom, top
 uniform vec4 band = vec4(0.0); // strip under the windows of a bus: along the length from, to, bottom, top; shows the upper half of the sheet
+uniform vec2 cloth = vec2(1000.0); // canvas cover: behind this z and above this height
 uniform vec2 panes = vec2(0.0); // height of a row of windows, from, to: no body paint there
 uniform vec4 cab = vec4(0.0); // painted part of the cab: along the length from, to, bottom, top; only where body paint is
 varying vec3 place;
@@ -26,6 +27,7 @@ void fragment() {
 	bool behind = place.z > split; vec4 coat = behind ? paint_2 : paint_1;
 	float light = dot(c, vec3(0.2126, 0.7152, 0.0722)) / (behind ? mean_2 : mean);
 	float body = smoothstep(0.35, 0.75, orm.r) * coat.a;
+	if (place.z > cloth.x && place.y > cloth.y) body = 0.0;
 	if (place.y > panes.x && place.y < panes.y) body = 0.0;
 	c = mix(c, coat.rgb * clamp(mix(1.0, light, 0.65), 0.25, 1.5), body);
 	float drawn = 0.0;

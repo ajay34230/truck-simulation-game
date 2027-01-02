@@ -46,7 +46,7 @@ func _run() -> void:
 	check(heavy.is_empty(),"no file over the size for its kind: %s"%[heavy])
 	check(names.is_empty(),"plain file names: %s"%[names])
 	check(wide.is_empty(),"no master-size picture inside the app: %s"%[wide])
-	check(total<235_000_000,"all copies together %d MB, under 235, 25 of them (surfaces) stay out of the app (77 of it are the full-size PNG files the owner wants kept as they are)"%(total/1_000_000))
+	check(total<240_000_000,"all copies together %d MB, under 240, 25 of them (surfaces) stay out of the app (77 of it are the full-size PNG files the owner wants kept as they are)"%(total/1_000_000))
 	# A sky for every region, hour and weather, the same one for the same mission.
 	var none: Array = []; var wrong: Array = []
 	for region in 10:

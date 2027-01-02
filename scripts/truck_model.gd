@@ -22,6 +22,11 @@ const REAL: Dictionary = {
 		"points":{"roof":1.86,"front_top":-1.42,"cab_half":0.68,"cab_back":-0.5,"nose":-2.1}},
 	"refrigerated_truck":{"own":true,"mean":0.713,"split":-1.62,"lamps":[Vector3(0.84,0.97,-3.38)],"signal":Vector3(0.97,0.99,-3.25),"cab":Vector4(-3.4,-1.62,0.75,2.42),"panel":Vector4(-1.58,3.40,0.92,3.20),
 		"points":{"roof":2.38,"front_top":-3.0,"cab_half":0.95,"cab_back":-1.72,"nose":-3.46}},
+	# tip = [hinge of the tipping bed, how far it goes up in degrees, hinge of its rear flap]; the nodes "bed" and "gate" are those parts of the model. tail = the right tail lamp. cloth = behind this z and above this height is canvas, never painted.
+	"quarry_tipper":{"own":true,"mean":0.1458,"lamps":[Vector3(1.02,1.47,-4.10)],"signal":Vector3(1.33,1.40,-4.02),"cab":Vector4(0,0,0,0),"bed":Vector3(1.98,1.35,4.0),"tail":Vector3(0.40,1.30,3.24),"tip":[Vector3(0,1.60,3.02),48.0,Vector3(0,2.92,3.66)],
+		"points":{"roof":3.02,"front_top":-3.95,"cab_half":0.85,"cab_back":-2.5,"nose":-4.3,"bumper":0.95}},
+	"canvas_truck":{"own":true,"tail":Vector3(1.05,1.36,3.40),"mean":0.0899,"cloth":Vector2(-0.80,1.83),"lamps":[Vector3(0.80,1.27,-3.30)],"signal":Vector3(1.0,1.33,-2.9),"covered":true,
+		"points":{"roof":2.75,"front_top":-2.05,"cab_half":0.85,"cab_back":-1.12,"nose":-3.44,"bumper":1.1}},
 	# Traffic only. band = free strip under the windows of a bus for his paintings: from, to along the length, bottom, top.
 	"red_cargo_truck":{"own":true,"mean":0.064},"blue_hatchback_car":{"own":true,"mean":0.0541},"1990s_family_sedan":{"own":true,"mean":0.099},"compact_suv":{"own":true,"mean":0.0279},
 	"classic_indian_sedan_car":{"own":true,"mean":0.6014},"brown_suv":{"own":true,"mean":0.1532},"city_transit_bus":{"own":true,"mean":0.2072},"luxury_sleeper_bus":{"own":true,"mean":0.3402},
@@ -44,7 +49,7 @@ static func _coat(file: String) -> ShaderMaterial:
 		if _coats.size()>3: _coats.clear() # looking through the garage must not keep every truck's pictures in memory
 		var m := ShaderMaterial.new(); m.shader = PAINT; m.set_shader_parameter("mean",REAL[file].mean)
 		for part: Array in [["colour_map","c"],["normal_map","n"],["orm_map","orm"]]: m.set_shader_parameter(part[0],load(REAL_FOLDER+file+"_"+part[1]+".jpg"))
-		m.set_shader_parameter("split",REAL[file].get("split",1000.0)); m.set_shader_parameter("mean_2",REAL[file].get("mean_2",REAL[file].mean))
+		m.set_shader_parameter("cloth",REAL[file].get("cloth",Vector2(1000,1000))); m.set_shader_parameter("split",REAL[file].get("split",1000.0)); m.set_shader_parameter("mean_2",REAL[file].get("mean_2",REAL[file].mean))
 		_coats[file] = m
 	return _coats[file]
 
@@ -75,7 +80,7 @@ static func build(name: String, color: Color, length: float, width: float, radiu
 		var m: MeshInstance3D = n; var at := Transform3D.IDENTITY; var up: Node = m
 		while up!=near: at = (up as Node3D).transform*at; up = up.get_parent()
 		found.append([str(m.name),m.mesh,at])
-		if not (str(m.name).begins_with("wheel") or str(m.name).begins_with("axle")): box = at*m.mesh.get_aabb()
+		if not (str(m.name).begins_with("wheel") or str(m.name).begins_with("axle")): box = at*m.mesh.get_aabb() if box.size==Vector3.ZERO else box.merge(at*m.mesh.get_aabb())
 	near.free()
 	var size := Vector3(width/maxf(0.1,box.size.x),length/maxf(0.1,box.size.z),length/maxf(0.1,box.size.z)); var shift: float = -(box.position.z+box.size.z*0.5)*size.z
 	for f: Array in found:
@@ -95,12 +100,14 @@ static func build(name: String, color: Color, length: float, width: float, radiu
 		for n: Node in root.find_children("*","MeshInstance3D",true,false):
 			var m: MeshInstance3D = n; m.material_override = _coat(file); _coat(file).set_shader_parameter("art",art); _coat(file).set_shader_parameter("has_art",art!=null and (REAL[file].has("panel") or REAL[file].has("cab"))); _coat(file).set_shader_parameter("cab",REAL[file].get("cab",Vector4.ZERO))
 			if REAL[file].has("panel"): _coat(file).set_shader_parameter("panel",REAL[file].panel)
-			var rolls: bool = REAL[file].has("own") and m.name!="body" # wheels keep their own steel
+			var rolls: bool = REAL[file].has("own") and not m.name in ["body","bed","gate"] # wheels keep their own steel
 			m.set_instance_shader_parameter("paint_1",Color(color,0.0 if rolls else 1.0)); m.set_instance_shader_parameter("paint_2",Color(0,0,0,0) if rolls else REAL[name].get("second",Color(0,0,0,0)))
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if m.name=="body" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if m.name in ["body","bed","gate"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var own: bool = REAL[file].has("own"); var to := Transform3D(Basis.from_scale(size),Vector3(0,0,shift)) if own else Transform3D.IDENTITY
 		var out: Dictionary = {"root":root,"wheels":wheels,"front":front,"real":true,"covered":REAL[file].has("covered"),"lamps":REAL[file].get("lamps",[]).map(func(at: Vector3) -> Vector3: return to*at),"signal":to*(REAL[file].get("signal",Vector3.ZERO) as Vector3)}
 		if REAL[file].has("bed"): var b: Vector3 = REAL[file].bed; out.bed = Vector3(b.x*size.y,b.y*size.z+shift,b.z*size.z)
+		if REAL[file].has("tip"): out.tip = {"node":root.get_node("bed"),"hinge":to*(REAL[file].tip[0] as Vector3),"most":deg_to_rad(float(REAL[file].tip[1])),"gate":root.get_node("gate"),"gate_hinge":to*(REAL[file].tip[2] as Vector3)}
+		if REAL[file].has("tail"): out.tail = to*(REAL[file].tail as Vector3)
 		var near_points: Dictionary = {}; var given: Dictionary = REAL[file].get("points",{})
 		for p: String in given: near_points[p] = float(given[p])*(size.y if p in ["roof","bumper","visor_y"] else size.x if p=="cab_half" else size.z)+(0.0 if p in ["roof","bumper","visor_y","cab_half"] else shift)
 		root.set_meta("points",near_points)

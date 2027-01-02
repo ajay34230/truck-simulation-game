@@ -47,7 +47,7 @@ Small polish step P07.18, after the cabin (seen in the six pictures sent to the 
 Also open:
 
 - Still plain there: solar panels, the farm's red barn, the clinic's cross, the round huts. The palms' leaves look thin from near by.
-- Still the simple models in traffic: auto-rickshaw, scooter, tipper, tractor with trailer. The approved dump truck has its bed raised, so it does not fit as a tipper.
+- Still the simple models in traffic: auto-rickshaw, scooter, tipper, tractor with trailer. The quarry tipper's model could replace the traffic tipper.
 - Never run on a phone: speed, heat and loading time of the new desert are unknown until the owner's test.
 
 ## Cabin, open points (31 December 2026)
@@ -138,3 +138,4 @@ Also open:
 - Lay-bys end at a low wall, so the player can stop at a market but not drive in.
 - The Left button on the screen covers part of the rear screen in the dashboard while reversing.
 - Traffic lamps follow the time of day and dark weather, not the inside of a tunnel. The long sleeper coach and low-floor bus turn as one stiff body.
+- Quarry Tipper: a small hole in the side wall of the bed shows in one place; the workers still walk with crates while the bed tips; no sound of its own for the tipping (needs a real recording). The Off-road 6x6 has the same cabin as the others.

@@ -413,7 +413,7 @@
       "uses": []
     },
     "scripts/fleet.gd": {
-      "sha256": "8d0e94461406b928d33dc610e4ff3671875e8a76ba3c598b02d2e516aa9a2c58",
+      "sha256": "dfa8ef916e50016ba0dbb7a05290fcb20889c5de2087a96e71cc846fe5d81e80",
       "class": "Fleet",
       "functions": [],
       "signals": [],
@@ -731,7 +731,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "219e20e417154dbf6a0281eea7ea3d29a6f7b9e2542a5a24fa978e4eb387c5bd",
+      "sha256": "d6d8733dd7f7ee778dffa8825099653bb345263fd979fe3de2204f26ff166e47",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -835,7 +835,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "29a91432fe9f58ff1d872cb2f0f71a478aa3c5c6e9a9c3e667fff39ec3d3fe90",
+      "sha256": "649e928bba035f14985f3f343c06d98a91b31320d260973dd48e34a72d049f81",
       "class": null,
       "functions": [
         "_ready",
@@ -970,6 +970,7 @@
         "_patched",
         "_call_help",
         "_step_sounds",
+        "_tip_bed",
         "_hear_truck",
         "_heard_area",
         "_process",
@@ -2557,7 +2558,7 @@
       "uses": []
     },
     "scripts/truck.gd": {
-      "sha256": "5669e83e258e0b73e0bf79751ca26029053105f52150f9921919f9f1f73c44de",
+      "sha256": "4dcb9a933c7c0f149285a4d289f909c99928a9b2437c45ba82f5a3a681aa8b0b",
       "class": "DeliveryTruck",
       "functions": [
         "setup",
@@ -2649,6 +2650,8 @@
         "_build_visual",
         "_add_extras",
         "_build_from_model",
+        "can_tip",
+        "tip",
         "_art",
         "_hang_trailer",
         "_build_contact_shadow",
@@ -2749,7 +2752,8 @@
         "rubbing",
         "last_hit",
         "hits",
-        "wheel_side"
+        "wheel_side",
+        "tipped"
       ],
       "uses": [
         "CargoBody",
@@ -2769,7 +2773,7 @@
       ]
     },
     "scripts/truck_model.gd": {
-      "sha256": "c658f8b42feba60a88ddecf923b0dda3476b3258919a204dfba54707ac7bea55",
+      "sha256": "a92a9786c689fc95c46961d9099e0ac7a2825945541eb29fa9fdffbd353e6c53",
       "class": "TruckModel",
       "functions": [],
       "signals": [],
@@ -2815,7 +2819,7 @@
       ]
     },
     "scripts/truck_voice.gd": {
-      "sha256": "803db87a3cbada41931a3cc470dafd777a2ccd57807cbf0eb8d705350a3f34a0",
+      "sha256": "573b83760c0fa209bbbc7b937804a9490f95ce439c573b59e288dc4f74c75a29",
       "class": "TruckVoice",
       "functions": [],
       "signals": [],

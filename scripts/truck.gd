@@ -1305,7 +1305,7 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 	_unit_box = BoxMesh.new(); _unit_box.size = Vector3.ONE
 	for side: float in [-1.0,1.0]:
 		if real:
-			_box(_visual,"TailLamp",Vector3(side*0.42,0.80,length*0.5+0.01),Vector3(0.20,0.12,0.03),_rear_brake_material)
+			_box(_visual,"TailLamp",(made.get("tail",Vector3(0.42,0.80,length*0.5+0.01)) as Vector3)*Vector3(side,1,1),Vector3(0.20,0.12,0.03),_rear_brake_material)
 			for at: Vector3 in made.lamps:
 				var lens := MeshInstance3D.new(); var round_glass := SphereMesh.new(); round_glass.radius=0.062; round_glass.height=0.124; round_glass.radial_segments=12; round_glass.rings=6
 				lens.name="Headlamp"; lens.mesh=round_glass; lens.material_override=_headlight_material; lens.position=at*Vector3(side,1,1); lens.scale.z=0.35; lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _visual.add_child(lens)
@@ -1324,7 +1324,22 @@ func _build_from_model(file: String, color: Color, width: float, length: float, 
 	_cargo_visual = Node3D.new(); _cargo_visual.name = "Cargo"; _cargo_visual.position = Vector3(0,bed.x,bed.y); _cargo_rest = _cargo_visual.position
 	_cargo_visual.visible = body=="open" and not made.get("covered",false)
 	_visual.add_child(_cargo_visual)
+	_tip = made.get("tip",{}); if not _tip.is_empty(): _tip.rest = (_tip.node as Node3D).transform; _tip.gate_rest = (_tip.gate as Node3D).transform
+	tipped = 0.0
 	_update_cargo_visual(); set_headlights(headlights_on)
+
+## A tipping bed: 0 down, 1 all the way up, its goods with it. Other trucks: nothing.
+var _tip: Dictionary = {}
+var tipped: float = 0.0
+func can_tip() -> bool: return not _tip.is_empty() and is_instance_valid(_tip.node)
+func tip(share: float, left: float = 1.0) -> void: # left = share of the goods that is still on the bed
+	if not can_tip() or is_equal_approx(share,tipped) and is_equal_approx(left,_tip.get("left",1.0)): return
+	_tip.left = left; tipped = clampf(share,0.0,1.0); var h: Vector3 = _tip.hinge
+	var turn := Transform3D(Basis(Vector3.RIGHT,float(_tip.most)*tipped),Vector3.ZERO); turn.origin = h-turn.basis*h
+	(_tip.node as Node3D).transform = turn*(_tip.rest as Transform3D)
+	var hang := Transform3D(Basis(Vector3.RIGHT,-float(_tip.most)*tipped*0.92),Vector3.ZERO); var at: Vector3 = _tip.gate_hinge; hang.origin = at-hang.basis*at # the flap stays upright and lets the goods out
+	(_tip.gate as Node3D).transform = turn*hang*(_tip.gate_rest as Transform3D)
+	if is_instance_valid(_cargo_visual): CargoBody.place(_cargo_visual,_cargo_rest,_cargo_dims,cargo_shift,bool(_cargo_look.get("tank",false))); _cargo_visual.transform = turn*_cargo_visual.transform*Transform3D(Basis.from_scale(Vector3(1.0,maxf(0.02,left),1.0)),Vector3.ZERO)
 
 ## The painting the player bought for the flat sides of a box or trailer.
 func _art() -> Texture2D: return Fleet.art(str((upgrades.get("look",{}) as Dictionary).get("art","plain"))) if upgrades.get("look",{}) is Dictionary else null

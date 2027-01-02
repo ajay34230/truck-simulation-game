@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 2 Jan, 06:00 | Two new trucks: Quarry Tipper with a bed that really tips, and Off-road 6x6 with canvas cover |
 | 1 Jan, 22:01 | Real cars, buses, motorbike and mixer in the traffic; head, tail and brake lamps and indicators on all of it |
 | 1 Jan, 21:03 | Rear screen only in reverse, door mirror only with its indicator, a glance to the far mirror, cheaper cabin and far land |
 | 1 Jan, 20:02 | City and industry in the realistic look, lit windows, lay-bys at settlements, stall lamps, less picture memory |
