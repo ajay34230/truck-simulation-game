@@ -1,5 +1,12 @@
 # Known issues and limits
 
+## People and animals (2 January 2027)
+
+- Nothing of it ran on a phone.
+- Hands of the realistic people are part of their clothes: no waving, no carrying. Loading workers and mechanics are still the simpler figures.
+- Hen, crow, monkey, elephant, camel and donkey have no voice yet (real recordings needed). Sheep use the goat's.
+- On the lowest level a settlement full of people draws up to about 90,000 triangles; automatic graphics takes people away first.
+
 ## Cliff roads of the Himalaya (2 January 2027)
 
 - Never tried on a phone: how easily one falls is judged from computer drives (a careful driver at 30 km/h passes every part both ways).

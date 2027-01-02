@@ -7,7 +7,7 @@ Run it after a model came in, then import again.
 import glob, os, re
 from PIL import Image
 root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "realism"); n = 0
-for f in glob.glob(root + "/models/*.import") + glob.glob(root + "/cabin/*.import") + glob.glob(root + "/trucks/*.import") + glob.glob(os.path.dirname(root) + "/vehicles/*.import") + glob.glob(os.path.dirname(root) + "/models/*/*.import"):
+for f in glob.glob(root + "/models/*.import") + glob.glob(root + "/cabin/*.import") + glob.glob(root + "/life/*.import") + glob.glob(root + "/trucks/*.import") + glob.glob(os.path.dirname(root) + "/vehicles/*.import") + glob.glob(os.path.dirname(root) + "/models/*/*.import"):
     s = open(f).read()
     if 'importer="texture"' not in s: continue
     if "realism" not in f and max(Image.open(f[:-7]).size) < 256: continue  # small colour tables would bleed

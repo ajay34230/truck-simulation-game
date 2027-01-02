@@ -1,5 +1,10 @@
 # Test results
 
+## People and animals at the road, 2027-01-02 (branch v0.8-realism)
+
+- All 70 groups pass (one run). `road_life` rewritten (18 checks): among them 36 drives through four regions at 22 to 79 km/h, nobody touched; 315 grazing animals, none on a road; 35 figures take about 0.5 ms a step on this computer.
+- Lowest level, people and animals against hardly any: village 87,900 to 71,700 triangles, city 72,100 to 65,700, desert 72,000 to 70,400, tropical hills 76,600 to 65,400; 10 to 12 more draws (up to 310); picture memory up to 2.6 MB more, 85.9 MB at most.
+
 ## Cliff roads, 2027-01-02 (branch v0.8-realism)
 
 - Full run: 69 of 70 groups pass. `traffic` failed once on its count of materials (41, allowed 40); alone it gave 38, 39 and 39, and once its time limit failed on this computer: both vary from run to run and have nothing to do with this step. `cliffs` and `roadside` passed again after the last edit.

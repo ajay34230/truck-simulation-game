@@ -121,7 +121,7 @@ func answer(truck: Node3D, traffic: Node, life: Node) -> void:
 			if traffic.actors[i].visible and traffic.actors[i].global_position.distance_to(truck.global_position)<40.0: _beep(traffic,i,0.8); return
 
 static func animal_of(file: String) -> String:
-	if file.contains("goat") or file.contains("deer"): return "goat"
+	if file.contains("goat") or file.contains("deer") or file.contains("sheep"): return "goat"
 	if file.contains("dog"): return "dog"
 	return "cow"
 
@@ -141,4 +141,8 @@ func _talk(delta: float, truck: Node3D, life: Node) -> void:
 			var node: Node3D = one[0] if one is Array else one as Node3D
 			if node==null or not is_instance_valid(node) or node.global_position.distance_to(truck.global_position)>TALK: continue
 			if _rng.randf()<0.4: continue
+			if Figures.ANIMALS.has(str(node.get_meta("figure",""))):
+				var beast: String = str(node.get_meta("figure"))
+				if beast in ["hen","crow","monkey","elephant","camel","donkey"]: continue # no recording of their voice yet
+				call_out(animal_of(beast),node.global_position+Vector3.UP,0.7); return
 			call_out(voice_of(str(node.get_meta("figure",node.name)).to_lower()),node.global_position+Vector3.UP*1.5,0.8); return

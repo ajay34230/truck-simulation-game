@@ -442,6 +442,15 @@
       ],
       "uses": []
     },
+    "scripts/figures.gd": {
+      "sha256": "d7b8aedbfbbd339ee64eed1aeffd23f383c14d74f79f940240166f5ea4d7224f",
+      "class": "Figures",
+      "functions": [],
+      "signals": [],
+      "preloads": [],
+      "public_state": [],
+      "uses": []
+    },
     "scripts/fleet.gd": {
       "sha256": "4a9c6b2ef2f72c08512ec3af581e73b6240552138a0bac226882bbc9884e6c14",
       "class": "Fleet",
@@ -763,7 +772,7 @@
       ]
     },
     "scripts/hindi_text.gd": {
-      "sha256": "014b7c72f8a524dfd2ab2968301324b38978b534bdac902fddebf23c1c8fcc75",
+      "sha256": "6744028389be58f8ce30d4060dd0e988f6ad92ecff9d7dfc594fad10a5c810b8",
       "class": "HindiText",
       "functions": [],
       "signals": [],
@@ -867,7 +876,7 @@
       "uses": []
     },
     "scripts/main.gd": {
-      "sha256": "dc5596968f58fc0045729297866fff06dc5dc9d49ef4fdf4ac9641eefb849458",
+      "sha256": "adc85a6dbf007eb72a1a3ec2869cd78cbab7a86613d7f439b32d92a8a6510616",
       "class": null,
       "functions": [
         "_ready",
@@ -1268,7 +1277,7 @@
       ]
     },
     "scripts/mountain_world.gd": {
-      "sha256": "04258ebdc0be05a5d06c8e4583e10c6691bf49de219d4c2eabe4e80a6ee84b1e",
+      "sha256": "fd6b52c2bb0796b8708098e6212f750233cf4240c31688666437e0d5f46ac2c1",
       "class": "MountainWorld",
       "functions": [
         "_ready",
@@ -1455,6 +1464,7 @@
         "RealModels",
         "RegionCatalog",
         "RegionLand",
+        "RoadLife",
         "RoadMap",
         "RoadSign",
         "RoadSurface",
@@ -1780,7 +1790,7 @@
       ]
     },
     "scripts/road_life.gd": {
-      "sha256": "67c330233923c8bb79c5b3b03d8e7f1f92925065435a19b30740c3a577f2e0e6",
+      "sha256": "8a3c4771f8517a2cb797b4648d90ef86f83c10cbda32a8c1cf99ceab3561d3a4",
       "class": "RoadLife",
       "functions": [
         "setup",
@@ -1789,10 +1799,25 @@
         "clear",
         "_scene",
         "_make",
-        "_play",
         "step",
         "_meet_people",
+        "_who",
+        "_add",
+        "_stop",
+        "_hamlet",
+        "_street",
+        "_graze",
+        "_off_roads",
+        "_reach",
+        "_ground",
+        "_walker",
+        "_crosser",
+        "_kerb",
         "_send_home",
+        "_live",
+        "_cross",
+        "_quiet",
+        "_aside",
         "_drop_herd",
         "_start_crossing",
         "horn",
@@ -1805,10 +1830,14 @@
       "preloads": [],
       "public_state": [
         "events",
+        "on_road",
         "share"
       ],
       "uses": [
-        "Hamlets"
+        "Figures",
+        "Hamlets",
+        "RealismKit",
+        "RegionLand"
       ]
     },
     "scripts/road_map.gd": {
@@ -1932,7 +1961,7 @@
       ]
     },
     "scripts/road_sounds.gd": {
-      "sha256": "aeeb4ac789b2d118da786c97e811076176f11e7b2f7413bed6885a481b2c6254",
+      "sha256": "876181aed215842fcc9ad1f40186776e05f22d3683e8450722304aea57967aca",
       "class": "RoadSounds",
       "functions": [
         "setup",
@@ -1957,6 +1986,7 @@
         "most_shots"
       ],
       "uses": [
+        "Figures",
         "SoundBank"
       ]
     },

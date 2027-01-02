@@ -10,6 +10,7 @@ One line for every finished step, approval and new wish. Times are the owner's (
 
 | Time | What |
 |---|---|
+| 2 Jan, evening | Realistic people and animals at the road: 17 people who talk, walk and cross, 14 animals that graze, sit and cross, crossings painted in front of settlements |
 | 2 Jan, afternoon | Cliff roads in the Himalaya: 22 parts with a rock wall on one side and a deep drop on the other, open edge, a real fall, ice, falling stones |
 | 2 Jan, 08:15 | Race missions: five other drivers on the same road, the place at the end decides the pay; one of three offers |
 | 2 Jan, 07:25 | Tense moments in every mission (thieves, failing brakes, rocks, a race, an ambulance, a hurried customer, a parcel), a streak for close passes and clean driving, a story in eleven chapters |

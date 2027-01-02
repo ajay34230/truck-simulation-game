@@ -58,6 +58,7 @@ const TEXT := {
 	"Cliff road! Drop on the left. Go slowly.":"खाई वाली सड़क! बाईं ओर खाई है। धीरे चलो।","Cliff road! Drop on the right. Go slowly.":"खाई वाली सड़क! दाईं ओर खाई है। धीरे चलो।",
 	"You fell off the cliff! Pulled up for # coins.":"ट्रक खाई में गिर गया! # सिक्के देकर ऊपर निकाला गया।","You fell off the cliff! Pulled up again.":"ट्रक खाई में गिर गया! फिर से ऊपर निकाला गया।",
 	"The edge breaks! Steer away from the drop":"किनारा टूट रहा है! खाई से दूर मोड़ो",
+	"They thank you for waiting.":"रुकने के लिए वे आपको धन्यवाद देते हैं।",
 	"Falling rocks!":"पत्थर गिर रहे हैं!",
 	"Slow down and steer round them.":"धीमे चलें और उनसे बचकर निकलें।",
 	"Well steered! # coins.":"बढ़िया चलाया! # सिक्के।",

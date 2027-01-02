@@ -111,7 +111,7 @@ His answers are newer, so they win.
 | P16 | Industrial Region | 11 | 1 | P17 to P23 |
 | P17 | The other trucks and the vehicles around you | 9 | 2 | P08 to P16 |
 | P17B | Service centres in the realistic look | 5 | 1 | P18 to P23 |
-| P18 | People, animals and life at the road | 5 | 0 | P09 to P17 |
+| P18 | People, animals and life at the road | 5 | 3 | P09 to P17 |
 | P19 | Traffic that thinks a little more | 5 | 0 | any phase but P17 steps 8 and 9 |
 | P20 | Roads that are still missing | 5 | 0 | any phase but the region being dressed |
 | P21 | Driving details that are still missing | 5 | 0 | any phase but P06 steps 3 to 7 |

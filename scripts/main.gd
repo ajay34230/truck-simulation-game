@@ -85,6 +85,7 @@ const Dock = preload("res://scripts/dock.gd")
 const Missions = preload("res://scripts/missions.gd")
 const DockView = preload("res://scripts/dock_view.gd")
 const RoadEvents = preload("res://scripts/road_events.gd")
+const THANKS: int = 15 # points of the streak for stopping for people who want to cross
 const RoadLife = preload("res://scripts/road_life.gd")
 const Guide = preload("res://scripts/trip_guide.gd")
 const TestTools = preload("res://scripts/test_tools.gd")
@@ -1686,6 +1687,7 @@ func _traffic_events() -> void:
 			_notify("%s · %s" % [tr("Fine %d coins") % fine,tr(str(event.text))],4.0)
 	traffic.events.clear()
 	for event: Dictionary in life.events:
+		if str(event.kind)=="thanks": drama.points += THANKS*drama.times if drama_card.visible or TripDrama.enabled else 0; _notify("They thank you for waiting.",3.0); continue
 		if delivery_phase == "drive": economy.pay_fine(int(event.fine)); trip_fines += int(event.fine); front.trip_fines = trip_fines
 		_notify("Animals go first. Slow down and use the horn.",4.0)
 	life.events.clear()
@@ -1871,7 +1873,7 @@ func _physics_process(delta: float) -> void:
 	truck.step(delta,throttle,brake,steer,hb)
 	traffic.step(delta,truck,quality)
 	life.step(delta,truck,traffic,_target_spot() if _is_mission() else {})
-	happenings.step(delta,truck,traffic,delivery_phase=="drive" and cargo_manifest.needs_tightening()); _road_news(); _step_drama(delta,brake); _step_cliff(delta)
+	happenings.step(delta,truck,traffic,delivery_phase=="drive" and cargo_manifest.needs_tightening()); traffic.still.append_array(life.on_road); _road_news(); _step_drama(delta,brake); _step_cliff(delta)
 	_traffic_events()
 	var d: int = clampi(int(run_rules.get("difficulty",1)),0,3)
 	var impact_factor: float = [0.72,1.0,1.25,1.5][d]

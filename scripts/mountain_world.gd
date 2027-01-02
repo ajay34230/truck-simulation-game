@@ -1266,6 +1266,13 @@ func _fill_chunk(chunk_index: int, chunk: Node3D, spread: bool) -> void:
 					_add_edge(edges,posts,s0,s1,side*(float(pose(s0,id).width)*0.5+Roadside.EDGE),side*(float(pose(s1,id).width)*0.5+Roadside.EDGE),side,id)
 		# Urban lane mouths and crosswalks provide visual context without extra
 		# physics nodes. Main route and true bypasses remain the driveable graph.
+		# A crossing in front of every settlement, where people go over (road_life.gd).
+		if _is_paved(): for h: Dictionary in hamlets():
+			var across: float = float(h.s)+RoadLife.ZEBRA+0.5
+			if across>=s0 and across<s1:
+				for k in int(w0*2.0/0.95):
+					var x: float = -w0+0.3+float(k)*0.95
+					_quad(geometry,_point(across-1.7,x,0.024),_point(across-1.7,x+0.48,0.024),_point(across+1.7,x,0.024),_point(across+1.7,x+0.48,0.024),Color("#cbcfcb"))
 		if road_id==0 and region_id in [2,8] and int(s0)%400==0 and branch.is_empty() and turning_bay.is_empty():
 			for k in range(5):
 				var stripe: float=-w0+0.4+float(k)*w0*0.4
